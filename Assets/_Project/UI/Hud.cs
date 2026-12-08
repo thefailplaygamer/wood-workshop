@@ -16,6 +16,7 @@ namespace WoodWorkshop.UI
             go.AddComponent<Hud>();
             go.AddComponent<LathePanel>();
             go.AddComponent<ShopPanel>();
+            go.AddComponent<CratePanel>();
             Object.DontDestroyOnLoad(go);
         }
 
@@ -55,7 +56,7 @@ namespace WoodWorkshop.UI
                     "Lager: " + GameText.Pieces(runtime.Company.Store.TotalItems), _line);
             }
 
-            if (Lathe.Active == null && Shop.Open == null)
+            if (Lathe.Active == null && Shop.Open == null && Crate.Open == null)
             {
                 Prompt(w, h);
                 ChopRhythm(w, h);

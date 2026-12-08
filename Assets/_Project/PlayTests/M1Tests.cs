@@ -77,6 +77,59 @@ namespace WoodWorkshop.PlayTests
             Assert.Greater(Runtime.Company.Store.TotalItems, 0, "Die Schwarten gehoeren ins Lager");
         }
 
+        /// <summary>
+        /// The first version threw finished pieces at the north wall, where they were gone for
+        /// good. Everything a station makes has to land where someone can pick it up.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FinishedPiecesLandInsideTheWorkshop()
+        {
+            yield return Work(Station("bench"), new ItemKey("billet", "birch"));
+
+            int seen = 0;
+            foreach (var item in Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None))
+            {
+                if (item.Key.ItemId != "blank") continue;
+                seen++;
+
+                Vector3 at = item.transform.position;
+                Assert.Less(Mathf.Abs(at.x), 2.9f, "Rohling steckt in der Wand bei x " + at.x);
+                Assert.Less(Mathf.Abs(at.z), 2.9f, "Rohling steckt in der Wand bei z " + at.z);
+                Assert.Less(at.y, 1.5f, "Rohling haengt in der Luft bei y " + at.y);
+            }
+
+            Assert.Greater(seen, 0, "Die Werkbank liefert nichts ab");
+        }
+
+        [UnityTest]
+        public IEnumerator TheCrateGivesThingsBackOut()
+        {
+            var crate = Object.FindFirstObjectByType<Crate>();
+            Assert.IsNotNull(crate, "Keine Kiste");
+
+            var oakBillet = new ItemKey("billet", "oak");
+            Runtime.Company.Store.Add(oakBillet, 2);
+
+            Assert.IsTrue(crate.CanInteract(Player), "Die Kiste laesst sich nicht oeffnen");
+            crate.Interact(Player);
+            Assert.AreSame(crate, Crate.Open);
+            Assert.AreEqual(InputGate.State.Menu, InputGate.Mode);
+            crate.Close();
+            Assert.AreEqual(InputGate.State.Play, InputGate.Mode);
+
+            Assert.IsTrue(Crate.Take(oakBillet), "Die Entnahme geht nicht");
+            Assert.IsTrue(Player.Carry.IsCarrying, "Das Teil kommt nicht in die Hand");
+            Assert.AreEqual("billet", Player.Carry.Held.Key.ItemId);
+            Assert.AreEqual("oak", Player.Carry.Held.Key.WoodId, "Die Holzart geht verloren");
+            Assert.AreEqual(1, Runtime.Company.Store.CountOf(oakBillet), "Das Lager wird nicht abgebucht");
+
+            Assert.IsFalse(Crate.Take(oakBillet), "Mit vollen Haenden darf nichts gehen");
+            Assert.AreEqual(1, Runtime.Company.Store.CountOf(oakBillet), "Der Fehlversuch kostet trotzdem");
+
+            Player.Carry.Consume();
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator TheBenchTurnsABilletIntoBlanks()
         {

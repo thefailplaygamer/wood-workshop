@@ -19,6 +19,9 @@ namespace WoodWorkshop.Game
         /// <summary>How much wood one unit of mouse travel takes off.</summary>
         public float Removal = 0.021f;
 
+        /// <summary>Where a cancelled blank is put down. Set when the world is built.</summary>
+        public Transform OutputPoint;
+
         public static Lathe Active { get; private set; }
         public static string Verdict { get; private set; }
         public static float VerdictTime { get; private set; }
@@ -61,8 +64,7 @@ namespace WoodWorkshop.Game
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 Stop();
-                ItemFactory.SpawnOnGround(new ItemKey("blank", WoodId),
-                                          transform.position + transform.forward * 0.8f, transform.parent);
+                ItemFactory.SpawnOnGround(new ItemKey("blank", WoodId), Drop(), transform.parent);
                 Say("Abgebrochen, der Rohling liegt daneben");
                 return;
             }
@@ -76,6 +78,10 @@ namespace WoodWorkshop.Game
 
             if (Job.Broken || Job.Done) Finish();
         }
+
+        Vector3 Drop() => OutputPoint != null
+            ? OutputPoint.position
+            : transform.position + transform.forward * 0.9f + Vector3.up * 0.6f;
 
         float Hardness()
         {

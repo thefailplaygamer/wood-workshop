@@ -62,13 +62,14 @@ namespace WoodWorkshop.Game
         static void Interior(Transform root)
         {
             var bench = Box(root, "Werkbank", new Vector3(0f, 0.45f, 2.4f), new Vector3(2.4f, 0.9f, 0.8f), Materials.DarkWood);
-            Station(bench, "bench", "Werkbank");
+            Station(bench, "bench", "Werkbank", root, new Vector3(0f, 0.5f, 1.5f));
 
             var horse = Box(root, "Saegebock", new Vector3(2.3f, 0.5f, 2.2f), new Vector3(1.2f, 1.0f, 0.9f), Materials.Wood);
-            Station(horse, "sawhorse", "Sägebock");
+            Station(horse, "sawhorse", "Sägebock", root, new Vector3(1.6f, 0.5f, 1.4f));
 
             var lathe = Box(root, "Drechselbank", new Vector3(-2.2f, 0.4f, 0f), new Vector3(0.6f, 0.8f, 1.9f), Materials.Metal);
-            lathe.AddComponent<Lathe>();
+            var turning = lathe.AddComponent<Lathe>();
+            turning.OutputPoint = Marker(root, "Drechselbank Ablage", new Vector3(-1.3f, 0.5f, 0.3f));
             var spindle = Cylinder(root, "Spindel", new Vector3(-2.2f, 0.95f, 0f), new Vector3(0.12f, 0.8f, 0.12f), Materials.Metal);
             spindle.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
 
@@ -96,13 +97,27 @@ namespace WoodWorkshop.Game
             ItemFactory.Spawn(new ItemKey("log", "beech"), new Vector3(2.4f, 0.25f, -7.8f), root);
         }
 
-        static HandStation Station(GameObject go, string stationId, string label)
+        /// <summary>
+        /// Finished pieces need a spot that lies inside the room. Taking it from the station's
+        /// own facing put them in the north wall, where nobody could reach them.
+        /// </summary>
+        static HandStation Station(GameObject go, string stationId, string label,
+                                   Transform root, Vector3 outputAt)
         {
             var station = go.AddComponent<HandStation>();
             station.StationId = stationId;
             station.Label = label;
             station.SpeedEffect = "saw_speed";
+            station.OutputPoint = Marker(root, label + " Ablage", outputAt);
             return station;
+        }
+
+        static Transform Marker(Transform root, string name, Vector3 at)
+        {
+            var marker = new GameObject(name).transform;
+            marker.SetParent(root, false);
+            marker.localPosition = at;
+            return marker;
         }
 
         /// <summary>Placeholder trees. Sectors, regrowth and planting arrive in M5.</summary>
