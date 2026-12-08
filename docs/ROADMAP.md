@@ -3,17 +3,15 @@
 Die Reihenfolge ist so gewählt, dass nach jedem Meilenstein etwas spielbar ist. Zeitangaben sind
 grobe Richtwerte für Soloentwicklung, keine Zusagen.
 
-## M0 Fundament
+## M0 Fundament, erledigt
 
-Unity-Projekt auf `6000.3.24f1`, URP, Assembly-Struktur, Git mit LFS. First-Person-Controller mit
-sichtbarem Körper, eine leere Halle, Aufheben und Ablegen von Gegenständen. Debug-Konsole mit
-`money`, `give` und `timescale`, dazu die ersten Overlays. Content-Loader für die JSON-Dateien
-samt Prüfung.
+Unity-Projekt auf `6000.3.24f1` mit URP, Assembly-Struktur Core, Net, Game, UI, Dev, Tests.
+First-Person-Steuerung mit sichtbarem Körper, Garage mit Hof und Waldrand, alles aus Code
+gebaut. Tragen und Ablegen, Lagerkiste, Verkaufsstand. Debug-Konsole auf F3 mit sechzehn
+Befehlen, Overlay auf F11. Content-Loader mit Prüfung, Spielstand mit Migration und Backups,
+zwanzig Core-Tests, balance-runner für die Zahlen.
 
-Fertig, wenn man in der Halle herumläuft, einen Gegenstand trägt und über die Konsole Geld
-bekommt.
-
-Dauer: Tage.
+Offen aus M0: Unity-Lizenz aktivieren, dann einmal im Editor starten.
 
 ## M1 Vertical Slice
 
@@ -34,6 +32,9 @@ Steam-Lobby mit Code und Freundeseinladung. Host-autoritative Simulation, Delta-
 Synchronisation von Spielern und getragenen Lasten, Beitritt im laufenden Spiel, Belegschaft im
 Spielstand. Zu zweit tragen, Namensschilder, Markiersystem. Debug-Befehle `net lag` und
 `net fakeclients`.
+
+Getestet wird mit AppID 480, der Spacewar-Test-App von Valve. Eine eigene Steam-AppID und die
+hundert Dollar dafür kommen erst in M8.
 
 Fertig, wenn zwei Rechner dieselbe Werkstatt stundenlang ohne Desync bespielen.
 

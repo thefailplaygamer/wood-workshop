@@ -1,0 +1,10 @@
+[
+  { "Id": "spruce",  "Name": "Fichte",   "NamePrefix": "Fichten",  "Hardness": 1.00, "ValueFactor": 1.00, "Tier": 1, "ColorHex": "#E3C08A" },
+  { "Id": "pine",    "Name": "Kiefer",   "NamePrefix": "Kiefern",  "Hardness": 1.15, "ValueFactor": 1.20, "Tier": 1, "ColorHex": "#D9AE72" },
+  { "Id": "birch",   "Name": "Birke",    "NamePrefix": "Birken",   "Hardness": 1.40, "ValueFactor": 1.60, "Tier": 2, "ColorHex": "#EFE0C4" },
+  { "Id": "beech",   "Name": "Buche",    "NamePrefix": "Buchen",   "Hardness": 1.75, "ValueFactor": 2.20, "Tier": 2, "ColorHex": "#CE9A68" },
+  { "Id": "oak",     "Name": "Eiche",    "NamePrefix": "Eichen",   "Hardness": 2.30, "ValueFactor": 3.40, "Tier": 3, "ColorHex": "#A9793F" },
+  { "Id": "ash",     "Name": "Esche",    "NamePrefix": "Eschen",   "Hardness": 2.10, "ValueFactor": 3.00, "Tier": 3, "ColorHex": "#DCC094" },
+  { "Id": "walnut",  "Name": "Nussbaum", "NamePrefix": "Nussbaum", "Hardness": 2.00, "ValueFactor": 4.50, "Tier": 4, "ColorHex": "#6B4428" },
+  { "Id": "teak",    "Name": "Teak",     "NamePrefix": "Teak",     "Hardness": 2.60, "ValueFactor": 6.00, "Tier": 4, "ColorHex": "#8C5A2B" }
+]

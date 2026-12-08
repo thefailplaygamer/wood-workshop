@@ -32,6 +32,14 @@ Szenen und Prefabs werden aus Code erzeugt, damit Änderungen im Diff sichtbar b
 
 Spiel- und UI-Texte auf Deutsch, Code und Kommentare auf Englisch.
 
+Kein Namensraum heißt `Debug`, das verdeckt `UnityEngine.Debug`. Entwicklerwerkzeuge liegen in
+`WoodWorkshop.Dev`.
+
+Eingaben laufen bis M7 über das alte `Input`, die Projekteinstellung steht auf "Both".
+
+Nach größeren Änderungen: `dotnet test tools/core-tests` und
+`powershell -ExecutionPolicy Bypass -File tools/compile-check.ps1`. Beides läuft ohne Unity.
+
 ## Schreiben
 
 [docs/SCHREIBSTIL.md](docs/SCHREIBSTIL.md) gilt für Dokumentation, Readme, Commits, Kommentare,

@@ -1,0 +1,9 @@
+[
+  { "Id": "log",       "Name": "Stamm",        "Category": "Raw",          "StackSize": 1,   "Heavy": true,  "BaseValueCents": 300 },
+  { "Id": "billet",    "Name": "Kantholz",     "Category": "Intermediate", "StackSize": 8,   "BaseValueCents": 120 },
+  { "Id": "blank",     "Name": "Rohling",      "Category": "Intermediate", "StackSize": 24,  "BaseValueCents": 40 },
+  { "Id": "dowel_8x40","Name": "Dübel 8x40",  "Category": "Product",      "StackSize": 200, "BaseValueCents": 8 },
+  { "Id": "offcut",    "Name": "Schwarte",     "Category": "Byproduct",    "StackSize": 20,  "BaseValueCents": 5 },
+  { "Id": "firewood",  "Name": "Brennholz",    "Category": "Byproduct",    "StackSize": 40,  "BaseValueCents": 8 },
+  { "Id": "sawdust",   "Name": "Sägespäne",  "Category": "Byproduct",    "StackSize": 100, "BaseValueCents": 2, "HasWood": false }
+]

@@ -1,0 +1,26 @@
+* text=auto eol=lf
+
+*.cs      text eol=lf diff=csharp
+*.asmdef  text eol=lf
+*.json    text eol=lf
+*.md      text eol=lf
+*.unity   text eol=lf
+*.asset   text eol=lf
+*.prefab  text eol=lf
+*.mat     text eol=lf
+*.meta    text eol=lf
+*.csproj  text eol=lf
+*.ps1     text eol=crlf
+
+*.png  binary
+*.jpg  binary
+*.tga  binary
+*.psd  binary
+*.fbx  binary
+*.blend binary
+*.obj  binary
+*.wav  binary
+*.ogg  binary
+*.mp3  binary
+*.dll  binary
+*.unitypackage binary

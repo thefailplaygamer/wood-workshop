@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+
+namespace WoodWorkshop.Core.Content
+{
+    public enum ItemCategory { Raw, Intermediate, Product, Byproduct, Tool, Part }
+
+    /// <summary>How much of a job the player still has to do themselves.</summary>
+    public enum AutomationLevel { Hand = 0, Tool = 1, Jig = 2, SemiAuto = 3, FullAuto = 4 }
+
+    /// <summary>None is for things that have no grade, like a log or a bag of sawdust.</summary>
+    public enum Quality { None = 0, Scrap = 1, Raw = 2, Sanded = 3, Fluted = 4, Waxed = 5 }
+
+    public sealed class WoodDef
+    {
+        public string Id;
+        public string Name;
+        /// <summary>1.0 is spruce. Drives cutting speed, tool wear and value.</summary>
+        public float Hardness = 1f;
+        public float ValueFactor = 1f;
+        /// <summary>Act in which this wood becomes available.</summary>
+        public int Tier = 1;
+        public string ColorHex = "#C8A268";
+        /// <summary>Prefix used in item names, for example "Buchen" in "Buchenstamm".</summary>
+        public string NamePrefix;
+    }
+
+    public sealed class ItemDef
+    {
+        public string Id;
+        public string Name;
+        public ItemCategory Category = ItemCategory.Intermediate;
+        public int StackSize = 1;
+        /// <summary>Carried on the shoulder: slows the player down, blocks jumping.</summary>
+        public bool Heavy;
+        /// <summary>Price in cents before wood and quality factors.</summary>
+        public long BaseValueCents;
+        /// <summary>True when the item keeps the wood it was made from.</summary>
+        public bool HasWood = true;
+    }
+
+    public sealed class ItemAmount
+    {
+        public string Item;
+        public int Count = 1;
+    }
+
+    public sealed class RecipeDef
+    {
+        public string Id;
+        public string Station;
+        public List<ItemAmount> Input = new List<ItemAmount>();
+        public List<ItemAmount> Output = new List<ItemAmount>();
+        public float Seconds = 1f;
+        /// <summary>Lowest automation level that can run this recipe.</summary>
+        public AutomationLevel MinLevel = AutomationLevel.Hand;
+    }
+
+    public sealed class MachineDef
+    {
+        public string Id;
+        public string Name;
+        public int Stage = 1;
+        public AutomationLevel Level = AutomationLevel.Tool;
+        public long PriceCents;
+        public float PowerKw;
+        public float FootprintX = 1f;
+        public float FootprintZ = 1f;
+        public List<string> Recipes = new List<string>();
+    }
+
+    public sealed class UpgradeDef
+    {
+        public string Id;
+        public string Name;
+        public long PriceCents;
+        public string Effect;
+        public float Value;
+        public List<string> Requires = new List<string>();
+    }
+}

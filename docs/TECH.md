@@ -57,13 +57,23 @@ WoodWorkshop/                      Unity-Projekt
                                             Tick-Simulation, Fortschritt, Spielstandmodell
     Net/       WoodWorkshop.Net.asmdef      Transports, Replikation, Lobby
     Game/      WoodWorkshop.Game.asmdef     Views, Input, Audio, Bauen
-    UI/        WoodWorkshop.UI.asmdef       UI Toolkit
-    Debug/     WoodWorkshop.Debug.asmdef    Konsole, Overlays, Szenarien
+    UI/        WoodWorkshop.UI.asmdef       HUD und Menüs
+    Dev/       WoodWorkshop.Dev.asmdef      Konsole, Overlays, Szenarien
     Tests/                                  NUnit gegen Core
   Assets/StreamingAssets/content/           JSON: woods, machines, recipes, upgrades, prices
   tools/balance-runner/                     dotnet-Konsolenprojekt, referenziert Core direkt
   docs/
 ```
+
+Der Ordner heisst Dev und nicht Debug, weil ein Namensraum `WoodWorkshop.Debug` im ganzen
+Projekt jeden Aufruf von `UnityEngine.Debug` verdecken würde.
+
+Abhängigkeit über das Template hinaus: Newtonsoft.Json für Inhalte und Spielstände, weil es in
+Unity und im balance-runner gleich funktioniert.
+
+Tastatur und Maus laufen bis M7 über das alte `Input`, weil das ohne Asset-Datei auskommt. Die
+Projekteinstellung steht auf "Both", damit der Umstieg auf das Input System später ohne Umbau
+geht. Rebindbare Tasten kommen in M7.
 
 Simulationstakt: feste zehn Hertz. Alles Produktive läuft in ganzzahligen Schritten und ist
 deterministisch, damit `timescale 1000` dasselbe Ergebnis liefert wie Echtzeit und der
@@ -94,6 +104,12 @@ JSON-Definitionen generiert, zuerst mit Platzhalter-Mesh, Collider, Snap-Punkten
 Optik wird später darübergelegt. Jede Änderung bleibt so im Git-Diff lesbar, statt in einer
 Binärszene zu verschwinden.
 
+## UI
+
+Bis M3 bleibt die Oberfläche primitiv und entsteht aus Code. Debug-Konsole und Overlays laufen
+über IMGUI, weil das ohne eine einzige Asset-Datei funktioniert und sich nicht in den Weg stellt.
+Richtige Menüs, Shop und Maschinenfenster kommen ab M3 mit UI Toolkit, die Politur in M7.
+
 ## Spielstand
 
 Eine Datei pro Firma, JSON mit gzip, atomar geschrieben über temporäre Datei und Umbenennen,
@@ -117,10 +133,18 @@ Spielerprofile existieren bewusst nicht global. Sie gehören zum Spielstand des 
 
 ## Steam
 
-Entwicklung läuft mit AppID 480 (Spacewar), damit funktionieren Lobbys und P2P ohne eigene
-AppID. Die eigene AppID über Steam Direct kostet einmalig hundert Dollar und wird erst
-gebraucht, wenn eine Store-Seite entsteht. Facepunch.Steamworks deckt Lobby, P2P,
-Freundesliste und später Erfolge und Cloud ab.
+Die Entwicklung läuft mit AppID 480, dem öffentlichen Testspiel Spacewar. Damit funktionieren
+Steam-Lobbys, Lobbycodes, Freundeseinladungen und P2P vollständig, ohne Kosten und ohne eigenen
+Store-Eintrag. Jeder, der Steam installiert hat, kann mitspielen.
+
+Weil AppID 480 von vielen Testprojekten benutzt wird, filtert die Lobby-Suche über einen eigenen
+Metadaten-Schlüssel, sonst landet man in fremden Lobbys.
+
+Die eigene AppID über Steam Direct kostet einmalig hundert Dollar und wird erst in M8 gebraucht,
+wenn Store-Seite, Erfolge und Workshop dazukommen. Bis dahin entstehen keine Kosten. Wer gar
+kein Steam benutzen will, nimmt den direkten Beitritt über Adresse und Port.
+
+Facepunch.Steamworks deckt Lobby, P2P, Freundesliste und später Erfolge und Cloud ab.
 
 ## Oracle-Cloud-Server
 
@@ -148,6 +172,21 @@ Pool und werden nach Entfernung gekappt, sonst spielen zweihundert Loops gleichz
 
 Git mit Unity-`.gitignore`, große Binärdateien über Git LFS. Remote ist
 `github.com/thefailplaygamer/wood-workshop`, Branch `main`.
+
+Die Zeit im Takt liegt in Mikrosekunden als Ganzzahl. Sekunden als Fließkommazahl aufzusummieren
+verliert Schritte: 600 Frames mit je einer Sechzigstelsekunde ergaben 99 statt 100 Takte, und
+damit laufen zwei Maschinen je nach Bildrate auseinander.
+
+Prüfen ohne Unity, zum Beispiel wenn keine Lizenz aktiv ist:
+
+```
+dotnet test tools/core-tests
+powershell -ExecutionPolicy Bypass -File tools/compile-check.ps1
+```
+
+Das erste führt die Core-Tests aus, das zweite kompiliert alle Skripte gegen die installierten
+Unity-Assemblies. Beide nutzen dieselben Quelldateien wie das Unity-Projekt, es gibt keine Kopie,
+die auseinanderlaufen kann.
 
 Tests: `dotnet test` für den Core, also Wirtschaft, Rezepte, Spielstandmigration. Unity-
 Playmode-Tests nur für das, was Unity wirklich braucht.

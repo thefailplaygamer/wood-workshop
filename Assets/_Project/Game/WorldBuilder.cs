@@ -1,0 +1,133 @@
+using UnityEngine;
+using WoodWorkshop.Core;
+
+namespace WoodWorkshop.Game
+{
+    /// <summary>
+    /// Builds the garage, the yard and a bit of forest out of primitives, from code. Nothing is
+    /// clicked together in a scene file, so every change to the layout shows up in the git diff.
+    /// </summary>
+    public static class WorldBuilder
+    {
+        public const float HallHalf = 3f;
+        public const float WallHeight = 3f;
+
+        public static Vector3 Build(Transform root)
+        {
+            Random.InitState(1);
+
+            Ground(root);
+            Hall(root);
+            Interior(root);
+            Yard(root);
+            Forest(root);
+
+            return new Vector3(0f, 0.2f, -1.5f);
+        }
+
+        static void Ground(Transform root)
+        {
+            Box(root, "Boden", new Vector3(0f, -0.15f, 0f), new Vector3(90f, 0.2f, 90f), Materials.Grass);
+            Box(root, "Hallenboden", new Vector3(0f, -0.03f, 0f), new Vector3(6.4f, 0.1f, 6.4f), Materials.Concrete);
+            Box(root, "Hofboden", new Vector3(0f, -0.04f, -5.5f), new Vector3(8f, 0.08f, 5f), Materials.Concrete);
+        }
+
+        static void Hall(Transform root)
+        {
+            const float t = 0.2f;
+            float h = WallHeight;
+            float half = HallHalf + t / 2f;
+
+            Box(root, "Wand Nord", new Vector3(0f, h / 2f, half), new Vector3(6.4f, h, t), Materials.Plaster);
+            Box(root, "Wand Ost", new Vector3(half, h / 2f, 0f), new Vector3(t, h, 6.4f), Materials.Plaster);
+            Box(root, "Wand West", new Vector3(-half, h / 2f, 0f), new Vector3(t, h, 6.4f), Materials.Plaster);
+
+            // South wall with a two metre opening for the door.
+            Box(root, "Wand Sued links", new Vector3(-2.1f, h / 2f, -half), new Vector3(2.2f, h, t), Materials.Plaster);
+            Box(root, "Wand Sued rechts", new Vector3(2.1f, h / 2f, -half), new Vector3(2.2f, h, t), Materials.Plaster);
+            Box(root, "Sturz", new Vector3(0f, 2.65f, -half), new Vector3(2.0f, 0.7f, t), Materials.Plaster);
+
+            Box(root, "Dach", new Vector3(0f, h + 0.1f, 0f), new Vector3(6.8f, 0.2f, 6.8f), Materials.Plaster);
+
+            var lamp = new GameObject("Hallenlicht");
+            lamp.transform.SetParent(root, false);
+            lamp.transform.position = new Vector3(0f, 2.7f, 0f);
+            var light = lamp.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.93f, 0.8f);
+            light.intensity = 2.2f;
+            light.range = 14f;
+        }
+
+        static void Interior(Transform root)
+        {
+            Box(root, "Werkbank", new Vector3(0f, 0.45f, 2.4f), new Vector3(2.4f, 0.9f, 0.8f), Materials.DarkWood);
+
+            Box(root, "Drechselbank Fuss", new Vector3(-2.2f, 0.4f, 0f), new Vector3(0.6f, 0.8f, 1.9f), Materials.Metal);
+            var spindle = Cylinder(root, "Spindel", new Vector3(-2.2f, 0.95f, 0f), new Vector3(0.12f, 0.8f, 0.12f), Materials.Metal);
+            spindle.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+            var crate = Box(root, "Kiste", new Vector3(2.3f, 0.35f, 0f), new Vector3(0.9f, 0.7f, 0.7f), Materials.Wood);
+            crate.AddComponent<Crate>();
+
+            // Something to pick up on the first run.
+            ItemFactory.Spawn(new ItemKey("log", "spruce"), new Vector3(1.4f, 0.25f, -1.8f), root);
+        }
+
+        static void Yard(Transform root)
+        {
+            var stand = Box(root, "Verkaufsstand", new Vector3(0f, 0.5f, -5.6f), new Vector3(2.4f, 1.0f, 0.8f), Materials.Wood);
+            stand.AddComponent<SalesStand>();
+
+            Box(root, "Standdach", new Vector3(0f, 2.3f, -5.6f), new Vector3(2.8f, 0.1f, 1.4f), Materials.Cloth);
+            Box(root, "Pfosten links", new Vector3(-1.3f, 1.15f, -5.6f), new Vector3(0.1f, 2.3f, 0.1f), Materials.DarkWood);
+            Box(root, "Pfosten rechts", new Vector3(1.3f, 1.15f, -5.6f), new Vector3(0.1f, 2.3f, 0.1f), Materials.DarkWood);
+
+            ItemFactory.Spawn(new ItemKey("log", "spruce"), new Vector3(-2.6f, 0.25f, -7.5f), root);
+            ItemFactory.Spawn(new ItemKey("log", "pine"), new Vector3(-2.0f, 0.25f, -8.2f), root);
+            ItemFactory.Spawn(new ItemKey("log", "beech"), new Vector3(2.4f, 0.25f, -7.8f), root);
+        }
+
+        /// <summary>Placeholder trees. The real forest with sectors and regrowth arrives in M5.</summary>
+        static void Forest(Transform root)
+        {
+            var forest = new GameObject("Wald").transform;
+            forest.SetParent(root, false);
+
+            for (int i = 0; i < 40; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(14f, 40f);
+                var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                if (at.z < 0f && Mathf.Abs(at.x) < 6f && at.z > -12f) continue;
+
+                float height = Random.Range(4.5f, 7.5f);
+                Cylinder(forest, "Stamm", at + new Vector3(0f, height / 2f, 0f),
+                    new Vector3(0.45f, height / 2f, 0.45f), Materials.DarkWood);
+                Sphere(forest, "Krone", at + new Vector3(0f, height + 0.6f, 0f),
+                    Vector3.one * Random.Range(3f, 4.6f), Materials.Leaves);
+            }
+        }
+
+        static GameObject Box(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>
+            Primitive(PrimitiveType.Cube, parent, name, at, size, material);
+
+        static GameObject Cylinder(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>
+            Primitive(PrimitiveType.Cylinder, parent, name, at, size, material);
+
+        static GameObject Sphere(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>
+            Primitive(PrimitiveType.Sphere, parent, name, at, size, material);
+
+        static GameObject Primitive(PrimitiveType type, Transform parent, string name,
+            Vector3 at, Vector3 size, Material material)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            return go;
+        }
+    }
+}

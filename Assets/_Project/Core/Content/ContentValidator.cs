@@ -1,0 +1,75 @@
+namespace WoodWorkshop.Core.Content
+{
+    /// <summary>
+    /// Catches the mistakes that are easy to make while balancing: a typo in an item id, a recipe
+    /// with no output, a machine that points at a recipe nobody wrote.
+    /// </summary>
+    public static class ContentValidator
+    {
+        public static void Validate(ContentLoadResult result)
+        {
+            var db = result.Database;
+
+            foreach (var pair in db.Woods)
+            {
+                var w = pair.Value;
+                if (w.Hardness <= 0f) result.Error("woods.json", w.Id + ": Haerte muss groesser als null sein");
+                if (w.Tier < 1) result.Warn("woods.json", w.Id + ": Tier unter 1");
+                if (string.IsNullOrEmpty(w.Name)) result.Warn("woods.json", w.Id + ": kein Name");
+            }
+
+            foreach (var pair in db.Items)
+            {
+                var it = pair.Value;
+                if (it.StackSize < 1) result.Error("items.json", it.Id + ": StackSize unter 1");
+                if (string.IsNullOrEmpty(it.Name)) result.Warn("items.json", it.Id + ": kein Name");
+            }
+
+            foreach (var pair in db.Recipes)
+            {
+                var r = pair.Value;
+                if (r.Seconds <= 0f) result.Error("recipes.json", r.Id + ": Dauer muss groesser als null sein");
+                if (r.Output == null || r.Output.Count == 0) result.Error("recipes.json", r.Id + ": kein Ausgang");
+                if (string.IsNullOrEmpty(r.Station)) result.Error("recipes.json", r.Id + ": keine Station");
+                CheckAmounts(result, "recipes.json", r.Id + " Eingang", r.Input, db);
+                CheckAmounts(result, "recipes.json", r.Id + " Ausgang", r.Output, db);
+            }
+
+            foreach (var pair in db.Machines)
+            {
+                var m = pair.Value;
+                if (m.PriceCents < 0) result.Error("machines.json", m.Id + ": negativer Preis");
+                if (m.FootprintX <= 0f || m.FootprintZ <= 0f) result.Error("machines.json", m.Id + ": Grundflaeche ist null");
+                foreach (var recipeId in m.Recipes)
+                    if (db.Recipe(recipeId) == null)
+                        result.Error("machines.json", m.Id + ": unbekanntes Rezept " + recipeId);
+            }
+
+            foreach (var pair in db.Upgrades)
+            {
+                var u = pair.Value;
+                if (u.PriceCents <= 0) result.Warn("upgrades.json", u.Id + ": Preis ist null");
+                if (string.IsNullOrEmpty(u.Effect)) result.Error("upgrades.json", u.Id + ": kein Effekt");
+                foreach (var need in u.Requires)
+                    if (db.Upgrade(need) == null)
+                        result.Error("upgrades.json", u.Id + ": unbekannte Voraussetzung " + need);
+            }
+        }
+
+        static void CheckAmounts(ContentLoadResult result, string file, string where,
+            System.Collections.Generic.List<ItemAmount> amounts, ContentDatabase db)
+        {
+            if (amounts == null) return;
+            foreach (var a in amounts)
+            {
+                if (a == null || string.IsNullOrEmpty(a.Item))
+                {
+                    result.Error(file, where + ": Eintrag ohne Item");
+                    continue;
+                }
+                if (db.Item(a.Item) == null) result.Error(file, where + ": unbekanntes Item " + a.Item);
+                if (a.Count <= 0) result.Error(file, where + ": Menge " + a.Count + " bei " + a.Item);
+            }
+        }
+    }
+}

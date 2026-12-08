@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace WoodWorkshop.Core.Saves
+{
+    /// <summary>
+    /// One file per company: gzip over JSON, written through a temporary file so a crash during
+    /// saving cannot leave a half written save behind. Three backups rotate along.
+    /// Migration exists from the first day, otherwise every save ever made dies at the first
+    /// change to the format.
+    /// </summary>
+    public static class SaveSystem
+    {
+        public const int CurrentSchemaVersion = 1;
+
+        public static void Save(string path, SaveData data)
+        {
+            if (data == null) throw new ArgumentNullException(nameof(data));
+            data.SchemaVersion = CurrentSchemaVersion;
+
+            string dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+            string json = JsonConvert.SerializeObject(data, Formatting.None);
+            byte[] bytes = Encoding.UTF8.GetBytes(json);
+
+            string tmp = path + ".tmp";
+            using (var file = File.Create(tmp))
+            using (var zip = new GZipStream(file, CompressionLevel.Optimal))
+                zip.Write(bytes, 0, bytes.Length);
+
+            RotateBackups(path);
+
+            if (File.Exists(path)) File.Replace(tmp, path, null);
+            else File.Move(tmp, path);
+        }
+
+        public static SaveData Load(string path, List<string> notes = null)
+        {
+            if (!File.Exists(path)) return null;
+
+            string json;
+            using (var file = File.OpenRead(path))
+            using (var zip = new GZipStream(file, CompressionMode.Decompress))
+            using (var reader = new StreamReader(zip, Encoding.UTF8))
+                json = reader.ReadToEnd();
+
+            var root = JObject.Parse(json);
+            int version = root.Value<int?>("SchemaVersion") ?? 0;
+
+            while (version < CurrentSchemaVersion)
+            {
+                int next = version + 1;
+                if (!Migrations.TryGetValue(next, out var step))
+                    throw new InvalidDataException("Kein Migrationsschritt auf Version " + next);
+                step(root);
+                root["SchemaVersion"] = next;
+                notes?.Add("Spielstand von Version " + version + " auf " + next + " gehoben");
+                version = next;
+            }
+
+            if (version > CurrentSchemaVersion)
+                throw new InvalidDataException("Spielstand ist aus einer neueren Spielversion (" + version + ")");
+
+            return root.ToObject<SaveData>();
+        }
+
+        /// <summary>
+        /// One entry per format change. Key is the version the step produces. A step only ever
+        /// touches the JSON, never the live classes, so old steps keep working.
+        /// </summary>
+        static readonly Dictionary<int, Action<JObject>> Migrations = new Dictionary<int, Action<JObject>>
+        {
+            // Example for the next change, keep as a pattern:
+            // { 2, root => { root["NewField"] = 0; } },
+        };
+
+        static void RotateBackups(string path)
+        {
+            try
+            {
+                string b1 = path + ".bak1", b2 = path + ".bak2", b3 = path + ".bak3";
+                if (File.Exists(b3)) File.Delete(b3);
+                if (File.Exists(b2)) File.Move(b2, b3);
+                if (File.Exists(b1)) File.Move(b1, b2);
+                if (File.Exists(path)) File.Copy(path, b1, true);
+            }
+            catch (IOException)
+            {
+                // A locked backup file must never stop the actual save.
+            }
+        }
+    }
+}

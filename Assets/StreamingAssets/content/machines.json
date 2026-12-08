@@ -1,0 +1,6 @@
+[
+  { "Id": "workbench",   "Name": "Werkbank",     "Stage": 0, "Level": "Hand", "PriceCents": 0,     "FootprintX": 2.0, "FootprintZ": 1.0, "Recipes": [] },
+  { "Id": "lathe_hand",  "Name": "Drechselbank", "Stage": 5, "Level": "Hand", "PriceCents": 0,     "FootprintX": 2.0, "FootprintZ": 1.0, "Recipes": [ "lathe_dowel" ] },
+  { "Id": "bandsaw",     "Name": "Bandsäge",    "Stage": 3, "Level": "Tool", "PriceCents": 9000, "PowerKw": 1.1, "FootprintX": 1.5, "FootprintZ": 1.0, "Recipes": [ "bandsaw_log" ] },
+  { "Id": "tablesaw",    "Name": "Kreissäge",   "Stage": 4, "Level": "Tool", "PriceCents": 6000, "PowerKw": 2.0, "FootprintX": 2.0, "FootprintZ": 1.5, "Recipes": [ "tablesaw_billet" ] }
+]

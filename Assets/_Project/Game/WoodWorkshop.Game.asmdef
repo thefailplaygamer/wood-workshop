@@ -1,0 +1,14 @@
+{
+    "name": "WoodWorkshop.Game",
+    "rootNamespace": "WoodWorkshop.Game",
+    "references": [ "WoodWorkshop.Core", "WoodWorkshop.Net" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

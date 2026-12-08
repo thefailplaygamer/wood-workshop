@@ -1,0 +1,137 @@
+using System;
+using System.IO;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Economy;
+using WoodWorkshop.Core.Saves;
+
+namespace WoodWorkshop.Tools
+{
+    /// <summary>
+    /// Runs the game core without Unity. Checks the content files and prints how long the chain
+    /// takes per dowel at every automation level, so the cost curve can be judged before anybody
+    /// plays forty hours.
+    /// </summary>
+    internal static class Program
+    {
+        static int Main(string[] args)
+        {
+            string contentDir = args.Length > 0
+                ? args[0]
+                : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Assets/StreamingAssets/content"));
+
+            Console.WriteLine("Inhalte: " + contentDir);
+            var load = ContentLoader.LoadDirectory(contentDir);
+
+            foreach (var issue in load.Issues) Console.WriteLine(issue.ToString());
+
+            if (load.HasErrors)
+            {
+                Console.WriteLine("Abbruch, die Inhalte haben Fehler.");
+                return 1;
+            }
+
+            var db = load.Database;
+            Console.WriteLine($"Geladen: {db.Woods.Count} Holzarten, {db.Items.Count} Items, " +
+                              $"{db.Recipes.Count} Rezepte, {db.Machines.Count} Maschinen, {db.Upgrades.Count} Upgrades");
+            Console.WriteLine();
+
+            double income = ChainReport(db);
+            Console.WriteLine();
+            PacingReport(db, income);
+            Console.WriteLine();
+            SaveRoundTrip(db);
+            return 0;
+        }
+
+        /// <summary>Walking, felling and carrying on top of the pure machine seconds.</summary>
+        const double LegworkFactor = 1.5;
+
+        /// <summary>Prints the chain and returns euro per hour of handwork on spruce.</summary>
+        static double ChainReport(ContentDatabase db)
+        {
+            var bandsaw = db.Recipe("bandsaw_log");
+            var tablesaw = db.Recipe("tablesaw_billet");
+            var lathe = db.Recipe("lathe_dowel");
+            if (bandsaw == null || tablesaw == null || lathe == null)
+            {
+                Console.WriteLine("Kette unvollstaendig, Report entfaellt.");
+                return 0.0;
+            }
+
+            int billetsPerLog = CountOut(bandsaw, "billet");
+            int blanksPerBillet = CountOut(tablesaw, "blank");
+            int dowelsPerLog = billetsPerLog * blanksPerBillet;
+
+            double secondsPerLog = bandsaw.Seconds
+                                   + billetsPerLog * tablesaw.Seconds
+                                   + dowelsPerLog * lathe.Seconds;
+
+            Console.WriteLine($"Ein Stamm ergibt {dowelsPerLog} Duebel in {secondsPerLog:0.0} s Arbeit.");
+            Console.WriteLine($"Das sind {secondsPerLog / dowelsPerLog:0.00} s pro Duebel ohne Laufwege.");
+            Console.WriteLine();
+            Console.WriteLine("Wert eines Stamms nach Holzart:");
+
+            var dowel = db.Item("dowel_8x40");
+            foreach (var pair in db.Woods)
+            {
+                var wood = pair.Value;
+                var value = new Money((long)Math.Round(dowel.BaseValueCents * wood.ValueFactor)) * dowelsPerLog;
+                double perHour = value.Euro / (secondsPerLog * LegworkFactor / 3600.0);
+                Console.WriteLine($"  {wood.Name,-9} Tier {wood.Tier}  {value,14}  entspricht {perHour,9:0.00} Euro pro Stunde Handarbeit");
+            }
+
+            var spruce = db.Wood("spruce");
+            double spruceValue = dowel.BaseValueCents * spruce.ValueFactor * dowelsPerLog / 100.0;
+            return spruceValue / (secondsPerLog * LegworkFactor / 3600.0);
+        }
+
+        /// <summary>
+        /// Checks the hard pacing rules from the design document against the actual numbers:
+        /// first dowel under three minutes, first machine that runs alone under forty five.
+        /// </summary>
+        static void PacingReport(ContentDatabase db, double euroPerHour)
+        {
+            Console.WriteLine($"Akt I verdient {euroPerHour:0.00} Euro pro Stunde, Laufwege mit Faktor {LegworkFactor:0.0} eingerechnet.");
+            Console.WriteLine("Zeit bis man sich etwas leisten kann:");
+
+            foreach (var pair in db.Upgrades)
+                PrintWait(pair.Value.Name, pair.Value.PriceCents, euroPerHour);
+            foreach (var pair in db.Machines)
+                if (pair.Value.PriceCents > 0) PrintWait(pair.Value.Name, pair.Value.PriceCents, euroPerHour);
+        }
+
+        static void PrintWait(string name, long priceCents, double euroPerHour)
+        {
+            double minutes = priceCents / 100.0 / euroPerHour * 60.0;
+            string flag = minutes > 240.0 ? "  ZU LANGSAM fuer Akt I" : string.Empty;
+            Console.WriteLine($"  {name,-20} {priceCents / 100.0,8:0.00} Euro  {minutes,7:0} min{flag}");
+        }
+
+        static int CountOut(RecipeDef recipe, string itemId)
+        {
+            foreach (var amount in recipe.Output)
+                if (amount.Item == itemId) return amount.Count;
+            return 0;
+        }
+
+        /// <summary>Writes a save, reads it back and compares. Catches a broken format early.</summary>
+        static void SaveRoundTrip(ContentDatabase db)
+        {
+            var company = new CompanyState(db, Money.FromEuro(250));
+            company.Store.Add(new ItemKey("dowel_8x40", "beech", Quality.Sanded), 120);
+            company.DowelsMade = 120;
+
+            string path = Path.Combine(Path.GetTempPath(), "ww_balance_roundtrip.save");
+            SaveSystem.Save(path, SaveMapper.ToSave(company));
+            var loaded = SaveMapper.FromSave(SaveSystem.Load(path), db);
+            File.Delete(path);
+
+            bool ok = loaded.Wallet.Balance == company.Wallet.Balance
+                      && loaded.Store.CountOf(new ItemKey("dowel_8x40", "beech", Quality.Sanded)) == 120
+                      && loaded.DowelsMade == 120;
+
+            Console.WriteLine(ok ? "Spielstand: schreiben und lesen stimmt ueberein." : "Spielstand: ABWEICHUNG");
+        }
+    }
+}

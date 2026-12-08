@@ -1,0 +1,6 @@
+[
+  { "Id": "sharp_chisel", "Name": "Scharfes Beitel",    "PriceCents": 1800, "Effect": "lathe_speed", "Value": 1.25 },
+  { "Id": "hand_saw_good","Name": "Fuchsschwanz",       "PriceCents": 2500, "Effect": "fell_speed",  "Value": 1.30 },
+  { "Id": "quick_chuck",  "Name": "Schnellspannfutter", "PriceCents": 4500, "Effect": "lathe_swap",  "Value": 0.50, "Requires": [ "sharp_chisel" ] },
+  { "Id": "handcart",     "Name": "Handwagen",          "PriceCents": 9000, "Effect": "carry_slots", "Value": 3 }
+]

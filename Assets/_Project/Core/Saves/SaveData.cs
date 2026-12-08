@@ -1,0 +1,43 @@
+using System.Collections.Generic;
+
+namespace WoodWorkshop.Core.Saves
+{
+    public sealed class SavedStack
+    {
+        public string Item;
+        public string Wood;
+        public int Quality;
+        public int Count;
+    }
+
+    /// <summary>
+    /// One member of the workshop crew. The key is the Steam id, or a locally generated key when
+    /// somebody joined over address and port. Unknown key means a fresh character.
+    /// </summary>
+    public sealed class SavedCrewMember
+    {
+        public string PlayerKey;
+        public string Name;
+        public string Appearance;
+        public long TicksWorked;
+    }
+
+    public sealed class SaveData
+    {
+        public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
+        public string CompanyName = "Holzwerkstatt";
+        public long MoneyCents;
+        public long Tick;
+        public bool Cheated;
+
+        public long DowelsMade;
+        public long DowelsSold;
+        public long TreesFelled;
+        public long Accidents;
+
+        public List<string> UnlockedUpgrades = new List<string>();
+        public List<string> UnlockedWoods = new List<string>();
+        public List<SavedStack> Store = new List<SavedStack>();
+        public List<SavedCrewMember> Crew = new List<SavedCrewMember>();
+    }
+}

@@ -13,7 +13,16 @@ Allein spielbar, zusammen besser. Bis zu zehn Spieler in der Werkstatt eines Hos
 
 ## Stand
 
-Frühe Entwicklung. Zurzeit stehen Konzept und Architektur, der Code beginnt mit M0.
+Frühe Entwicklung. M0 steht: Projekt, Simulationskern, Werkstatt aus Code, First-Person-Steuerung,
+Tragen und Ablegen, Lager und Verkauf, Debug-Konsole, Spielstand mit Migration, zwanzig Tests.
+
+Zum Mitarbeiten reicht Unity 6000.3.24f1. Die Zahlen des Spiels lassen sich auch ohne Unity
+prüfen:
+
+```
+dotnet run --project tools/balance-runner
+dotnet test tools/core-tests
+```
 
 ## Technik
 

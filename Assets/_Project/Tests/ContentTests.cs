@@ -1,0 +1,63 @@
+using NUnit.Framework;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
+
+namespace WoodWorkshop.Tests
+{
+    public class ContentTests
+    {
+        [Test]
+        public void ValidatorFindsRecipesThatPointAtNothing()
+        {
+            var result = new ContentLoadResult();
+            result.Database.Add(new ItemDef { Id = "blank", Name = "Rohling" });
+            result.Database.Add(new RecipeDef
+            {
+                Id = "turn",
+                Station = "lathe",
+                Seconds = 5f,
+                Input = { new ItemAmount { Item = "blank", Count = 1 } },
+                Output = { new ItemAmount { Item = "dowel_tippfehler", Count = 1 } }
+            });
+
+            ContentValidator.Validate(result);
+
+            Assert.IsTrue(result.HasErrors);
+            StringAssert.Contains("dowel_tippfehler", string.Join(" ", result.Issues));
+        }
+
+        [Test]
+        public void ValidatorAcceptsAChainThatAddsUp()
+        {
+            var result = new ContentLoadResult();
+            result.Database.Add(new ItemDef { Id = "blank", Name = "Rohling" });
+            result.Database.Add(new ItemDef { Id = "dowel", Name = "Duebel" });
+            result.Database.Add(new RecipeDef
+            {
+                Id = "turn",
+                Station = "lathe",
+                Seconds = 5f,
+                Input = { new ItemAmount { Item = "blank", Count = 1 } },
+                Output = { new ItemAmount { Item = "dowel", Count = 1 } }
+            });
+            result.Database.Add(new MachineDef { Id = "lathe", Name = "Drechselbank", Recipes = { "turn" } });
+
+            ContentValidator.Validate(result);
+
+            Assert.IsFalse(result.HasErrors, string.Join(" | ", result.Issues));
+        }
+
+        [Test]
+        public void NamesCombineWoodAndQuality()
+        {
+            var db = new ContentDatabase();
+            db.Add(new ItemDef { Id = "dowel", Name = "Duebel" });
+            db.Add(new WoodDef { Id = "beech", Name = "Buche", NamePrefix = "Buchen" });
+
+            Assert.AreEqual("Buchenduebel", db.DisplayName(new ItemKey("dowel", "beech")));
+            Assert.AreEqual("Buchenduebel, geschliffen",
+                db.DisplayName(new ItemKey("dowel", "beech", Quality.Sanded)));
+            Assert.AreEqual("Duebel", db.DisplayName(new ItemKey("dowel")));
+        }
+    }
+}

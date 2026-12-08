@@ -51,13 +51,17 @@ wie eine Tür funktioniert.
 
 | Falsch | Richtig |
 |---|---|
-| "Drücke E, um mit der Drechselbank zu interagieren und so den Drehvorgang zu starten." | "Drechselbank" |
+| "Drücke E, um mit der Drechselbank zu interagieren und so den Drehvorgang zu starten." | "[E] Drechselbank" |
 | "Klicke auf Kaufen, um den Artikel für 450 Euro zu erwerben." | "450 Euro" |
 | "Dieses Upgrade erhöht die Geschwindigkeit, wodurch du schneller produzieren kannst." | "Vorschub plus 25 Prozent" |
 | "Herzlichen Glückwunsch, du hast deinen ersten Dübel hergestellt." | "Erster Dübel" |
 
+Kurze Tastenhinweise sind erwünscht: "[E] Werkbank öffnen", "[F] Licht", "[Halten] Schleifen".
+Sie sagen in drei Worten, was passiert. Verboten ist der ausformulierte Satz, der dieselbe
+Information auf zwei Zeilen breittritt.
+
 Erklärt wird nur, was man nicht raten kann: Umrüstzeiten, Qualitätsstufen, warum eine Maschine
-stillsteht. Tutorialtexte benennen das Ziel, nicht die Tastatur.
+stillsteht.
 
 ## Ton im Spiel
 
