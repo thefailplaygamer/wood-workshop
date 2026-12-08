@@ -21,6 +21,8 @@ namespace WoodWorkshop.Game
         public CompanyState Company { get; private set; }
 
         public float AutosaveSeconds = 120f;
+        /// <summary>Switched off by tests so a test run cannot overwrite a real save.</summary>
+        public bool Persistence = true;
         float _sinceSave;
 
         public string ContentPath => Path.Combine(Application.streamingAssetsPath, "content");
@@ -43,6 +45,8 @@ namespace WoodWorkshop.Game
             int ticks = Company.Clock.Advance(Time.unscaledDeltaTime);
             if (ticks > 0) Simulate(ticks);
 
+            if (!Persistence) return;
+
             _sinceSave += Time.unscaledDeltaTime;
             if (AutosaveSeconds > 0f && _sinceSave >= AutosaveSeconds)
             {
@@ -53,7 +57,7 @@ namespace WoodWorkshop.Game
 
         void OnApplicationQuit()
         {
-            if (Company != null) SaveNow();
+            if (Persistence && Company != null) SaveNow();
         }
 
         /// <summary>

@@ -33,7 +33,7 @@ $csproj = @"
     <DefineConstants>UNITY_EDITOR</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$project\Assets\_Project\**\*.cs" />
+    <Compile Include="$project\Assets\_Project\**\*.cs" Exclude="$project\Assets\_Project\PlayTests\**\*.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />

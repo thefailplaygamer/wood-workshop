@@ -74,7 +74,7 @@ namespace WoodWorkshop.Game
 
             company.Store.Clear();
             company.Wallet.Earn(total);
-            runtime.Note("[Verkauf] " + sold + " Teile fuer " + total);
+            runtime.Note("[Verkauf] " + GameText.Pieces(sold) + " für " + total);
         }
 
         static Money StoreValue(GameRuntime runtime)

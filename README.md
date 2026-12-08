@@ -8,8 +8,8 @@ Irgendwann kaufst du die erste Bandsäge. Später laufen Förderbänder durch ei
 Lehrlinge Eichendübel auf Paletten packen, während du draußen den nächsten Waldsektor
 erschließt.
 
-Allein spielbar, zusammen besser. Bis zu zehn Spieler in der Werkstatt eines Hosts, Beitritt
-über Lobbycode oder direkt über Adresse und Port.
+Allein spielbar, zusammen besser. Bis zu zehn Spieler in der Werkstatt eines Hosts, Beitritt über
+Steam-Lobbycode oder direkt über Adresse und Port.
 
 ## Stand
 

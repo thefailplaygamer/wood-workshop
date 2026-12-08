@@ -1,0 +1,20 @@
+{
+    "name": "WoodWorkshop.PlayTests",
+    "rootNamespace": "WoodWorkshop.PlayTests",
+    "references": [
+        "WoodWorkshop.Core",
+        "WoodWorkshop.Game",
+        "WoodWorkshop.Dev",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [ "nunit.framework.dll" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

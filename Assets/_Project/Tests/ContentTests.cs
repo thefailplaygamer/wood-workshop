@@ -48,6 +48,38 @@ namespace WoodWorkshop.Tests
         }
 
         [Test]
+        public void ValidatorWarnsWhenAStepDestroysValue()
+        {
+            var result = new ContentLoadResult();
+            result.Database.Add(new ItemDef { Id = "log", Name = "Stamm", BaseValueCents = 300 });
+            result.Database.Add(new ItemDef { Id = "dowel", Name = "Duebel", BaseValueCents = 8 });
+            result.Database.Add(new RecipeDef
+            {
+                Id = "turn",
+                Station = "lathe",
+                Seconds = 5f,
+                Input = { new ItemAmount { Item = "log", Count = 1 } },
+                Output = { new ItemAmount { Item = "dowel", Count = 12 } }
+            });
+
+            ContentValidator.Validate(result);
+
+            Assert.IsFalse(result.HasErrors, "Das ist ein Hinweis, kein Fehler");
+            StringAssert.Contains("lohnt sich", string.Join(" ", result.Issues));
+        }
+
+        [Test]
+        public void RealContentAddsValueAtEveryStep()
+        {
+            var result = ContentLoader.LoadDirectory(
+                System.IO.Path.Combine(TestPaths.ProjectRoot, "Assets", "StreamingAssets", "content"));
+
+            Assert.IsFalse(result.HasErrors, string.Join(" | ", result.Issues));
+            foreach (var issue in result.Issues)
+                Assert.IsFalse(issue.Message.Contains("lohnt sich"), issue.ToString());
+        }
+
+        [Test]
         public void NamesCombineWoodAndQuality()
         {
             var db = new ContentDatabase();

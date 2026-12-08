@@ -33,6 +33,7 @@ namespace WoodWorkshop.Core.Content
                 if (string.IsNullOrEmpty(r.Station)) result.Error("recipes.json", r.Id + ": keine Station");
                 CheckAmounts(result, "recipes.json", r.Id + " Eingang", r.Input, db);
                 CheckAmounts(result, "recipes.json", r.Id + " Ausgang", r.Output, db);
+                CheckValueAdded(result, r, db);
             }
 
             foreach (var pair in db.Machines)
@@ -54,6 +55,35 @@ namespace WoodWorkshop.Core.Content
                     if (db.Upgrade(need) == null)
                         result.Error("upgrades.json", u.Id + ": unbekannte Voraussetzung " + need);
             }
+        }
+
+        /// <summary>
+        /// A step that is worth less at the end than at the start turns the whole game upside
+        /// down: the player sells the raw material and never builds a factory. The wood factor
+        /// applies to both sides, so comparing base values is enough.
+        /// </summary>
+        static void CheckValueAdded(ContentLoadResult result, RecipeDef recipe, ContentDatabase db)
+        {
+            long inValue = SumValue(recipe.Input, db);
+            long outValue = SumValue(recipe.Output, db);
+            if (inValue <= 0 || outValue > inValue) return;
+
+            result.Warn("recipes.json", recipe.Id + ": Eingang ist " + inValue +
+                        " Cent wert, Ausgang nur " + outValue +
+                        ". So lohnt sich der Arbeitsschritt nicht.");
+        }
+
+        static long SumValue(System.Collections.Generic.List<ItemAmount> amounts, ContentDatabase db)
+        {
+            if (amounts == null) return 0;
+            long sum = 0;
+            foreach (var a in amounts)
+            {
+                if (a == null || string.IsNullOrEmpty(a.Item)) continue;
+                var def = db.Item(a.Item);
+                if (def != null) sum += def.BaseValueCents * a.Count;
+            }
+            return sum;
         }
 
         static void CheckAmounts(ContentLoadResult result, string file, string where,

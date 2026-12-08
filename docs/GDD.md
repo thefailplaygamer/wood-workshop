@@ -256,13 +256,16 @@ JSON-Dateien liegen, reicht später ein Ordner, aus dem zusätzliche Inhalte gel
 eine Prüfung, dass Host und Gäste dieselben Dateien haben. Steam Workshop kommt obendrauf, wenn
 das Spiel steht, und bleibt optional.
 
-## Ohne Steam spielbar
+## Steam und direkter Beitritt
 
-Das Spiel startet, läuft und speichert ohne Steam. Steam ist nur eine von zwei Verbindungsarten
-und liefert zusätzlich Freundesliste, Erfolge und später Workshop. Die zweite Art ist der direkte
-Beitritt über Adresse und Port, für LAN, Testläufe und alle, die das Spiel außerhalb von Steam
-besitzen. Ein fehlender oder nicht gestarteter Steam-Client darf nie mehr bedeuten als eine
-ausgegraute Schaltfläche im Menü.
+Steam ist der normale Weg in eine Lobby: acht Zeichen Code, Einladung an Freunde, Beitritt aus
+der Freundesliste. Steam übernimmt dabei auch die Verbindung durch fremde Router, ohne dass ein
+eigener Server nötig wäre. Bis zur Store-Seite kostet das nichts, weil die Entwicklung auf der
+öffentlichen Test-App von Valve läuft.
+
+Daneben bleibt der direkte Beitritt über Adresse und Port. Er ist für LAN, für Testläufe und für
+Spieler ohne laufendes Steam. Das Spiel startet, läuft und speichert ohne Steam, ein fehlender
+Client bedeutet nie mehr als eine ausgegraute Schaltfläche im Menü.
 
 ## Was nicht ins Spiel kommt
 

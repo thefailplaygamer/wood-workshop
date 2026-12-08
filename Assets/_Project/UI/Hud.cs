@@ -49,7 +49,7 @@ namespace WoodWorkshop.UI
             if (runtime != null && runtime.Company != null)
             {
                 Shadowed(new Rect(16f, 12f, 420f, 24f), runtime.Company.Wallet.Balance.ToString(), _line);
-                Shadowed(new Rect(16f, 34f, 420f, 24f), "Lager: " + runtime.Company.Store.TotalItems + " Teile", _line);
+                Shadowed(new Rect(16f, 34f, 420f, 24f), "Lager: " + GameText.Pieces(runtime.Company.Store.TotalItems), _line);
             }
 
             string prompt = Interactor.Prompt;
