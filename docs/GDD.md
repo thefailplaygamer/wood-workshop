@@ -1,0 +1,277 @@
+# Wood Workshop, Game Design Dokument
+
+Stand: 8. Dezember 2026, Version 0.2. Lebendes Dokument, Entscheidungen werden hier geändert,
+nicht in Nebendateien.
+
+## Pitch
+
+Du startest mit einer Handsäge in einer Garage und verkaufst handgedrechselte Holzdübel am
+Straßenstand. Du endest als Besitzer einer Fabrik, in der Förderbänder, CNC-Drehautomaten und
+Lehrlinge Buchen- und Eichendübel auf Paletten pressen, während du im Wald den nächsten Hektar
+erschließt.
+
+Genre: Incremental und Factory-Builder, First-Person, Online-Coop bis zehn Spieler.
+Setting: moderne Holzwerkstatt am Waldrand. Kein Fantasy, kein Horror, keine Bedrohung.
+Ton: ruhig, befriedigend, gelegentlich trocken-komisch.
+Spielzeit bis alles läuft: 60 bis 100 Stunden. Das ist Absicht.
+
+## Leitlinien
+
+Drei Sätze, an denen jedes Feature gemessen wird. Was keinen davon erfüllt, kommt nicht rein.
+
+1. Von Hand zu Maschine. Jede Tätigkeit durchläuft vier Stufen: mühsam von Hand, schnell von
+   Hand mit besserem Werkzeug, halbautomatisch, vollautomatisch.
+2. Automatisierung schafft neue Arbeit, keine Leere. Sobald eine Stufe von allein läuft, öffnet
+   sich eine neue Tätigkeit, die wieder bei der Handarbeit anfängt. Der Spieler wandert vom
+   Arbeiter zum Logistiker zum Unternehmer.
+3. Zusammen besser, allein möglich. Jede Aufgabe ist solo schaffbar. Mit Freunden teilt man
+   Rollen auf, und alles läuft parallel statt nacheinander.
+
+## Kern-Loop
+
+```
+WALD              SAEGEWERK           DREHEREI          VEREDELUNG        VERKAUF
+Baum fällen   >   Stamm auftrennen >  Dübel drehen  >   schleifen,    >   Geld
+   ^                   v                   v             riffeln           v
+Forstrecht         Sägespäne           Ausschuss           v           Werkzeug, Maschinen,
+kaufen             zu Briketts         zu Brennholz    Qualität        Raum, Lehrlinge
+```
+
+Sekunden: die Mausbewegung an der Drechselbank, ein Stamm auf der Schulter, eine Kiste leeren.
+Minuten: zwanzig Rohlinge einmal durch die Werkstatt bringen und verkaufen.
+Stunden: Maschine kaufen, Engpass verschiebt sich, nächsten Engpass lösen.
+Tage: Halle erweitern, neue Holzart erschließen, Großauftrag erfüllen.
+
+## Produktionskette
+
+| Stufe | Eingang | Werkzeug und Maschinen | Ausgang | Nebenprodukt |
+|---|---|---|---|---|
+| 1 Fällen | Baum | Axt, Handsäge, Motorsäge, Harvester | Stamm, 2 bis 4 m | Äste zu Hackschnitzeln |
+| 2 Ablängen | Stamm | Handsäge, Wippsäge, Ablängautomat | Rundling, 50 cm | |
+| 3 Auftrennen | Rundling | Bandsäge, Blockbandsäge, Gatersäge | Kantholz | Schwarten, Späne |
+| 4 Zuschnitt | Kantholz | Kreissäge, Formatkreissäge, Mehrblattsäge | Rohling | Späne |
+| 5 Drehen | Rohling | Drechselbank, Halbautomat, Rundstabfräse, CNC | Rohdübel | Späne, Ausschuss |
+| 6 Schleifen | Rohdübel | Schleifpapier, Bandschleifer, Durchlaufschleifer | Dübel geschliffen | Schleifstaub |
+| 7 Riffeln | Dübel | Riffelpresse, Riffelautomat | Dübel geriffelt | |
+| 8 Veredeln | Dübel | Wachsbad, Imprägnieranlage | Dübel gewachst | |
+| 9 Verpacken | Dübel | von Hand, Zählwaage, Bündelmaschine, Palettierer | Bündel, Karton, Palette | |
+| 10 Verkauf | Bündel | Verkaufsstand, Kasse, Automat, Versandrampe | Geld | Ruf |
+
+Jede Stufe ist ein eigener Engpass. Der Reiz entsteht daraus, dass eine neue Maschine den
+Engpass immer nur verschiebt. Genau wie in Factorio, nur kleiner und handgreiflicher.
+
+### Produktvarianten
+
+Ein Dübel ist nie einfach ein Dübel, sondern eine Kombination aus vier Eigenschaften.
+
+Holzart: Fichte, Kiefer, Birke, Buche, Eiche, Esche, Nussbaum, Teak. Härteres Holz bringt mehr
+Geld, nutzt Werkzeug schneller ab, braucht längere Bearbeitung und ab Eiche bessere Maschinen.
+
+Durchmesser 6, 8, 10, 12, 16, 20 mm. Länge 30, 40, 50, 60, 80 mm.
+
+Qualität: Ausschuss, Roh, Geschliffen, Geriffelt, Gewachst.
+
+Verpackung: einzeln, 50er-Bündel, Karton, Palette.
+
+Maschinen werden auf Durchmesser und Länge umgerüstet, das kostet zwischen zehn und sechzig
+Sekunden. Darum baut man später getrennte Linien pro Sorte statt einer Maschine für alles.
+Der Preis rechnet sich multiplikativ aus Basispreis, Holzfaktor, Qualitätsfaktor,
+Verpackungsbonus, Marktlage und Ruf.
+
+## Welt und Raum
+
+Draußen liegen Hof, Verkaufsstand, Holzlagerplatz, Versandrampe und der Waldweg.
+
+Der Wald besteht aus prozedural erzeugten Sektoren und ist praktisch unendlich. Jeder Sektor
+wird als Forstrecht gekauft, das ist eine Geldsenke, die nie versiegt. Sektoren unterscheiden
+sich in Holzart, Baumdichte, Stammdurchmesser und Laufweg. Gefällte Bäume wachsen in zwanzig bis
+vierzig Minuten nach. Wer maßvoll schlägt, bleibt in seinem Sektor. Wer rodet, muss weiter laufen.
+
+Drinnen steht alles auf einem Raster von einem halben Meter, Maschinen schnappen ein.
+Die Halle wächst in Stufen, Vorbild ist Waterpark Simulator.
+
+| Stufe | Raum | Fläche | Freischaltung |
+|---|---|---|---|
+| 1 | Garage | 6 x 6 m | Start |
+| 2 | Werkstatt | 10 x 8 m | Wanddurchbruch |
+| 3 | Scheune | 16 x 12 m | Nachbargrundstück |
+| 4 | Halle I | 24 x 16 m | Neubau |
+| 5 | Zwischenboden | plus 50 Prozent | Stahlbau |
+| 6 | Halle II und Außenlager | 40 x 24 m | Großauftrag |
+| 7 | Sägewerk-Annex | eigenes Gebäude | Endgame |
+
+Platzmangel ist ein echter Widerstand. Eine Blockbandsäge frisst drei auf sechs Meter, also muss
+man umbauen und nicht nur dazukaufen. Abriss gibt achtzig Prozent zurück, später lassen sich
+fertige Linien als Bauplan speichern und für Material wieder aufstellen.
+
+## Handarbeit
+
+Wenn die Handarbeit sich schlecht anfühlt, scheitert die halbe Spielidee. Deshalb steht sie hier
+vor allem anderen.
+
+### Drechselbank
+
+Das Herzstück. Der Rohling dreht sich, oben liegt die Soll-Silhouette, in der Mitte der Rohling
+in Seitenansicht. Mit schnellen horizontalen Mausbewegungen führst du das Beitel über die Länge.
+Der Abtrag pro Sekunde ergibt sich aus Mausgeschwindigkeit, Schärfe des Beitels und Holzhärte.
+Der Andruck muss in einem grünen Band bleiben. Zu viel, und der Rohling bricht. Zu wenig, und es
+passiert fast nichts. Am Ende wird die erreichte Form mit der Soll-Form verglichen, daraus
+entsteht die Qualitätsstufe.
+
+Fortschritt heißt hier: Schablone (grünes Band wird breiter), Schnellspannfutter (Wechselzeit
+sinkt), Mehrfachspanner (vier Rohlinge gleichzeitig), Halbautomat (Taste halten statt bewegen),
+CNC (gar nichts mehr tun).
+
+### Fällen, Tragen, Schärfen
+
+Beim Fällen wandert ein Sweet Spot am Stamm, Treffer darin zählen doppelt. Über den Kerbschnitt
+wählst du die Fallrichtung. Falsch gefällt hängt der Baum im Nachbarbaum, das kostet Zeit und
+ist zu zweit schneller gelöst.
+
+Ein Stamm ist schwer. Lauftempo sinkt um sechzig Prozent, Springen fällt weg. Zu zweit tragen
+geht mit vollem Tempo. Danach kommen Schubkarre, Handwagen, Quad mit Anhänger, Seilwinde und
+Förderband aus dem Wald.
+
+Schneidwerkzeug wird stumpf. Am Schleifstein hältst du den Winkel, später übernimmt eine
+Schärfstation, am Ende läuft es automatisch. Stumpfes Werkzeug arbeitet langsamer und liefert
+schlechtere Qualität, damit wird Wartung zu einer eigenen Automatisierungsebene.
+
+### Verkaufsstand
+
+Ein Kunde kommt, nennt seinen Wunsch, du suchst zusammen und kassierst. Später gibt es
+Selbstbedienung mit Kasse, dann einen Automaten, dann den Großhandel über die Versandrampe.
+
+## Automatisierung
+
+Stufe 1 ist besseres Werkzeug, schneller von Hand. Stufe 2 sind Vorrichtungen, die weniger
+Präzision verlangen. Stufe 3 ist der Halbautomat, der läuft, solange jemand daneben steht und
+nachlegt. Stufe 4 ist der Vollautomat mit Eingangs- und Ausgangskiste, Taktzeit, Stromverbrauch
+und Wartungsbedarf.
+
+Stufe 5 ist Logistik, und hier entsteht das Fabrikgefühl: Förderbänder, Weichen, Sortierer nach
+Durchmesser und Qualität, Lagerregale, Absauganlage für Späne, Rohrpost für Kleinteile.
+
+Stufe 6 sind Lehrlinge. Sie machen genau die Handarbeiten, die auch Spieler machen, kosten Lohn
+pro Stunde, haben ein Fertigkeitsniveau und bauen Mist, wenn sie schlecht sind. Sie tragen auch
+den Schichtbetrieb: Ist niemand im Spiel, läuft die Produktion gedrosselt weiter, abhängig von
+Lehrlingen, Materiallager und Strom, begrenzt auf acht angesammelte Stunden. Das ist das
+Idle-Element, ohne dass man etwas verpassen kann.
+
+Stufe 7 sind Module, also gespeicherte Linien, die sich gegen Material wieder aufbauen lassen.
+
+Strom, Absaugung, Lagerplatz und Hallenfläche begrenzen das Ganze. Ohne diese vier Grenzen würde
+man einfach fünfzig Maschinen hinstellen, und das Spiel wäre vorbei. Stromausbau geht vom
+Hausanschluss über Starkstrom und Trafo bis zu Generator und Solar. Fehlende Absaugung kostet
+Qualität und erhöht das Unfallrisiko.
+
+## Zeit
+
+Es gibt keinen Tag-Nacht-Wechsel und keine Uhr, die irgendetwas schließt. Zeit existiert nur,
+wo sie gebraucht wird: für Auftragsfristen, Taktzeiten, Nachwachsen des Waldes und
+Lehrlingslöhne.
+
+Auftragsfristen laufen in Spielzeit der Firma, also nur, während wenigstens ein Spieler im Spiel
+ist. Wer das Spiel schließt, verliert keinen Auftrag.
+
+## Progression
+
+Vier Akte. Richtwerte für den Spielstand des Hosts solo, im Coop geht es entsprechend schneller.
+
+| Akt | Dauer | Inhalt | Gefühl |
+|---|---|---|---|
+| I Garage | 2 bis 4 h | Handsäge, Drechselbank, Verkaufsstand, Fichte | Ich mache jeden Dübel selbst |
+| II Erste Maschinen | 5 bis 15 h | Bandsäge, Kreissäge, Strom, Buche, Halbautomaten | Es geht voran, aber ich renne ständig |
+| III Die Linie | 15 bis 40 h | Förderbänder, Vollautomaten, Lehrlinge, Eiche, Aufträge | Ich baue, statt zu arbeiten |
+| IV Das Werk | ab 40 h | CNC, Palettierer, Harvester, Exoten, Großhandel, Halle II | Ich optimiere mein Werk |
+
+Jede Upgradestufe kostet das 1,65- bis 1,9-fache der vorherigen. Der Ertrag wächst nicht über
+Klicktempo, sondern über Qualität, Holzart, Durchmesser und Verpackung. So bleiben die Zahlen
+lesbar, niemand jongliert mit Quadrillionen, und Vertiefung zahlt sich mehr aus als Wiederholung.
+
+Kein Prestige-Reset. Der würde Coop-Spielstände zerstören. Endlos skaliert wird über Aufträge,
+Exportmärkte und Meisterbrief-Perks, also kleine dauerhafte Boni für erreichte Meilensteine.
+
+Drei harte Taktvorgaben: Der erste verkaufte Dübel liegt unter drei Minuten nach Spielstart. Die
+erste Maschine, die ohne Spieler arbeitet, unter fünfundvierzig Minuten. Danach darf zwischen
+zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei Stunden liegen.
+
+Holz kaufen statt holen wird in Akt III freigeschaltet, bleibt aber immer teurer als selbst
+fällen. Es ist eine Bequemlichkeit für Spieler, die lieber in der Halle bleiben, keine Abkürzung.
+
+## Coop
+
+Ein Spieler hostet, bis zu neun weitere kommen über Lobbycode oder Freundeseinladung dazu. Der
+Host ist autoritativ, die Fabrik rechnet ausschließlich dort.
+
+Die Firma gehört zum Spielstand des Hosts: Geld, Maschinen, Forschung, Halle, Lager,
+freigeschaltete Kosmetik. Mitspieler besitzen nichts davon und nehmen nichts mit.
+
+Charaktere gehören ebenfalls zum Spielstand. Wer einer Lobby zum ersten Mal beitritt, legt einen
+neuen Charakter an. Beim nächsten Besuch derselben Firma ist genau dieser Charakter wieder da,
+mit Namen, Aussehen, Kleidung, Statistik und persönlichem Spind. In einer anderen Firma fängt man
+neu an. Dadurch gehört jede Werkstatt ihrer eigenen Belegschaft, und niemand marschiert mit
+einem fremden Endgame-Charakter in eine Startwerkstatt.
+
+Rollen ergeben sich von selbst: Waldarbeiter, Säger, Drechsler, Logistiker, Verkäufer.
+Unterstützt wird das durch eine Tafel, auf der man seine Rolle markiert, ein Markiersystem im
+Raum, eine Aufgabenliste und ein Ausgabenprotokoll fürs Firmenkonto.
+
+Echte Coop-Vorteile statt reiner Parallelarbeit: Stämme zu zweit tragen, hängende Bäume lösen,
+die Gatersäge braucht zwei Bediener, und eine Menschenkette ersetzt in Akt II das Förderband,
+das man noch nicht bezahlen kann.
+
+In den Lobby-Optionen stellt der Host Schwierigkeit, Unfälle, Baurechte für Gäste und den
+Verkaufsschutz ein, damit niemand aus Spaß die Blockbandsäge verkauft.
+
+## Charakter und Optik
+
+First-Person mit sichtbarem Körper, Mitspieler voll sichtbar mit Namensschild.
+
+Der Editor startet mit Presets: vier Körpertypen, acht Gesichter, Haut-, Haar- und Augenfarbe,
+Frisuren, Bärte. Darauf lässt sich frei feinjustieren. Kleidung hat Slots für Oberteil, Hose,
+Schürze, Handschuhe, Stiefel, Kopf, Augen und Ohren, alles einfärbbar. Freigeschaltet wird über
+Meilensteine der Firma, gekauft wird nichts.
+
+Stil: stilisiert-realistisch. Echte PBR-Holztexturen, bei denen man Fichte von Eiche
+unterscheidet, dazu vereinfachte Formen, warmes Licht, Staub in der Luft, Späne auf dem Boden.
+
+Der Sound trägt die halbe Befriedigung. Jede Maschine hat ihren eigenen Takt, eine laufende
+Fabrik muss nach etwas klingen. Mit dem Automatisierungsgrad wird es lauter, und damit bekommt
+der Gehörschutz seine Funktion.
+
+## Sicherheit und Unfälle
+
+Lärm ohne Gehörschutz bringt einen Tinnitus-Effekt. Staub ohne Absaugung kostet Qualität. Wer
+an der Kreissäge die Schutzhaube abschraubt, verletzt sich irgendwann am Daumen.
+
+Ein Unfall kippt kurz den Bildschirm, kostet die laufende Charge und hinterlässt einen Zähler in
+der Betriebsstatistik. Das Erste-Hilfe-Kit am Schrank behebt es in wenigen Sekunden, und danach
+geht es weiter. Kein Blut, keine Verletzungsdarstellung, kein Spielabbruch. Es ist ein Running
+Gag, der der Schutzausrüstung einen Sinn gibt. Abschaltbar in den Lobby-Optionen, standardmäßig an.
+
+## Mods
+
+Wird eingeplant, aber nicht vorgezogen. Weil Holzarten, Maschinen, Rezepte und Preise ohnehin in
+JSON-Dateien liegen, reicht später ein Ordner, aus dem zusätzliche Inhalte geladen werden, plus
+eine Prüfung, dass Host und Gäste dieselben Dateien haben. Steam Workshop kommt obendrauf, wenn
+das Spiel steht, und bleibt optional.
+
+## Ohne Steam spielbar
+
+Das Spiel startet, läuft und speichert ohne Steam. Steam ist nur eine von zwei Verbindungsarten
+und liefert zusätzlich Freundesliste, Erfolge und später Workshop. Die zweite Art ist der direkte
+Beitritt über Adresse und Port, für LAN, Testläufe und alle, die das Spiel außerhalb von Steam
+besitzen. Ein fehlender oder nicht gestarteter Steam-Client darf nie mehr bedeuten als eine
+ausgegraute Schaltfläche im Menü.
+
+## Was nicht ins Spiel kommt
+
+Kein PvP, kein Permadeath, keine Gegner, kein Hunger, Durst oder Schlaf, keine
+Mikrotransaktionen, kein Prestige-Reset, keine Fahrzeugphysik, keine echte Baumphysik, keine
+Tageszeit, die etwas verschließt.
+
+## Noch offen
+
+Wie viele Dübelsorten gleichzeitig nachgefragt werden sollen, bevor die Auftragsverwaltung
+nervt. Ob Lehrlinge eigene Namen und Eigenheiten bekommen oder anonym bleiben. Ob der
+Verkaufsstand im Endgame ganz verschwindet oder als Nostalgie-Einnahmequelle bleibt.

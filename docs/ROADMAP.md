@@ -1,0 +1,106 @@
+# Roadmap
+
+Die Reihenfolge ist so gewählt, dass nach jedem Meilenstein etwas spielbar ist. Zeitangaben sind
+grobe Richtwerte für Soloentwicklung, keine Zusagen.
+
+## M0 Fundament
+
+Unity-Projekt auf `6000.3.24f1`, URP, Assembly-Struktur, Git mit LFS. First-Person-Controller mit
+sichtbarem Körper, eine leere Halle, Aufheben und Ablegen von Gegenständen. Debug-Konsole mit
+`money`, `give` und `timescale`, dazu die ersten Overlays. Content-Loader für die JSON-Dateien
+samt Prüfung.
+
+Fertig, wenn man in der Halle herumläuft, einen Gegenstand trägt und über die Konsole Geld
+bekommt.
+
+Dauer: Tage.
+
+## M1 Vertical Slice
+
+Die ganze Kette einmal von Hand, allein: Baum fällen, Stamm tragen, ablängen, Rohling sägen,
+Dübel an der Drechselbank drehen, am Stand verkaufen, ein Upgrade kaufen, das spürbar schneller
+macht.
+
+Fertig, wenn zwanzig Minuten Spielzeit Spaß machen. Macht das Drechseln keinen Spaß, wird hier
+gestoppt und das Minispiel umgebaut, nicht weitergebaut. Dieser Meilenstein entscheidet über das
+ganze Spiel.
+
+Dauer: Wochen.
+
+## M2 Coop
+
+Zuerst der direkte Beitritt über Adresse und Port, weil er ohne Steam testbar ist. Danach die
+Steam-Lobby mit Code und Freundeseinladung. Host-autoritative Simulation, Delta-Replikation,
+Synchronisation von Spielern und getragenen Lasten, Beitritt im laufenden Spiel, Belegschaft im
+Spielstand. Zu zweit tragen, Namensschilder, Markiersystem. Debug-Befehle `net lag` und
+`net fakeclients`.
+
+Fertig, wenn zwei Rechner dieselbe Werkstatt stundenlang ohne Desync bespielen.
+
+Dauer: Wochen.
+
+## M3 Bauen und Maschinen
+
+Bauraster, Platzierung, Abriss, Shop, Stromnetz, Verschleiß und Schärfen. Halbautomaten für Säge
+und Drechselbank mit Eingangs- und Ausgangskiste. Raumerweiterung bis zur Scheune.
+
+Fertig, wenn die erste Maschine ohne Spieler weiterproduziert.
+
+Dauer: Wochen.
+
+## M4 Automatisierung und Logistik
+
+Vollautomaten für alle zehn Produktionsstufen, Förderbänder, Weichen, Sortierer, Lagerregale.
+Absauganlage, Späne zu Briketts, Ausschuss zu Brennholz. Qualitätsstufen, Umrüstzeiten,
+Produktvarianten.
+
+Fertig, wenn eine Linie vom Rohling bis zur Palette ohne Spieler durchläuft.
+
+Dauer: Monate.
+
+## M5 Wald und Holzarten
+
+Prozedurale Waldsektoren, Forstrechte, Nachwachsen, acht Holzarten mit echten Unterschieden in
+Härte, Wert und Bearbeitungszeit. Transportkette von der Schubkarre bis zum Förderband aus dem
+Wald. Motorsäge, später Harvester. Holzzukauf als teure Bequemlichkeit.
+
+Fertig, wenn die Holzbeschaffung vollständig automatisierbar ist.
+
+Dauer: Monate.
+
+## M6 Lehrlinge, Aufträge, Schichtbetrieb
+
+Lehrlinge mit Wegfindung, Lohn, Fertigkeitsniveau und Fehlern. Auftragstafel mit Fristen in
+Spielzeit, Ruf, Marktpreise, Versandrampe für den Großhandel. Schichtbetrieb für die Zeit, in der
+niemand spielt, begrenzt auf acht Stunden. Meisterbrief-Perks.
+
+Fertig, wenn man das Spiel schließen, am nächsten Tag starten und Fortschritt vorfinden kann.
+
+Dauer: Monate.
+
+## M7 Politur
+
+Charaktereditor mit Presets, Kosmetik über Firmenmeilensteine, Arbeitskleidung. Audio-Design, in
+dem jede Maschine ihren eigenen Takt hat. Licht, Staub, Haptik. Einführung ins Spiel, Optionen,
+Tastenbelegung, Deutsch und Englisch. Spielstandmigration getestet, Verhalten bei Abstürzen
+geprüft, Balancing-Durchlauf mit dem balance-runner.
+
+Dauer: Monate.
+
+## M8 Richtung Steam
+
+Halle II, Zwischenboden, Endgame-Inhalte, Erfolge, Statistiken. Store-Seite, eigene AppID,
+Trailer, Demo. Geschlossener Playtest, Balancing, öffentlicher Playtest. Mod-Ordner und
+Workshop, wenn das Spiel steht.
+
+Dauer: Monate.
+
+## Einordnung
+
+So wie beschrieben ist das ein Mehrjahresprojekt. Die Reihenfolge ist die Versicherung dagegen:
+Nach M1 weißt du innerhalb weniger Wochen, ob der Kern trägt, und nach M2 kannst du mit Freunden
+spielen. Alles danach ist Ausbau und kein Risiko mehr.
+
+Wenn der Umfang zu groß wird, wird in dieser Reihenfolge gekürzt: M8, dann die Politur aus M7,
+dann die Zahl der Holzarten, dann Lehrlinge, dann Halle II. Nie gekürzt werden das
+Drechsel-Minispiel, die vier Automatisierungsstufen und Coop.
