@@ -119,14 +119,14 @@ namespace WoodWorkshop.PlayTests
 
             // The controller writes the head rotation every frame, so hold the input back while
             // the test aims by hand. The crate sits well below eye level.
-            InputGate.Blocked = true;
+            InputGate.Mode = InputGate.State.Minigame;
             player.Head.rotation = Quaternion.LookRotation(crate.transform.position - player.Head.position);
 
             yield return null;
             yield return null;
 
             string prompt = Interactor.Prompt;
-            InputGate.Blocked = false;
+            InputGate.Mode = InputGate.State.Play;
 
             Assert.IsNotNull(prompt, "Die Kiste meldet sich nicht, obwohl man sie ansieht");
             StringAssert.Contains("Kiste", prompt);
@@ -159,7 +159,14 @@ namespace WoodWorkshop.PlayTests
             long before = _runtime.Company.Clock.Tick;
             _runtime.Company.Clock.TimeScale = 50.0;
 
-            for (int i = 0; i < 10; i++) yield return null;
+            // Frames in a batch run can be far shorter than a tick, so wait for the clock
+            // instead of counting frames.
+            float waited = 0f;
+            while (_runtime.Company.Clock.Tick == before && waited < 5f)
+            {
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
 
             _runtime.Company.Clock.TimeScale = 1.0;
             Assert.Greater(_runtime.Company.Clock.Tick, before, "Die Uhr steht");

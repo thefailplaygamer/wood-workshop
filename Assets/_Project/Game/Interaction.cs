@@ -5,10 +5,19 @@ namespace WoodWorkshop.Game
     /// <summary>Anything the player can look at and use.</summary>
     public interface IInteractable
     {
-        /// <summary>Short line for the crosshair. Keep it to a few words.</summary>
+        /// <summary>Short line for the crosshair. A few words, not a sentence.</summary>
         string Prompt(PlayerActor actor);
         bool CanInteract(PlayerActor actor);
         void Interact(PlayerActor actor);
+    }
+
+    /// <summary>Work that takes time and stops when the key is let go.</summary>
+    public interface IHoldInteractable : IInteractable
+    {
+        void BeginHold(PlayerActor actor);
+        void Hold(PlayerActor actor, float deltaTime);
+        void EndHold(PlayerActor actor);
+        float Progress { get; }
     }
 
     /// <summary>Everything a station needs to know about the player using it.</summary>
@@ -22,29 +31,62 @@ namespace WoodWorkshop.Game
     public sealed class Interactor : MonoBehaviour
     {
         public PlayerActor Actor;
-        public float Range = 3.2f;
+        public float Range = 3.4f;
 
         public static string Prompt { get; private set; }
         public static bool Ready { get; private set; }
+        public static IInteractable Target { get; private set; }
+        public static float HoldProgress { get; private set; }
 
-        IInteractable _target;
+        IHoldInteractable _holding;
 
         void Update()
         {
             Scan();
 
-            if (InputGate.Blocked) return;
+            if (InputGate.Blocked)
+            {
+                StopHold();
+                return;
+            }
 
-            if (Input.GetKeyDown(KeyCode.E) && _target != null && _target.CanInteract(Actor))
-                _target.Interact(Actor);
+            var holdable = Target as IHoldInteractable;
+            if (holdable != null && Ready && Input.GetKey(KeyCode.E))
+            {
+                if (!ReferenceEquals(_holding, holdable))
+                {
+                    StopHold();
+                    _holding = holdable;
+                    holdable.BeginHold(Actor);
+                }
+                holdable.Hold(Actor, Time.deltaTime);
+            }
+            else
+            {
+                StopHold();
+                if (Input.GetKeyDown(KeyCode.E) && Target != null && holdable == null && Ready)
+                    Target.Interact(Actor);
+            }
+
+            HoldProgress = _holding != null ? _holding.Progress : 0f;
 
             if (Input.GetKeyDown(KeyCode.G) && Actor.Carry.IsCarrying)
                 Actor.Carry.Drop();
         }
 
+        void StopHold()
+        {
+            if (_holding != null)
+            {
+                _holding.EndHold(Actor);
+                _holding = null;
+            }
+            HoldProgress = 0f;
+        }
+
         void Scan()
         {
-            _target = null;
+            Target = null;
             Prompt = null;
             Ready = false;
 
@@ -58,7 +100,7 @@ namespace WoodWorkshop.Game
             var found = hit.collider.GetComponentInParent<IInteractable>();
             if (found == null) return;
 
-            _target = found;
+            Target = found;
             Prompt = found.Prompt(Actor);
             Ready = found.CanInteract(Actor);
         }

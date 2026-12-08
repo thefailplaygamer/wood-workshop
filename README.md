@@ -13,8 +13,25 @@ Steam-Lobbycode oder direkt über Adresse und Port.
 
 ## Stand
 
-Frühe Entwicklung. M0 steht: Projekt, Simulationskern, Werkstatt aus Code, First-Person-Steuerung,
-Tragen und Ablegen, Lager und Verkauf, Debug-Konsole, Spielstand mit Migration, zwanzig Tests.
+Frühe Entwicklung. Die Kette von Hand läuft: Baum fällen, Stamm am Sägebock ablängen, an der
+Werkbank Rohlinge sägen, an der Drechselbank einen Dübel drehen, am Stand verkaufen, im Katalog
+Werkzeug kaufen. Dazu Simulationskern, Spielstand mit Migration, Debug-Konsole und Tests, die
+ohne Unity laufen.
+
+## Steuerung
+
+```
+WASD        gehen
+Shift       rennen
+Maus        umsehen
+E           benutzen, halten für Arbeit an einer Station
+G           ablegen
+F3          Konsole
+F11         Overlay
+```
+
+An der Drechselbank zieht die waagerechte Mausbewegung den Meißel. Ruhig und gleichmäßig gibt
+einen sauberen Dübel, grob gibt einen rauen, zu grob bricht der Rohling.
 
 Zum Mitarbeiten reicht Unity 6000.3.24f1. Die Zahlen des Spiels lassen sich auch ohne Unity
 prüfen:

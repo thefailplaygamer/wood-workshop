@@ -35,6 +35,21 @@ namespace WoodWorkshop.Core
 
         public bool IsUnlocked(string upgradeId) => UnlockedUpgrades.Contains(upgradeId);
 
+        /// <summary>
+        /// Combined effect of every unlocked upgrade with this key, multiplied together. An
+        /// effect nobody bought returns one, so callers can use it without asking first.
+        /// </summary>
+        public float Multiplier(string effect, ContentDatabase content)
+        {
+            float value = 1f;
+            foreach (var id in UnlockedUpgrades)
+            {
+                var def = content.Upgrade(id);
+                if (def != null && def.Effect == effect) value *= def.Value;
+            }
+            return value;
+        }
+
         public bool TryBuyUpgrade(UpgradeDef def)
         {
             if (def == null || IsUnlocked(def.Id)) return false;

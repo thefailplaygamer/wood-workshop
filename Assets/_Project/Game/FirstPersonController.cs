@@ -33,7 +33,8 @@ namespace WoodWorkshop.Game
         void Update()
         {
             bool blocked = InputGate.Blocked;
-            if (blocked == _cursorLocked) SetCursor(!blocked);
+            bool wantLocked = !InputGate.CursorFree;
+            if (wantLocked != _cursorLocked) SetCursor(wantLocked);
 
             if (!blocked) Look();
             Move(blocked);
@@ -56,9 +57,9 @@ namespace WoodWorkshop.Game
 
             if (!blocked)
             {
-                wish = transform.right * Input.GetAxisRaw("Horizontal") + transform.forward * Input.GetAxisRaw("Vertical");
+                wish = transform.right * Keys.Sideways + transform.forward * Keys.Forward;
                 if (wish.sqrMagnitude > 1f) wish.Normalize();
-                running = Input.GetKey(KeyCode.LeftShift);
+                running = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             }
 
             float speed = (running ? RunSpeed : WalkSpeed) * SpeedFactor;
@@ -66,7 +67,7 @@ namespace WoodWorkshop.Game
             if (_body.isGrounded)
             {
                 _vertical = -1f;
-                if (!blocked && CanJump && Input.GetButtonDown("Jump")) _vertical = JumpSpeed;
+                if (!blocked && CanJump && Input.GetKeyDown(KeyCode.Space)) _vertical = JumpSpeed;
             }
             else
             {

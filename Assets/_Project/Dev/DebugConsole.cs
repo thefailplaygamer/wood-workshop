@@ -69,12 +69,22 @@ namespace WoodWorkshop.Dev
             if (Input.GetKeyDown(KeyCode.F3)) Toggle();
         }
 
+        InputGate.State _modeBefore = InputGate.State.Play;
+
         void Toggle()
         {
             _open = !_open;
-            InputGate.Blocked = _open;
+            if (_open)
+            {
+                _modeBefore = InputGate.Mode;
+                InputGate.Mode = InputGate.State.Menu;
+            }
+            else
+            {
+                InputGate.Mode = _modeBefore;
+                _input = string.Empty;
+            }
             _focusWanted = _open;
-            if (!_open) _input = string.Empty;
         }
 
         public void Print(string line)

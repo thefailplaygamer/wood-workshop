@@ -72,6 +72,8 @@ namespace WoodWorkshop.Core.Content
     {
         public string Id;
         public string Name;
+        /// <summary>One short line for the catalogue.</summary>
+        public string Note;
         public long PriceCents;
         public string Effect;
         public float Value;

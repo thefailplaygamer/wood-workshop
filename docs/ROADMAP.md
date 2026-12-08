@@ -13,11 +13,18 @@ zwanzig Core-Tests, balance-runner für die Zahlen.
 
 Offen aus M0: Unity-Lizenz aktivieren, dann einmal im Editor starten.
 
-## M1 Vertical Slice
+## M1 Vertical Slice, steht
 
 Die ganze Kette einmal von Hand, allein: Baum fällen, Stamm tragen, ablängen, Rohling sägen,
 Dübel an der Drechselbank drehen, am Stand verkaufen, ein Upgrade kaufen, das spürbar schneller
 macht.
+
+Gebaut: Bäume mit Rhythmus-Treffer und Wurf, Sägebock und Werkbank als Haltestationen, deren
+Rezepte aus JSON kommen, das Drechsel-Minispiel mit Gleichmäßigkeit als Qualität, Werkzeugkatalog
+an der Wand, fünf Upgrades mit Wirkung. Die Regeln des Minispiels liegen in `LatheJob` im Kern
+und werden ohne Unity getestet und ausbalanciert.
+
+Offen bleibt das Urteil: macht es zwanzig Minuten lang Spaß.
 
 Fertig, wenn zwanzig Minuten Spielzeit Spaß machen. Macht das Drechseln keinen Spaß, wird hier
 gestoppt und das Minispiel umgebaut, nicht weitergebaut. Dieser Meilenstein entscheidet über das

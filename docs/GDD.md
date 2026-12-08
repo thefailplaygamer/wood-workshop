@@ -111,12 +111,22 @@ vor allem anderen.
 
 ### Drechselbank
 
-Das Herzstück. Der Rohling dreht sich, oben liegt die Soll-Silhouette, in der Mitte der Rohling
-in Seitenansicht. Mit schnellen horizontalen Mausbewegungen führst du das Beitel über die Länge.
-Der Abtrag pro Sekunde ergibt sich aus Mausgeschwindigkeit, Schärfe des Beitels und Holzhärte.
-Der Andruck muss in einem grünen Band bleiben. Zu viel, und der Rohling bricht. Zu wenig, und es
-passiert fast nichts. Am Ende wird die erreichte Form mit der Soll-Form verglichen, daraus
-entsteht die Qualitätsstufe.
+Das Herzstück. Der Rohling dreht sich und liegt in Seitenansicht vor dir, das grüne Band zeigt
+den Solldurchmesser. Mit waagerechten Mausbewegungen führst du das Beitel über die Länge. Holz
+geht nur ab, solange die Maus sich bewegt, der Abtrag folgt aus Tempo, Schärfe und Holzhärte.
+Stehenbleiben bringt nichts, auf einer Stelle bleiben bricht den Rohling.
+
+Zwei Eigenschaften tragen das Minispiel. Das Beitel nimmt von hohen Stellen mehr mit als von
+tiefen, deshalb lässt sich ein verzogener Rohling wieder geradeziehen. Und es läuft über beide
+Enden hinaus, sonst bekämen die Enden nur den halben Biss und gleichmäßige Arbeit wäre unmöglich.
+
+Die Qualität entsteht nicht aus dem getroffenen Durchmesser, sondern aus der Gleichmäßigkeit:
+die Arbeit endet, sobald die dickste Stelle das Band erreicht, und gewertet wird der Abstand
+zwischen dickster und dünnster Stelle. Ruhige Züge geben einen Dübel, der das Schleifen gar nicht
+mehr braucht. Grobe geben einen rauen. Ruckartige brechen das Holz.
+
+Die Regeln liegen in `LatheJob` im Spielkern und werden ohne Unity simuliert, damit sich am
+Minispiel schrauben lässt, ohne es hundertmal von Hand zu spielen.
 
 Fortschritt heißt hier: Schablone (grünes Band wird breiter), Schnellspannfutter (Wechselzeit
 sinkt), Mehrfachspanner (vier Rohlinge gleichzeitig), Halbautomat (Taste halten statt bewegen),

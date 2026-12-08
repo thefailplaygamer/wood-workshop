@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
@@ -36,9 +37,12 @@ namespace WoodWorkshop.Tools
                               $"{db.Recipes.Count} Rezepte, {db.Machines.Count} Maschinen, {db.Upgrades.Count} Upgrades");
             Console.WriteLine();
 
-            double income = ChainReport(db);
+            double income = ChainReport(db, "saw_log_by_hand", "cut_blank_by_hand", "von Hand");
+            Console.WriteLine();
+            ChainReport(db, "bandsaw_log", "tablesaw_billet", "mit Maschinen");
             Console.WriteLine();
             PacingReport(db, income);
+            LatheReport.Print();
             Console.WriteLine();
             SaveRoundTrip(db);
             return 0;
@@ -47,27 +51,27 @@ namespace WoodWorkshop.Tools
         /// <summary>Walking, felling and carrying on top of the pure machine seconds.</summary>
         const double LegworkFactor = 1.5;
 
-        /// <summary>Prints the chain and returns euro per hour of handwork on spruce.</summary>
-        static double ChainReport(ContentDatabase db)
+        /// <summary>Prints one way through the chain and returns euro per hour on spruce.</summary>
+        static double ChainReport(ContentDatabase db, string splitId, string cutId, string label)
         {
-            var bandsaw = db.Recipe("bandsaw_log");
-            var tablesaw = db.Recipe("tablesaw_billet");
+            var split = db.Recipe(splitId);
+            var cut = db.Recipe(cutId);
             var lathe = db.Recipe("lathe_dowel");
-            if (bandsaw == null || tablesaw == null || lathe == null)
+            if (split == null || cut == null || lathe == null)
             {
                 Console.WriteLine("Kette unvollstaendig, Report entfaellt.");
                 return 0.0;
             }
 
-            int billetsPerLog = CountOut(bandsaw, "billet");
-            int blanksPerBillet = CountOut(tablesaw, "blank");
+            int billetsPerLog = CountOut(split, "billet");
+            int blanksPerBillet = CountOut(cut, "blank");
             int dowelsPerLog = billetsPerLog * blanksPerBillet;
 
-            double secondsPerLog = bandsaw.Seconds
-                                   + billetsPerLog * tablesaw.Seconds
+            double secondsPerLog = split.Seconds
+                                   + billetsPerLog * cut.Seconds
                                    + dowelsPerLog * lathe.Seconds;
 
-            Console.WriteLine($"Ein Stamm ergibt {dowelsPerLog} Duebel in {secondsPerLog:0.0} s Arbeit.");
+            Console.WriteLine($"Kette {label}: ein Stamm ergibt {dowelsPerLog} Duebel in {secondsPerLog:0.0} s Arbeit.");
             Console.WriteLine($"Das sind {secondsPerLog / dowelsPerLog:0.00} s pro Duebel ohne Laufwege.");
             Console.WriteLine();
             Console.WriteLine("Wert eines Stamms nach Holzart:");
@@ -93,12 +97,26 @@ namespace WoodWorkshop.Tools
         static void PacingReport(ContentDatabase db, double euroPerHour)
         {
             Console.WriteLine($"Akt I verdient {euroPerHour:0.00} Euro pro Stunde, Laufwege mit Faktor {LegworkFactor:0.0} eingerechnet.");
-            Console.WriteLine("Zeit bis man sich etwas leisten kann:");
+            Console.WriteLine("Zeit bis man sich etwas leisten kann, zum Einkommen von Akt I:");
 
+            var prices = new List<KeyValuePair<string, long>>();
             foreach (var pair in db.Upgrades)
-                PrintWait(pair.Value.Name, pair.Value.PriceCents, euroPerHour);
+                prices.Add(new KeyValuePair<string, long>(pair.Value.Name, pair.Value.PriceCents));
             foreach (var pair in db.Machines)
-                if (pair.Value.PriceCents > 0) PrintWait(pair.Value.Name, pair.Value.PriceCents, euroPerHour);
+                if (pair.Value.PriceCents > 0)
+                    prices.Add(new KeyValuePair<string, long>(pair.Value.Name, pair.Value.PriceCents));
+            prices.Sort((a, b) => a.Value.CompareTo(b.Value));
+
+            // Only the first two steps belong to Akt I. What costs more than that is meant to
+            // be bought later, when harder wood and the first machines have raised the income.
+            for (int i = 0; i < prices.Count; i++)
+            {
+                double minutes = prices[i].Value / 100.0 / euroPerHour * 60.0;
+                string verdict = "";
+                if (i == 0 && minutes > 45.0) verdict = "  ZU SPAET, der erste Kauf soll unter 45 min liegen";
+                if (i == 1 && minutes > 120.0) verdict = "  ZU SPAET fuer den zweiten Kauf";
+                Console.WriteLine($"  {prices[i].Key,-22} {new Money(prices[i].Value),10} {minutes,8:0} min{verdict}");
+            }
         }
 
         static void PrintWait(string name, long priceCents, double euroPerHour)

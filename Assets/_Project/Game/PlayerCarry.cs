@@ -20,7 +20,7 @@ namespace WoodWorkshop.Game
 
             Held = item;
             item.OnPickedUp(HoldPoint);
-            Controller.SpeedFactor = item.Heavy ? 0.4f : 0.95f;
+            Controller.SpeedFactor = item.Heavy ? Mathf.Min(0.4f * CartFactor(), 1f) : 0.95f;
             Controller.CanJump = !item.Heavy;
             return true;
         }
@@ -38,6 +38,13 @@ namespace WoodWorkshop.Game
             Held = null;
             Controller.SpeedFactor = 1f;
             Controller.CanJump = true;
+        }
+
+        /// <summary>A cart under the load takes most of the weight off the legs.</summary>
+        static float CartFactor()
+        {
+            var runtime = GameRuntime.Instance;
+            return runtime == null ? 1f : runtime.Company.Multiplier("carry_speed", runtime.Content);
         }
 
         /// <summary>Used when a station takes the carried item away.</summary>

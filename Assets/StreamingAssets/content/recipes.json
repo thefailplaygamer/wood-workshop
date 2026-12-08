@@ -1,17 +1,27 @@
 [
   {
-    "Id": "bandsaw_log", "Station": "bandsaw", "Seconds": 8.0, "MinLevel": "Hand",
+    "Id": "saw_log_by_hand", "Station": "sawhorse", "Seconds": 16.0, "MinLevel": "Hand",
     "Input":  [ { "Item": "log", "Count": 1 } ],
-    "Output": [ { "Item": "billet", "Count": 3 }, { "Item": "offcut", "Count": 2 } ]
+    "Output": [ { "Item": "billet", "Count": 2 }, { "Item": "offcut", "Count": 2 } ]
   },
   {
-    "Id": "tablesaw_billet", "Station": "tablesaw", "Seconds": 4.0, "MinLevel": "Hand",
+    "Id": "cut_blank_by_hand", "Station": "bench", "Seconds": 9.0, "MinLevel": "Hand",
     "Input":  [ { "Item": "billet", "Count": 1 } ],
-    "Output": [ { "Item": "blank", "Count": 4 }, { "Item": "sawdust", "Count": 1 } ]
+    "Output": [ { "Item": "blank", "Count": 3 }, { "Item": "sawdust", "Count": 2 } ]
   },
   {
     "Id": "lathe_dowel", "Station": "lathe", "Seconds": 6.0, "MinLevel": "Hand",
     "Input":  [ { "Item": "blank", "Count": 1 } ],
     "Output": [ { "Item": "dowel_8x40", "Count": 1 }, { "Item": "sawdust", "Count": 1 } ]
+  },
+  {
+    "Id": "bandsaw_log", "Station": "bandsaw", "Seconds": 8.0, "MinLevel": "Tool",
+    "Input":  [ { "Item": "log", "Count": 1 } ],
+    "Output": [ { "Item": "billet", "Count": 3 }, { "Item": "offcut", "Count": 2 } ]
+  },
+  {
+    "Id": "tablesaw_billet", "Station": "tablesaw", "Seconds": 4.0, "MinLevel": "Tool",
+    "Input":  [ { "Item": "billet", "Count": 1 } ],
+    "Output": [ { "Item": "blank", "Count": 4 }, { "Item": "sawdust", "Count": 1 } ]
   }
 ]

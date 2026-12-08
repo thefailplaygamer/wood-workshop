@@ -23,6 +23,107 @@ namespace WoodWorkshop.Dev
 
             CommandRegistry.Add("clear", "clear", "Leert die Ausgabe", (args, console) => console.Clear());
 
+            CommandRegistry.Add("input", "input", "Zeigt Achsen und angeschlossene Geraete", (args, console) =>
+            {
+                console.Print("Horizontal " + Input.GetAxisRaw("Horizontal").ToString("0.00") +
+                              "   Vertical " + Input.GetAxisRaw("Vertical").ToString("0.00") +
+                              "   (werden nicht mehr zum Laufen benutzt)");
+                var sticks = Input.GetJoystickNames();
+                if (sticks.Length == 0)
+                {
+                    console.Print("Kein Joystick angemeldet");
+                    return;
+                }
+                for (int i = 0; i < sticks.Length; i++)
+                {
+                    string name = string.IsNullOrEmpty(sticks[i]) ? "leerer Steckplatz" : sticks[i];
+                    console.Print("  Joystick " + (i + 1) + ": " + name);
+                }
+            });
+
+            CommandRegistry.Add("fell", "fell", "Faellt den naechsten Baum sofort", (args, console) =>
+            {
+                var player = Bootstrap.Player;
+                if (player == null)
+                {
+                    console.Print("Kein Spieler da");
+                    return;
+                }
+
+                FellableTree closest = null;
+                float best = float.MaxValue;
+                foreach (var tree in Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None))
+                {
+                    float distance = Vector3.Distance(player.transform.position, tree.transform.position);
+                    if (distance >= best) continue;
+                    best = distance;
+                    closest = tree;
+                }
+
+                if (closest == null)
+                {
+                    console.Print("Kein Baum mehr da");
+                    return;
+                }
+
+                closest.Health = 0.1f;
+                closest.Interact(player);
+                console.Print("Baum in " + best.ToString("0.0") + " m faellt");
+            });
+
+            CommandRegistry.Add("turn", "turn [anzahl]", "Dreht Duebel ohne Minispiel", (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                var company = Company(console);
+                if (company == null || runtime == null) return;
+
+                int count = 1;
+                if (args.Length > 0 && !int.TryParse(args[0], out count)) count = 1;
+                if (count < 1) count = 1;
+
+                var recipe = runtime.Content.Recipe("lathe_dowel");
+                if (recipe == null)
+                {
+                    console.Print("Rezept lathe_dowel fehlt");
+                    return;
+                }
+
+                company.Cheated = true;
+                for (int i = 0; i < count; i++)
+                {
+                    company.Store.Add(new ItemKey("dowel_8x40", "spruce", Quality.Raw), 1);
+                    company.DowelsMade++;
+                }
+                console.Print(count + " Duebel ins Lager");
+            });
+
+            CommandRegistry.Add("buy", "buy <id>", "Kauft ein Upgrade", (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                var company = Company(console);
+                if (company == null || runtime == null) return;
+
+                if (args.Length == 0)
+                {
+                    foreach (var pair in runtime.Content.Upgrades)
+                    {
+                        var def = pair.Value;
+                        console.Print("  " + def.Id.PadRight(16) + new Money(def.PriceCents).ToString().PadRight(14) +
+                                      (company.IsUnlocked(def.Id) ? "gekauft" : def.Effect + " x" + def.Value));
+                    }
+                    return;
+                }
+
+                var wanted = runtime.Content.Upgrade(args[0]);
+                if (wanted == null)
+                {
+                    console.Print("Unbekannt: " + args[0]);
+                    return;
+                }
+
+                console.Print(company.TryBuyUpgrade(wanted) ? wanted.Name + " gekauft" : "Geht nicht, Geld oder Voraussetzung fehlt");
+            });
+
             CommandRegistry.Add("money", "money <betrag|+betrag>", "Setzt oder erhoeht das Konto", (args, console) =>
             {
                 var company = Company(console);

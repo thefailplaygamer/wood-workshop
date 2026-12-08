@@ -61,11 +61,19 @@ namespace WoodWorkshop.Game
 
         static void Interior(Transform root)
         {
-            Box(root, "Werkbank", new Vector3(0f, 0.45f, 2.4f), new Vector3(2.4f, 0.9f, 0.8f), Materials.DarkWood);
+            var bench = Box(root, "Werkbank", new Vector3(0f, 0.45f, 2.4f), new Vector3(2.4f, 0.9f, 0.8f), Materials.DarkWood);
+            Station(bench, "bench", "Werkbank");
 
-            Box(root, "Drechselbank Fuss", new Vector3(-2.2f, 0.4f, 0f), new Vector3(0.6f, 0.8f, 1.9f), Materials.Metal);
+            var horse = Box(root, "Saegebock", new Vector3(2.3f, 0.5f, 2.2f), new Vector3(1.2f, 1.0f, 0.9f), Materials.Wood);
+            Station(horse, "sawhorse", "Sägebock");
+
+            var lathe = Box(root, "Drechselbank", new Vector3(-2.2f, 0.4f, 0f), new Vector3(0.6f, 0.8f, 1.9f), Materials.Metal);
+            lathe.AddComponent<Lathe>();
             var spindle = Cylinder(root, "Spindel", new Vector3(-2.2f, 0.95f, 0f), new Vector3(0.12f, 0.8f, 0.12f), Materials.Metal);
             spindle.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+            var board = Box(root, "Werkzeugkatalog", new Vector3(-2.85f, 1.6f, 2.2f), new Vector3(0.1f, 0.9f, 1.4f), Materials.Wood);
+            board.AddComponent<Shop>();
 
             var crate = Box(root, "Kiste", new Vector3(2.3f, 0.35f, 0f), new Vector3(0.9f, 0.7f, 0.7f), Materials.Wood);
             crate.AddComponent<Crate>();
@@ -88,7 +96,16 @@ namespace WoodWorkshop.Game
             ItemFactory.Spawn(new ItemKey("log", "beech"), new Vector3(2.4f, 0.25f, -7.8f), root);
         }
 
-        /// <summary>Placeholder trees. The real forest with sectors and regrowth arrives in M5.</summary>
+        static HandStation Station(GameObject go, string stationId, string label)
+        {
+            var station = go.AddComponent<HandStation>();
+            station.StationId = stationId;
+            station.Label = label;
+            station.SpeedEffect = "saw_speed";
+            return station;
+        }
+
+        /// <summary>Placeholder trees. Sectors, regrowth and planting arrive in M5.</summary>
         static void Forest(Transform root)
         {
             var forest = new GameObject("Wald").transform;
@@ -102,11 +119,30 @@ namespace WoodWorkshop.Game
                 if (at.z < 0f && Mathf.Abs(at.x) < 6f && at.z > -12f) continue;
 
                 float height = Random.Range(4.5f, 7.5f);
-                Cylinder(forest, "Stamm", at + new Vector3(0f, height / 2f, 0f),
+
+                var tree = new GameObject("Baum").transform;
+                tree.SetParent(forest, false);
+                tree.localPosition = at;
+
+                Cylinder(tree, "Stamm", new Vector3(0f, height / 2f, 0f),
                     new Vector3(0.45f, height / 2f, 0.45f), Materials.DarkWood);
-                Sphere(forest, "Krone", at + new Vector3(0f, height + 0.6f, 0f),
+                Sphere(tree, "Krone", new Vector3(0f, height + 0.6f, 0f),
                     Vector3.one * Random.Range(3f, 4.6f), Materials.Leaves);
+
+                var fellable = tree.gameObject.AddComponent<FellableTree>();
+                fellable.WoodId = WoodAt(distance);
+                fellable.TrunkHeight = height;
+                fellable.Health = 110f + height * 9f;
+                fellable.LogCount = height > 6.2f ? 3 : 2;
             }
+        }
+
+        /// <summary>Harder wood stands further out, so the walk is what gates it.</summary>
+        static string WoodAt(float distance)
+        {
+            if (distance < 21f) return Random.value < 0.5f ? "spruce" : "pine";
+            if (distance < 31f) return "birch";
+            return "beech";
         }
 
         static GameObject Box(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>
