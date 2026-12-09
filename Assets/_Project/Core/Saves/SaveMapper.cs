@@ -24,6 +24,7 @@ namespace WoodWorkshop.Core.Saves
 
             Write(data.Store, company.Store);
             Write(data.Stand, company.Stand);
+            WriteMachines(data, company);
 
             foreach (var member in company.Crew.Members)
             {
@@ -53,6 +54,65 @@ namespace WoodWorkshop.Core.Saves
                 });
         }
 
+        static void WriteMachines(SaveData into, CompanyState company)
+        {
+            foreach (var machine in company.Factory.All)
+            {
+                var saved = new SavedMachine
+                {
+                    Kind = machine.KindId,
+                    X = machine.X,
+                    Z = machine.Z,
+                    Yaw = machine.Yaw,
+                    Recipe = machine.RecipeId,
+                    Wood = machine.WoodId,
+                    Progress = machine.Progress,
+                    Needed = machine.Needed,
+                    TicksRun = machine.TicksRun
+                };
+
+                if (machine.Input != null) Write(saved.Input, machine.Input);
+                if (machine.Output != null) Write(saved.Output, machine.Output);
+
+                into.Machines.Add(saved);
+            }
+        }
+
+        /// <summary>
+        /// Machines back into the hall, exactly where they stood. Nothing is asked about
+        /// whether they fit, because a save is a fact and not a proposal.
+        /// </summary>
+        static void ReadMachines(CompanyState company, SaveData data, ContentDatabase content)
+        {
+            if (data.Machines == null) return;
+
+            foreach (var saved in data.Machines)
+            {
+                var def = content != null ? content.Machine(saved.Kind) : null;
+                if (def == null) continue;
+
+                var machine = new Production.Machine
+                {
+                    KindId = saved.Kind,
+                    X = saved.X,
+                    Z = saved.Z,
+                    Yaw = saved.Yaw,
+                    RecipeId = saved.Recipe,
+                    WoodId = saved.Wood,
+                    Progress = saved.Progress,
+                    Needed = saved.Needed,
+                    TicksRun = saved.TicksRun,
+                    Input = new Inventory(def.InputSlots, content),
+                    Output = new Inventory(def.OutputSlots, content)
+                };
+
+                Read(machine.Input, saved.Input);
+                Read(machine.Output, saved.Output);
+
+                company.Factory.Adopt(machine);
+            }
+        }
+
         static void Read(Inventory into, System.Collections.Generic.List<SavedStack> from)
         {
             if (from == null) return;
@@ -78,6 +138,7 @@ namespace WoodWorkshop.Core.Saves
             company.UnlockedWoods.Clear();
             foreach (var id in data.UnlockedWoods) company.UnlockedWoods.Add(id);
             Read(company.Store, data.Store);
+            ReadMachines(company, data, content);
             Read(company.Stand, data.Stand);
 
             if (data.Crew != null && data.Crew.Count > 0)

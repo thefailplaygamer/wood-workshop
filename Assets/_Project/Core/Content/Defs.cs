@@ -93,6 +93,16 @@ namespace WoodWorkshop.Core.Content
         public float FootprintX = 1f;
         public float FootprintZ = 1f;
         public List<string> Recipes = new List<string>();
+
+        /// <summary>Fächer für das, was hineingelegt und herausgenommen wird.</summary>
+        public int InputSlots = 4;
+        public int OutputSlots = 4;
+
+        /// <summary>
+        /// Laufstunden bis zur Wartung. Null heißt, die Maschine verschleißt nicht, und das
+        /// gilt für alles, was von Hand bedient wird.
+        /// </summary>
+        public float ServiceHours;
     }
 
     public sealed class UpgradeDef

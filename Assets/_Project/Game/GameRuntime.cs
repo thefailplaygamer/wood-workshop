@@ -68,11 +68,17 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
-        /// One fixed step of the factory. Still empty, the machines move in with M3. Whatever
-        /// lands here runs on integers only, so a run at time scale 1000 ends up identical.
+        /// One fixed step of the factory. Whole ticks only, so a run at time scale 1000 ends up
+        /// identical to one at normal speed.
+        ///
+        /// Only the host runs the workshop. A guest sees the result in the next picture, and
+        /// that is what keeps two machines from producing twice.
         /// </summary>
         void Simulate(int ticks)
         {
+            if (NetGame.IsGuest) return;
+
+            Company.Factory.Step(Content, ticks);
         }
 
         public void ReloadContent()

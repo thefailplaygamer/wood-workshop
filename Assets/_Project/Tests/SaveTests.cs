@@ -95,6 +95,78 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// Machines stand where they were put down, with what was in them and how far the
+        /// running cycle got. A layout that loads differently than it was left is worse than no
+        /// layout at all.
+        /// </summary>
+        [Test]
+        public void MaschinenStehenNachDemLadenWiederDa()
+        {
+            var content = Content();
+            content.Add(new ItemDef { Id = "billet", Name = "Abschnitt", StackSize = 8 });
+            content.Add(new WoodDef { Id = "beech", Name = "Buche" });
+            content.Add(new MachineDef
+            {
+                Id = "auto_saw",
+                Name = "Vollautomat",
+                Level = AutomationLevel.FullAuto,
+                InputSlots = 2,
+                OutputSlots = 3
+            });
+
+            var company = new CompanyState(content, new Money(0));
+
+            string note;
+            var machine = company.Factory.Place(content, "auto_saw", 1.5f, -2.25f, 90f, out note);
+            Assert.IsNotNull(machine, note);
+
+            machine.Input.Add(new ItemKey("billet", "beech"), 4);
+            machine.RecipeId = "cut_blank";
+            machine.WoodId = "beech";
+            machine.Progress = 7;
+            machine.Needed = 20;
+            machine.TicksRun = 1234;
+
+            var back = SaveMapper.FromSave(SaveMapper.ToSave(company), content);
+
+            Assert.AreEqual(1, back.Factory.Count, "Die Maschine ist nicht mitgekommen");
+
+            var loaded = back.Factory.At(0);
+            Assert.AreEqual("auto_saw", loaded.KindId);
+            Assert.AreEqual(1.5f, loaded.X, 0.001f);
+            Assert.AreEqual(-2.25f, loaded.Z, 0.001f);
+            Assert.AreEqual(90f, loaded.Yaw, 0.001f);
+            Assert.AreEqual("cut_blank", loaded.RecipeId, "Der laufende Takt ist weg");
+            Assert.AreEqual("beech", loaded.WoodId, "Das Holz im Werkstueck ist weg");
+            Assert.AreEqual(7L, loaded.Progress);
+            Assert.AreEqual(20L, loaded.Needed);
+            Assert.AreEqual(1234L, loaded.TicksRun, "Der Verschleiss ist weg");
+            Assert.AreEqual(4, loaded.Input.CountOf(new ItemKey("billet", "beech")), "Die Kiste ist leer");
+            Assert.AreEqual(2, loaded.Input.SlotCount, "Die Faecher kommen nicht aus den Daten");
+            Assert.AreEqual(3, loaded.Output.SlotCount);
+        }
+
+        /// <summary>A save from before the machines loads with an empty hall and keeps the rest.</summary>
+        [Test]
+        public void EinStandOhneMaschinenBleibtLesbar()
+        {
+            WriteRaw(_path,
+                "{\"SchemaVersion\":4,\"CompanyName\":\"Vorher\",\"MoneyCents\":4200," +
+                "\"Crew\":[{\"PlayerKey\":\"host\",\"Name\":\"Meister\",\"TicksWorked\":5}]}");
+
+            var notes = new System.Collections.Generic.List<string>();
+            var data = SaveSystem.Load(_path, notes);
+
+            Assert.AreEqual(SaveSystem.CurrentSchemaVersion, data.SchemaVersion);
+            Assert.IsNotNull(data.Machines, "Die Maschinenliste fehlt ganz");
+            Assert.AreEqual(0, data.Machines.Count, "Aus dem Nichts sind Maschinen aufgetaucht");
+
+            var company = SaveMapper.FromSave(data, Content());
+            Assert.AreEqual(0, company.Factory.Count);
+            Assert.AreEqual(4200L, company.Wallet.Balance.Cents, "Der Rest ist bei der Migration verloren gegangen");
+        }
+
+        /// <summary>
         /// A version three save had one pack and no crew. It belonged to whoever played, so it
         /// has to end up with the host and not in nobody's hands.
         /// </summary>

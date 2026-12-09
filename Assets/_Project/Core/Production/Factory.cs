@@ -1,0 +1,401 @@
+using System.Collections.Generic;
+using WoodWorkshop.Core.Content;
+
+namespace WoodWorkshop.Core.Production
+{
+    /// <summary>
+    /// Every machine in the workshop, in one list, stepped in one pass. No machine updates
+    /// itself, there is no object per dowel, and the whole thing runs without Unity so the
+    /// numbers can be tested.
+    ///
+    /// The order in the list decides everything that has to be decided in an order, which is
+    /// what makes two computers agree: who gets the last watt, who gets the last free slot.
+    /// </summary>
+    public sealed class Factory
+    {
+        readonly List<Machine> _machines = new List<Machine>();
+
+        /// <summary>
+        /// What the house connection carries. Three and a half kilowatts is a socket in a
+        /// garage, and that is where the workshop starts.
+        /// </summary>
+        public float PowerSupply = 3.5f;
+
+        /// <summary>What the machines drew in the last tick.</summary>
+        public float PowerUse { get; private set; }
+
+        public int Count => _machines.Count;
+        public Machine At(int index) => _machines[index];
+        public IEnumerable<Machine> All => _machines;
+
+        public void Clear() => _machines.Clear();
+
+        /// <summary>
+        /// Puts a machine down. Returns null when it does not fit, and then why is in the note.
+        /// </summary>
+        public Machine Place(ContentDatabase content, string kindId, float x, float z, float yaw,
+                             out string note)
+        {
+            note = null;
+
+            var def = content != null ? content.Machine(kindId) : null;
+            if (def == null)
+            {
+                note = "Diese Maschine gibt es nicht";
+                return null;
+            }
+
+            if (!Free(content, kindId, x, z, yaw, null))
+            {
+                note = "Da steht schon etwas";
+                return null;
+            }
+
+            var machine = new Machine
+            {
+                KindId = kindId,
+                X = x,
+                Z = z,
+                Yaw = Quarter(yaw),
+                Input = new Inventory(def.InputSlots, content),
+                Output = new Inventory(def.OutputSlots, content)
+            };
+
+            _machines.Add(machine);
+            return machine;
+        }
+
+        /// <summary>Takes it away again. What was inside is handed back by the caller.</summary>
+        public bool Remove(Machine machine) => machine != null && _machines.Remove(machine);
+
+        /// <summary>
+        /// Puts a machine back where it stood, without asking whether it fits. A save is a
+        /// fact, and a layout that loads differently than it was left is worse than one that
+        /// breaks a rule written later.
+        /// </summary>
+        public void Adopt(Machine machine)
+        {
+            if (machine != null) _machines.Add(machine);
+        }
+
+        public Machine Nearest(float x, float z, float reach)
+        {
+            Machine found = null;
+            float best = reach * reach;
+
+            for (int i = 0; i < _machines.Count; i++)
+            {
+                float dx = _machines[i].X - x;
+                float dz = _machines[i].Z - z;
+                float away = dx * dx + dz * dz;
+
+                if (away > best) continue;
+                best = away;
+                found = _machines[i];
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Whether a footprint at this spot is clear of every machine but the one named, which
+        /// is how a machine can be asked whether it may stay where it is.
+        /// </summary>
+        public bool Free(ContentDatabase content, string kindId, float x, float z, float yaw,
+                         Machine except)
+        {
+            var def = content != null ? content.Machine(kindId) : null;
+            if (def == null) return false;
+
+            float width, depth;
+            Footprint(def, yaw, out width, out depth);
+
+            for (int i = 0; i < _machines.Count; i++)
+            {
+                var other = _machines[i];
+                if (ReferenceEquals(other, except)) continue;
+
+                var otherDef = content.Machine(other.KindId);
+                if (otherDef == null) continue;
+
+                float otherWidth, otherDepth;
+                Footprint(otherDef, other.Yaw, out otherWidth, out otherDepth);
+
+                bool apartX = Away(x, other.X) >= (width + otherWidth) / 2f;
+                bool apartZ = Away(z, other.Z) >= (depth + otherDepth) / 2f;
+
+                if (!apartX && !apartZ) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// The footprint as an axis aligned rectangle. Turned by a quarter, length and depth
+        /// swap places. Anything between is snapped, because a machine standing crooked is a
+        /// collision test nobody can read.
+        /// </summary>
+        public static void Footprint(MachineDef def, float yaw, out float width, out float depth)
+        {
+            bool sideways = Turned(yaw);
+            width = sideways ? def.FootprintZ : def.FootprintX;
+            depth = sideways ? def.FootprintX : def.FootprintZ;
+        }
+
+        static bool Turned(float yaw)
+        {
+            int quarters = ((int)(Quarter(yaw) / 90f)) & 3;
+            return quarters == 1 || quarters == 3;
+        }
+
+        /// <summary>Yaw snapped to a quarter turn, between zero and three hundred sixty.</summary>
+        public static float Quarter(float yaw)
+        {
+            int quarters = (int)System.Math.Round(yaw / 90.0);
+            quarters %= 4;
+            if (quarters < 0) quarters += 4;
+            return quarters * 90f;
+        }
+
+        static float Away(float a, float b) => a > b ? a - b : b - a;
+
+        /// <summary>
+        /// One pass over every machine. Ticks are whole simulation steps, so the same run gives
+        /// the same result whatever the frame rate was.
+        /// </summary>
+        public void Step(ContentDatabase content, int ticks)
+        {
+            if (content == null || _machines.Count == 0) return;
+
+            for (int t = 0; t < ticks; t++) Tick(content);
+        }
+
+        void Tick(ContentDatabase content)
+        {
+            float left = PowerSupply;
+            float used = 0f;
+
+            for (int i = 0; i < _machines.Count; i++)
+            {
+                var machine = _machines[i];
+                var def = content.Machine(machine.KindId);
+
+                if (def == null)
+                {
+                    machine.Stop = MachineStop.NoRecipe;
+                    continue;
+                }
+
+                if (machine.WantsService(def))
+                {
+                    machine.Stop = MachineStop.Worn;
+                    continue;
+                }
+
+                // A half automatic machine runs while somebody stands next to it and refills.
+                if (def.Level <= AutomationLevel.SemiAuto && !machine.Attended)
+                {
+                    machine.Stop = MachineStop.NoHand;
+                    continue;
+                }
+
+                if (def.PowerKw > 0f)
+                {
+                    if (def.PowerKw > left)
+                    {
+                        machine.Stop = MachineStop.NoPower;
+                        continue;
+                    }
+
+                    left -= def.PowerKw;
+                    used += def.PowerKw;
+                }
+
+                Work(content, machine, def);
+            }
+
+            PowerUse = used;
+        }
+
+        void Work(ContentDatabase content, Machine machine, MachineDef def)
+        {
+            // A cycle that is waiting to be unloaded blocks the machine, nothing is lost.
+            if (machine.Needed > 0 && machine.Progress >= machine.Needed)
+            {
+                if (!Deliver(content, machine)) return;
+            }
+
+            if (machine.Needed == 0 && !Load(content, machine, def)) return;
+
+            machine.Stop = MachineStop.Runs;
+            machine.Progress++;
+            machine.TicksRun++;
+
+            if (machine.Progress >= machine.Needed) Deliver(content, machine);
+        }
+
+        /// <summary>
+        /// Starts a cycle: the first recipe whose parts are in the input, and the wood of those
+        /// parts is remembered so the dowel comes out of the same tree.
+        /// </summary>
+        bool Load(ContentDatabase content, Machine machine, MachineDef def)
+        {
+            if (def.Recipes.Count == 0)
+            {
+                machine.Stop = MachineStop.NoRecipe;
+                return false;
+            }
+
+            for (int r = 0; r < def.Recipes.Count; r++)
+            {
+                var recipe = content.Recipe(def.Recipes[r]);
+                if (recipe == null || recipe.MinLevel > def.Level) continue;
+
+                string wood;
+                if (!Holds(content, machine.Input, recipe, out wood)) continue;
+
+                for (int i = 0; i < recipe.Input.Count; i++)
+                {
+                    var amount = recipe.Input[i];
+                    var item = content.Item(amount.Item);
+                    machine.Input.Remove(new ItemKey(amount.Item, item != null && item.HasWood ? wood : null),
+                                         amount.Count);
+                }
+
+                machine.RecipeId = recipe.Id;
+                machine.WoodId = wood;
+                machine.Progress = 0;
+                machine.Needed = Length(content, recipe, wood);
+                return true;
+            }
+
+            machine.Stop = MachineStop.NoInput;
+            return false;
+        }
+
+        /// <summary>
+        /// Whether the input holds everything for one cycle, all of it out of the same wood.
+        /// Mixing two woods in one dowel is not a thing.
+        /// </summary>
+        static bool Holds(ContentDatabase content, Inventory input, RecipeDef recipe, out string wood)
+        {
+            wood = null;
+
+            // The wood comes from the first part that has one.
+            for (int i = 0; i < recipe.Input.Count; i++)
+            {
+                var item = content.Item(recipe.Input[i].Item);
+                if (item == null || !item.HasWood) continue;
+
+                foreach (var slot in input.Used())
+                {
+                    if (slot.Key.ItemId != recipe.Input[i].Item) continue;
+                    wood = slot.Key.WoodId;
+                    break;
+                }
+
+                if (wood != null) break;
+            }
+
+            for (int i = 0; i < recipe.Input.Count; i++)
+            {
+                var amount = recipe.Input[i];
+                var item = content.Item(amount.Item);
+                var key = new ItemKey(amount.Item, item != null && item.HasWood ? wood : null);
+
+                if (!input.Has(key, amount.Count)) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Puts the finished parts into the output. False when they do not fit, and then the
+        /// cycle stays finished and waits instead of throwing the work away.
+        /// </summary>
+        bool Deliver(ContentDatabase content, Machine machine)
+        {
+            var recipe = content.Recipe(machine.RecipeId);
+            if (recipe == null)
+            {
+                machine.Needed = 0;
+                machine.Progress = 0;
+                return true;
+            }
+
+            if (!Fits(content, machine, recipe))
+            {
+                machine.Stop = MachineStop.OutputFull;
+                return false;
+            }
+
+            for (int i = 0; i < recipe.Output.Count; i++)
+            {
+                var amount = recipe.Output[i];
+                var item = content.Item(amount.Item);
+                var key = new ItemKey(amount.Item, item != null && item.HasWood ? machine.WoodId : null);
+
+                machine.Output.Add(key, amount.Count);
+            }
+
+            machine.RecipeId = null;
+            machine.Progress = 0;
+            machine.Needed = 0;
+            return true;
+        }
+
+        /// <summary>
+        /// Whether the whole batch fits. Asked before anything is added, so half a batch never
+        /// lands in the box.
+        /// </summary>
+        static bool Fits(ContentDatabase content, Machine machine, RecipeDef recipe)
+        {
+            int free = 0;
+            for (int i = 0; i < machine.Output.SlotCount; i++)
+                if (machine.Output.Slot(i).IsEmpty) free++;
+
+            for (int i = 0; i < recipe.Output.Count; i++)
+            {
+                var amount = recipe.Output[i];
+                var item = content.Item(amount.Item);
+                var key = new ItemKey(amount.Item, item != null && item.HasWood ? machine.WoodId : null);
+
+                int room = 0;
+                int stack = item != null && item.StackSize > 0 ? item.StackSize : 1;
+
+                for (int s = 0; s < machine.Output.SlotCount; s++)
+                {
+                    var slot = machine.Output.Slot(s);
+                    if (slot.IsEmpty || !slot.Key.Equals(key)) continue;
+                    room += stack - slot.Count;
+                }
+
+                if (room >= amount.Count) continue;
+
+                int boxes = (amount.Count - room + stack - 1) / stack;
+                if (boxes > free) return false;
+                free -= boxes;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// How long one cycle takes, in ticks. Hard wood takes longer, the same way it does in
+        /// the hand stations, and the result is whole ticks so nothing drifts.
+        /// </summary>
+        public static long Length(ContentDatabase content, RecipeDef recipe, string woodId)
+        {
+            if (recipe == null) return 1;
+
+            float seconds = recipe.Seconds;
+
+            // Hard wood takes longer, the same factor the hand stations use.
+            var wood = content != null ? content.Wood(woodId) : null;
+            if (wood != null && wood.Hardness > 0f) seconds *= wood.Hardness;
+
+            long ticks = (long)System.Math.Round(seconds * Machine.SimulationRate);
+            return ticks < 1 ? 1 : ticks;
+        }
+    }
+}

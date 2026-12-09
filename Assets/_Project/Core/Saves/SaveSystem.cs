@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
 
         public static void Save(string path, SaveData data)
         {
@@ -148,6 +148,15 @@ namespace WoodWorkshop.Core.Saves
                         { "Backpack", root["Backpack"] ?? new JArray() },
                         { "SelectedSlot", root["SelectedSlot"] ?? 0 }
                     });
+                }
+            },
+
+            // Version 5 put machines into the workshop. An older save has none, and an empty
+            // list is written in so the loaded save says that instead of leaving it open.
+            {
+                5, root =>
+                {
+                    if (root["Machines"] == null) root["Machines"] = new JArray();
                 }
             },
         };

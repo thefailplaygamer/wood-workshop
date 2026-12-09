@@ -14,6 +14,12 @@ namespace WoodWorkshop.Core
         public string CompanyName = "Holzwerkstatt";
         public Wallet Wallet;
         public Inventory Store;
+
+        /// <summary>
+        /// Every machine standing in the workshop. Belongs to the firm and not to the scene, so
+        /// it is saved, it is sent to guests and it runs without Unity.
+        /// </summary>
+        public readonly Production.Factory Factory = new Production.Factory();
         public SimClock Clock = new SimClock();
 
         /// <summary>Everybody who works here, each with their own pack.</summary>

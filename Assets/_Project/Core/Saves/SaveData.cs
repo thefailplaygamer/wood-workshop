@@ -26,6 +26,27 @@ namespace WoodWorkshop.Core.Saves
         public int SelectedSlot;
     }
 
+    /// <summary>
+    /// A machine as it stands in the hall, with what is in it and how far the running cycle
+    /// got. Position and not a grid cell, because the workshop has no grid.
+    /// </summary>
+    public sealed class SavedMachine
+    {
+        public string Kind;
+        public float X;
+        public float Z;
+        public float Yaw;
+
+        public string Recipe;
+        public string Wood;
+        public long Progress;
+        public long Needed;
+        public long TicksRun;
+
+        public List<SavedStack> Input = new List<SavedStack>();
+        public List<SavedStack> Output = new List<SavedStack>();
+    }
+
     public sealed class SaveData
     {
         public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
@@ -42,6 +63,7 @@ namespace WoodWorkshop.Core.Saves
         public List<string> UnlockedUpgrades = new List<string>();
         public List<string> UnlockedWoods = new List<string>();
         public List<SavedStack> Store = new List<SavedStack>();
+        public List<SavedMachine> Machines = new List<SavedMachine>();
         public List<SavedCrewMember> Crew = new List<SavedCrewMember>();
 
         /// <summary>

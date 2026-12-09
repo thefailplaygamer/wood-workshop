@@ -226,13 +226,17 @@ Ein anderer Stand bedeutet eine andere Welt. Laden ersetzt deshalb die Firma und
 Werkstatt neu auf, wie ein neues Spiel. Sonst stünden die Bäume und die herumliegenden Bretter
 aus einem fremden Spiel in der geladenen Firma.
 
+Maschinen stehen seit Version 5 im Spielstand, mit Ort, Vierteldrehung, Inhalt beider Kisten,
+dem laufenden Takt und der Laufzeit seit der letzten Wartung.
+
 Jeder Spielstand trägt eine `schemaVersion`. Beim Laden laufen Migrationsschritte nacheinander
 durch. Das wird ab dem ersten Tag eingebaut, sonst sind alle älteren Spielstände beim ersten
 Umbau verloren. Version 2 kam mit dem Rucksack des Spielers und der Auslage des Verkaufsstands,
 alte Spielstände starten dort leer und behalten ihr Lager. Version 3 machte aus Axt, Beitel und
 Säge Gegenstände und legt sie einmalig ins Lager. Version 4 gab jedem Mann seinen eigenen
-Rucksack und schob den einen Rucksack, den ein alter Spielstand hatte, zum Host. Für jeden
-Schritt gibt es einen Test, der einen alten Spielstand lädt und nachsieht.
+Rucksack und schob den einen Rucksack, den ein alter Spielstand hatte, zum Host. Version 5
+nahm die Maschinen dazu, ein älterer Stand bekommt eine leere Halle. Für jeden Schritt gibt es
+einen Test, der einen alten Spielstand lädt und nachsieht.
 
 Im Spielstand steht auch die Belegschaft: eine Liste von Spielerschlüsseln (Steam-ID oder bei
 direktem Beitritt ein lokal erzeugter Schlüssel) mit Namen, Rucksack und Statistik. Unbekannter
@@ -304,6 +308,38 @@ Sicherungen `.bak1` bis `.bak3` sind nach drei Autospeichern aufgebraucht, diese
 
 Die Knöpfe heißen, was sie tun. Der Witz steht in den Zeilen darunter, nie auf dem Knopf, weil
 niemand raten soll, was "Gesellen rufen" mit Hosten zu tun hat.
+
+## Maschinen
+
+Jede Maschine ist ein Eintrag in einer Liste, die in einem Durchlauf getaktet wird. Keine
+Maschine hat ein eigenes `Update`, kein Dübel ist ein Objekt mit Physik, und das Ganze liegt im
+Kern ohne Unity, damit sich an den Zahlen schrauben lässt, ohne das Spiel zu starten.
+
+Die Reihenfolge in der Liste entscheidet alles, was in einer Reihenfolge entschieden werden
+muss: wer das letzte Watt bekommt und wer das letzte freie Fach. Zwei Rechner kommen damit zum
+selben Ergebnis, ohne sich darüber abzustimmen.
+
+Ein Takt ist ein Zehntel einer Sekunde, und die Dauer eines Durchlaufs steht als ganze Zahl von
+Takten fest, sobald er anfängt. Harte Hölzer dauern länger, mit demselben Faktor, den auch die
+Handarbeit benutzt. Das Holz des Werkstücks wandert mit: was aus Buche hineingeht, kommt aus
+Buche heraus, und zwei Hölzer in einem Dübel gibt es nicht.
+
+Fertige Arbeit, die nicht in die Kiste passt, wird nicht weggeworfen. Der Durchlauf bleibt
+fertig stehen und die Maschine wartet, bis jemand die Kiste leert. Angefangen wird ein Durchlauf
+nur, wenn alle Teile da sind, und abgeliefert wird nur, wenn die ganze Ladung Platz hat.
+
+Eine halbautomatische Maschine läuft, solange jemand daneben steht. Das Spiel setzt dafür ein
+Häkchen pro Maschine, der Kern fragt es nur ab. Erst der Vollautomat läuft allein, und damit ist
+diese Grenze eine Zeile und kein Sonderfall.
+
+Strom ist eine Grenze und keine Kurve: reicht der Anschluss nicht, bleibt die Maschine stehen,
+die in der Liste zu spät kommt. Verschleiß zählt Laufzeit und nicht Standzeit. Nach den
+Laufstunden aus den Inhaltsdaten will die Maschine Wartung und produziert bis dahin nichts mehr.
+
+Ein Gitter gibt es nicht. Eine Maschine kennt ihre Position und ihre Vierteldrehung, und ob sie
+irgendwo hinpasst, entscheidet sich über die Grundflächen aus den Inhaltsdaten. Beim Laden wird
+nichts geprüft: ein Spielstand ist eine Tatsache und kein Vorschlag, und eine Halle, die anders
+lädt als sie verlassen wurde, wäre schlimmer als eine, die eine später geschriebene Regel bricht.
 
 ## Oracle-Cloud-Server
 

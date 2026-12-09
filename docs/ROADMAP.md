@@ -72,8 +72,20 @@ Dauer: Wochen.
 
 ## M3 Bauen und Maschinen
 
-Bauraster, Platzierung, Abriss, Shop, Stromnetz, Verschleiß und Schärfen. Halbautomaten für Säge
-und Drechselbank mit Eingangs- und Ausgangskiste. Raumerweiterung bis zur Scheune.
+Hinstellen, Abriss, Shop, Stromnetz, Verschleiß und Schärfen. Halbautomaten für Säge und
+Drechselbank mit Eingangs- und Ausgangskiste. Raumerweiterung bis zur Scheune.
+
+Hier stand einmal "Bauraster". Das Design sagt an der Stelle das Gegenteil, nämlich kein
+Bauplanmodus und kein Gitter: eine Maschine ist Material, du trägst sie hin und stellst sie dort
+hin, wo sie stehen soll. Das Design gilt, die Zeile hier war älter.
+
+Steht: der Maschinenteil des Kerns. Maschinen sind Einträge in einer Liste, die in einem
+Durchlauf getaktet wird, mit Eingangs- und Ausgangsfächern, Taktzeit aus Rezept und Holzhärte,
+Strombedarf, Verschleiß und Wartung. Platz wird über Grundflächen geprüft, nicht über Felder.
+Maschinen stehen im Spielstand, Version 5. Alles davon läuft ohne Unity und ist getestet.
+
+Offen: die Maschinen anfassen und hinstellen können, Fenster für Eingang und Ausgang, der erste
+Vollautomat in den Inhaltsdaten, Stromausbau, Schärfen, Scheune.
 
 Fertig, wenn die erste Maschine ohne Spieler weiterproduziert.
 
