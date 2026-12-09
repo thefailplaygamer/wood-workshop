@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         public static void Save(string path, SaveData data)
         {
@@ -76,8 +76,16 @@ namespace WoodWorkshop.Core.Saves
         /// </summary>
         static readonly Dictionary<int, Action<JObject>> Migrations = new Dictionary<int, Action<JObject>>
         {
-            // Example for the next change, keep as a pattern:
-            // { 2, root => { root["NewField"] = 0; } },
+            // Version 2 gave the player a pack and the sales stand its own goods. An old save
+            // starts with empty hands and an empty stand, everything it had stays in the store.
+            {
+                2, root =>
+                {
+                    root["Backpack"] = new JArray();
+                    root["Stand"] = new JArray();
+                    root["SelectedSlot"] = 0;
+                }
+            },
         };
 
         static void RotateBackups(string path)

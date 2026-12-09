@@ -134,19 +134,39 @@ CNC (gar nichts mehr tun).
 
 ### Fällen, Tragen, Schärfen
 
-Beim Fällen wandert ein Sweet Spot am Stamm, Treffer darin zählen doppelt. Über den Kerbschnitt
-wählst du die Fallrichtung. Falsch gefällt hängt der Baum im Nachbarbaum, das kostet Zeit und
-ist zu zweit schneller gelöst.
+Beim Fällen wandert ein Sweet Spot am Stamm, Treffer darin zählen doppelt. Jeder Treffer macht
+den nächsten schwerer: das grüne Band wird schmaler, der Marker läuft schneller. Ein Baum, an
+dem du schon arbeitest, verlangt also mehr als ein frischer, und wer nur hämmert kommt mit
+einfachen Treffern langsam ans Ziel. Das gilt für jedes Quick Time Event im Spiel.
 
-Ein Stamm ist schwer. Lauftempo sinkt um sechzig Prozent, Springen fällt weg. Zu zweit tragen
-geht mit vollem Tempo. Danach kommen Schubkarre, Handwagen, Quad mit Anhänger, Seilwinde und
-Förderband aus dem Wald.
+Über den Kerbschnitt wählst du die Fallrichtung. Falsch gefällt hängt der Baum im Nachbarbaum,
+das kostet Zeit und ist zu zweit schneller gelöst. Der gefallene Baum zerfällt in Stämme, die
+als lose Körper weiterrollen, statt an Ort und Stelle zu stehen.
+
+### Tragen
+
+Der Spieler hat neun Fächer und ein Traggewicht. Was hineinpasst, entscheidet das Gewicht, nicht
+die Fächerzahl: ein Stamm füllt dich aus, zweihundert Dübel nicht. Das Fach in der Hand ist das,
+was Stationen annehmen und was auf dem Stand landet, gewählt über die Zifferntasten oder das
+Mausrad.
+
+Je voller, desto langsamer, bis auf etwas über vierzig Prozent Tempo. Was eine Station fertigt
+und nicht mehr in den Rucksack passt, bleibt in ihrer Ablage liegen und wird dort abgeholt. Es
+verschwindet nie und es fällt auch nicht auf den Boden.
+
+Danach kommen Schubkarre, Handwagen, Quad mit Anhänger, Seilwinde und Förderband aus dem Wald.
+Sie erhöhen das Traggewicht, statt das Tempo zurückzugeben.
 
 Schneidwerkzeug wird stumpf. Am Schleifstein hältst du den Winkel, später übernimmt eine
 Schärfstation, am Ende läuft es automatisch. Stumpfes Werkzeug arbeitet langsamer und liefert
 schlechtere Qualität, damit wird Wartung zu einer eigenen Automatisierungsebene.
 
 ### Verkaufsstand
+
+Verkauft wird ausschließlich, was auf dem Stand liegt. Du legst es selbst aus, Lager und
+Rucksack rührt der Stand nicht an. Das hält den Verkauf zu einer Entscheidung statt zu einem
+Knopf, der alles abräumt, und es ist die Handarbeitsstufe einer Kette, die später die
+Versandrampe übernimmt.
 
 Ein Kunde kommt, nennt seinen Wunsch, du suchst zusammen und kassierst. Später gibt es
 Selbstbedienung mit Kasse, dann einen Automaten, dann den Großhandel über die Versandrampe.

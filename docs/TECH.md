@@ -118,7 +118,9 @@ dazu drei rotierende Backups. Autosave alle zwei Minuten und beim Beenden. Ablag
 
 Jeder Spielstand trägt eine `schemaVersion`. Beim Laden laufen Migrationsschritte nacheinander
 durch. Das wird ab dem ersten Tag eingebaut, sonst sind alle älteren Spielstände beim ersten
-Umbau verloren.
+Umbau verloren. Version 2 kam mit dem Rucksack des Spielers und der Auslage des Verkaufsstands,
+alte Spielstände starten dort leer und behalten ihr Lager. Ein Test lädt einen Spielstand der
+Version 1 und prüft genau das.
 
 Im Spielstand steht auch die Belegschaft: eine Liste von Spielerschlüsseln (Steam-ID oder bei
 direktem Beitritt ein lokal erzeugter Schlüssel) mit Charakter, Kleidung, Statistik und Spind.

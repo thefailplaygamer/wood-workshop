@@ -1,61 +1,148 @@
 using UnityEngine;
+using WoodWorkshop.Core;
 
 namespace WoodWorkshop.Game
 {
     /// <summary>
-    /// One thing in the hands. A log weighs enough to slow the player down and to stop them
-    /// jumping, which is what makes carrying together worth it later.
+    /// The hands and the pack. Nine slots, the selected one is what you hold, and weight is what
+    /// slows you down. Picking something up destroys the object in the world and adds it to the
+    /// pack, dropping does the opposite.
     /// </summary>
     public sealed class PlayerCarry : MonoBehaviour
     {
         public Transform HoldPoint;
         public FirstPersonController Controller;
 
-        public CarryableItem Held { get; private set; }
-        public bool IsCarrying => Held != null;
+        CarryableItem _shown;
+        ItemKey _shownKey;
+        int _shownSlot = -1;
+
+        public PlayerPack Pack
+        {
+            get
+            {
+                var runtime = GameRuntime.Instance;
+                return runtime != null && runtime.Company != null ? runtime.Company.Pack : null;
+            }
+        }
+
+        public bool IsCarrying => Pack != null && Pack.HasSelection;
+
+        /// <summary>The piece in the hand, there to be looked at. Null when the slot is empty.</summary>
+        public CarryableItem Held => _shown;
 
         public bool TryPickUp(CarryableItem item)
         {
-            if (item == null || IsCarrying) return false;
+            var runtime = GameRuntime.Instance;
+            if (item == null || runtime == null) return false;
 
-            Held = item;
-            item.OnPickedUp(HoldPoint);
-            Controller.SpeedFactor = item.Heavy ? Mathf.Min(0.4f * CartFactor(), 1f) : 0.95f;
-            Controller.CanJump = !item.Heavy;
+            int left = runtime.Company.PickUp(item.Key, 1);
+            if (left > 0)
+            {
+                runtime.Note("[Rucksack] zu schwer");
+                return false;
+            }
+
+            Destroy(item.gameObject);
+            Pack.SelectFilled();
+            Refresh(true);
             return true;
         }
 
-        public void Drop()
-        {
-            if (!IsCarrying) return;
-
-            Vector3 target = HoldPoint.position + HoldPoint.forward * 0.4f;
-            RaycastHit hit;
-            if (Physics.Raycast(target + Vector3.up * 1.5f, Vector3.down, out hit, 6f))
-                target = hit.point;
-
-            Held.OnDropped(target);
-            Held = null;
-            Controller.SpeedFactor = 1f;
-            Controller.CanJump = true;
-        }
-
-        /// <summary>A cart under the load takes most of the weight off the legs.</summary>
-        static float CartFactor()
+        /// <summary>Takes in what a station made. Returns what did not fit.</summary>
+        public int Add(ItemKey key, int count)
         {
             var runtime = GameRuntime.Instance;
-            return runtime == null ? 1f : runtime.Company.Multiplier("carry_speed", runtime.Content);
+            if (runtime == null) return count;
+
+            int left = runtime.Company.PickUp(key, count);
+            Pack.SelectFilled();
+            Refresh(true);
+            return left;
         }
 
-        /// <summary>Used when a station takes the carried item away.</summary>
+        /// <summary>Puts one piece of the held stack back into the world, in front of the player.</summary>
+        public void Drop()
+        {
+            var pack = Pack;
+            if (pack == null || !pack.HasSelection) return;
+
+            var key = pack.SelectedKey;
+            if (!pack.TakeOne()) return;
+
+            Vector3 at = HoldPoint.position + HoldPoint.forward * 0.45f;
+            var item = ItemFactory.Spawn(key, at, null);
+            item.MakePhysical(HoldPoint.forward * 1.6f, Random.insideUnitSphere * 2f);
+
+            Refresh(true);
+        }
+
+        /// <summary>Used when a station takes the held piece away.</summary>
         public void Consume()
         {
-            if (!IsCarrying) return;
-            var item = Held;
-            Held = null;
-            Controller.SpeedFactor = 1f;
-            Controller.CanJump = true;
-            Destroy(item.gameObject);
+            var pack = Pack;
+            if (pack == null) return;
+            pack.TakeOne();
+            Refresh(true);
+        }
+
+        public void Select(int index)
+        {
+            var pack = Pack;
+            if (pack == null) return;
+            pack.Selected = index;
+            Refresh(true);
+        }
+
+        void Update()
+        {
+            var pack = Pack;
+            if (pack == null) return;
+
+            if (!InputGate.Blocked)
+            {
+                for (int i = 0; i < PlayerPack.SlotCount; i++)
+                    if (Input.GetKeyDown(KeyCode.Alpha1 + i)) Select(i);
+
+                float wheel = Input.GetAxisRaw("Mouse ScrollWheel");
+                if (wheel > 0.01f) Select(pack.Selected - 1);
+                else if (wheel < -0.01f) Select(pack.Selected + 1);
+            }
+
+            Refresh(false);
+            Load(pack);
+        }
+
+        void Load(PlayerPack pack)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || Controller == null) return;
+
+            float load = pack.Load(runtime.Company.CarryLimit);
+            Controller.SpeedFactor = Mathf.Lerp(1f, 0.42f, load);
+            Controller.CanJump = load < 0.6f;
+        }
+
+        /// <summary>Keeps the thing in the hand in step with the selected slot.</summary>
+        void Refresh(bool force)
+        {
+            var pack = Pack;
+            if (pack == null) return;
+
+            var slot = pack.Slot;
+            bool same = _shownSlot == pack.Selected && _shownKey.Equals(slot.Key);
+            if (!force && same && (_shown != null) == !slot.IsEmpty) return;
+            if (same && !force) return;
+
+            if (_shown != null) Destroy(_shown.gameObject);
+            _shown = null;
+            _shownSlot = pack.Selected;
+            _shownKey = slot.Key;
+
+            if (slot.IsEmpty || HoldPoint == null) return;
+
+            _shown = ItemFactory.Spawn(slot.Key, HoldPoint.position, HoldPoint);
+            _shown.OnHeld(HoldPoint);
         }
     }
 }

@@ -24,17 +24,21 @@ ohne Unity laufen.
 WASD        gehen
 Shift       rennen
 Maus        umsehen
+1 bis 9     Fach wählen, Mausrad geht auch
 E           benutzen, halten für Arbeit an einer Station
 G           ablegen
 F3          Konsole
 F11         Overlay
 ```
 
+Du hast neun Fächer und ein Traggewicht. Was eine Station fertigt, landet bei dir, und was nicht
+mehr passt, bleibt in ihrer Ablage liegen. Je schwerer du trägst, desto langsamer gehst du.
+
 An der Drechselbank zieht die waagerechte Mausbewegung den Meißel. Ruhig und gleichmäßig gibt
 einen sauberen Dübel, grob gibt einen rauen, zu grob bricht der Rohling.
 
 Die Kiste ist das Lager. Mit etwas in der Hand legt `[E]` es hinein, mit leeren Händen öffnet
-`[E]` sie und du nimmst wieder heraus.
+`[E]` sie und du nimmst wieder heraus. Der Verkaufsstand verkauft nur, was du selbst auslegst.
 
 Zum Mitarbeiten reicht Unity 6000.3.24f1. Die Zahlen des Spiels lassen sich auch ohne Unity
 prüfen:

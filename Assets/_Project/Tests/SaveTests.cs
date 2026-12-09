@@ -64,6 +64,36 @@ namespace WoodWorkshop.Tests
             Assert.IsTrue(File.Exists(_path + ".bak2"));
         }
 
+        /// <summary>
+        /// A save written before the player had a pack has to keep working. Everything it owned
+        /// stays in the store, the hands start empty.
+        /// </summary>
+        [Test]
+        public void LiftsAVersionOneSaveToTheCurrentFormat()
+        {
+            WriteRaw(_path,
+                "{\"SchemaVersion\":1,\"CompanyName\":\"Alte Firma\",\"MoneyCents\":4200," +
+                "\"Store\":[{\"Item\":\"log\",\"Wood\":\"oak\",\"Quality\":0,\"Count\":3}]}");
+
+            var notes = new System.Collections.Generic.List<string>();
+            var data = SaveSystem.Load(_path, notes);
+
+            Assert.AreEqual(SaveSystem.CurrentSchemaVersion, data.SchemaVersion);
+            Assert.AreEqual("Alte Firma", data.CompanyName);
+            Assert.AreEqual(4200, data.MoneyCents);
+            Assert.AreEqual(1, data.Store.Count, "Das Lager ist verloren gegangen");
+            Assert.AreEqual(0, data.Backpack.Count, "Der Rucksack soll leer anfangen");
+            Assert.AreEqual(0, data.Stand.Count);
+            Assert.Greater(notes.Count, 0, "Die Migration meldet sich nicht");
+
+            var content = Content();
+            content.Add(new ItemDef { Id = "log", Name = "Stamm", StackSize = 1, Weight = 10f });
+
+            var company = SaveMapper.FromSave(data, content);
+            Assert.AreEqual(3, company.Store.TotalItems);
+            Assert.AreEqual(0f, company.Pack.Weight);
+        }
+
         [Test]
         public void RefusesASaveFromANewerVersion()
         {

@@ -1,6 +1,7 @@
 using UnityEngine;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Core.Minigames;
 
 namespace WoodWorkshop.Game
@@ -41,20 +42,136 @@ namespace WoodWorkshop.Game
 
         public void Interact(PlayerActor actor) => Begin(actor);
 
-        static bool Holding(PlayerActor actor) =>
-            actor != null && actor.Carry.IsCarrying && actor.Carry.Held.Key.ItemId == "blank";
+        static bool Holding(PlayerActor actor)
+        {
+            var runtime = GameRuntime.Instance;
+            if (actor == null || runtime == null) return false;
+
+            var pack = runtime.Company.Pack;
+            return pack.HasSelection && pack.SelectedKey.ItemId == "blank";
+        }
+
+        PlayerActor _user;
 
         public void Begin(PlayerActor actor)
         {
             if (!Holding(actor)) return;
 
-            WoodId = actor.Carry.Held.Key.WoodId;
+            _user = actor;
+            WoodId = GameRuntime.Instance.Company.Pack.SelectedKey.WoodId;
             actor.Carry.Consume();
 
             Job = new LatheJob();
             Cursor = 0.5f;
             Active = this;
             InputGate.Mode = InputGate.State.Minigame;
+
+            BuildBlank();
+            TakeCamera();
+        }
+
+        const float BlankLength = 0.62f;
+        const float BlankRadius = 0.05f;
+
+        Transform _blank;
+        Transform[] _rings;
+        Transform _chisel;
+        Transform _camera;
+        Transform _cameraHome;
+        Vector3 _centre;
+
+        /// <summary>
+        /// The blank is a row of thin discs, one per segment of the job. That way the wood on
+        /// the bench really does get thinner where the chisel went, instead of a bar on a panel
+        /// standing in for it.
+        /// </summary>
+        void BuildBlank()
+        {
+            _centre = transform.position + Vector3.up * 0.58f;
+
+            var runtime = GameRuntime.Instance;
+            var wood = runtime != null ? runtime.Content.Wood(WoodId) : null;
+            var material = wood != null ? Materials.FromHex("wood_" + wood.Id, wood.ColorHex) : Materials.Wood;
+
+            var holder = new GameObject("Rohling").transform;
+            holder.SetParent(transform.parent, true);
+            holder.position = _centre;
+            holder.rotation = Quaternion.identity;
+            _blank = holder;
+
+            int count = Job.Radius.Length;
+            _rings = new Transform[count];
+            for (int i = 0; i < count; i++)
+            {
+                var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Destroy(ring.GetComponent<Collider>());
+                ring.name = "Scheibe";
+                ring.transform.SetParent(holder, false);
+                ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                ring.transform.localPosition =
+                    new Vector3(0f, 0f, -BlankLength / 2f + (i + 0.5f) * BlankLength / count);
+                ring.GetComponent<Renderer>().sharedMaterial = material;
+                _rings[i] = ring.transform;
+            }
+
+            var chisel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(chisel.GetComponent<Collider>());
+            chisel.name = "Beitel";
+            chisel.transform.SetParent(transform.parent, true);
+            chisel.transform.localScale = new Vector3(0.22f, 0.025f, 0.025f);
+            chisel.GetComponent<Renderer>().sharedMaterial = Materials.Metal;
+            _chisel = chisel.transform;
+        }
+
+        void ShowBlank()
+        {
+            if (_blank == null || Job == null) return;
+
+            _blank.Rotate(Vector3.forward, 1100f * Time.deltaTime, Space.Self);
+
+            int count = Job.Radius.Length;
+            float slice = BlankLength / count / 2f;
+            for (int i = 0; i < count; i++)
+            {
+                float r = Job.Radius[i] * BlankRadius;
+                _rings[i].localScale = new Vector3(r * 2f, slice, r * 2f);
+            }
+
+            if (_chisel != null)
+                _chisel.position = _centre + new Vector3(0.16f, -0.015f, Cursor * BlankLength - BlankLength / 2f);
+        }
+
+        void ClearBlank()
+        {
+            if (_blank != null) Destroy(_blank.gameObject);
+            if (_chisel != null) Destroy(_chisel.gameObject);
+            _blank = null;
+            _chisel = null;
+            _rings = null;
+        }
+
+        /// <summary>Puts the view on the work and gives it back untouched afterwards.</summary>
+        void TakeCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+
+            _camera = cam.transform;
+            _cameraHome = _camera.parent;
+            _camera.SetParent(null, true);
+            _camera.position = _centre + new Vector3(0.72f, 0.40f, -0.12f);
+            _camera.rotation = Quaternion.LookRotation(_centre - _camera.position);
+        }
+
+        void ReturnCamera()
+        {
+            if (_camera == null) return;
+
+            _camera.SetParent(_cameraHome, false);
+            _camera.localPosition = Vector3.zero;
+            _camera.localRotation = Quaternion.identity;
+            _camera = null;
+            _cameraHome = null;
         }
 
         void Update()
@@ -64,8 +181,8 @@ namespace WoodWorkshop.Game
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 Stop();
-                ItemFactory.SpawnOnGround(new ItemKey("blank", WoodId), Drop(), transform.parent);
-                Say("Abgebrochen, der Rohling liegt daneben");
+                Hand(new ItemKey("blank", WoodId), 1);
+                Say("Abgebrochen");
                 return;
             }
 
@@ -75,6 +192,8 @@ namespace WoodWorkshop.Game
 
             if (travel > 0.0001f)
                 Job.Cut(Cursor, travel * Removal * Sharpness() / Hardness());
+
+            ShowBlank();
 
             if (Job.Broken || Job.Done) Finish();
         }
@@ -100,6 +219,7 @@ namespace WoodWorkshop.Game
         {
             var runtime = GameRuntime.Instance;
             Quality quality = Job.Result;
+            bool broken = Job.Broken;
             Stop();
 
             if (runtime == null) return;
@@ -107,28 +227,50 @@ namespace WoodWorkshop.Game
             var recipe = runtime.Content.Recipe("lathe_dowel");
             if (recipe == null) return;
 
+            var made = new ItemKey();
             for (int o = 0; o < recipe.Output.Count; o++)
             {
                 var amount = recipe.Output[o];
                 var item = runtime.Content.Item(amount.Item);
                 var key = new ItemKey(amount.Item, item != null && item.HasWood ? WoodId : null);
-                if (o == 0) key = key.With(quality);
-                runtime.Company.Store.Add(key, amount.Count);
+                if (o == 0)
+                {
+                    key = key.With(quality);
+                    made = key;
+                }
+                Hand(key, amount.Count);
             }
+
+            // The price belongs in the message. Otherwise nobody notices that a lumpy dowel is
+            // worth a third of a clean one.
+            string worth = Pricing.ValueOf(made, runtime.Content).ToString();
 
             if (quality == Quality.Scrap)
             {
-                Say("Gebrochen, daraus wird nichts mehr");
+                Say(broken ? "Gebrochen, Ausschuss für " + worth : "Krumm geworden, Ausschuss für " + worth);
             }
             else
             {
                 runtime.Company.DowelsMade++;
-                Say(quality == Quality.Sanded ? "Sauber, der muss nicht mehr geschliffen werden" : "Dübel fertig");
+                Say(quality == Quality.Sanded
+                    ? "Sauber, kein Schleifen nötig, " + worth
+                    : "Dübel fertig, " + worth);
             }
+        }
+
+        /// <summary>Into the pack, and whatever does not fit onto the floor beside the lathe.</summary>
+        void Hand(ItemKey key, int count)
+        {
+            int left = _user != null ? _user.Carry.Add(key, count) : count;
+            for (int i = 0; i < left; i++)
+                ItemFactory.SpawnOnGround(key, Drop() + Random.insideUnitSphere * 0.15f, transform.parent)
+                           .MakePhysical(Vector3.zero, Random.insideUnitSphere);
         }
 
         void Stop()
         {
+            ClearBlank();
+            ReturnCamera();
             Job = null;
             Active = null;
             InputGate.Mode = InputGate.State.Play;

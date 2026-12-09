@@ -80,7 +80,7 @@ namespace WoodWorkshop.Game
             crate.AddComponent<Crate>();
 
             // Something to pick up on the first run.
-            ItemFactory.Spawn(new ItemKey("log", "spruce"), new Vector3(1.4f, 0.25f, -1.8f), root);
+            ItemFactory.SpawnOnGround(new ItemKey("log", "spruce"), new Vector3(1.4f, 0.4f, -1.8f), root);
         }
 
         static void Yard(Transform root)
@@ -92,9 +92,9 @@ namespace WoodWorkshop.Game
             Box(root, "Pfosten links", new Vector3(-1.3f, 1.15f, -5.6f), new Vector3(0.1f, 2.3f, 0.1f), Materials.DarkWood);
             Box(root, "Pfosten rechts", new Vector3(1.3f, 1.15f, -5.6f), new Vector3(0.1f, 2.3f, 0.1f), Materials.DarkWood);
 
-            ItemFactory.Spawn(new ItemKey("log", "spruce"), new Vector3(-2.6f, 0.25f, -7.5f), root);
-            ItemFactory.Spawn(new ItemKey("log", "pine"), new Vector3(-2.0f, 0.25f, -8.2f), root);
-            ItemFactory.Spawn(new ItemKey("log", "beech"), new Vector3(2.4f, 0.25f, -7.8f), root);
+            ItemFactory.SpawnOnGround(new ItemKey("log", "spruce"), new Vector3(-2.6f, 0.4f, -7.5f), root);
+            ItemFactory.SpawnOnGround(new ItemKey("log", "pine"), new Vector3(-2.0f, 0.4f, -8.2f), root);
+            ItemFactory.SpawnOnGround(new ItemKey("log", "beech"), new Vector3(2.4f, 0.4f, -7.8f), root);
         }
 
         /// <summary>

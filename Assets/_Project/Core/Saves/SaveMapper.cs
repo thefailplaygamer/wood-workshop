@@ -21,16 +21,32 @@ namespace WoodWorkshop.Core.Saves
 
             foreach (var id in company.UnlockedUpgrades) data.UnlockedUpgrades.Add(id);
             foreach (var id in company.UnlockedWoods) data.UnlockedWoods.Add(id);
-            foreach (var slot in company.Store.Used())
-                data.Store.Add(new SavedStack
+
+            Write(data.Store, company.Store);
+            Write(data.Backpack, company.Pack.Items);
+            Write(data.Stand, company.Stand);
+            data.SelectedSlot = company.Pack.Selected;
+
+            return data;
+        }
+
+        static void Write(System.Collections.Generic.List<SavedStack> into, Inventory from)
+        {
+            foreach (var slot in from.Used())
+                into.Add(new SavedStack
                 {
                     Item = slot.Key.ItemId,
                     Wood = slot.Key.WoodId,
                     Quality = (int)slot.Key.Quality,
                     Count = slot.Count
                 });
+        }
 
-            return data;
+        static void Read(Inventory into, System.Collections.Generic.List<SavedStack> from)
+        {
+            if (from == null) return;
+            foreach (var stack in from)
+                into.Add(new ItemKey(stack.Item, stack.Wood, (Quality)stack.Quality), stack.Count);
         }
 
         public static CompanyState FromSave(SaveData data, ContentDatabase content)
@@ -50,8 +66,10 @@ namespace WoodWorkshop.Core.Saves
             foreach (var id in data.UnlockedUpgrades) company.UnlockedUpgrades.Add(id);
             company.UnlockedWoods.Clear();
             foreach (var id in data.UnlockedWoods) company.UnlockedWoods.Add(id);
-            foreach (var stack in data.Store)
-                company.Store.Add(new ItemKey(stack.Item, stack.Wood, (Quality)stack.Quality), stack.Count);
+            Read(company.Store, data.Store);
+            Read(company.Pack.Items, data.Backpack);
+            Read(company.Stand, data.Stand);
+            company.Pack.Selected = data.SelectedSlot;
 
             return company;
         }

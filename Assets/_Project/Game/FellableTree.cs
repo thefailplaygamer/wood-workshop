@@ -19,13 +19,19 @@ namespace WoodWorkshop.Game
         public float TrunkHeight = 6f;
 
         public const float SweetCentre = 0.5f;
-        public const float SweetHalf = 0.085f;
         const float SwingCooldown = 0.55f;
         const float BaseDamage = 12f;
 
-        /// <summary>Where the marker stands, zero to one. Shared by every tree, it is one rhythm.</summary>
-        public static float SweetPhase => Mathf.PingPong(Time.time * 1.15f, 1f);
-        public static bool InSweetSpot => Mathf.Abs(SweetPhase - SweetCentre) <= SweetHalf;
+        /// <summary>
+        /// Every hit in the green makes the next one harder: the band narrows and the marker
+        /// runs faster. A tree you have been working on demands more than a fresh one.
+        /// </summary>
+        public int Hits { get; private set; }
+
+        public float SweetHalf => Mathf.Max(0.085f * Mathf.Pow(0.8f, Hits), 0.022f);
+        public float MarkerSpeed => 1.15f + 0.16f * Hits;
+        public float SweetPhase => Mathf.PingPong(Time.time * MarkerSpeed, 1f);
+        public bool InSweetSpot => Mathf.Abs(SweetPhase - SweetCentre) <= SweetHalf;
 
         float _full;
         float _nextSwing;
@@ -39,14 +45,9 @@ namespace WoodWorkshop.Game
 
         void Awake() => _full = Health;
 
-        public string Prompt(PlayerActor actor)
-        {
-            if (_falling) return null;
-            if (actor.Carry.IsCarrying) return "Baum, Hände sind voll";
-            return "[E] fällen";
-        }
+        public string Prompt(PlayerActor actor) => _falling ? null : "[E] fällen";
 
-        public bool CanInteract(PlayerActor actor) => !_falling && !actor.Carry.IsCarrying;
+        public bool CanInteract(PlayerActor actor) => !_falling;
 
         public void Interact(PlayerActor actor)
         {
@@ -66,6 +67,7 @@ namespace WoodWorkshop.Game
             bool sweet = InSweetSpot;
             LastHitTime = Time.time;
             LastHitWasSweet = sweet;
+            if (sweet) Hits++;
 
             Health -= BaseDamage * tool / hardness * (sweet ? 2f : 1f);
             if (Health <= 0f) StartCoroutine(Fall());
@@ -93,11 +95,15 @@ namespace WoodWorkshop.Game
 
             yield return new WaitForSeconds(0.4f);
 
+            // The trunk breaks into logs where it came down, and they roll on from there.
             Vector3 along = transform.up * (TrunkHeight * 0.45f);
             for (int i = 0; i < LogCount; i++)
             {
-                Vector3 at = pivot + along * (0.5f + i * 0.7f) + Vector3.up * 0.3f;
-                ItemFactory.SpawnOnGround(new ItemKey("log", WoodId), at, transform.parent);
+                Vector3 at = pivot + along * (0.5f + i * 0.7f) + Vector3.up * 0.6f;
+                var log = ItemFactory.Spawn(new ItemKey("log", WoodId), at, transform.parent);
+                log.transform.rotation = Quaternion.LookRotation(transform.up) * Quaternion.Euler(90f, 0f, 0f);
+                log.MakePhysical(transform.up * Random.Range(0.6f, 1.8f) + Vector3.up * 0.5f,
+                                 Random.insideUnitSphere * 2.5f);
             }
 
             if (runtime != null) runtime.Note("[Wald] Baum gefällt, " + LogCount + " Stämme");

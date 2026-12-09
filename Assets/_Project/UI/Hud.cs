@@ -17,6 +17,8 @@ namespace WoodWorkshop.UI
             go.AddComponent<LathePanel>();
             go.AddComponent<ShopPanel>();
             go.AddComponent<CratePanel>();
+            go.AddComponent<StandPanel>();
+            go.AddComponent<Hotbar>();
             Object.DontDestroyOnLoad(go);
         }
 
@@ -56,7 +58,7 @@ namespace WoodWorkshop.UI
                     "Lager: " + GameText.Pieces(runtime.Company.Store.TotalItems), _line);
             }
 
-            if (Lathe.Active == null && Shop.Open == null && Crate.Open == null)
+            if (Lathe.Active == null && Shop.Open == null && Crate.Open == null && SalesStand.Open == null)
             {
                 Prompt(w, h);
                 ChopRhythm(w, h);
@@ -65,13 +67,8 @@ namespace WoodWorkshop.UI
 
             Verdict(w, h);
 
-            var carry = Bootstrap.Player != null ? Bootstrap.Player.Carry : null;
-            if (carry != null && carry.IsCarrying)
-                Draw.Shadowed(new Rect(16f, h - 54f, 500f, 24f),
-                    "Trägt: " + carry.Held.DisplayName + "   [G] ablegen", _line);
-
-            Draw.Shadowed(new Rect(16f, h - 30f, 620f, 24f),
-                "[E] benutzen   [Shift] rennen   [F3] Konsole", _line);
+            Draw.Shadowed(new Rect(16f, h - 30f, 760f, 24f),
+                "[E] benutzen   [1-9] Fach wählen   [G] ablegen   [Shift] rennen   [F3] Konsole", _line);
         }
 
         void Prompt(float w, float h)
@@ -96,11 +93,11 @@ namespace WoodWorkshop.UI
             var bar = new Rect(w / 2f - 160f, h / 2f + 78f, 320f, 16f);
             Draw.Fill(bar, new Color(0f, 0f, 0f, 0.5f));
 
-            var sweet = new Rect(bar.x + bar.width * (FellableTree.SweetCentre - FellableTree.SweetHalf), bar.y,
-                                 bar.width * FellableTree.SweetHalf * 2f, bar.height);
+            var sweet = new Rect(bar.x + bar.width * (FellableTree.SweetCentre - tree.SweetHalf), bar.y,
+                                 bar.width * tree.SweetHalf * 2f, bar.height);
             Draw.Fill(sweet, new Color(0.35f, 0.75f, 0.35f, 0.8f));
 
-            var marker = new Rect(bar.x + bar.width * FellableTree.SweetPhase - 2f, bar.y - 3f, 4f, bar.height + 6f);
+            var marker = new Rect(bar.x + bar.width * tree.SweetPhase - 2f, bar.y - 3f, 4f, bar.height + 6f);
             Draw.Fill(marker, Color.white);
             Draw.Frame(bar, new Color(1f, 1f, 1f, 0.35f));
 

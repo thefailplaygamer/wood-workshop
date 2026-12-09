@@ -31,9 +31,11 @@ namespace WoodWorkshop.PlayTests
             _runtime.Persistence = false;
             _runtime.Company.Wallet.SetBalance(Money.Zero);
             _runtime.Company.Store.Clear();
-
-            if (Bootstrap.Player != null && Bootstrap.Player.Carry.IsCarrying)
-                Bootstrap.Player.Carry.Drop();
+            _runtime.Company.Stand.Clear();
+            _runtime.Company.Pack.Items.Clear();
+            _runtime.Company.Pack.BaseLimit = 12f;
+            _runtime.Company.Pack.Selected = 0;
+            InputGate.Mode = InputGate.State.Play;
         }
 
         [Test]
@@ -67,9 +69,10 @@ namespace WoodWorkshop.PlayTests
 
             Assert.IsTrue(player.Carry.TryPickUp(log), "Aufheben ging nicht");
             Assert.IsTrue(player.Carry.IsCarrying);
-            Assert.Less(player.Controller.SpeedFactor, 0.5f, "Ein Stamm muss bremsen");
-            Assert.IsFalse(player.Controller.CanJump, "Mit Stamm wird nicht gesprungen");
             yield return null;
+
+            Assert.Less(player.Controller.SpeedFactor, 0.6f, "Ein Stamm muss bremsen");
+            Assert.IsFalse(player.Controller.CanJump, "Mit Stamm wird nicht gesprungen");
 
             var crate = Object.FindFirstObjectByType<Crate>();
             Assert.IsTrue(crate.CanInteract(player));
@@ -80,13 +83,19 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual(1, _runtime.Company.Store.TotalItems, "Der Stamm liegt nicht im Lager");
             Assert.AreEqual(1f, player.Controller.SpeedFactor, "Tempo wurde nicht zurueckgesetzt");
 
+            // Out of the store, onto the counter, and only then is it for sale.
+            Assert.IsTrue(Crate.Take(new ItemKey("log", log.Key.WoodId)), "Entnahme ging nicht");
+
             var stand = Object.FindFirstObjectByType<SalesStand>();
-            Assert.IsTrue(stand.CanInteract(player), "Volles Lager, aber nichts zu verkaufen");
+            Assert.AreEqual(0, SalesStand.Value(_runtime).Cents, "Der Stand hat etwas, das nie ausgelegt wurde");
+
             stand.Interact(player);
             yield return null;
 
-            Assert.AreEqual(0, _runtime.Company.Store.TotalItems, "Lager nicht geleert");
+            Assert.Greater(SalesStand.Value(_runtime).Cents, 0, "Nichts auf dem Stand gelandet");
+            Assert.Greater(SalesStand.Sell().Cents, 0, "Der Verkauf bringt nichts");
             Assert.Greater(_runtime.Company.Wallet.Balance.Cents, 0, "Kein Geld fuer den Stamm");
+            Assert.AreEqual(0, _runtime.Company.Stand.TotalItems, "Der Stand ist nicht leer");
         }
 
         [UnityTest]
@@ -94,15 +103,28 @@ namespace WoodWorkshop.PlayTests
         {
             var player = Bootstrap.Player;
             var log = FindLog();
+            var key = log.Key;
             player.Carry.TryPickUp(log);
             yield return null;
 
             player.Carry.Drop();
-            yield return null;
+
+            // Dropped things are loose props now, so give the physics a moment to settle them.
+            for (int i = 0; i < 30; i++) yield return new WaitForFixedUpdate();
 
             Assert.IsFalse(player.Carry.IsCarrying);
-            Assert.IsNull(log.transform.parent, "Abgelegtes haengt noch am Spieler");
-            Assert.Greater(log.transform.position.y, -1f, "Der Stamm ist durch den Boden gefallen");
+
+            CarryableItem lying = null;
+            foreach (var item in Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None))
+            {
+                if (!item.Key.Equals(key) || item.transform.parent != null) continue;
+                float distance = Vector3.Distance(item.transform.position, player.transform.position);
+                if (distance < 4f) lying = item;
+            }
+
+            Assert.IsNotNull(lying, "Das Abgelegte liegt nirgends in der Naehe");
+            Assert.Greater(lying.transform.position.y, -1f, "Durch den Boden gefallen");
+            Assert.Less(lying.transform.position.y, 1.6f, "Haengt in der Luft");
         }
 
         [UnityTest]
@@ -172,12 +194,16 @@ namespace WoodWorkshop.PlayTests
             Assert.Greater(_runtime.Company.Clock.Tick, before, "Die Uhr steht");
         }
 
+        /// <summary>A log lying in the world, never the one shown in the player's hand.</summary>
         static CarryableItem FindLog()
         {
+            var player = Bootstrap.Player;
             foreach (var item in Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None))
-                if (item.Key.ItemId == "log" && item.transform.parent == null) return item;
-            foreach (var item in Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None))
-                if (item.Key.ItemId == "log") return item;
+            {
+                if (item.Key.ItemId != "log") continue;
+                if (player != null && item.transform.IsChildOf(player.transform)) continue;
+                return item;
+            }
             return null;
         }
     }

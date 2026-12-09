@@ -16,8 +16,11 @@ namespace WoodWorkshop.Game
             Vector3 at = around;
             RaycastHit hit;
             if (Physics.Raycast(around + Vector3.up * 2f, Vector3.down, out hit, 6f))
-                at = hit.point + Vector3.up * 0.18f;
-            return Spawn(key, at, parent);
+                at = hit.point + Vector3.up * 0.25f;
+
+            var item = Spawn(key, at, parent);
+            item.MakePhysical(Vector3.zero, Random.insideUnitSphere * 0.8f);
+            return item;
         }
 
         public static CarryableItem Spawn(ItemKey key, Vector3 position, Transform parent = null)
@@ -53,6 +56,7 @@ namespace WoodWorkshop.Game
             item.Key = key;
             item.DisplayName = content != null ? content.DisplayName(key) : key.ItemId;
             item.Heavy = def != null && def.Heavy;
+            item.Mass = def != null ? Mathf.Max(0.4f, def.Weight * 0.8f) : 1f;
             return item;
         }
     }

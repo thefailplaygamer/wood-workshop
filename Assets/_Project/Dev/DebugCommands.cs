@@ -23,6 +23,85 @@ namespace WoodWorkshop.Dev
 
             CommandRegistry.Add("clear", "clear", "Leert die Ausgabe", (args, console) => console.Clear());
 
+            CommandRegistry.Add("pack", "pack [item] [holz] [anzahl]", "Zeigt oder fuellt den Rucksack", (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                var company = Company(console);
+                if (company == null || runtime == null) return;
+
+                if (args.Length == 0)
+                {
+                    console.Print("Last " + company.Pack.Weight.ToString("0.0") + " von " +
+                                  company.CarryLimit.ToString("0.0") + ", Fach " + (company.Pack.Selected + 1));
+                    for (int i = 0; i < PlayerPack.SlotCount; i++)
+                    {
+                        var slot = company.Pack.Items.Slot(i);
+                        if (slot.IsEmpty) continue;
+                        console.Print("  " + (i + 1) + ": " + runtime.Content.DisplayName(slot.Key) + " x" + slot.Count);
+                    }
+                    return;
+                }
+
+                string wood = args.Length > 1 ? args[1] : "spruce";
+                int count = 1;
+                if (args.Length > 2 && !int.TryParse(args[2], out count)) count = 1;
+
+                var item = runtime.Content.Item(args[0]);
+                if (item == null)
+                {
+                    console.Print("Unbekannt: " + args[0]);
+                    return;
+                }
+
+                company.Cheated = true;
+                int left = company.PickUp(new ItemKey(args[0], item.HasWood ? wood : null), count);
+                company.Pack.SelectFilled();
+                console.Print(left > 0 ? (count - left) + " eingepackt, " + left + " zu schwer" : count + " eingepackt");
+            });
+
+            CommandRegistry.Add("limit", "limit <zahl>", "Setzt das Traggewicht", (args, console) =>
+            {
+                var company = Company(console);
+                if (company == null) return;
+
+                float value;
+                if (args.Length == 0 ||
+                    !float.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+                {
+                    console.Print("Traggewicht: " + company.CarryLimit.ToString("0.0"));
+                    return;
+                }
+
+                company.Cheated = true;
+                company.Pack.BaseLimit = Mathf.Max(0.5f, value);
+                console.Print("Traggewicht: " + company.CarryLimit.ToString("0.0"));
+            });
+
+            CommandRegistry.Add("stand", "stand [sell]", "Zeigt den Verkaufsstand oder verkauft", (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                var company = Company(console);
+                if (company == null || runtime == null) return;
+
+                if (args.Length > 0 && args[0] == "sell")
+                {
+                    var earned = SalesStand.Sell();
+                    console.Print(earned.Cents > 0 ? "Verkauft fuer " + earned : "Nichts ausgelegt");
+                    return;
+                }
+
+                if (company.Stand.TotalItems == 0)
+                {
+                    console.Print("Stand ist leer");
+                    return;
+                }
+
+                foreach (var slot in company.Stand.Used())
+                    console.Print("  " + runtime.Content.DisplayName(slot.Key) + " x" + slot.Count +
+                                  "   " + Pricing.ValueOf(slot.Key, runtime.Content, slot.Count));
+                console.Print("Zusammen " + SalesStand.Value(runtime));
+            });
+
             CommandRegistry.Add("input", "input", "Zeigt Achsen und angeschlossene Geraete", (args, console) =>
             {
                 console.Print("Horizontal " + Input.GetAxisRaw("Horizontal").ToString("0.00") +

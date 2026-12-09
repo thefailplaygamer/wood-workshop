@@ -5,27 +5,48 @@ using WoodWorkshop.Core.Content;
 namespace WoodWorkshop.Game
 {
     /// <summary>
-    /// A place where one carried thing becomes another by holding a key. The recipe comes from
-    /// the JSON files, so a new work step is a line of content, not a new script. Hardness slows
-    /// the work down, tool upgrades speed it up.
+    /// A place where one carried piece becomes another by holding a key. The recipe comes from
+    /// the JSON files, so a new work step is a line of content, not a new script.
+    ///
+    /// What the pack cannot take stays in the station's tray instead of falling on the floor or
+    /// vanishing into the store. Tapping the key with nothing in hand takes it back.
     /// </summary>
     public sealed class HandStation : MonoBehaviour, IHoldInteractable
     {
         public string StationId = "bench";
         public string Label = "Werkbank";
-        /// <summary>Which upgrade effect makes this station faster.</summary>
         public string SpeedEffect = "";
         public Transform OutputPoint;
 
         float _progress;
         RecipeDef _running;
+        Inventory _tray;
 
         public float Progress => _progress;
 
+        public Inventory Tray
+        {
+            get
+            {
+                var runtime = GameRuntime.Instance;
+                if (_tray == null && runtime != null) _tray = new Inventory(6, runtime.Content);
+                return _tray;
+            }
+        }
+
+        public int InTray
+        {
+            get
+            {
+                var tray = Tray;
+                return tray != null ? tray.TotalItems : 0;
+            }
+        }
+
         public string Prompt(PlayerActor actor)
         {
-            var recipe = Match(actor);
-            if (recipe != null) return "[E] halten: " + Label;
+            if (Match(actor) != null) return "[E] halten: " + Label;
+            if (InTray > 0) return "[E] " + Label + " abräumen, " + GameText.Pieces(InTray) + " fertig";
 
             var runtime = GameRuntime.Instance;
             string needs = runtime != null ? NeedsText(runtime) : null;
@@ -34,8 +55,19 @@ namespace WoodWorkshop.Game
 
         public bool CanInteract(PlayerActor actor) => Match(actor) != null;
 
+        /// <summary>Tapping with nothing to work on empties the tray into the pack.</summary>
         public void Interact(PlayerActor actor)
         {
+            var tray = Tray;
+            if (tray == null || tray.TotalItems == 0) return;
+
+            foreach (var slot in tray.Used())
+            {
+                int left = actor.Carry.Add(slot.Key, slot.Count);
+                tray.Remove(slot.Key, slot.Count - left);
+                if (left > 0) break;
+                return;
+            }
         }
 
         public void BeginHold(PlayerActor actor)
@@ -65,9 +97,12 @@ namespace WoodWorkshop.Game
         RecipeDef Match(PlayerActor actor)
         {
             var runtime = GameRuntime.Instance;
-            if (runtime == null || actor == null || !actor.Carry.IsCarrying) return null;
+            if (runtime == null || actor == null) return null;
 
-            string carried = actor.Carry.Held.Key.ItemId;
+            var pack = runtime.Company.Pack;
+            if (!pack.HasSelection) return null;
+
+            string carried = pack.SelectedKey.ItemId;
             foreach (var pair in runtime.Content.Recipes)
             {
                 var recipe = pair.Value;
@@ -98,14 +133,13 @@ namespace WoodWorkshop.Game
 
             if (runtime != null)
             {
-                var wood = runtime.Content.Wood(actor.Carry.Held.Key.WoodId);
+                var wood = runtime.Content.Wood(runtime.Company.Pack.SelectedKey.WoodId);
                 if (wood != null) hardness = wood.Hardness;
                 if (!string.IsNullOrEmpty(SpeedEffect))
                     tool = runtime.Company.Multiplier(SpeedEffect, runtime.Content);
             }
 
-            float seconds = recipe.Seconds * hardness / Mathf.Max(tool, 0.05f);
-            return Mathf.Max(seconds, 0.2f);
+            return Mathf.Max(recipe.Seconds * hardness / Mathf.Max(tool, 0.05f), 0.2f);
         }
 
         void Produce(PlayerActor actor, RecipeDef recipe)
@@ -113,33 +147,27 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime == null) return;
 
-            string woodId = actor.Carry.Held.Key.WoodId;
+            string woodId = runtime.Company.Pack.SelectedKey.WoodId;
             actor.Carry.Consume();
 
-            Vector3 around = OutputPoint != null
-                ? OutputPoint.position
-                : transform.position + transform.forward * 0.9f + Vector3.up * 0.9f;
-
+            int spare = 0;
             for (int o = 0; o < recipe.Output.Count; o++)
             {
                 var amount = recipe.Output[o];
                 var item = runtime.Content.Item(amount.Item);
                 var key = new ItemKey(amount.Item, item != null && item.HasWood ? woodId : null);
 
-                // The main product lands on the floor where you can pick it up. Chips and
-                // offcuts go straight into the store, otherwise the workshop drowns in clutter.
-                if (o == 0)
-                {
-                    for (int i = 0; i < amount.Count; i++)
-                        ItemFactory.SpawnOnGround(key, around + Random.insideUnitSphere * 0.25f, transform.parent);
-                }
-                else
-                {
-                    runtime.Company.Store.Add(key, amount.Count);
-                }
+                int left = actor.Carry.Add(key, amount.Count);
+                if (left <= 0) continue;
+
+                spare += left;
+                var tray = Tray;
+                if (tray != null) tray.Add(key, left);
             }
 
-            runtime.Note("[" + Label + "] " + recipe.Id + " fertig");
+            runtime.Note(spare > 0
+                ? "[" + Label + "] fertig, " + GameText.Pieces(spare) + " liegen bereit"
+                : "[" + Label + "] fertig");
         }
     }
 }

@@ -64,7 +64,10 @@ namespace WoodWorkshop.Game
             else
             {
                 StopHold();
-                if (Input.GetKeyDown(KeyCode.E) && Target != null && holdable == null && Ready)
+
+                // A station that has nothing to work on still answers a tap, that is how its
+                // tray gets cleared.
+                if (Input.GetKeyDown(KeyCode.E) && Target != null && (Ready || holdable != null))
                     Target.Interact(Actor);
             }
 

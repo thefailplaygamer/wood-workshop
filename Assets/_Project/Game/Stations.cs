@@ -4,9 +4,8 @@ using WoodWorkshop.Core.Economy;
 
 namespace WoodWorkshop.Game
 {
-    /// <summary>Takes what the player carries into the shared store room.</summary>
     /// <summary>
-    /// The store. Full hands put something in, empty hands open it and take something out.
+    /// The store. A full hand puts the stack in, an empty hand opens it and takes something out.
     /// </summary>
     public sealed class Crate : MonoBehaviour, IInteractable
     {
@@ -18,22 +17,34 @@ namespace WoodWorkshop.Game
         public string Prompt(PlayerActor actor)
         {
             if (Open == this) return null;
-            if (actor.Carry.IsCarrying) return "[E] " + actor.Carry.Held.DisplayName + " einlagern";
 
             var runtime = GameRuntime.Instance;
-            int total = runtime != null ? runtime.Company.Store.TotalItems : 0;
+            if (runtime == null) return Label;
+
+            var pack = runtime.Company.Pack;
+            if (pack.HasSelection)
+                return "[E] " + runtime.Content.DisplayName(pack.SelectedKey) + " einlagern";
+
+            int total = runtime.Company.Store.TotalItems;
             if (total == 0) return Label + ", leer";
             return "[E] " + Label + " öffnen, " + GameText.Pieces(total) + " drin";
         }
 
-        public bool CanInteract(PlayerActor actor) =>
-            Open == null && (actor.Carry.IsCarrying || Filled() > 0);
+        public bool CanInteract(PlayerActor actor)
+        {
+            var runtime = GameRuntime.Instance;
+            if (Open != null || runtime == null) return false;
+            return runtime.Company.Pack.HasSelection || runtime.Company.Store.TotalItems > 0;
+        }
 
         public void Interact(PlayerActor actor)
         {
-            if (actor.Carry.IsCarrying)
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return;
+
+            if (runtime.Company.Pack.HasSelection)
             {
-                Store(actor);
+                Store(runtime);
                 return;
             }
 
@@ -49,41 +60,33 @@ namespace WoodWorkshop.Game
             InputGate.Mode = InputGate.State.Play;
         }
 
-        static int Filled()
+        /// <summary>Moves the whole held stack into the store.</summary>
+        static void Store(GameRuntime runtime)
         {
-            var runtime = GameRuntime.Instance;
-            return runtime != null ? runtime.Company.Store.TotalItems : 0;
-        }
+            var pack = runtime.Company.Pack;
+            var key = pack.SelectedKey;
+            int count = pack.Slot.Count;
 
-        void Store(PlayerActor actor)
-        {
-            var runtime = GameRuntime.Instance;
-            if (runtime == null) return;
-
-            var item = actor.Carry.Held;
-            int left = runtime.Company.Store.Add(item.Key, 1);
-            if (left > 0)
+            int left = runtime.Company.Store.Add(key, count);
+            if (left >= count)
             {
                 runtime.Note("[Lager] voll");
                 return;
             }
 
-            runtime.Note("[Lager] " + runtime.Content.DisplayName(item.Key) + " eingelagert");
-            actor.Carry.Consume();
+            int moved = count - left;
+            runtime.Company.Pack.Items.Remove(key, moved);
+            runtime.Note("[Lager] " + moved + "x " + runtime.Content.DisplayName(key) + " eingelagert");
         }
 
-        /// <summary>Takes one piece out of the store and puts it in the player's hands.</summary>
+        /// <summary>Takes one piece out of the store into the pack.</summary>
         public static bool Take(ItemKey key)
         {
             var runtime = GameRuntime.Instance;
-            var player = Bootstrap.Player;
-            if (runtime == null || player == null) return false;
+            if (runtime == null) return false;
 
-            if (player.Carry.IsCarrying)
-            {
-                Notice = "Hände sind voll";
-                return false;
-            }
+            var player = Bootstrap.Player;
+            if (player == null) return false;
 
             if (!runtime.Company.Store.Remove(key, 1))
             {
@@ -91,12 +94,10 @@ namespace WoodWorkshop.Game
                 return false;
             }
 
-            var item = ItemFactory.Spawn(key, player.transform.position + Vector3.up, null);
-            if (!player.Carry.TryPickUp(item))
+            if (player.Carry.Add(key, 1) > 0)
             {
                 runtime.Company.Store.Add(key, 1);
-                Object.Destroy(item.gameObject);
-                Notice = "Geht gerade nicht";
+                Notice = "Zu schwer, du trägst schon genug";
                 return false;
             }
 
@@ -105,23 +106,36 @@ namespace WoodWorkshop.Game
         }
     }
 
-    /// <summary>Sells whatever sits in the store room. The customers from the design come in M1.</summary>
+    /// <summary>
+    /// The stand out front. It sells what lies on it and nothing else. Putting goods out is the
+    /// player's job until a shipping ramp takes it over.
+    /// </summary>
     public sealed class SalesStand : MonoBehaviour, IInteractable
     {
+        public static SalesStand Open { get; private set; }
+        public static string Notice { get; private set; }
+
         public string Prompt(PlayerActor actor)
         {
+            if (Open == this) return null;
+
             var runtime = GameRuntime.Instance;
             if (runtime == null) return "Verkaufsstand";
 
-            var value = StoreValue(runtime);
-            if (value.Cents <= 0) return "Verkaufsstand, Lager leer";
-            return "[E] Lager verkaufen, " + value;
+            var pack = runtime.Company.Pack;
+            if (pack.HasSelection)
+                return "[E] " + runtime.Content.DisplayName(pack.SelectedKey) + " auslegen";
+
+            var value = Value(runtime);
+            if (value.Cents <= 0) return "Verkaufsstand, nichts ausgelegt";
+            return "[E] Stand öffnen, " + value + " ausgelegt";
         }
 
         public bool CanInteract(PlayerActor actor)
         {
             var runtime = GameRuntime.Instance;
-            return runtime != null && StoreValue(runtime).Cents > 0;
+            if (Open != null || runtime == null) return false;
+            return runtime.Company.Pack.HasSelection || runtime.Company.Stand.TotalItems > 0;
         }
 
         public void Interact(PlayerActor actor)
@@ -129,28 +143,93 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime == null) return;
 
+            if (runtime.Company.Pack.HasSelection)
+            {
+                Lay(runtime);
+                return;
+            }
+
+            Open = this;
+            Notice = null;
+            InputGate.Mode = InputGate.State.Menu;
+        }
+
+        public void Close()
+        {
+            Open = null;
+            Notice = null;
+            InputGate.Mode = InputGate.State.Play;
+        }
+
+        /// <summary>Puts the held stack on the counter.</summary>
+        static void Lay(GameRuntime runtime)
+        {
+            var pack = runtime.Company.Pack;
+            var key = pack.SelectedKey;
+            int count = pack.Slot.Count;
+
+            int left = runtime.Company.Stand.Add(key, count);
+            if (left >= count)
+            {
+                runtime.Note("[Stand] kein Platz mehr");
+                return;
+            }
+
+            int moved = count - left;
+            pack.Items.Remove(key, moved);
+            runtime.Note("[Stand] " + moved + "x " + runtime.Content.DisplayName(key) + " ausgelegt");
+        }
+
+        /// <summary>Back off the counter into the pack, one piece at a time.</summary>
+        public static bool TakeBack(ItemKey key)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            var player = Bootstrap.Player;
+            if (player == null) return false;
+            if (!runtime.Company.Stand.Remove(key, 1)) return false;
+
+            if (player.Carry.Add(key, 1) > 0)
+            {
+                runtime.Company.Stand.Add(key, 1);
+                Notice = "Zu schwer";
+                return false;
+            }
+
+            return true;
+        }
+
+        public static Money Value(GameRuntime runtime)
+        {
+            var sum = Money.Zero;
+            foreach (var slot in runtime.Company.Stand.Used())
+                sum += Pricing.ValueOf(slot.Key, runtime.Content, slot.Count);
+            return sum;
+        }
+
+        /// <summary>Sells everything on the counter.</summary>
+        public static Money Sell()
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return Money.Zero;
+
             var company = runtime.Company;
-            var total = StoreValue(runtime);
-            if (total.Cents <= 0) return;
+            var total = Value(runtime);
+            if (total.Cents <= 0) return Money.Zero;
 
             int sold = 0;
-            foreach (var slot in company.Store.Used())
+            foreach (var slot in company.Stand.Used())
             {
                 sold += slot.Count;
                 if (slot.Key.ItemId == "dowel_8x40") company.DowelsSold += slot.Count;
             }
 
-            company.Store.Clear();
+            company.Stand.Clear();
             company.Wallet.Earn(total);
             runtime.Note("[Verkauf] " + GameText.Pieces(sold) + " für " + total);
-        }
-
-        static Money StoreValue(GameRuntime runtime)
-        {
-            var sum = Money.Zero;
-            foreach (var slot in runtime.Company.Store.Used())
-                sum += Pricing.ValueOf(slot.Key, runtime.Content, slot.Count);
-            return sum;
+            Notice = GameText.Pieces(sold) + " verkauft";
+            return total;
         }
     }
 }

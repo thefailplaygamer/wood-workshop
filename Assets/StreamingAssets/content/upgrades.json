@@ -3,5 +3,5 @@
   { "Id": "sharp_chisel", "Name": "Scharfes Beitel",    "PriceCents": 1700, "Effect": "lathe_speed", "Value": 1.25, "Note": "Mehr Holz pro Zug an der Drechselbank" },
   { "Id": "hand_saw_good","Name": "Fuchsschwanz",       "PriceCents": 2900, "Effect": "saw_speed",   "Value": 1.30, "Note": "Sägebock und Werkbank gehen schneller" },
   { "Id": "quick_chuck",  "Name": "Schnellspannfutter", "PriceCents": 4900, "Effect": "lathe_speed", "Value": 1.30, "Note": "Weniger Umspannen, mehr Zeit am Holz", "Requires": [ "sharp_chisel" ] },
-  { "Id": "handcart",     "Name": "Handwagen",          "PriceCents": 8300, "Effect": "carry_speed", "Value": 1.90, "Note": "Stämme bremsen kaum noch" }
+  { "Id": "handcart",     "Name": "Handwagen",          "PriceCents": 8300, "Effect": "carry_limit",  "Value": 2.00, "Note": "Doppelt so viel auf einmal" }
 ]

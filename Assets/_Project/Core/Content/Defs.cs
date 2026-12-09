@@ -32,6 +32,8 @@ namespace WoodWorkshop.Core.Content
         public int StackSize = 1;
         /// <summary>Carried on the shoulder: slows the player down, blocks jumping.</summary>
         public bool Heavy;
+        /// <summary>What one piece costs in carrying capacity.</summary>
+        public float Weight = 1f;
         /// <summary>Price in cents before wood and quality factors.</summary>
         public long BaseValueCents;
         /// <summary>True when the item keeps the wood it was made from.</summary>

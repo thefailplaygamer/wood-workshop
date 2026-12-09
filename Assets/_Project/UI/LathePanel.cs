@@ -28,11 +28,11 @@ namespace WoodWorkshop.UI
             float w = Screen.width;
             float h = Screen.height;
 
-            var panel = new Rect(w * 0.5f - 420f, h * 0.5f - 190f, 840f, 380f);
+            var panel = new Rect(w * 0.5f - 380f, h - 300f, 760f, 210f);
             Draw.Fill(panel, new Color(0.05f, 0.05f, 0.06f, 0.88f));
             Draw.Frame(panel, new Color(1f, 1f, 1f, 0.25f));
 
-            var stock = new Rect(panel.x + 30f, panel.y + 60f, panel.width - 60f, 230f);
+            var stock = new Rect(panel.x + 30f, panel.y + 52f, panel.width - 60f, 112f);
             float mid = stock.y + stock.height / 2f;
             float scale = stock.height / 2f / job.Start;
 
@@ -61,7 +61,7 @@ namespace WoodWorkshop.UI
             Draw.Bar(new Rect(panel.x + panel.width - 290f, panel.y + 22f, 260f, 14f),
                      job.Completion, new Color(0.8f, 0.65f, 0.3f));
 
-            Draw.Shadowed(new Rect(panel.x, panel.yMax - 40f, panel.width, 24f),
+            Draw.Shadowed(new Rect(panel.x, panel.yMax - 30f, panel.width, 24f),
                           "Maus waagerecht ziehen, ruhig und gleichmäßig. [Esc] abbrechen", _center);
         }
 

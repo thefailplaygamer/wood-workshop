@@ -3,36 +3,58 @@ using WoodWorkshop.Core;
 
 namespace WoodWorkshop.Game
 {
+    /// <summary>
+    /// One piece lying in the world. Picking it up moves it into the pack and removes the
+    /// object, so what you see on the floor is always something nobody is carrying.
+    /// </summary>
     public sealed class CarryableItem : MonoBehaviour, IInteractable
     {
         public ItemKey Key;
         public string DisplayName = "Gegenstand";
         public bool Heavy;
+        public float Mass = 2f;
 
         Collider[] _colliders;
+        Rigidbody _body;
 
         void Awake() => _colliders = GetComponentsInChildren<Collider>();
 
         public string Prompt(PlayerActor actor) => "[E] " + DisplayName;
 
-        public bool CanInteract(PlayerActor actor) => !actor.Carry.IsCarrying;
+        public bool CanInteract(PlayerActor actor) => true;
 
         public void Interact(PlayerActor actor) => actor.Carry.TryPickUp(this);
 
-        public void OnPickedUp(Transform holdPoint)
+        /// <summary>
+        /// Lets the piece fall and roll like the loose thing it is. A felled trunk tumbles down
+        /// the slope instead of standing there as if it had been placed.
+        /// </summary>
+        public void MakePhysical(Vector3 push, Vector3 spin)
         {
+            if (_body == null) _body = gameObject.AddComponent<Rigidbody>();
+
+            _body.isKinematic = false;
+            _body.mass = Mass;
+            _body.linearDamping = 0.2f;
+            _body.angularDamping = 1.2f;
+            _body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            _body.linearVelocity = push;
+            _body.angularVelocity = spin;
+        }
+
+        /// <summary>Freezes the piece where it is, for the one in the player's hand.</summary>
+        public void MakeStill()
+        {
+            if (_body != null) Destroy(_body);
             SetColliders(false);
+        }
+
+        public void OnHeld(Transform holdPoint)
+        {
+            MakeStill();
             transform.SetParent(holdPoint, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        }
-
-        public void OnDropped(Vector3 position)
-        {
-            transform.SetParent(null);
-            transform.position = position + Vector3.up * 0.2f;
-            transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 90f);
-            SetColliders(true);
         }
 
         void SetColliders(bool enabled)

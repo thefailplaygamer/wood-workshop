@@ -29,10 +29,22 @@ namespace WoodWorkshop.PlayTests
             Runtime.Persistence = false;
             Runtime.Company.Wallet.SetBalance(new Money(0));
             Runtime.Company.Store.Clear();
+            Runtime.Company.Stand.Clear();
             Runtime.Company.UnlockedUpgrades.Clear();
-
-            if (Player.Carry.IsCarrying) Player.Carry.Consume();
+            Runtime.Company.Pack.Items.Clear();
+            Runtime.Company.Pack.BaseLimit = 12f;
+            Runtime.Company.Pack.Selected = 0;
+            Runtime.Company.DowelsMade = 0;
+            Runtime.Company.DowelsSold = 0;
             InputGate.Mode = InputGate.State.Play;
+        }
+
+        int InPack(string itemId)
+        {
+            int found = 0;
+            foreach (var slot in Runtime.Company.Pack.Items.Used())
+                if (slot.Key.ItemId == itemId) found += slot.Count;
+            return found;
         }
 
         static HandStation Station(string id)
@@ -52,12 +64,12 @@ namespace WoodWorkshop.PlayTests
 
         IEnumerator Work(HandStation station, ItemKey input)
         {
-            var piece = ItemFactory.Spawn(input, Player.transform.position + Vector3.up, null);
-            Assert.IsTrue(Player.Carry.TryPickUp(piece), "Der Spieler nimmt nichts auf");
+            Assert.AreEqual(0, Runtime.Company.PickUp(input, 1), "Der Rucksack nimmt nichts an");
+            Runtime.Company.Pack.SelectFilled();
             Assert.IsTrue(station.CanInteract(Player), "Die Station nimmt " + input.ItemId + " nicht an");
 
             station.BeginHold(Player);
-            for (int i = 0; i < 2000 && Player.Carry.IsCarrying; i++)
+            for (int i = 0; i < 4000 && station.CanInteract(Player); i++)
                 station.Hold(Player, 0.05f);
             station.EndHold(Player);
 
@@ -70,35 +82,43 @@ namespace WoodWorkshop.PlayTests
             var station = Station("sawhorse");
             Assert.IsNotNull(station, "Kein Sägebock in der Werkstatt");
 
-            int before = CountInWorld("billet");
             yield return Work(station, new ItemKey("log", "spruce"));
 
-            Assert.AreEqual(before + 2, CountInWorld("billet"), "Aus einem Stamm werden zwei Kanthoelzer");
-            Assert.Greater(Runtime.Company.Store.TotalItems, 0, "Die Schwarten gehoeren ins Lager");
+            Assert.AreEqual(2, InPack("billet"), "Aus einem Stamm werden zwei Kanthoelzer");
+            Assert.AreEqual(2, InPack("offcut"), "Die Schwarten bleiben auch beim Spieler");
+            Assert.AreEqual(0, InPack("log"), "Der Stamm wurde nicht verbraucht");
         }
 
         /// <summary>
         /// The first version threw finished pieces at the north wall, where they were gone for
-        /// good. Everything a station makes has to land where someone can pick it up.
+        /// good. Whatever a station puts down has to lie inside the room.
         /// </summary>
-        [UnityTest]
-        public IEnumerator FinishedPiecesLandInsideTheWorkshop()
+        [Test]
+        public void EveryStationPutsThingsDownInsideTheRoom()
         {
-            yield return Work(Station("bench"), new ItemKey("billet", "birch"));
-
-            int seen = 0;
-            foreach (var item in Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None))
+            int checkedPoints = 0;
+            foreach (var station in Object.FindObjectsByType<HandStation>(FindObjectsSortMode.None))
             {
-                if (item.Key.ItemId != "blank") continue;
-                seen++;
-
-                Vector3 at = item.transform.position;
-                Assert.Less(Mathf.Abs(at.x), 2.9f, "Rohling steckt in der Wand bei x " + at.x);
-                Assert.Less(Mathf.Abs(at.z), 2.9f, "Rohling steckt in der Wand bei z " + at.z);
-                Assert.Less(at.y, 1.5f, "Rohling haengt in der Luft bei y " + at.y);
+                Assert.IsNotNull(station.OutputPoint, station.Label + " hat keine Ablage");
+                Inside(station.OutputPoint.position, station.Label);
+                checkedPoints++;
             }
 
-            Assert.Greater(seen, 0, "Die Werkbank liefert nichts ab");
+            foreach (var lathe in Object.FindObjectsByType<Lathe>(FindObjectsSortMode.None))
+            {
+                Assert.IsNotNull(lathe.OutputPoint, "Die Drechselbank hat keine Ablage");
+                Inside(lathe.OutputPoint.position, "Drechselbank");
+                checkedPoints++;
+            }
+
+            Assert.Greater(checkedPoints, 2, "Es wurden kaum Stationen geprueft");
+        }
+
+        static void Inside(Vector3 at, string what)
+        {
+            Assert.Less(Mathf.Abs(at.x), 2.8f, what + " legt bei x " + at.x + " ab, das ist die Wand");
+            Assert.Less(Mathf.Abs(at.z), 2.8f, what + " legt bei z " + at.z + " ab, das ist die Wand");
+            Assert.Less(at.y, 1.6f, what + " legt in der Luft ab");
         }
 
         [UnityTest]
@@ -123,7 +143,10 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual("oak", Player.Carry.Held.Key.WoodId, "Die Holzart geht verloren");
             Assert.AreEqual(1, Runtime.Company.Store.CountOf(oakBillet), "Das Lager wird nicht abgebucht");
 
-            Assert.IsFalse(Crate.Take(oakBillet), "Mit vollen Haenden darf nichts gehen");
+            // Nine slots means hands are never simply full. The weight is what stops you, and a
+            // refused take must not quietly eat the piece.
+            Runtime.Company.Pack.BaseLimit = 4f;
+            Assert.IsFalse(Crate.Take(oakBillet), "Ueber dem Traggewicht darf nichts gehen");
             Assert.AreEqual(1, Runtime.Company.Store.CountOf(oakBillet), "Der Fehlversuch kostet trotzdem");
 
             Player.Carry.Consume();
@@ -136,10 +159,39 @@ namespace WoodWorkshop.PlayTests
             var station = Station("bench");
             Assert.IsNotNull(station, "Keine Werkbank in der Werkstatt");
 
-            int before = CountInWorld("blank");
             yield return Work(station, new ItemKey("billet", "spruce"));
 
-            Assert.AreEqual(before + 3, CountInWorld("blank"));
+            Assert.AreEqual(3, InPack("blank"));
+        }
+
+        /// <summary>
+        /// A full pack must not make work vanish. What does not fit waits in the tray until it
+        /// is fetched.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WhatDoesNotFitWaitsInTheTray()
+        {
+            var station = Station("bench");
+
+            Assert.AreEqual(0, Runtime.Company.PickUp(new ItemKey("billet", "spruce"), 1));
+            Runtime.Company.Pack.SelectFilled();
+
+            // Room for two blanks, the rest has to wait somewhere.
+            Runtime.Company.Pack.BaseLimit = 2f;
+
+            station.BeginHold(Player);
+            for (int i = 0; i < 4000 && station.CanInteract(Player); i++) station.Hold(Player, 0.05f);
+            station.EndHold(Player);
+            yield return null;
+
+            Assert.Greater(station.InTray, 0, "Nichts in der Ablage, es ist also verschwunden");
+            int waiting = station.InTray;
+
+            Runtime.Company.Pack.BaseLimit = 12f;
+            station.Interact(Player);
+
+            Assert.Less(station.InTray, waiting, "Die Ablage laesst sich nicht abraeumen");
+            Assert.Greater(InPack("blank") + InPack("sawdust"), 0, "Nichts kam im Rucksack an");
         }
 
         [UnityTest]
@@ -148,8 +200,8 @@ namespace WoodWorkshop.PlayTests
             var lathe = Object.FindFirstObjectByType<Lathe>();
             Assert.IsNotNull(lathe, "Keine Drechselbank");
 
-            var blank = ItemFactory.Spawn(new ItemKey("blank", "spruce"), Player.transform.position + Vector3.up, null);
-            Player.Carry.TryPickUp(blank);
+            Runtime.Company.PickUp(new ItemKey("blank", "spruce"), 1);
+            Runtime.Company.Pack.SelectFilled();
             lathe.Begin(Player);
 
             Assert.IsNotNull(lathe.Job, "Das Minispiel startet nicht");
@@ -170,7 +222,94 @@ namespace WoodWorkshop.PlayTests
             Assert.IsNull(Lathe.Active, "Das Minispiel laeuft weiter");
             Assert.AreEqual(InputGate.State.Play, InputGate.Mode, "Der Spieler bleibt eingesperrt");
             Assert.AreEqual(1, Runtime.Company.DowelsMade);
-            Assert.Greater(Runtime.Company.Store.TotalItems, 0, "Kein Duebel im Lager");
+            Assert.AreEqual(1, InPack("dowel_8x40"), "Der Duebel landet nicht beim Spieler");
+
+            foreach (var slot in Runtime.Company.Pack.Items.Used())
+                if (slot.Key.ItemId == "dowel_8x40")
+                    Assert.AreEqual(Quality.Sanded, slot.Key.Quality, "Saubere Arbeit zaehlt nicht");
+        }
+
+        /// <summary>
+        /// Badly turned wood has to be worth less, otherwise the minigame decides nothing.
+        /// </summary>
+        [Test]
+        public void QualityChangesWhatADowelIsWorth()
+        {
+            var plain = new ItemKey("dowel_8x40", "spruce", Quality.Raw);
+            var clean = new ItemKey("dowel_8x40", "spruce", Quality.Sanded);
+            var junk = new ItemKey("dowel_8x40", "spruce", Quality.Scrap);
+
+            long rough = Pricing.ValueOf(plain, Runtime.Content).Cents;
+            long good = Pricing.ValueOf(clean, Runtime.Content).Cents;
+            long bad = Pricing.ValueOf(junk, Runtime.Content).Cents;
+
+            Assert.Greater(good, rough, "Sauber bringt nicht mehr");
+            Assert.Less(bad, rough, "Ausschuss bringt nicht weniger");
+        }
+
+        [UnityTest]
+        public IEnumerator TheStandSellsOnlyWhatWasLaidOut()
+        {
+            var stand = Object.FindFirstObjectByType<SalesStand>();
+            Runtime.Company.Store.Add(new ItemKey("dowel_8x40", "oak", Quality.Raw), 50);
+
+            Assert.AreEqual(0, SalesStand.Value(Runtime).Cents, "Das Lager steht zum Verkauf");
+            Assert.AreEqual(Money.Zero.Cents, SalesStand.Sell().Cents, "Ein leerer Stand verkauft trotzdem");
+
+            Runtime.Company.PickUp(new ItemKey("dowel_8x40", "oak", Quality.Raw), 20);
+            Runtime.Company.Pack.SelectFilled();
+            stand.Interact(Player);
+
+            Assert.Greater(SalesStand.Value(Runtime).Cents, 0, "Nichts ausgelegt");
+            Assert.AreEqual(0, InPack("dowel_8x40"), "Die Ware blieb im Rucksack");
+
+            long earned = SalesStand.Sell().Cents;
+            Assert.Greater(earned, 0);
+            Assert.AreEqual(earned, Runtime.Company.Wallet.Balance.Cents);
+            Assert.AreEqual(50, Runtime.Company.Store.TotalItems, "Das Lager wurde mitverkauft");
+
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator EveryGoodHitMakesTheNextOneHarder()
+        {
+            var tree = Object.FindFirstObjectByType<FellableTree>();
+            Assert.IsNotNull(tree);
+
+            tree.Health = 100000f;
+            float wide = tree.SweetHalf;
+            float slow = tree.MarkerSpeed;
+
+            for (int i = 0; i < 4; i++)
+            {
+                while (!tree.InSweetSpot) yield return null;
+                tree.Interact(Player);
+                yield return new WaitForSeconds(0.6f);
+            }
+
+            Assert.Greater(tree.Hits, 0, "Kein Treffer gezaehlt");
+            Assert.Less(tree.SweetHalf, wide, "Das gruene Band wird nicht enger");
+            Assert.Greater(tree.MarkerSpeed, slow, "Der Marker wird nicht schneller");
+        }
+
+        [UnityTest]
+        public IEnumerator WeightSlowsThePlayerDown()
+        {
+            Assert.AreEqual(0f, Runtime.Company.Pack.Weight);
+
+            Runtime.Company.PickUp(new ItemKey("log", "beech"), 1);
+            Assert.Greater(Runtime.Company.Pack.Load(Runtime.Company.CarryLimit), 0.7f,
+                           "Ein Stamm macht den Rucksack nicht schwer");
+
+            Assert.AreEqual(1, Runtime.Company.PickUp(new ItemKey("log", "beech"), 1),
+                            "Zwei Staemme gehen nicht auf einmal");
+
+            Runtime.Company.UnlockedUpgrades.Add("handcart");
+            Assert.AreEqual(0, Runtime.Company.PickUp(new ItemKey("log", "beech"), 1),
+                            "Mit Handwagen muessen zwei gehen");
+
+            yield return null;
         }
 
         [UnityTest]

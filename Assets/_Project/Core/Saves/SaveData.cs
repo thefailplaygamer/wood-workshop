@@ -39,5 +39,10 @@ namespace WoodWorkshop.Core.Saves
         public List<string> UnlockedWoods = new List<string>();
         public List<SavedStack> Store = new List<SavedStack>();
         public List<SavedCrewMember> Crew = new List<SavedCrewMember>();
+
+        /// <summary>Added in version 2: what the player carries and what lies on the stand.</summary>
+        public List<SavedStack> Backpack = new List<SavedStack>();
+        public List<SavedStack> Stand = new List<SavedStack>();
+        public int SelectedSlot;
     }
 }

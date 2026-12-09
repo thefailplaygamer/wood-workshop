@@ -19,10 +19,11 @@ Die ganze Kette einmal von Hand, allein: Baum fällen, Stamm tragen, ablängen, 
 Dübel an der Drechselbank drehen, am Stand verkaufen, ein Upgrade kaufen, das spürbar schneller
 macht.
 
-Gebaut: Bäume mit Rhythmus-Treffer und Wurf, Sägebock und Werkbank als Haltestationen, deren
-Rezepte aus JSON kommen, das Drechsel-Minispiel mit Gleichmäßigkeit als Qualität, Werkzeugkatalog
-an der Wand, fünf Upgrades mit Wirkung. Die Regeln des Minispiels liegen in `LatheJob` im Kern
-und werden ohne Unity getestet und ausbalanciert.
+Gebaut: Bäume mit Rhythmus-Treffer, der mit jedem guten Treffer enger wird, Stämme als rollende
+Körper, Sägebock und Werkbank als Haltestationen mit Ablage, Rucksack mit neun Fächern und
+Traggewicht, Drechsel-Minispiel mit drehendem Rohling auf der Bank und Gleichmäßigkeit als
+Qualität, Verkaufsstand, der nur ausgelegte Ware verkauft, Werkzeugkatalog mit fünf Upgrades.
+Die Regeln des Minispiels liegen in `LatheJob` im Kern und werden ohne Unity simuliert.
 
 Offen bleibt das Urteil: macht es zwanzig Minuten lang Spaß.
 

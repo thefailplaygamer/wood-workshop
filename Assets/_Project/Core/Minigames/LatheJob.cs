@@ -25,6 +25,9 @@ namespace WoodWorkshop.Core.Minigames
         /// <summary>A blank this even comes off the lathe already smooth.</summary>
         public float CleanBand => Tolerance * 0.15f;
 
+        /// <summary>Lumpier than this and the dowel is only good for the offcut bin.</summary>
+        public float RoughBand => Tolerance * 0.75f;
+
         /// <summary>How wide the chisel reaches, as a share of the whole length.</summary>
         public float Reach = 0.13f;
 
@@ -176,7 +179,8 @@ namespace WoodWorkshop.Core.Minigames
             {
                 if (Broken) return Quality.Scrap;
                 if (!Done) return Quality.None;
-                return Spread <= CleanBand ? Quality.Sanded : Quality.Raw;
+                if (Spread <= CleanBand) return Quality.Sanded;
+                return Spread <= RoughBand ? Quality.Raw : Quality.Scrap;
             }
         }
 
