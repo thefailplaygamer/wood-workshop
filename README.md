@@ -44,6 +44,26 @@ mit der Maus. Jeder gute Treffer macht den nächsten schwerer, jeder Fehlschlag 
 Axt, Beitel und Säge sind Gegenstände. Sie wirken nur, solange du sie dabei hast, die Axt nur in
 der Hand. Ohne Axt fällst du mit der Faust, und das dauert.
 
+## Zu mehreren
+
+Noch ohne Menü, über die Konsole mit F3:
+
+```
+net host                  Werkstatt aufmachen, zeigt die Adresse
+net join 192.168.1.20     dort mitarbeiten
+net status                wer da ist und woran es sonst hängt
+net leave                 wieder allein
+net fakeclients 4         vier Strohmänner, um zu sehen was vier Leute kosten
+net lag 120 5             120 ms Verzögerung und fünf Prozent Verlust, für die Nerven
+```
+
+Der Host rechnet alles. Gäste laufen selbst, alles andere fragen sie an, und darum kann ein
+Gast sich nicht reich schummeln. Jeder hat seinen eigenen Rucksack, und was jemand trägt, bleibt
+ihm auch über den nächsten Start hinaus erhalten.
+
+Fertig sind Laufen, Tragen, Bäume, Sägebock und Werkbank. Drechselbank, Kiste, Stand und
+Werkzeugtafel gehören noch dem, der hostet, und sagen das auch.
+
 An der Drechselbank zieht die waagerechte Mausbewegung den Meißel. Ruhig und gleichmäßig gibt
 einen sauberen Dübel, grob gibt einen rauen, zu grob bricht der Rohling.
 

@@ -21,7 +21,15 @@ gewählten Stil.
 
 ## Multiplayer
 
-Netcode for GameObjects als Netzwerkschicht, der Host ist autoritativ und rechnet die komplette
+Eigene Sockets statt Netcode for GameObjects. Der Grund steht schon in den Projektregeln: die
+Fabrik besteht aus Daten in Arrays und nicht aus NetworkObjects, und genau die Objektreplikation
+ist das, wofür man NGO nimmt. Übrig bliebe ein Transport, zwei zusätzliche Pakete, die zur
+Unity-Version passen müssen, und eine Denkweise, gegen die der Rest des Codes arbeitet. Ein
+längengerahmter TCP-Strom über `System.Net.Sockets` ist weniger Code als die Anpassung und
+hängt an nichts. Für Spiel über das Internet bleibt es bei Steam, dessen Relay die NAT-Frage
+ohnehin löst, und der direkte Beitritt ist für LAN und Tests da.
+
+Der Host ist autoritativ und rechnet die komplette
 Fabrik. Clients senden Absichten ("ich will diese Maschine bedienen"), niemals Ergebnisse.
 
 Zwei Verbindungsarten hinter einer gemeinsamen Schnittstelle:
@@ -114,6 +122,45 @@ Bis M3 bleibt die Oberfläche primitiv und entsteht aus Code. Debug-Konsole und 
 über IMGUI, weil das ohne eine einzige Asset-Datei funktioniert und sich nicht in den Weg stellt.
 Richtige Menüs, Shop und Maschinenfenster kommen ab M3 mit UI Toolkit, die Politur in M7.
 
+## Das Netz
+
+```
+ITransport                 Bytes hin und her, sonst nichts
+ +- TcpTransport           Adresse und Port, ein Lesefaden je Verbindung
+ +- LoopbackTransport      Host und Gast in einem Prozess, mit Verzögerung und Verlust
+ +- SteamTransport         kommt mit der Lobby
+
+NetHost                    nimmt auf, wendet Absichten an, schickt zehnmal die Sekunde
+NetClient                  schickt Platz und Wünsche, glaubt alles andere
+IHostWorld / IGuestWorld   die Naht zum Spiel, ohne eine einzige Maschine zu kennen
+NetGame                    die Unity-Seite, beide Enden in einer Komponente
+```
+
+Die Netzschicht kennt kein `UnityEngine` und läuft deshalb in `dotnet test` mit. Host und Gast
+spielen dort über einen Loopback-Draht eine ganze Sitzung durch, inklusive Abweisen wegen
+falscher Inhaltsdateien.
+
+Ein Schnappschuss trägt immer die Spielerbilder und nur dann die Werkstatt, wenn sich daran
+etwas geändert hat. Laufen ändert nichts, also kostet Laufen fünfzehn Bytes je Person und nicht
+das ganze Lager. Positionen gehen in Zentimetern, Winkel in einem Byte.
+
+Bewegung entscheidet der Gast selbst, alles andere der Host. Das ist die eine Ausnahme von
+"Clients senden Absichten": eine Figur, die auf die Antwort des Hosts wartet, fühlt sich kaputt
+an, und beim Mitspielen unter Freunden ist das die richtige Abwägung. Jede Maschine, jeder
+Gegenstand und jeder Cent bleibt beim Host.
+
+Ein Gast benennt, was er meint, über eine feste Kennung: `sawhorse`, `lathe`, `crate`, `baum7`.
+Der Host sucht sein eigenes Ding dazu, prüft die Reichweite über den Kopf des Gastkörpers und
+entscheidet. Koordinaten vom Gast werden nie geglaubt.
+
+Auf dem Host hat jeder Gast einen echten Körper mit `PlayerActor` und eigenem Rucksack. Darum
+funktionieren Stationen im Netz, ohne dass eine einzige Station davon weiß: sie bekommen wie
+immer den Handelnden übergeben und arbeiten mit dessen Rucksack.
+
+Fenster und Maus gehören dem, der davor sitzt. Eine Station fragt `actor.IsLocal`, bevor sie
+ein Fenster öffnet oder `Input` liest, sonst würde ein Gast am Sägebock die Maus des Hosts
+benutzen.
+
 ## Töne
 
 Jeder Ton wird im Code als Samplefolge geschrieben, damit das Spiel ohne Binärdateien im
@@ -133,13 +180,15 @@ dazu drei rotierende Backups. Autosave alle zwei Minuten und beim Beenden. Ablag
 Jeder Spielstand trägt eine `schemaVersion`. Beim Laden laufen Migrationsschritte nacheinander
 durch. Das wird ab dem ersten Tag eingebaut, sonst sind alle älteren Spielstände beim ersten
 Umbau verloren. Version 2 kam mit dem Rucksack des Spielers und der Auslage des Verkaufsstands,
-alte Spielstände starten dort leer und behalten ihr Lager. Ein Test lädt einen Spielstand der
-Version 1 und prüft genau das.
+alte Spielstände starten dort leer und behalten ihr Lager. Version 3 machte aus Axt, Beitel und
+Säge Gegenstände und legt sie einmalig ins Lager. Version 4 gab jedem Mann seinen eigenen
+Rucksack und schob den einen Rucksack, den ein alter Spielstand hatte, zum Host. Für jeden
+Schritt gibt es einen Test, der einen alten Spielstand lädt und nachsieht.
 
 Im Spielstand steht auch die Belegschaft: eine Liste von Spielerschlüsseln (Steam-ID oder bei
-direktem Beitritt ein lokal erzeugter Schlüssel) mit Charakter, Kleidung, Statistik und Spind.
-Unbekannter Schlüssel bedeutet neuer Charakter, bekannter Schlüssel bedeutet, der alte ist
-wieder da.
+direktem Beitritt ein lokal erzeugter Schlüssel) mit Namen, Rucksack und Statistik. Unbekannter
+Schlüssel bedeutet neuer Charakter, bekannter Schlüssel bedeutet, der alte ist wieder da, mit
+dem Werkzeug, das er beim Ausloggen dabei hatte.
 
 Keine Datenbank, weil es keine Abfragen gibt, sondern nur alles laden und alles sichern. Eine
 Datei ist dafür schneller und absturzsicherer. Wenn später Langzeitstatistik über Monate dazu

@@ -13,7 +13,7 @@ zwanzig Core-Tests, balance-runner für die Zahlen.
 
 Offen aus M0: Unity-Lizenz aktivieren, dann einmal im Editor starten.
 
-## M1 Vertical Slice, steht
+## M1 Vertical Slice, fertig
 
 Die ganze Kette einmal von Hand, allein: Baum fällen, Stamm tragen, ablängen, Rohling sägen,
 Dübel an der Drechselbank drehen, am Stand verkaufen, ein Upgrade kaufen, das spürbar schneller
@@ -40,13 +40,19 @@ Vor M2 steht eine Rechnung, die schon gemacht ist: ab drei Spielern ist die eine
 die Engstelle, weil sie sechsunddreißig von fünfundsechzig Arbeitssekunden pro Stamm hält. Eine
 zweite Drechselbank gehört deshalb früh und billig ins Spiel, vor jedem anderen Ausbau.
 
-## M2 Coop
+## M2 Coop, angefangen
 
 Zuerst der direkte Beitritt über Adresse und Port, weil er ohne Steam testbar ist. Danach die
-Steam-Lobby mit Code und Freundeseinladung. Host-autoritative Simulation, Delta-Replikation,
-Synchronisation von Spielern und getragenen Lasten, Beitritt im laufenden Spiel, Belegschaft im
-Spielstand. Zu zweit tragen, Namensschilder, Markiersystem. Debug-Befehle `net lag` und
-`net fakeclients`.
+Steam-Lobby mit Code und Freundeseinladung.
+
+Steht: Protokoll und Sitzungen ohne Unity, TCP-Transport über Adresse und Port, Loopback mit
+Verzögerung und Verlust, host-autoritative Werkstatt, Schnappschüsse nur bei Änderung, Beitritt
+im laufenden Spiel, Belegschaft mit eigenen Rucksäcken im Spielstand, Mitspieler als Körper mit
+Namensschild und sichtbarer Last, Prüfung der Inhaltsdateien beim Beitritt, `net host`,
+`net join`, `net lag`, `net fakeclients`.
+
+Offen: Drechselbank, Kiste, Stand und Werkzeugtafel für Gäste, der Takt am Baum für Gäste,
+Steam-Lobby mit Code, zu zweit tragen, Markiersystem, Spielstand über den Host beim Beitritt.
 
 Getestet wird mit AppID 480, der Spacewar-Test-App von Valve. Eine eigene Steam-AppID und die
 hundert Dollar dafür kommen erst in M8.
