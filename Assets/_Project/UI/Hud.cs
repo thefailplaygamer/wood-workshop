@@ -167,10 +167,14 @@ namespace WoodWorkshop.UI
                               "Takt " + rhythm.Level, _line);
         }
 
+        /// <summary>
+        /// Below everything a station draws, because this bar sat on top of the line that says
+        /// which mouse button comes next.
+        /// </summary>
         void HoldBar(float w, float h)
         {
             if (Interactor.HoldProgress <= 0f) return;
-            Draw.Bar(new Rect(w / 2f - 110f, h / 2f + 104f, 220f, 12f),
+            Draw.Bar(new Rect(w / 2f - 110f, h / 2f + 144f, 220f, 12f),
                      Interactor.HoldProgress, new Color(0.85f, 0.7f, 0.35f));
         }
 
