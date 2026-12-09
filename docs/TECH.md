@@ -360,6 +360,21 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Räume
+
+Wo etwas stehen darf, entscheidet das Spiel und nicht der Kern. `Machines.Inside` prüft
+Rechtecke: Halle, Hof, und die Scheune, sobald sie gekauft ist. Die Scheune steht hinter der
+Nordwand, fünf Meter tief, und die Wand verliert dabei ihre Mitte und behält zwei Stücke und
+einen Sturz.
+
+In den zwei Metern der Tür sind Halle, Öffnung und Scheune ein Rechteck, deshalb darf ein langes
+Band quer in der Tür stehen. Breiter als die Öffnung darf nichts dort stehen, und das ist die
+Wand, die ihre Arbeit macht.
+
+Gebaut wird die Scheune in `WorldBuilder.FitInto`, am gleichen Ort wie die zweite Drechselbank.
+Der Kauf, der Spielstand und der Gast kommen alle dort vorbei, also baut keiner von ihnen eine
+zweite.
+
 ## Schliff
 
 Werkzeug wird stumpf. Der Schliff ist eine Zahl von null bis eins, eine je Art und nicht je

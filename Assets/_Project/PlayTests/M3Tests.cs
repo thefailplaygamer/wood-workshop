@@ -246,5 +246,45 @@ namespace WoodWorkshop.PlayTests
 
             yield return null;
         }
+
+        /// <summary>
+        /// The barn is bought, not built by hand, and until it is bought the ground behind the
+        /// north wall is not a place to stand a machine.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DieScheuneOeffnetDieNordwandUndGibtPlatz()
+        {
+            var machine = Set("bandsaw", 2.4f, -4.6f);
+            yield return null;
+
+            Assert.IsFalse(Machines.Fits(Runtime, machine, 0f, 5.8f, 0f),
+                           "Hinter der Nordwand ist schon Platz");
+
+            Runtime.Company.Wallet.Earn(Money.FromEuro(400));
+            Assert.IsTrue(Shop.Buy("barn"), "Der Kauf geht nicht durch");
+            yield return null;
+
+            Assert.IsTrue(Machines.Fits(Runtime, machine, 0f, 5.8f, 0f), "In der Scheune ist kein Platz");
+            Assert.IsTrue(Machines.Fits(Runtime, machine, 0f, 3.8f, 90f),
+                          "Quer in der Tür steht sie nicht");
+            Assert.IsFalse(Machines.Fits(Runtime, machine, 2.0f, 3.1f, 0f),
+                           "Mitten in der Nordwand, neben der Tür");
+            Assert.IsFalse(Machines.Fits(Runtime, machine, 0f, 8.6f, 0f), "Hinter der Scheune steht sie auch");
+
+            var barn = Bootstrap.WorldRoot.Find("Barn");
+            Assert.IsNotNull(barn, "Die Scheune steht nicht");
+            Assert.IsNull(Bootstrap.WorldRoot.Find("Wall north"), "Die alte Nordwand steht noch");
+            Assert.IsNotNull(Bootstrap.WorldRoot.Find("Lintel north"), "Die Tür hat keinen Sturz");
+
+            // Bought twice is still one barn.
+            WorldBuilder.Fit(Runtime);
+            yield return null;
+
+            int barns = 0;
+            for (int i = 0; i < Bootstrap.WorldRoot.childCount; i++)
+                if (Bootstrap.WorldRoot.GetChild(i).name == "Barn") barns++;
+
+            Assert.AreEqual(1, barns, "Die Scheune steht doppelt");
+        }
     }
 }

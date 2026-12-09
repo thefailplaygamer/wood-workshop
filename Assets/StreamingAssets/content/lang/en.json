@@ -258,6 +258,8 @@
   "ui.stand.empty": "Nothing on the counter. Drag something from your backpack onto it.",
   "ui.stand.sell": "Sell for {0}",
   "ui.stand.title": "Sales stand",
+  "upgrade.barn": "The barn",
+  "upgrade.barn.note": "Opens the north wall, five metres more hall behind it",
   "upgrade.grind_wheel": "Grinding wheel",
   "upgrade.grind_wheel.note": "A real wheel with a crank, sharpening goes twice as fast",
   "upgrade.hand_saw_good": "Hand saw",

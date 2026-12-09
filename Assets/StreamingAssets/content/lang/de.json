@@ -258,6 +258,8 @@
   "ui.stand.empty": "Nichts ausgelegt. Zieh etwas aus dem Rucksack auf die Auslage.",
   "ui.stand.sell": "Verkaufen für {0}",
   "ui.stand.title": "Verkaufsstand",
+  "upgrade.barn": "Die Scheune",
+  "upgrade.barn.note": "Öffnet die Nordwand, fünf Meter Halle dahinter",
   "upgrade.grind_wheel": "Schleifbock",
   "upgrade.grind_wheel.note": "Ein richtiger Bock mit Kurbel, Schärfen geht doppelt so schnell",
   "upgrade.hand_saw_good": "Fuchsschwanz",

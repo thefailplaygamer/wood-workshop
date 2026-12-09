@@ -93,7 +93,8 @@ Steht auch: Schärfen. Werkzeug wird von der Arbeit stumpf, harte Hölzer nehmen
 Bonus läuft gleichmäßig mit dem Schliff. Am Schleifstein neben der Tür kommt er zurück, der
 Schleifbock aus dem Katalog verdoppelt das Tempo. Spielstand Version 8.
 
-Offen: die Raumerweiterung bis zur Scheune.
+Steht auch: die Scheune. Achtzehnhundert Euro öffnen die Nordwand, dahinter liegen fünf Meter
+Halle, und in der Tür darf ein Band quer stehen.
 
 Fertig, wenn die erste Maschine ohne Spieler weiterproduziert.
 

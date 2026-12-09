@@ -64,7 +64,7 @@ namespace WoodWorkshop.Game
             float h = WallHeight;
             float half = HallHalf + t / 2f;
 
-            Box(root, "Wand Nord", new Vector3(0f, h / 2f, half), new Vector3(6.4f, h, t), Materials.Plaster);
+            Box(root, "Wall north", new Vector3(0f, h / 2f, half), new Vector3(6.4f, h, t), Materials.Plaster);
             Box(root, "Wand Ost", new Vector3(half, h / 2f, 0f), new Vector3(t, h, 6.4f), Materials.Plaster);
             Box(root, "Wand West", new Vector3(-half, h / 2f, 0f), new Vector3(t, h, 6.4f), Materials.Plaster);
 
@@ -130,6 +130,12 @@ namespace WoodWorkshop.Game
         /// <summary>The name of the purchase that puts the second bench into the hall.</summary>
         public const string SecondBench = "second_lathe";
 
+        /// <summary>The purchase that opens the north wall and puts the barn behind it.</summary>
+        public const string BarnRoom = "barn";
+
+        /// <summary>The barn, as a place to stand things: middle, width and depth.</summary>
+        public static readonly Vector4 Barn = new Vector4(0f, 5.8f, 6.2f, 5.0f);
+
         /// <summary>
         /// Makes the workshop match what the firm owns. Called when the world is built, after a
         /// purchase and when a guest hears about the host's upgrades, so all three ways end up
@@ -143,6 +149,73 @@ namespace WoodWorkshop.Game
 
             if (runtime.Company.IsUnlocked(SecondBench) && Find("lathe2") == null)
                 Bank(root, "lathe2", "Zweite Drechselbank", new Vector3(-2.2f, 0.4f, -2.0f));
+
+            if (runtime.Company.IsUnlocked(BarnRoom) && Named(root, "Barn") == null)
+                Shed(root);
+        }
+
+        /// <summary>A child of the world by name, so a part is built only once.</summary>
+        static Transform Named(Transform root, string name)
+        {
+            if (root == null) return null;
+
+            for (int i = 0; i < root.childCount; i++)
+                if (root.GetChild(i).name == name) return root.GetChild(i);
+
+            return null;
+        }
+
+        /// <summary>
+        /// The barn behind the north wall. The wall itself loses its middle and keeps two
+        /// pieces and a lintel, so the opening is a doorway and not a hole: you walk through
+        /// it, and from the hall you see that the room is one room now.
+        /// </summary>
+        static void Shed(Transform root)
+        {
+            const float t = 0.2f;
+            float h = WallHeight;
+            float half = HallHalf + t / 2f;
+
+            var old = Named(root, "Wall north");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+
+            Box(root, "Wall north left", new Vector3(-2.1f, h / 2f, half), new Vector3(2.2f, h, t),
+                Materials.Plaster);
+            Box(root, "Wall north right", new Vector3(2.1f, h / 2f, half), new Vector3(2.2f, h, t),
+                Materials.Plaster);
+            Box(root, "Lintel north", new Vector3(0f, 2.65f, half), new Vector3(2.0f, 0.7f, t),
+                Materials.Plaster);
+
+            var barn = new GameObject("Barn").transform;
+            barn.SetParent(root, false);
+
+            float middle = Barn.y;
+            float deep = Barn.w;
+            float wide = Barn.z;
+            float north = middle + deep / 2f + t / 2f;
+            float side = wide / 2f + t / 2f;
+
+            Box(barn, "Floor", new Vector3(0f, -0.03f, middle), new Vector3(wide + 0.2f, 0.1f, deep + 0.2f),
+                Materials.Concrete);
+
+            Box(barn, "Wall north", new Vector3(0f, h / 2f, north), new Vector3(wide + 0.4f, h, t),
+                Materials.Plaster);
+            Box(barn, "Wall east", new Vector3(side, h / 2f, middle), new Vector3(t, h, deep + 0.2f),
+                Materials.Plaster);
+            Box(barn, "Wall west", new Vector3(-side, h / 2f, middle), new Vector3(t, h, deep + 0.2f),
+                Materials.Plaster);
+            Box(barn, "Roof", new Vector3(0f, h + 0.1f, middle), new Vector3(wide + 0.6f, 0.2f, deep + 0.6f),
+                Materials.Plaster);
+
+            var lamp = new GameObject("Light");
+            lamp.transform.SetParent(barn, false);
+            lamp.transform.localPosition = new Vector3(0f, 2.7f, middle);
+
+            var light = lamp.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.93f, 0.8f);
+            light.intensity = 2f;
+            light.range = 13f;
         }
 
         static Lathe Find(string netId)

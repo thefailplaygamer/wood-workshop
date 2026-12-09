@@ -485,7 +485,24 @@ namespace WoodWorkshop.Game
             if (Within(x, z, width, depth, 0f, 0f, 6.2f, 6.2f)) return true;
             if (Within(x, z, width, depth, 0f, -5.5f, 7.6f, 4.6f)) return true;
 
-            return false;
+            // The barn counts as soon as it is bought, and the doorway counts with it.
+            var runtime = GameRuntime.Instance;
+            bool barn = runtime != null && runtime.Company != null
+                        && runtime.Company.IsUnlocked(WorldBuilder.BarnRoom);
+
+            if (!barn) return false;
+
+            var area = WorldBuilder.Barn;
+            if (Within(x, z, width, depth, area.x, area.y, area.z, area.w)) return true;
+
+            // In the two metres of the doorway the hall, the opening and the barn are one
+            // corridor, so a long thing may stand across the wall. Wider than the opening it
+            // may not, and that is the wall doing its job.
+            float door = 2.0f;
+            float south = -3.1f;
+            float north = area.y + area.w / 2f;
+
+            return Within(x, z, width, depth, 0f, (south + north) / 2f, door, north - south);
         }
 
         static bool Within(float x, float z, float width, float depth,

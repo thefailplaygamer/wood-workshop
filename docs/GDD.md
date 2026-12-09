@@ -249,6 +249,10 @@ Präzision verlangen. Stufe 3 ist der Halbautomat, der läuft, solange jemand da
 nachlegt. Stufe 4 ist der Vollautomat mit Eingangs- und Ausgangskiste, Taktzeit, Stromverbrauch
 und Wartungsbedarf.
 
+Platz ist das zweite, was knapp wird. Die Halle fasst die ersten Maschinen und ein paar Bänder,
+dann steht alles im Weg. Die Scheune hinter der Nordwand kostet, was eine gute Woche einbringt,
+und verdoppelt beinahe die Fläche. Gekauft wird sie im Katalog, die Wand öffnet sich von selbst.
+
 Werkzeug wird stumpf, und zwar vom Arbeiten. Die Axt nach zehn Bäumen, der Beitel nach einer
 Handvoll Dübeln, harte Hölzer schneller. Eine halb stumpfe Axt gibt die Hälfte von dem, was sie
 gekostet hat, eine ganz stumpfe gar nichts. Am Schleifstein neben der Tür kommt die Schneide
