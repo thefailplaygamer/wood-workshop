@@ -31,6 +31,7 @@ namespace WoodWorkshop.Net
             WriteBelts(company, writer);
             WriteEdges(company, writer);
             WriteOrders(company, writer);
+            WriteHands(company, writer);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -71,6 +72,7 @@ namespace WoodWorkshop.Net
             ReadBelts(company, reader);
             ReadEdges(company, reader);
             ReadOrders(company, reader);
+            ReadHands(company, reader);
 
             int count = reader.Byte();
             var members = new List<CrewMember>();
@@ -285,6 +287,47 @@ namespace WoodWorkshop.Net
             }
 
             belts.Trim(count);
+        }
+
+        /// <summary>
+        /// Who the workshop pays, and where they stand. A guest puts hands at machines too, so
+        /// a guest needs the same list in the same order.
+        /// </summary>
+        static void WriteHands(CompanyState company, NetWriter writer)
+        {
+            var hands = company.Hands.All;
+            int count = hands.Count < 60 ? hands.Count : 60;
+
+            writer.Byte((byte)count);
+            writer.Short((short)company.Hands.Hired);
+
+            for (int i = 0; i < count; i++)
+            {
+                var hand = hands[i];
+
+                writer.Text(hand.Id);
+                writer.Text(hand.Kind);
+                writer.Text(hand.Name);
+                writer.Short((short)hand.Post);
+                writer.Short((short)(hand.Spoiled < short.MaxValue ? hand.Spoiled : short.MaxValue));
+            }
+        }
+
+        static void ReadHands(CompanyState company, NetReader reader)
+        {
+            int count = reader.Byte();
+            company.Hands.Clear();
+            company.Hands.Hired = reader.Short();
+
+            for (int i = 0; i < count; i++)
+                company.Hands.Adopt(new Apprentice
+                {
+                    Id = reader.Text(),
+                    Kind = reader.Text(),
+                    Name = reader.Text(),
+                    Post = reader.Short(),
+                    Spoiled = reader.Short()
+                });
         }
 
         /// <summary>

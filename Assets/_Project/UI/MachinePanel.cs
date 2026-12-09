@@ -87,6 +87,8 @@ namespace WoodWorkshop.UI
             GUI.Label(new Rect(panel.x + 24f, y, 480f, 22f),
                       MachineThing.Notice ?? Lang.T("ui.drag.hint"), _small);
 
+            Hand(runtime, machine, panel);
+
             // Service is only worth a button once it is worth doing.
             bool worn = def != null && machine.Wear(def) > 0.5f;
 
@@ -103,6 +105,57 @@ namespace WoodWorkshop.UI
             }
 
             Slots.PaintHeld(runtime.Content);
+        }
+
+        /// <summary>
+        /// Who stands at this machine. The button walks through everybody who is free and then
+        /// back to nobody, which is one button instead of a list of names.
+        /// </summary>
+        void Hand(GameRuntime runtime, Machine machine, Rect panel)
+        {
+            int index = Index(runtime, machine);
+            if (index < 0) return;
+
+            var hands = runtime.Company.Hands;
+            if (hands.Count == 0) return;
+
+            var there = hands.At(index);
+            string says = there != null
+                          ? Lang.T("machine.hand.at", there.Name)
+                          : Lang.T("machine.hand.none");
+
+            GUI.Label(new Rect(panel.x + 24f, panel.yMax - 76f, 420f, 22f), says, _small);
+
+            if (!GUI.Button(new Rect(panel.xMax - 190f, panel.yMax - 82f, 166f, 30f),
+                            Lang.T("machine.hand.next"))) return;
+
+            // Through the list from whoever stands here, to the next one who is free.
+            var all = hands.All;
+            int start = 0;
+            if (there != null)
+                for (int i = 0; i < all.Count; i++)
+                    if (all[i] == there) start = i + 1;
+
+            for (int step = 0; step < all.Count; step++)
+            {
+                var hand = all[(start + step) % all.Count];
+                if (hand == there || hand.Posted) continue;
+
+                Shop.PostHand(hand.Id, index);
+                return;
+            }
+
+            // Nobody else is free, so the machine goes back to standing alone.
+            if (there != null) Shop.PostHand(there.Id, -1);
+        }
+
+        /// <summary>Which place in the list this machine has, which is what the wire agrees on.</summary>
+        static int Index(GameRuntime runtime, Machine machine)
+        {
+            for (int i = 0; i < runtime.Company.Factory.Count; i++)
+                if (runtime.Company.Factory.At(i) == machine) return i;
+
+            return -1;
         }
 
         /// <summary>The numbers a machine is judged by: wear, current, and what is left over.</summary>

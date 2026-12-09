@@ -92,6 +92,33 @@ namespace WoodWorkshop.Core.Content
     }
 
     /// <summary>
+    /// A kind of hired hand: what it costs to take on, what it costs by the hour, and how often
+    /// it drops something. A cheap hand is cheap for a reason.
+    /// </summary>
+    public sealed class CrewDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("hand." + Id, Name);
+
+        /// <summary>One short line for the board.</summary>
+        public string Note;
+
+        public string Says => Lang.Of("hand." + Id + ".note", Note);
+
+        public long HirePriceCents;
+        public long WageCentsPerHour;
+
+        /// <summary>The share of pieces this one spoils, from zero to one.</summary>
+        public float Mistake;
+
+        /// <summary>Not for hire before the firm has this much reputation.</summary>
+        public int MinReputation;
+    }
+
+    /// <summary>
     /// A kind of order the board can put up. The numbers are a frame, not a fixed order: the
     /// board draws the wood and the exact count inside it.
     /// </summary>

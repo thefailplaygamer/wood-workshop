@@ -14,6 +14,7 @@ namespace WoodWorkshop.Core.Content
         readonly Dictionary<string, BeltDef> _belts = new Dictionary<string, BeltDef>();
         readonly Dictionary<string, SectorDef> _sectors = new Dictionary<string, SectorDef>();
         readonly Dictionary<string, OrderDef> _orderKinds = new Dictionary<string, OrderDef>();
+        readonly Dictionary<string, CrewDef> _crew = new Dictionary<string, CrewDef>();
         readonly Dictionary<string, UpgradeDef> _upgrades = new Dictionary<string, UpgradeDef>();
 
         public IReadOnlyDictionary<string, WoodDef> Woods => _woods;
@@ -23,6 +24,7 @@ namespace WoodWorkshop.Core.Content
         public IReadOnlyDictionary<string, BeltDef> Belts => _belts;
         public IReadOnlyDictionary<string, SectorDef> Sectors => _sectors;
         public IReadOnlyDictionary<string, OrderDef> OrderKinds => _orderKinds;
+        public IReadOnlyDictionary<string, CrewDef> CrewKinds => _crew;
         public IReadOnlyDictionary<string, UpgradeDef> Upgrades => _upgrades;
 
         ulong _mark = 14695981039346656037UL;
@@ -55,6 +57,7 @@ namespace WoodWorkshop.Core.Content
         public void Add(BeltDef d) { _belts[d.Id] = d; }
         public void Add(SectorDef d) { _sectors[d.Id] = d; }
         public void Add(OrderDef d) { _orderKinds[d.Id] = d; }
+        public void Add(CrewDef d) { _crew[d.Id] = d; }
         public void Add(UpgradeDef d) { _upgrades[d.Id] = d; }
 
         public WoodDef Wood(string id) { WoodDef d; return id != null && _woods.TryGetValue(id, out d) ? d : null; }
@@ -63,6 +66,7 @@ namespace WoodWorkshop.Core.Content
         public MachineDef Machine(string id) { MachineDef d; return id != null && _machines.TryGetValue(id, out d) ? d : null; }
         public BeltDef Belt(string id) { BeltDef d; return id != null && _belts.TryGetValue(id, out d) ? d : null; }
         public SectorDef Sector(string id) { SectorDef d; return id != null && _sectors.TryGetValue(id, out d) ? d : null; }
+        public CrewDef Crew(string id) { CrewDef d; return id != null && _crew.TryGetValue(id, out d) ? d : null; }
         public UpgradeDef Upgrade(string id) { UpgradeDef d; return id != null && _upgrades.TryGetValue(id, out d) ? d : null; }
 
         public int StackSizeOf(string itemId)

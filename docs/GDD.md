@@ -358,6 +358,17 @@ zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei Stunden
 Holz kaufen statt holen wird in Akt III freigeschaltet, bleibt aber immer teurer als selbst
 fällen. Es ist eine Bequemlichkeit für Spieler, die lieber in der Halle bleiben, keine Abkürzung.
 
+## Leute, die man bezahlt
+
+Irgendwann ist die halbautomatische Maschine der Flaschenhals, und der Flaschenhals ist man
+selbst: sie läuft nur, solange jemand daneben steht. Dann stellt man jemanden an. Der Lehrling
+ist billig, hält eine Maschine am Laufen, holt und bringt selbst, und verschneidet jedes zwölfte
+Stück. Der Geselle kostet mehr die Stunde und verschneidet kaum etwas.
+
+Der Lohn läuft stündlich weiter, ob gearbeitet wird oder nicht, und auch nachts, während die
+Schicht läuft. Eine Werkstatt, die über Nacht Geld verdient, zahlt über Nacht auch Lohn. Ist am
+Morgen nichts mehr in der Kasse, ist auch niemand mehr da.
+
 ## Coop
 
 Ein Spieler hostet, bis zu neun weitere kommen über Lobbycode oder Freundeseinladung dazu. Der

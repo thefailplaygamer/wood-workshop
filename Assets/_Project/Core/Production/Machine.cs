@@ -55,6 +55,12 @@ namespace WoodWorkshop.Core.Production
         public long Setup;
 
         /// <summary>
+        /// A hired hand stands here. Set by the workforce every tick and cleared with the rest,
+        /// so somebody who was let go does not keep a machine running.
+        /// </summary>
+        public bool Helper;
+
+        /// <summary>
         /// What the machine stands set up for: the last recipe, wood and grade it really ran.
         /// A cycle that matches all three starts right away, anything else costs the setup
         /// time first.

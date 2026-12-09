@@ -4,8 +4,9 @@ namespace WoodWorkshop.Core.Simulation
 {
     /// <summary>
     /// What the workshop did while nobody was playing. Fully automatic machines keep running,
-    /// transport keeps running, and everything that needs a pair of hands stands still, exactly
-    /// as it does during a game when nobody walks over.
+    /// transport keeps running, hired hands keep standing at their machines, and everything
+    /// that needs the player stands still, exactly as it does during a game when nobody walks
+    /// over. Wages run on through the night as well, because a shift is paid work.
     ///
     /// Eight hours is the cap. A workshop that pays out a whole week over night would turn the
     /// game into a thing you close, and the point is a day's work you come back to.
@@ -50,6 +51,7 @@ namespace WoodWorkshop.Core.Simulation
             // time. A night that ran through a different path would be a different game.
             for (long i = 0; i < ticks; i++)
             {
+                company.Hands.Step(company, content, 1);
                 company.Factory.Step(content, 1);
                 company.Conveyors.Step(content, company.Factory, ends, 1);
             }

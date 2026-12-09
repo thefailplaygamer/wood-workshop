@@ -97,6 +97,7 @@ namespace WoodWorkshop.Game
             // machines left over, and that only works out if both see the same tick.
             for (int i = 0; i < ticks; i++)
             {
+                Company.Hands.Step(Company, Content, 1);
                 Company.Factory.Step(Content, 1);
                 Company.Conveyors.Step(Content, Company.Factory, Belts.Ends, 1);
             }

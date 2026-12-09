@@ -46,6 +46,21 @@ namespace WoodWorkshop.Core.Saves
                     Taken = order.Taken
                 });
 
+            data.Unpaid = company.Unpaid;
+            data.HandsHired = company.Hands.Hired;
+
+            foreach (var hand in company.Hands.All)
+                data.Hands.Add(new SavedHand
+                {
+                    Id = hand.Id,
+                    Kind = hand.Kind,
+                    Name = hand.Name,
+                    Post = hand.Post,
+                    Handled = hand.Handled,
+                    Spoiled = hand.Spoiled,
+                    SinceWage = hand.SinceWage
+                });
+
             data.WrittenAt = (long)(System.DateTime.UtcNow -
                                     new System.DateTime(1970, 1, 1, 0, 0, 0, System.DateTimeKind.Utc))
                              .TotalSeconds;
@@ -249,6 +264,23 @@ namespace WoodWorkshop.Core.Saves
             if (data.Edges != null)
                 foreach (var edge in data.Edges)
                     company.SetEdge(edge.Item, edge.Edge);
+
+            company.Unpaid = data.Unpaid;
+            company.Hands.Clear();
+            company.Hands.Hired = data.HandsHired;
+
+            if (data.Hands != null)
+                foreach (var hand in data.Hands)
+                    company.Hands.Adopt(new Apprentice
+                    {
+                        Id = hand.Id,
+                        Kind = hand.Kind,
+                        Name = hand.Name,
+                        Post = hand.Post,
+                        Handled = hand.Handled,
+                        Spoiled = hand.Spoiled,
+                        SinceWage = hand.SinceWage
+                    });
 
             company.Reputation = data.Reputation;
             company.Orders.Clear();

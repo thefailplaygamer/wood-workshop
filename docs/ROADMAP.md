@@ -167,7 +167,12 @@ Zuschlag auf den Standpreis, angenommen wird am Brett, abgeliefert aus der Kiste
 jeder Lieferung und fällt mit jeder versäumten Frist, und die besseren Arten kommen erst mit Ruf.
 Spielstand Version 12.
 
-Offen in M6: Lehrlinge mit Wegfindung, Lohn und Fehlern, Marktpreise, Versandrampe,
+Steht: Leute. Angestellt am Brett, an eine Maschine gestellt im Maschinenfenster. Wer dort steht,
+ist die Hand, auf die eine halbautomatische Maschine wartet, holt sich Material aus der Kiste und
+bringt zurück, was herauskommt. Lohn stündlich, auch nachts, und ohne Lohn geht er. Der billige
+verschneidet jedes zwölfte Stück, der Geselle kaum etwas. Spielstand Version 13.
+
+Offen in M6: Wegfindung, damit jemand quer durch die Halle läuft, Marktpreise, Versandrampe,
 Meisterbrief-Perks.
 
 

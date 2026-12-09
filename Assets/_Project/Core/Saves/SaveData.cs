@@ -110,6 +110,18 @@ namespace WoodWorkshop.Core.Saves
         public bool Taken;
     }
 
+    /// <summary>One hired hand.</summary>
+    public sealed class SavedHand
+    {
+        public string Id;
+        public string Kind;
+        public string Name;
+        public int Post = -1;
+        public int Handled;
+        public int Spoiled;
+        public long SinceWage;
+    }
+
     public sealed class SaveData
     {
         public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
@@ -140,6 +152,10 @@ namespace WoodWorkshop.Core.Saves
         public long LastOffer;
         public int OrdersWritten;
         public List<SavedOrder> Orders = new List<SavedOrder>();
+
+        public int Unpaid;
+        public int HandsHired;
+        public List<SavedHand> Hands = new List<SavedHand>();
         public List<SavedCrewMember> Crew = new List<SavedCrewMember>();
 
         /// <summary>

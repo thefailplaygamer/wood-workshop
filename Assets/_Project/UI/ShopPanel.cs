@@ -55,6 +55,7 @@ namespace WoodWorkshop.UI
             y = MachineRows(runtime, inside.width, y);
             y = BeltRows(runtime, inside.width, y);
             y = WoodRows(runtime, inside.width, y);
+            y = HandRows(runtime, inside.width, y);
             y = Section(runtime, inside.width, y, false, Lang.T("shop.tools"), Lang.T("shop.tools.note"));
             Section(runtime, inside.width, y, true, Lang.T("shop.crew"), Lang.T("shop.crew.note"));
 
@@ -200,6 +201,86 @@ namespace WoodWorkshop.UI
             }
 
             return y + 20f;
+        }
+
+        /// <summary>
+        /// Hiring, and the list of who already works here. Where somebody stands is set at the
+        /// machine itself, so here it is only shown.
+        /// </summary>
+        float HandRows(GameRuntime runtime, float width, float y)
+        {
+            GUI.Label(new Rect(16f, y, 300f, 24f), Lang.T("shop.hands"), _line);
+            GUI.Label(new Rect(140f, y + 2f, 460f, 22f), Lang.T("shop.hands.note"), _small);
+            y += 28f;
+
+            foreach (var pair in runtime.Content.CrewKinds)
+            {
+                var def = pair.Value;
+                if (runtime.Company.Reputation < def.MinReputation)
+                {
+                    var locked = new Rect(12f, y, width - 24f, 42f);
+                    GUI.Label(new Rect(locked.x + 10f, locked.y + 10f, 460f, 22f),
+                              Lang.T("shop.hands.locked", def.Display, def.MinReputation), _small);
+                    y += 48f;
+                    continue;
+                }
+
+                var row = new Rect(12f, y, width - 24f, 42f);
+                Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
+
+                GUI.Label(new Rect(row.x + 10f, row.y + 3f, 420f, 22f), def.Display, _line);
+                GUI.Label(new Rect(row.x + 10f, row.y + 21f, 420f, 20f),
+                          def.Says + ", " + Lang.T("shop.hands.wage",
+                                                   new Core.Economy.Money(def.WageCentsPerHour)), _small);
+
+                var button = new Rect(row.xMax - 150f, row.y + 5f, 140f, 32f);
+
+                GUI.enabled = runtime.Company.Wallet.Balance.Cents >= def.HirePriceCents;
+                if (GUI.Button(button, new Core.Economy.Money(def.HirePriceCents).ToString()))
+                    Shop.Hire(def.Id);
+                GUI.enabled = true;
+
+                y += 48f;
+            }
+
+            foreach (var hand in runtime.Company.Hands.All)
+            {
+                var row = new Rect(12f, y, width - 24f, 38f);
+                Draw.Fill(row, new Color(1f, 1f, 1f, 0.02f));
+
+                string where = hand.Posted
+                               ? Lang.T("shop.hands.at", Where(runtime, hand.Post))
+                               : Lang.T("shop.hands.idle");
+
+                GUI.Label(new Rect(row.x + 10f, row.y + 8f, 420f, 22f), hand.Name + ", " + where, _line);
+                GUI.Label(new Rect(row.xMax - 300f, row.y + 9f, 150f, 20f),
+                          Lang.T("shop.hands.spoiled", hand.Spoiled), _small);
+
+                if (GUI.Button(new Rect(row.xMax - 150f, row.y + 3f, 140f, 30f), Lang.T("shop.hands.go")))
+                    Shop.Fire(hand.Id);
+
+                y += 44f;
+            }
+
+            if (runtime.Company.Unpaid > 0)
+            {
+                GUI.Label(new Rect(16f, y, 600f, 22f), Lang.T("shop.hands.unpaid", runtime.Company.Unpaid),
+                          _small);
+                y += 26f;
+            }
+
+            return y + 20f;
+        }
+
+        /// <summary>The name of the machine somebody stands at.</summary>
+        static string Where(GameRuntime runtime, int index)
+        {
+            if (index < 0 || index >= runtime.Company.Factory.Count) return "";
+
+            var machine = runtime.Company.Factory.At(index);
+            var def = runtime.Content.Machine(machine.KindId);
+
+            return def != null ? def.Display : machine.KindId;
         }
 
         static int Standing(GameRuntime runtime, string kindId)

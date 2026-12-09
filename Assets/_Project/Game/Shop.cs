@@ -82,6 +82,76 @@ namespace WoodWorkshop.Game
         /// <summary>Marks a delivery of wood on the wire.</summary>
         public const string WoodMark = "w:";
 
+        /// <summary>Marks taking somebody on, and letting somebody go, on the wire.</summary>
+        public const string HireMark = "h:";
+        public const string FireMark = "f:";
+
+        /// <summary>
+        /// Takes somebody on. They stand around until they are put at a machine, and the wage
+        /// runs from the hour they start, not from the hour they are useful.
+        /// </summary>
+        public static bool Hire(string kindId)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            var def = runtime.Content.Crew(kindId);
+            if (def == null) return false;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, HireMark + kindId);
+                Notice = null;
+                return true;
+            }
+
+            var hand = runtime.Company.Hands.Hire(def, runtime.Company);
+            if (hand == null)
+            {
+                Notice = Lang.T("shop.short");
+                return false;
+            }
+
+            Notice = Lang.T("shop.hired", hand.Name);
+            return true;
+        }
+
+        /// <summary>Lets somebody go, on the spot.</summary>
+        public static bool Fire(string id)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, FireMark + id);
+                return true;
+            }
+
+            return runtime.Company.Hands.Fire(id);
+        }
+
+        /// <summary>
+        /// Puts somebody at a machine, or takes them off it with a post below zero. The index
+        /// is the machine's place in the list, which is what the host and the guest agree on.
+        /// </summary>
+        public static bool PostHand(string id, int machine)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, PostMark + id + ":" + machine);
+                return true;
+            }
+
+            return runtime.Company.Hands.Post(id, machine, runtime.Company);
+        }
+
+        /// <summary>Marks a post on the wire.</summary>
+        public const string PostMark = "p:";
+
         /// <summary>
         /// Orders five logs into the yard. The expensive way to get wood, and that is the
         /// point: it buys time on a day when nobody wants to walk.

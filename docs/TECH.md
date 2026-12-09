@@ -360,6 +360,26 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Leute
+
+Was eine Hand kostet und wie oft sie etwas verschneidet, steht in `crew.json`. Angestellt wird am
+Brett im Hof, an eine Maschine gestellt wird sie im Fenster der Maschine selbst, denn dort ist
+klar, um welche es geht.
+
+Wer an einer Maschine steht, zählt als die Hand, auf die eine halbautomatische Maschine wartet,
+holt sich zwei Durchläufe Material aus der Kiste und bringt zurück, was herauskommt. Das Feld
+`Helper` an der Maschine wird jeden Takt neu gesetzt und am Ende des Takts gelöscht, sonst würde
+eine Maschine an einer Hand weiterlaufen, die längst gegangen ist.
+
+Niemand läuft. Wegfindung kommt später, bis dahin ist ein Lehrling ein Paar Hände an einem Platz.
+Welches Holz er greift, ist das, wovon die Kiste am meisten hat, damit eine Linie auf einem Holz
+bleibt und die Umrüstzeit nicht zweimal in der Stunde anfällt.
+
+Lohn ist stündlich fällig, auch für eine Stunde Herumstehen, und auch während der Schicht in der
+Nacht. Ist kein Geld da, geht derjenige, und `Unpaid` zählt mit, damit es nicht lautlos passiert.
+Was verschnitten wird, kommt aus dem eigenen Zähler der Hand und nicht aus Zufall: derselbe
+Durchlauf verschneidet dieselben Stücke. Spielstand Version 13.
+
 ## Aufträge
 
 Die Tafel hängt neben der Tür. Welche Arten von Auftrag es gibt, steht in `orders.json`: Ware,

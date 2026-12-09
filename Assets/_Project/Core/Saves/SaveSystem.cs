@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 12;
+        public const int CurrentSchemaVersion = 13;
 
         public static void Save(string path, SaveData data)
         {
@@ -244,6 +244,16 @@ namespace WoodWorkshop.Core.Saves
                     if (root["LastOffer"] == null) root["LastOffer"] = 0;
                     if (root["OrdersWritten"] == null) root["OrdersWritten"] = 0;
                     if (root["Orders"] == null) root["Orders"] = new JArray();
+                }
+            },
+
+            // Version 13 brought hired hands. A workshop from before did everything itself.
+            {
+                13, root =>
+                {
+                    if (root["Unpaid"] == null) root["Unpaid"] = 0;
+                    if (root["HandsHired"] == null) root["HandsHired"] = 0;
+                    if (root["Hands"] == null) root["Hands"] = new JArray();
                 }
             },
 

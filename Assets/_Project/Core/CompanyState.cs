@@ -24,6 +24,12 @@ namespace WoodWorkshop.Core
         /// <summary>The board by the door. Only the host writes on it.</summary>
         public readonly Economy.OrderBoard Orders = new Economy.OrderBoard();
 
+        /// <summary>Everybody the workshop pays.</summary>
+        public readonly Workforce Hands = new Workforce();
+
+        /// <summary>How often somebody walked out because there was no wage. Shown, not hidden.</summary>
+        public int Unpaid;
+
         /// <summary>
         /// Every machine standing in the workshop. Belongs to the firm and not to the scene, so
         /// it is saved, it is sent to guests and it runs without Unity.

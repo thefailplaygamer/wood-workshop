@@ -548,6 +548,35 @@ namespace WoodWorkshop.Game
                         break;
                     }
 
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.HireMark))
+                    {
+                        string kind = intent.Target.Substring(Shop.HireMark.Length);
+                        company.Hands.Hire(runtime.Content.Crew(kind), company);
+                        _dirty = true;
+                        break;
+                    }
+
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.FireMark))
+                    {
+                        company.Hands.Fire(intent.Target.Substring(Shop.FireMark.Length));
+                        _dirty = true;
+                        break;
+                    }
+
+                    // A post comes over as the hand and the machine it is put at.
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.PostMark))
+                    {
+                        string rest = intent.Target.Substring(Shop.PostMark.Length);
+                        int cut = rest.LastIndexOf(':');
+                        int machine;
+
+                        if (cut > 0 && int.TryParse(rest.Substring(cut + 1), out machine))
+                            company.Hands.Post(rest.Substring(0, cut), machine, company);
+
+                        _dirty = true;
+                        break;
+                    }
+
                     var def = runtime.Content.Upgrade(intent.Target);
                     if (def != null && company.TryBuyUpgrade(def, company.Crew.At(player)))
                         WorldBuilder.Fit(runtime);

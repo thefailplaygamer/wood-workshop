@@ -1014,6 +1014,65 @@ namespace WoodWorkshop.Dev
                     console.Print(id + " bei " + (int)(company.Edge(id) * 100f) + " Prozent");
                 });
 
+            CommandRegistry.Add("lehrling",
+                "lehrling [liste|anstellen <art>|posten <id> <maschine>|weg <id>]",
+                "Stellt Leute an und stellt sie an Maschinen",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    string what = args.Length > 1 ? args[1] : "liste";
+
+                    if (what == "anstellen")
+                    {
+                        string kind = args.Length > 2 ? args[2] : "apprentice";
+                        var def = runtime.Content.Crew(kind);
+
+                        if (def == null)
+                        {
+                            console.Print("Die Art kenne ich nicht: " + kind);
+                            return;
+                        }
+
+                        company.Cheated = true;
+                        company.Wallet.Earn(new Core.Economy.Money(def.HirePriceCents));
+
+                        var hired = company.Hands.Hire(def, company);
+                        console.Print(hired != null ? hired.Id + " angestellt" : "geht nicht");
+                        return;
+                    }
+
+                    if (what == "posten" && args.Length > 3)
+                    {
+                        int machine;
+                        if (!int.TryParse(args[3], out machine))
+                        {
+                            console.Print("Das ist keine Maschine: " + args[3]);
+                            return;
+                        }
+
+                        console.Print(company.Hands.Post(args[2], machine, company)
+                                      ? "gestellt" : "geht nicht");
+                        return;
+                    }
+
+                    if (what == "weg" && args.Length > 2)
+                    {
+                        console.Print(company.Hands.Fire(args[2]) ? "gegangen" : "geht nicht");
+                        return;
+                    }
+
+                    foreach (var hand in company.Hands.All)
+                        console.Print("  " + hand.Id.PadRight(8) + hand.Kind.PadRight(12) +
+                                      (hand.Posted ? "Maschine " + hand.Post : "steht herum") +
+                                      ", " + hand.Spoiled + " verschnitten");
+
+                    if (company.Hands.Count == 0) console.Print("  niemand");
+                    if (company.Unpaid > 0) console.Print("  " + company.Unpaid + " ohne Lohn gegangen");
+                });
+
             CommandRegistry.Add("auftrag",
                 "auftrag [liste|nehmen <id>|liefern <id>|ruf <zahl>]",
                 "Zeigt die Tafel, nimmt an, liefert ab",

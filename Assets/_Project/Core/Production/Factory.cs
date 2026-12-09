@@ -339,7 +339,7 @@ namespace WoodWorkshop.Core.Production
                 }
 
                 // A half automatic machine runs while somebody stands next to it and refills.
-                if (def.Level <= AutomationLevel.SemiAuto && !machine.Attended)
+                if (def.Level <= AutomationLevel.SemiAuto && !machine.Attended && !machine.Helper)
                 {
                     machine.Stop = MachineStop.NoHand;
                     continue;
@@ -361,6 +361,10 @@ namespace WoodWorkshop.Core.Production
             }
 
             MachineUse = used;
+
+            // The hand at a machine is said again every tick. Cleared here, so somebody who
+            // was let go does not keep a machine running for the rest of the night.
+            for (int i = 0; i < _machines.Count; i++) _machines[i].Helper = false;
         }
 
         /// <summary>Seconds as whole ticks, and never less than one for anything above zero.</summary>
