@@ -23,5 +23,10 @@
     "Id": "tablesaw_billet", "Station": "tablesaw", "Seconds": 4.0, "MinLevel": "Tool",
     "Input":  [ { "Item": "billet", "Count": 1 } ],
     "Output": [ { "Item": "blank", "Count": 4 }, { "Item": "sawdust", "Count": 1 } ]
+  },
+  {
+    "Id": "press_briquette", "Station": "press", "Seconds": 9.0, "MinLevel": "SemiAuto",
+    "Input":  [ { "Item": "sawdust", "Count": 20 } ],
+    "Output": [ { "Item": "briquette", "Count": 1 } ]
   }
 ]

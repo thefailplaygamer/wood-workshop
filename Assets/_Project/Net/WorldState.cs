@@ -21,11 +21,11 @@ namespace WoodWorkshop.Net
             writer.Long(company.DowelsSold);
             writer.Long(company.TreesFelled);
 
-            WriteInventory(company.Store, writer);
-            WriteInventory(company.Stand, writer);
-
             writer.Byte((byte)company.UnlockedUpgrades.Count);
             foreach (var id in company.UnlockedUpgrades) writer.Text(id);
+
+            WriteInventory(company.Store, writer);
+            WriteInventory(company.Stand, writer);
 
             WriteMachines(company, writer);
             WriteBelts(company, writer);
@@ -53,9 +53,6 @@ namespace WoodWorkshop.Net
             company.DowelsSold = reader.Long();
             company.TreesFelled = reader.Long();
 
-            ReadInventory(company.Store, reader);
-            ReadInventory(company.Stand, reader);
-
             int upgrades = reader.Byte();
             company.UnlockedUpgrades.Clear();
             for (int i = 0; i < upgrades; i++)
@@ -63,6 +60,11 @@ namespace WoodWorkshop.Net
                 string id = reader.Text();
                 if (!string.IsNullOrEmpty(id)) company.UnlockedUpgrades.Add(id);
             }
+
+            company.Fitting();
+
+            ReadInventory(company.Store, reader);
+            ReadInventory(company.Stand, reader);
 
             ReadMachines(company, reader);
             ReadBelts(company, reader);

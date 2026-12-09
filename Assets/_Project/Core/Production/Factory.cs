@@ -46,6 +46,14 @@ namespace WoodWorkshop.Core.Production
         /// <summary>What the belts took this tick. Set once per tick, never added up.</summary>
         public void SetBeltUse(float kilowatts) => BeltUse = kilowatts;
 
+        /// <summary>
+        /// Where the extraction puts what it pulls out of the machines. Null means there is no
+        /// extraction, and then sawdust takes a slot in the machine like everything else.
+        /// </summary>
+        public Inventory Dust;
+
+        bool Sucked(ItemDef item) => Dust != null && item != null && item.Extracted;
+
         public int Count => _machines.Count;
         public Machine At(int index) => _machines[index];
         public IEnumerable<Machine> All => _machines;
@@ -491,7 +499,10 @@ namespace WoodWorkshop.Core.Production
                 var item = content.Item(amount.Item);
                 var key = new ItemKey(amount.Item, item != null && item.HasWood ? machine.WoodId : null);
 
-                machine.Output.Add(key, amount.Count);
+                int left = amount.Count;
+                if (Sucked(item)) left = Dust.Add(key, left);
+
+                if (left > 0) machine.Output.Add(key, left);
             }
 
             machine.RecipeId = null;
@@ -504,11 +515,13 @@ namespace WoodWorkshop.Core.Production
         /// Whether the whole batch fits. Asked before anything is added, so half a batch never
         /// lands in the box.
         /// </summary>
-        static bool Fits(ContentDatabase content, Machine machine, RecipeDef recipe)
+        bool Fits(ContentDatabase content, Machine machine, RecipeDef recipe)
         {
             int free = 0;
             for (int i = 0; i < machine.Output.SlotCount; i++)
                 if (machine.Output.Slot(i).IsEmpty) free++;
+
+            int pulled = 0;
 
             for (int i = 0; i < recipe.Output.Count; i++)
             {
@@ -518,6 +531,19 @@ namespace WoodWorkshop.Core.Production
 
                 int room = 0;
                 int stack = item != null && item.StackSize > 0 ? item.StackSize : 1;
+
+                // What the extraction pulls away needs no slot here, as long as there is room
+                // at the other end. Two by-products in one recipe share that room, so the
+                // second one does not count the same space again.
+                if (Sucked(item))
+                {
+                    int away = Dust.RoomFor(key) - pulled;
+                    if (away >= amount.Count)
+                    {
+                        pulled += amount.Count;
+                        continue;
+                    }
+                }
 
                 for (int s = 0; s < machine.Output.SlotCount; s++)
                 {

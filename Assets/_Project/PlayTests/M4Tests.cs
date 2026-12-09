@@ -254,5 +254,55 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual(1, Runtime.Company.Store.CountOf(new ItemKey("billet", "spruce")),
                             "Von rechts kommt nichts an, " + BeltThing.Says(right));
         }
+
+        /// <summary>
+        /// The press turns the sawdust of the whole day into something worth selling, and the
+        /// extraction is what gets the sawdust out of the machines and into the box.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DiePresseMachtBrikettsAusDenSpaenen()
+        {
+            Runtime.Company.Store.Add(new ItemKey("sawdust"), 40);
+
+            string note;
+            var press = Runtime.Company.Factory.Place(Runtime.Content, "briquette_press",
+                                                     0f, -1.4f, 0f, out note);
+            Assert.IsNotNull(press, "Die Presse steht nicht: " + note);
+            yield return null;
+
+            press.Input.Add(new ItemKey("sawdust"), 40);
+
+            // Half automatic: it runs while somebody stands next to it, and in a test nobody
+            // walks, so the standing is said outright.
+            press.Attended = true;
+            Runtime.Advance(250);
+
+            Assert.AreEqual(2, press.Output.CountOf(new ItemKey("briquette")),
+                            "Aus vierzig Spänen werden keine zwei Briketts");
+            Assert.Greater(Runtime.Content.Item("briquette").BaseValueCents,
+                           Runtime.Content.Item("sawdust").BaseValueCents * 20,
+                           "Pressen bringt nichts ein");
+        }
+
+        /// <summary>
+        /// Both purchases change the box, and the shelves stand in the hall where you can see
+        /// them, because a number that only lives in a window is no reason to spend money.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RegaleStehenInDerHalleUndDieAbsaugungZieht()
+        {
+            Assert.IsNull(Bootstrap.WorldRoot.Find("Shelves"), "Die Regale stehen schon da");
+
+            Runtime.Company.Wallet.Earn(Money.FromEuro(300));
+            Assert.IsTrue(Shop.Buy("shelves"), "Der Kauf geht nicht durch");
+            yield return null;
+
+            Assert.IsNotNull(Bootstrap.WorldRoot.Find("Shelves"), "Die Regale stehen nicht");
+            Assert.AreEqual(72, Runtime.Company.Store.SlotCount, "Die Kiste fasst nicht mehr");
+
+            Assert.IsTrue(Shop.Buy("extraction"), "Der Kauf geht nicht durch");
+            Assert.AreSame(Runtime.Company.Store, Runtime.Company.Factory.Dust,
+                           "Die Absaugung hängt an nichts");
+        }
     }
 }

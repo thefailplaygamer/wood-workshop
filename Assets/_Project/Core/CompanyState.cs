@@ -182,6 +182,7 @@ namespace WoodWorkshop.Core
             }
 
             UnlockedUpgrades.Add(def.Id);
+            Fitting();
             return true;
         }
 
@@ -338,6 +339,24 @@ namespace WoodWorkshop.Core
         /// </summary>
         public float PowerSupply =>
             Production.Factory.BaseSupply * Multiplier("power_kw", _content);
+
+        /// <summary>Stacks in the box before any shelf is bought.</summary>
+        public const int BaseStoreSlots = 48;
+
+        /// <summary>The purchase that pulls the sawdust out of the machines.</summary>
+        public const string Extraction = "extraction";
+
+        /// <summary>
+        /// Makes the box and the machines match what the firm owns. Called after every purchase
+        /// and after a save or a host tells us what is owned, because all three change the
+        /// answer and none of them may end up with a different one.
+        /// </summary>
+        public void Fitting()
+        {
+            Store.Grow((int)(BaseStoreSlots * Multiplier("store_slots", _content)));
+
+            Factory.Dust = IsUnlocked(Extraction) ? Store : null;
+        }
 
         // ---- the edge ----------------------------------------------------------------
 

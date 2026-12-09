@@ -5,5 +5,7 @@
 
   { "Id": "bandsaw",      "Name": "Band saw",      "Stage": 3, "Level": "Tool",     "PriceCents": 4500,  "PowerKw": 1.1, "FootprintX": 1.5, "FootprintZ": 1.0, "InputSlots": 2, "OutputSlots": 3, "ServiceHours": 25, "Recipes": [ "bandsaw_log" ] },
   { "Id": "tablesaw",     "Name": "Table saw",     "Stage": 4, "Level": "Tool",     "PriceCents": 7600,  "PowerKw": 2.0, "FootprintX": 2.0, "FootprintZ": 1.5, "InputSlots": 2, "OutputSlots": 3, "ServiceHours": 20, "Recipes": [ "tablesaw_billet" ] },
-  { "Id": "bandsaw_feed", "Name": "Band saw with feed", "Stage": 3, "Level": "FullAuto", "PriceCents": 14000, "PowerKw": 2.2, "FootprintX": 2.2, "FootprintZ": 1.2, "InputSlots": 4, "OutputSlots": 4, "ServiceHours": 15, "Recipes": [ "bandsaw_log" ] }
+  { "Id": "bandsaw_feed", "Name": "Band saw with feed", "Stage": 3, "Level": "FullAuto", "PriceCents": 14000, "PowerKw": 2.2, "FootprintX": 2.2, "FootprintZ": 1.2, "InputSlots": 4, "OutputSlots": 4, "ServiceHours": 15, "Recipes": [ "bandsaw_log" ] },
+
+  { "Id": "briquette_press", "Name": "Briquette press", "Stage": 6, "Level": "SemiAuto", "PriceCents": 9800, "PowerKw": 1.6, "FootprintX": 1.0, "FootprintZ": 1.0, "InputSlots": 2, "OutputSlots": 2, "ServiceHours": 30, "Recipes": [ "press_briquette" ] }
 ]

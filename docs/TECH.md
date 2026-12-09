@@ -360,6 +360,23 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Späne und Platz
+
+Die Absauganlage ist ein Ziel und keine Regel: `Factory.Dust` zeigt auf eine Kiste oder auf
+nichts. Zeigt sie auf eine Kiste, geht alles dorthin, was in den Inhaltsdaten als absaugbar
+steht, und braucht kein Fach in der Maschine. Das sind die Späne, nicht die Abschnitte: ein
+Abschnitt ist ein Stück Holz und gehört in die Kiste wie alles andere.
+
+Gefragt wird vorher. `Fits` zählt den Platz am anderen Ende mit, zwei absaugbare Dinge in einem
+Rezept teilen sich diesen Platz, und eine volle Kiste hält die Maschine an, statt die Späne ins
+Nichts zu pressen.
+
+Die Kiste wächst mit den Regalen. `Inventory.Grow` wird nur größer, denn kleiner müsste etwas
+wegwerfen, und das tut in dieser Werkstatt nichts. Gesetzt wird beides in
+`CompanyState.Fitting`: nach jedem Kauf, nach dem Laden und nachdem der Gast gehört hat, was die
+Firma besitzt. Drei Wege, eine Antwort. Der Gast hört die Käufe deshalb vor der Kiste, sonst
+käme der letzte Stapel in ein Regal, das noch nicht steht.
+
 ## Räume
 
 Wo etwas stehen darf, entscheidet das Spiel und nicht der Kern. `Machines.Inside` prüft

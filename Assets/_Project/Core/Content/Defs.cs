@@ -68,6 +68,12 @@ namespace WoodWorkshop.Core.Content
         /// The effect this item lends while you carry it, for example fell_speed. A tool that
         /// lies in the store does nothing, which is the whole point of making it an item.
         /// </summary>
+        /// <summary>
+        /// True for what the extraction pulls out of a machine: sawdust, not slab offcuts.
+        /// Offcuts are pieces of wood and belong in the box with everything else.
+        /// </summary>
+        public bool Extracted;
+
         public string Tool;
         public float ToolValue = 1f;
 

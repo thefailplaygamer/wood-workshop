@@ -119,8 +119,11 @@ Seite. Eingestellt wird am Sortierer selbst, ein Druck je Gegenstand. Spielstand
 
 Damit läuft die erste Linie: Säge, Band, Kiste, und niemand steht dabei.
 
-Offen in M4: Lagerregale, Absauganlage, Späne zu Briketts, Qualitätsstufen, Umrüstzeiten,
-Vollautomaten für die restlichen Stufen.
+Steht: Lagerregale, Absauganlage, Brikettpresse. Die Späne gehen mit der Absaugung aus jeder
+Maschine in die Kiste, die Regale geben der Kiste die Hälfte mehr Platz, und die Presse macht
+aus zwanzig Spänen ein Brikett, das mehr bringt als die Späne wert waren.
+
+Offen in M4: Qualitätsstufen im Verkauf, Umrüstzeiten, Vollautomaten für die restlichen Stufen.
 
 Fertig, wenn eine Linie vom Rohling bis zur Palette ohne Spieler durchläuft.
 

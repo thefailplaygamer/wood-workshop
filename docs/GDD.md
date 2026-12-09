@@ -249,6 +249,11 @@ Präzision verlangen. Stufe 3 ist der Halbautomat, der läuft, solange jemand da
 nachlegt. Stufe 4 ist der Vollautomat mit Eingangs- und Ausgangskiste, Taktzeit, Stromverbrauch
 und Wartungsbedarf.
 
+Späne fallen bei jedem Schnitt an und sind zuerst nur im Weg: sie belegen ein Fach in der
+Maschine, und eine volle Maschine steht. Die Absauganlage zieht sie heraus in die Kiste, die
+Brikettpresse macht aus zwanzig Spänen ein Brikett, und damit ist der Abfall die zweite
+Einnahme. Lagerregale geben der Kiste mehr Platz, sichtbar an der Nordwand.
+
 Platz ist das zweite, was knapp wird. Die Halle fasst die ersten Maschinen und ein paar Bänder,
 dann steht alles im Weg. Die Scheune hinter der Nordwand kostet, was eine gute Woche einbringt,
 und verdoppelt beinahe die Fläche. Gekauft wird sie im Katalog, die Wand öffnet sich von selbst.

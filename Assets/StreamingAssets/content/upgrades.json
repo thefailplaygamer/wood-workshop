@@ -7,6 +7,8 @@
   { "Id": "power_box",    "Kind": "tool", "Name": "Fuse box",        "PriceCents": 6500, "Effect": "power_kw",    "Value": 2.00, "Note": "More than the one garage socket, then two machines run at once" },
   { "Id": "handcart",     "Kind": "tool", "Name": "Handcart",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Twice as much in one go" },
 
+  { "Id": "extraction",   "Kind": "tool", "Name": "Dust extraction",   "PriceCents": 6700, "Effect": "dust",        "Value": 1.00, "Note": "Pulls the sawdust out of the machines into the box" },
+  { "Id": "shelves",      "Kind": "tool", "Name": "Storage shelves",   "PriceCents": 5200, "Effect": "store_slots", "Value": 1.50, "Note": "Half as many stacks again fit in the box" },
   { "Id": "barn",         "Kind": "tool", "Name": "The barn",           "PriceCents": 18000, "Effect": "room",        "Value": 1.00, "Note": "Opens the north wall, five metres more hall behind it" },
 
   { "Id": "grind_wheel",  "Kind": "tool", "Name": "Grinding wheel",     "PriceCents": 2200, "Effect": "grind_speed", "Value": 2.00, "Note": "A real wheel with a crank, sharpening goes twice as fast" },

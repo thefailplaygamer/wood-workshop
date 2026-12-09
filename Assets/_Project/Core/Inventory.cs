@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core
     /// </summary>
     public sealed class Inventory
     {
-        readonly InventorySlot[] _slots;
+        InventorySlot[] _slots;
         readonly ContentDatabase _content;
 
         public Inventory(int slotCount, ContentDatabase content)
@@ -39,6 +39,41 @@ namespace WoodWorkshop.Core
         public bool Has(ItemKey key, int count) => CountOf(key) >= count;
 
         /// <summary>Adds what fits and returns the amount that did not.</summary>
+        /// <summary>
+        /// How many more of this would fit, counting part-filled stacks and empty slots. Asked
+        /// before anything is handed over, so half a batch never lands anywhere.
+        /// </summary>
+        public int RoomFor(ItemKey key)
+        {
+            if (key.IsEmpty) return 0;
+
+            int stack = _content != null ? _content.StackSizeOf(key.ItemId) : 1;
+            if (stack < 1) stack = 1;
+
+            int room = 0;
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                if (_slots[i].IsEmpty) room += stack;
+                else if (_slots[i].Key == key) room += stack - _slots[i].Count;
+            }
+
+            return room;
+        }
+
+        /// <summary>
+        /// Makes room for more stacks, for a shelf that was bought. Only ever bigger: shrinking
+        /// would have to throw something away, and nothing in the workshop does that.
+        /// </summary>
+        public void Grow(int slotCount)
+        {
+            if (slotCount <= _slots.Length) return;
+
+            var wider = new InventorySlot[slotCount];
+            for (int i = 0; i < _slots.Length; i++) wider[i] = _slots[i];
+
+            _slots = wider;
+        }
+
         public int Add(ItemKey key, int count)
         {
             if (key.IsEmpty || count <= 0) return count;

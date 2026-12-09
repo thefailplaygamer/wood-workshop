@@ -125,5 +125,49 @@ namespace WoodWorkshop.Tests
             inventory.Swap(0, 7);
             Assert.AreEqual("log", inventory.Slot(0).Key.ItemId, "Ein Tausch ins Nichts raeumt das Fach ab");
         }
+
+        /// <summary>
+        /// Room is asked before anything is handed over, so half a batch never lands anywhere.
+        /// Part filled stacks count, empty slots count, somebody else's stack does not.
+        /// </summary>
+        [Test]
+        public void DerPlatzWirdVorherGezaehlt()
+        {
+            var content = Content();
+            var box = new Inventory(3, content);
+            var dowel = new ItemKey("dowel");
+
+            Assert.AreEqual(300, box.RoomFor(dowel), "Drei leere Faecher fassen nicht drei Stapel");
+
+            box.Add(dowel, 5);
+            Assert.AreEqual(295, box.RoomFor(dowel));
+
+            box.Add(new ItemKey("log", "beech"), 1);
+            Assert.AreEqual(195, box.RoomFor(dowel), "Das besetzte Fach wird mitgezaehlt");
+
+            box.Add(dowel, 195);
+            Assert.AreEqual(0, box.RoomFor(dowel), "Die volle Kiste hat noch Platz");
+        }
+
+        /// <summary>A shelf makes room and leaves what lies there where it lies.</summary>
+        [Test]
+        public void EinRegalMachtPlatzUndRaeumtNichtsWeg()
+        {
+            var content = Content();
+            var box = new Inventory(2, content);
+            var dowel = new ItemKey("dowel");
+
+            box.Add(dowel, 200);
+            Assert.AreEqual(0, box.RoomFor(dowel));
+
+            box.Grow(4);
+            Assert.AreEqual(4, box.SlotCount);
+            Assert.AreEqual(200, box.CountOf(dowel), "Die Duebel sind beim Umbau verschwunden");
+            Assert.AreEqual(200, box.RoomFor(dowel));
+
+            // Smaller is not a thing. Shrinking would have to throw something away.
+            box.Grow(1);
+            Assert.AreEqual(4, box.SlotCount, "Die Kiste ist geschrumpft");
+        }
     }
 }

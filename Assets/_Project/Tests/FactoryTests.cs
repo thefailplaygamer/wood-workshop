@@ -23,7 +23,8 @@ namespace WoodWorkshop.Tests
             db.Add(new ItemDef { Id = "billet", Name = "Abschnitt", StackSize = 8, HasWood = true });
             db.Add(new ItemDef { Id = "blank", Name = "Rohling", StackSize = 16, HasWood = true });
             // Sawdust is the one thing here without a wood, the same as in the real content.
-            db.Add(new ItemDef { Id = "sawdust", Name = "Spaene", StackSize = 20, HasWood = false });
+            db.Add(new ItemDef { Id = "sawdust", Name = "Spaene", StackSize = 20, HasWood = false,
+                                 Extracted = true });
 
             db.Add(new RecipeDef
             {
@@ -406,6 +407,71 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(a.Output.TotalItems, b.Output.TotalItems, "Ein Durchlauf gibt etwas anderes als dreihundert");
             Assert.AreEqual(a.Progress, b.Progress);
             Assert.AreEqual(a.TicksRun, b.TicksRun);
+        }
+
+        /// <summary>
+        /// With the extraction the sawdust never takes a slot in the machine. Without it the
+        /// machine fills up with it, and that is the reason to buy the thing.
+        /// </summary>
+        [Test]
+        public void DieAbsaugungZiehtDieSpaeneAusDerMaschine()
+        {
+            var content = Content();
+            var factory = new Factory();
+            var box = new Inventory(4, content);
+
+            var machine = Put(factory, content, "auto_saw");
+            machine.Input.Add(new ItemKey("billet", "spruce"), 4);
+            factory.Dust = box;
+
+            factory.Step(content, 100);
+
+            Assert.AreEqual(0, machine.Output.CountOf(new ItemKey("sawdust")),
+                            "Spaene liegen noch in der Maschine");
+            Assert.Greater(box.CountOf(new ItemKey("sawdust")), 0, "In der Kiste liegt nichts");
+            Assert.AreEqual(4, box.CountOf(new ItemKey("sawdust")), "Nicht jeder Durchgang wurde abgesaugt");
+        }
+
+        [Test]
+        public void OhneAbsaugungBleibenDieSpaeneLiegen()
+        {
+            var content = Content();
+            var factory = new Factory();
+
+            var machine = Put(factory, content, "auto_saw");
+            machine.Input.Add(new ItemKey("billet", "spruce"), 4);
+
+            factory.Step(content, 100);
+
+            Assert.Greater(machine.Output.CountOf(new ItemKey("sawdust")), 0,
+                           "Die Spaene verschwinden von allein");
+        }
+
+        /// <summary>
+        /// A full box is a stop and not a hole in the floor. The machine waits with the batch
+        /// instead of pressing the sawdust into nowhere.
+        /// </summary>
+        [Test]
+        public void EineVolleKisteHaeltDieMaschineAn()
+        {
+            var content = Content();
+            var factory = new Factory();
+            var box = new Inventory(1, content);
+
+            // One slot, twenty of them fit in it, and then it is full.
+            box.Add(new ItemKey("sawdust"), 20);
+
+            var machine = Put(factory, content, "auto_saw");
+            machine.Input.Add(new ItemKey("billet", "spruce"), 1);
+            factory.Dust = box;
+
+            factory.Step(content, 60);
+
+            Assert.AreEqual(20, box.CountOf(new ItemKey("sawdust")), "Es ging mehr in die volle Kiste");
+            Assert.AreEqual(1, machine.Output.CountOf(new ItemKey("sawdust")),
+                            "Die Spaene sind verloren gegangen");
+            Assert.AreEqual(3, machine.Output.CountOf(new ItemKey("blank", "spruce")),
+                            "Der Durchgang ist nicht fertig geworden");
         }
     }
 }

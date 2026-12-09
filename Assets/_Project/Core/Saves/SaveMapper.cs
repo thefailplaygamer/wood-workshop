@@ -208,6 +208,7 @@ namespace WoodWorkshop.Core.Saves
             foreach (var id in data.UnlockedUpgrades) company.UnlockedUpgrades.Add(id);
             company.UnlockedWoods.Clear();
             foreach (var id in data.UnlockedWoods) company.UnlockedWoods.Add(id);
+            company.Fitting();
             Read(company.Store, data.Store);
             ReadMachines(company, data, content);
             ReadBelts(company, data, content);

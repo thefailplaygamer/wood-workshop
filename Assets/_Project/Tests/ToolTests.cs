@@ -234,5 +234,34 @@ namespace WoodWorkshop.Tests
             company.Worked("carry_limit", _content, 1f);
             Assert.AreEqual(1f, company.Edge("handcart"), "Ein Wagen wird stumpf");
         }
+
+        /// <summary>
+        /// The shelves and the extraction are two purchases that change the box itself, and
+        /// both have to hold after a save as well, which is why one method does it.
+        /// </summary>
+        [Test]
+        public void RegaleUndAbsaugungAendernDieKiste()
+        {
+            var company = Company();
+
+            int before = company.Store.SlotCount;
+            Assert.IsNull(company.Factory.Dust, "Es wird schon abgesaugt");
+
+            company.Wallet.Earn(Money.FromEuro(200));
+            Assert.IsTrue(company.TryBuyUpgrade(_content.Upgrade("shelves")), "Der Kauf geht nicht durch");
+            Assert.Greater(company.Store.SlotCount, before, "Die Kiste fasst nicht mehr");
+
+            Assert.IsTrue(company.TryBuyUpgrade(_content.Upgrade("extraction")), "Der Kauf geht nicht durch");
+            Assert.AreSame(company.Store, company.Factory.Dust, "Die Spaene gehen nicht in die Kiste");
+
+            // A fresh company with the same purchases ends up with the same box.
+            var loaded = new CompanyState(_content, new Money(0));
+            loaded.UnlockedUpgrades.Add("shelves");
+            loaded.UnlockedUpgrades.Add("extraction");
+            loaded.Fitting();
+
+            Assert.AreEqual(company.Store.SlotCount, loaded.Store.SlotCount);
+            Assert.AreSame(loaded.Store, loaded.Factory.Dust);
+        }
     }
 }

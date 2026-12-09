@@ -49,6 +49,7 @@ namespace WoodWorkshop.Game
             factory.Reserve(-2.85f, 2.2f, 0.4f, 1.6f);  // Werkzeugtafel
             factory.Reserve(0f, -5.6f, 2.8f, 1.4f);     // Verkaufsstand
             factory.Reserve(1.2f, -2.6f, 1.0f, 0.5f);   // Schleifstein
+            factory.Reserve(-2.0f, 2.85f, 1.4f, 0.5f);  // Lagerregale, auch vorher
         }
 
         static void Ground(Transform root)
@@ -133,6 +134,9 @@ namespace WoodWorkshop.Game
         /// <summary>The purchase that opens the north wall and puts the barn behind it.</summary>
         public const string BarnRoom = "barn";
 
+        /// <summary>The purchase that puts shelves on the north wall.</summary>
+        public const string Shelves = "shelves";
+
         /// <summary>The barn, as a place to stand things: middle, width and depth.</summary>
         public static readonly Vector4 Barn = new Vector4(0f, 5.8f, 6.2f, 5.0f);
 
@@ -152,6 +156,9 @@ namespace WoodWorkshop.Game
 
             if (runtime.Company.IsUnlocked(BarnRoom) && Named(root, "Barn") == null)
                 Shed(root);
+
+            if (runtime.Company.IsUnlocked(Shelves) && Named(root, "Shelves") == null)
+                Racks(root);
         }
 
         /// <summary>A child of the world by name, so a part is built only once.</summary>
@@ -216,6 +223,25 @@ namespace WoodWorkshop.Game
             light.color = new Color(1f, 0.93f, 0.8f);
             light.intensity = 2f;
             light.range = 13f;
+        }
+
+        /// <summary>
+        /// The shelves on the north wall. They hold nothing you can pick off them: the box is
+        /// where the stock lies, and the shelves are why more of it fits.
+        /// </summary>
+        static void Racks(Transform root)
+        {
+            var shelves = new GameObject("Shelves").transform;
+            shelves.SetParent(root, false);
+
+            Box(shelves, "Side left", new Vector3(-2.65f, 0.8f, 2.85f), new Vector3(0.06f, 1.6f, 0.4f),
+                Materials.DarkWood);
+            Box(shelves, "Side right", new Vector3(-1.35f, 0.8f, 2.85f), new Vector3(0.06f, 1.6f, 0.4f),
+                Materials.DarkWood);
+
+            for (int i = 0; i < 4; i++)
+                Box(shelves, "Board " + i, new Vector3(-2f, 0.25f + i * 0.45f, 2.85f),
+                    new Vector3(1.3f, 0.04f, 0.4f), Materials.Wood);
         }
 
         static Lathe Find(string netId)
