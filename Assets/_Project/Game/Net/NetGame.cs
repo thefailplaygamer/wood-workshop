@@ -523,6 +523,13 @@ namespace WoodWorkshop.Game
                         break;
                     }
 
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.WoodMark))
+                    {
+                        Shop.Deliver(runtime, intent.Target.Substring(Shop.WoodMark.Length));
+                        _dirty = true;
+                        break;
+                    }
+
                     var def = runtime.Content.Upgrade(intent.Target);
                     if (def != null && company.TryBuyUpgrade(def, company.Crew.At(player)))
                         WorldBuilder.Fit(runtime);

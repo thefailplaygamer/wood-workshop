@@ -360,6 +360,24 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Wald
+
+Ein Sektor ist ein Ring um den Hof, beschrieben in `sectors.json`: innerer Rand, äußerer Rand,
+Anzahl Bäume, die Holzarten, und das Recht, das ihn freigibt. Welche Art wo wächst, entscheidet
+niemand im Code. Die Ringe liegen lückenlos hintereinander, und genau einer gehört dir von
+Anfang an.
+
+Ohne Recht steht der Baum da und bleibt stehen. `FellableTree.Mine` fragt das Recht des Sektors,
+der Hinweis sagt, wessen Wald das ist, und ein Hieb passiert nicht. Wer ein Recht kauft, darf die
+Holzarten dieses Sektors auch verarbeiten: die Liste der bekannten Arten kommt in
+`CompanyState.Fitting` aus den Rechten und wird nie von Hand gepflegt.
+
+Nachwachsen bleibt beim Grove. Ein Setzling merkt sich seinen Sektor, damit auf einem
+Eichenstumpf wieder eine Eiche steht.
+
+Holzzukauf ist `Pricing.Delivery`: fünf Stämme, achtzig Prozent über ihrem Wert. Teuer bleibt
+hier Absicht, denn wer in den Wald geht, soll immer besser dastehen.
+
 ## Umrüsten
 
 Eine Maschine steht für ein Rezept, ein Holz und eine Güte eingerichtet. Kommt ein Durchgang,

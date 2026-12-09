@@ -139,6 +139,15 @@ Dauer: Monate.
 
 ## M5 Wald und Holzarten
 
+Steht: Sektoren als Ringe aus `sectors.json`, vier Stück, acht Holzarten verteilt. Forstrechte
+als Kauf, ohne Recht bleibt der Baum stehen und sagt das auch. Rechte geben die Holzarten frei.
+Nachwachsen behält den Sektor. Motorsäge als Werkzeug. Holzzukauf im Katalog, fünf Stämme in die
+Gasse, achtzig Prozent über Wert.
+
+Offen: prozedurale Sektoren statt vier fester Ringe, Transportkette aus dem Wald, Harvester,
+und damit das eigentliche Ziel, eine vollständig automatisierbare Holzbeschaffung.
+
+
 Prozedurale Waldsektoren, Forstrechte, Nachwachsen, acht Holzarten mit echten Unterschieden in
 Härte, Wert und Bearbeitungszeit. Transportkette von der Schubkarre bis zum Förderband aus dem
 Wald. Motorsäge, später Harvester. Holzzukauf als teure Bequemlichkeit.

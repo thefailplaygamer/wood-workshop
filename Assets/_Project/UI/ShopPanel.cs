@@ -54,6 +54,7 @@ namespace WoodWorkshop.UI
             float y = 0f;
             y = MachineRows(runtime, inside.width, y);
             y = BeltRows(runtime, inside.width, y);
+            y = WoodRows(runtime, inside.width, y);
             y = Section(runtime, inside.width, y, false, Lang.T("shop.tools"), Lang.T("shop.tools.note"));
             Section(runtime, inside.width, y, true, Lang.T("shop.crew"), Lang.T("shop.crew.note"));
 
@@ -161,6 +162,41 @@ namespace WoodWorkshop.UI
                 GUI.enabled = true;
 
                 y += 60f;
+            }
+
+            return y + 20f;
+        }
+
+        /// <summary>
+        /// Wood out of the yard instead of out of the forest. One row per wood the firm is
+        /// allowed to work, and every row says what the walk would have saved.
+        /// </summary>
+        float WoodRows(GameRuntime runtime, float width, float y)
+        {
+            GUI.Label(new Rect(16f, y, 300f, 24f), Lang.T("shop.wood"), _line);
+            GUI.Label(new Rect(140f, y + 2f, 460f, 22f), Lang.T("shop.wood.note"), _small);
+            y += 28f;
+
+            foreach (var pair in runtime.Content.Woods)
+            {
+                var def = pair.Value;
+                if (!runtime.Company.UnlockedWoods.Contains(def.Id)) continue;
+
+                var row = new Rect(12f, y, width - 24f, 42f);
+                Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
+
+                GUI.Label(new Rect(row.x + 10f, row.y + 10f, 360f, 22f),
+                          Lang.T("shop.wood.logs", Core.Economy.Pricing.LogsPerDelivery, def.Display),
+                          _line);
+
+                var price = Core.Economy.Pricing.Delivery(def.Id, runtime.Content);
+                var button = new Rect(row.xMax - 150f, row.y + 5f, 140f, 32f);
+
+                GUI.enabled = runtime.Company.Wallet.Balance.Cents >= price.Cents;
+                if (GUI.Button(button, price.ToString())) Shop.BuyWood(def.Id);
+                GUI.enabled = true;
+
+                y += 48f;
             }
 
             return y + 20f;

@@ -1,11 +1,17 @@
 [
   { "Id": "sharp_axe",    "Kind": "tool", "Item": "axe",     "Name": "Axe",                "PriceCents": 1000, "Effect": "fell_speed",  "Value": 1.35, "Note": "In your hand every swing takes more" },
+  { "Id": "motor_saw",    "Kind": "tool", "Item": "chainsaw", "Name": "Chainsaw",        "PriceCents": 11000, "Effect": "fell_speed",  "Value": 2.40, "Note": "Heavy, loud, and a tree is down in a few cuts", "Requires": [ "sharp_axe" ] },
+
   { "Id": "sharp_chisel", "Kind": "tool", "Item": "chisel",  "Name": "Chisel",             "PriceCents": 1700, "Effect": "lathe_speed", "Value": 1.25, "Note": "In your backpack, then more wood comes off per pull" },
   { "Id": "second_lathe", "Kind": "tool", "Name": "Second lathe",  "PriceCents": 2400, "Effect": "lathe_bench", "Value": 2.00, "Note": "Stands at the west wall, from three people on somebody always waits" },
   { "Id": "hand_saw_good","Kind": "tool", "Item": "handsaw", "Name": "Hand saw",       "PriceCents": 2900, "Effect": "saw_speed",   "Value": 1.30, "Note": "In your backpack, then sawhorse and workbench go faster" },
   { "Id": "quick_chuck",  "Kind": "tool", "Name": "Quick change chuck", "PriceCents": 4900, "Effect": "lathe_speed", "Value": 1.30, "Note": "Belongs to the bench, less re-clamping", "Requires": [ "sharp_chisel" ] },
   { "Id": "power_box",    "Kind": "tool", "Name": "Fuse box",        "PriceCents": 6500, "Effect": "power_kw",    "Value": 2.00, "Note": "More than the one garage socket, then two machines run at once" },
   { "Id": "handcart",     "Kind": "tool", "Name": "Handcart",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Twice as much in one go" },
+
+  { "Id": "forest_ridge", "Kind": "right", "Name": "Logging right, ridge",  "PriceCents": 4500,  "Effect": "forest", "Value": 1.00, "Note": "Birch and beech, a short walk uphill" },
+  { "Id": "forest_slope", "Kind": "right", "Name": "Logging right, slope",  "PriceCents": 13000, "Effect": "forest", "Value": 1.00, "Note": "Oak and ash, hard and worth it", "Requires": [ "forest_ridge" ] },
+  { "Id": "forest_far",   "Kind": "right", "Name": "Logging right, far wood", "PriceCents": 34000, "Effect": "forest", "Value": 1.00, "Note": "Walnut and teak, far out and slow to grow", "Requires": [ "forest_slope" ] },
 
   { "Id": "extraction",   "Kind": "tool", "Name": "Dust extraction",   "PriceCents": 6700, "Effect": "dust",        "Value": 1.00, "Note": "Pulls the sawdust out of the machines into the box" },
   { "Id": "shelves",      "Kind": "tool", "Name": "Storage shelves",   "PriceCents": 5200, "Effect": "store_slots", "Value": 1.50, "Note": "Half as many stacks again fit in the box" },

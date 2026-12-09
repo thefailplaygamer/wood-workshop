@@ -309,22 +309,39 @@ namespace WoodWorkshop.Game
             return marker;
         }
 
-        /// <summary>Placeholder trees. Sectors, regrowth and planting arrive in M5.</summary>
+        /// <summary>
+        /// The forest, one ring per sector, as the content data describes them. Which woods
+        /// stand where and how far out is not a decision for this code.
+        /// </summary>
         static void Forest(Transform root)
         {
             var forest = new GameObject("Wald").transform;
             forest.SetParent(root, false);
             forest.gameObject.AddComponent<Grove>();
 
-            for (int i = 0; i < 40; i++)
-            {
-                float angle = Random.Range(0f, Mathf.PI * 2f);
-                float distance = Random.Range(14f, 40f);
-                var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
-                if (at.z < 0f && Mathf.Abs(at.x) < 6f && at.z > -12f) continue;
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return;
 
-                var tree = Tree(forest, at, Random.Range(4.5f, 7.5f), WoodAt(distance));
-                MakeFellable(tree);
+            foreach (var pair in runtime.Content.Sectors)
+            {
+                var sector = pair.Value;
+                if (sector.Woods.Count == 0) continue;
+
+                int planted = 0;
+                for (int tries = 0; tries < sector.Trees * 6 && planted < sector.Trees; tries++)
+                {
+                    float angle = Random.Range(0f, Mathf.PI * 2f);
+                    float distance = Random.Range(sector.Inner, sector.Outer);
+                    var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+
+                    // The lane south of the yard stays clear, that is where the deliveries go.
+                    if (at.z < 0f && Mathf.Abs(at.x) < 6f && at.z > -12f) continue;
+
+                    string wood = sector.Woods[planted % sector.Woods.Count];
+                    var tree = Tree(forest, at, Random.Range(4.5f, 7.5f), wood, sector.Id);
+                    MakeFellable(tree);
+                    planted++;
+                }
             }
         }
 
@@ -332,7 +349,8 @@ namespace WoodWorkshop.Game
         /// One tree, trunk and crown, without the axe part. A sapling is the same thing at a
         /// smaller scale, which is why this stands on its own.
         /// </summary>
-        public static Transform Tree(Transform forest, Vector3 at, float height, string woodId)
+        public static Transform Tree(Transform forest, Vector3 at, float height, string woodId,
+                                     string sectorId = null)
         {
             var tree = new GameObject("Baum").transform;
             tree.SetParent(forest, false);
@@ -346,6 +364,7 @@ namespace WoodWorkshop.Game
             var mark = tree.gameObject.AddComponent<TreeShape>();
             mark.Height = height;
             mark.WoodId = woodId;
+            if (!string.IsNullOrEmpty(sectorId)) mark.SectorId = sectorId;
             return tree;
         }
 
@@ -365,19 +384,13 @@ namespace WoodWorkshop.Game
             var fellable = tree.gameObject.AddComponent<FellableTree>();
             fellable.NetId = "baum" + (++_treeNumber);
             fellable.WoodId = shape != null ? shape.WoodId : "spruce";
+            fellable.SectorId = shape != null ? shape.SectorId : "home";
             fellable.TrunkHeight = height;
             fellable.Health = 110f + height * 9f;
             fellable.LogCount = height > 6.2f ? 3 : 2;
             return fellable;
         }
 
-        /// <summary>Harder wood stands further out, so the walk is what gates it.</summary>
-        static string WoodAt(float distance)
-        {
-            if (distance < 21f) return Random.value < 0.5f ? "spruce" : "pine";
-            if (distance < 31f) return "birch";
-            return "beech";
-        }
 
         public static GameObject Box(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>
             Primitive(PrimitiveType.Cube, parent, name, at, size, material);

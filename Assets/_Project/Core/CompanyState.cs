@@ -63,6 +63,7 @@ namespace WoodWorkshop.Core
             Crew = new Crew(content);
             Stand = new Inventory(12, content);
             UnlockedWoods.Add("spruce");
+            Fitting();
         }
 
         /// <summary>How much weight the player manages, with the handcart counted in.</summary>
@@ -356,6 +357,18 @@ namespace WoodWorkshop.Core
             Store.Grow((int)(BaseStoreSlots * Multiplier("store_slots", _content)));
 
             Factory.Dust = IsUnlocked(Extraction) ? Store : null;
+
+            // A right over a piece of forest is also the permission to work its woods, so the
+            // list of known woods comes out of the rights and is never kept by hand.
+            if (_content == null) return;
+
+            foreach (var pair in _content.Sectors)
+            {
+                var sector = pair.Value;
+                if (!string.IsNullOrEmpty(sector.Right) && !IsUnlocked(sector.Right)) continue;
+
+                foreach (var wood in sector.Woods) UnlockedWoods.Add(wood);
+            }
         }
 
         // ---- the edge ----------------------------------------------------------------

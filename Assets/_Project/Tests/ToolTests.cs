@@ -263,5 +263,43 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(company.Store.SlotCount, loaded.Store.SlotCount);
             Assert.AreSame(loaded.Store, loaded.Factory.Dust);
         }
+
+        /// <summary>
+        /// A right over a piece of forest is the permission to work its woods. Bought, and the
+        /// woods are on the list; before that they are not, and the list is never kept by hand.
+        /// </summary>
+        [Test]
+        public void EinForstrechtGibtSeineHolzartenFrei()
+        {
+            var company = Company();
+
+            Assert.IsTrue(company.UnlockedWoods.Contains("spruce"), "Fichte ist nicht frei");
+            Assert.IsFalse(company.UnlockedWoods.Contains("oak"), "Eiche ist von Anfang an frei");
+
+            company.Wallet.Earn(Money.FromEuro(600));
+            Assert.IsTrue(company.TryBuyUpgrade(_content.Upgrade("forest_ridge")));
+            Assert.IsTrue(company.UnlockedWoods.Contains("beech"), "Buche bleibt gesperrt");
+            Assert.IsFalse(company.UnlockedWoods.Contains("oak"), "Der Suedhang kam gratis mit");
+
+            Assert.IsTrue(company.TryBuyUpgrade(_content.Upgrade("forest_slope")));
+            Assert.IsTrue(company.UnlockedWoods.Contains("oak"), "Eiche bleibt gesperrt");
+        }
+
+        /// <summary>
+        /// Buying wood has to stay the expensive way, otherwise nobody walks into the forest
+        /// again and the whole first half of the game is pointless.
+        /// </summary>
+        [Test]
+        public void GekauftesHolzIstTeurerAlsGeholtes()
+        {
+            var logs = Pricing.ValueOf(new ItemKey("log", "spruce"), _content, Pricing.LogsPerDelivery);
+            var order = Pricing.Delivery("spruce", _content);
+
+            Assert.Greater(order.Cents, logs.Cents, "Eine Lieferung kostet nicht mehr als das Holz wert ist");
+
+            // And harder wood costs more to order, the same way it is worth more to sell.
+            Assert.Greater(Pricing.Delivery("oak", _content).Cents, order.Cents,
+                           "Eiche wird nicht teurer geliefert als Fichte");
+        }
     }
 }

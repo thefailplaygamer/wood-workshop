@@ -1,0 +1,6 @@
+[
+  { "Id": "home",   "Name": "Behind the hall", "Inner": 14.0, "Outer": 22.0, "Trees": 14, "Woods": [ "spruce", "pine" ] },
+  { "Id": "ridge",  "Name": "The ridge",       "Inner": 22.0, "Outer": 30.0, "Trees": 12, "Woods": [ "birch", "beech" ], "Right": "forest_ridge" },
+  { "Id": "slope",  "Name": "The south slope", "Inner": 30.0, "Outer": 38.0, "Trees": 10, "Woods": [ "oak", "ash" ],     "Right": "forest_slope" },
+  { "Id": "far",    "Name": "The far wood",    "Inner": 38.0, "Outer": 46.0, "Trees": 8,  "Woods": [ "walnut", "teak" ], "Right": "forest_far" }
+]

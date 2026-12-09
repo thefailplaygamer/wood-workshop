@@ -8,6 +8,9 @@ namespace WoodWorkshop.Game
     {
         public float Height = 6f;
         public string WoodId = "spruce";
+
+        /// <summary>Which piece of forest this stands in, and whose right it needs.</summary>
+        public string SectorId = "home";
     }
 
     /// <summary>
@@ -42,7 +45,7 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>Puts a sapling where a tree stood.</summary>
-        public void Plant(Vector3 at, float height, string woodId)
+        public void Plant(Vector3 at, float height, string woodId, string sectorId = null)
         {
             var runtime = GameRuntime.Instance;
             if (runtime == null) return;
@@ -50,7 +53,8 @@ namespace WoodWorkshop.Game
             var wood = runtime.Content.Wood(woodId);
             double takes = wood != null ? wood.RegrowSeconds : 180f;
 
-            var tree = WorldBuilder.Tree(transform, transform.InverseTransformPoint(at), height, woodId);
+            var tree = WorldBuilder.Tree(transform, transform.InverseTransformPoint(at), height, woodId,
+                                         sectorId);
             var sapling = new Sapling
             {
                 Tree = tree,

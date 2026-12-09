@@ -348,7 +348,7 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator EveryGoodHitMakesTheNextOneHarder()
         {
-            var tree = Object.FindFirstObjectByType<FellableTree>();
+            var tree = OwnTree();
             Assert.IsNotNull(tree);
 
             tree.Health = 100000f;
@@ -375,7 +375,7 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator AMissCostsTimeAndMakesItEasierAgain()
         {
-            var tree = Object.FindFirstObjectByType<FellableTree>();
+            var tree = OwnTree();
             tree.Health = 100000f;
 
             // The first swing is free and only wakes the bar up, so it takes two to build up.
@@ -546,7 +546,7 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator ChoppingFellsATreeAndLeavesLogs()
         {
-            var tree = Object.FindFirstObjectByType<FellableTree>();
+            var tree = OwnTree();
             Assert.IsNotNull(tree, "Kein Baum im Wald");
 
             int before = CountInWorld("log");
@@ -619,7 +619,7 @@ namespace WoodWorkshop.PlayTests
             var grove = Grove.Instance;
             Assert.IsNotNull(grove, "Kein Wald mit Nachwuchs");
 
-            var tree = Object.FindFirstObjectByType<FellableTree>();
+            var tree = OwnTree();
             int before = Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None).Length;
             int growing = grove.Growing;
 
@@ -667,6 +667,79 @@ namespace WoodWorkshop.PlayTests
 
             Assert.IsNotNull(prompt, "Der Saegebock meldet sich nicht");
             StringAssert.Contains("Log", prompt, "Er sagt nicht, was er braucht");
+        }
+
+        /// <summary>
+        /// The forest stands in rings. The one behind the hall is yours, everything further out
+        /// belongs to somebody until you buy the right, and a tree you may not fell says so
+        /// instead of quietly doing nothing.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DerFerneWaldGehoertDirNochNicht()
+        {
+            FellableTree near = null;
+            FellableTree far = null;
+
+            foreach (var tree in Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None))
+            {
+                if (tree.SectorId == "home" && near == null) near = tree;
+                if (tree.SectorId == "slope" && far == null) far = tree;
+            }
+
+            Assert.IsNotNull(near, "Kein Baum hinter der Halle");
+            Assert.IsNotNull(far, "Kein Baum am Suedhang");
+
+            Assert.IsTrue(near.CanInteract(Player), "Der eigene Wald ist gesperrt");
+            Assert.IsFalse(far.CanInteract(Player), "Der fremde Wald laesst sich faellen");
+            StringAssert.Contains(Runtime.Content.Sector("slope").Display, far.Prompt(Player));
+
+            float health = far.Health;
+            far.Interact(Player);
+            Assert.AreEqual(health, far.Health, "Am fremden Baum wurde gehackt");
+
+            Runtime.Company.Wallet.Earn(Money.FromEuro(600));
+            Assert.IsTrue(Shop.Buy("forest_ridge"), "Der Kauf geht nicht durch");
+            Assert.IsTrue(Shop.Buy("forest_slope"), "Der Kauf geht nicht durch");
+            yield return null;
+
+            Assert.IsTrue(far.CanInteract(Player), "Der gekaufte Wald bleibt gesperrt");
+        }
+
+        /// <summary>
+        /// Five logs in the lane for money. The convenience has to stay expensive, and it has
+        /// to really put wood on the ground.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EineHolzlieferungLiegtInDerGasse()
+        {
+            int before = Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None).Length;
+
+            Runtime.Company.Wallet.SetBalance(Money.FromEuro(100));
+            long purse = Runtime.Company.Wallet.Balance.Cents;
+
+            Assert.IsTrue(Shop.BuyWood("spruce"), "Die Lieferung geht nicht durch");
+            yield return null;
+
+            int after = Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None).Length;
+
+            Assert.AreEqual(before + Pricing.LogsPerDelivery, after, "Es liegen keine fuenf Staemme da");
+            Assert.Less(Runtime.Company.Wallet.Balance.Cents, purse, "Die Lieferung war umsonst");
+
+            // Wood that is not yours yet cannot be ordered either.
+            Assert.IsFalse(Shop.BuyWood("teak"), "Teak kommt ohne Forstrecht");
+        }
+
+        /// <summary>
+        /// A tree the firm is allowed to fell. The forest behind the hall is ours from the
+        /// start, everything further out needs a right, and a test about chopping wants one it
+        /// may chop.
+        /// </summary>
+        static FellableTree OwnTree()
+        {
+            foreach (var tree in Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None))
+                if (tree.SectorId == "home") return tree;
+
+            return null;
         }
     }
 }

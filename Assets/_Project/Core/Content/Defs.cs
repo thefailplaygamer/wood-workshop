@@ -91,6 +91,36 @@ namespace WoodWorkshop.Core.Content
         public bool IsTool => !string.IsNullOrEmpty(Tool);
     }
 
+    /// <summary>
+    /// A piece of forest. Rings around the yard, from the nearest to the farthest, each with
+    /// its own woods and its own right. Without the right the trees stand there and stay
+    /// standing: somebody else owns them.
+    /// </summary>
+    public sealed class SectorDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("sector." + Id, Name);
+
+        /// <summary>Metres from the middle of the yard, inner edge and outer edge.</summary>
+        public float Inner;
+        public float Outer;
+
+        /// <summary>How many trees stand here.</summary>
+        public int Trees = 10;
+
+        /// <summary>The woods that grow here, drawn one after another.</summary>
+        public List<string> Woods = new List<string>();
+
+        /// <summary>
+        /// The purchase that makes this forest yours. Empty means it always was, and that is
+        /// true for exactly one sector: the one behind the hall.
+        /// </summary>
+        public string Right;
+    }
+
     public sealed class ItemAmount
     {
         public string Item;

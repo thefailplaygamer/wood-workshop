@@ -79,6 +79,61 @@ namespace WoodWorkshop.Game
         /// <summary>Marks a section of transport on the wire.</summary>
         public const string BeltMark = "b:";
 
+        /// <summary>Marks a delivery of wood on the wire.</summary>
+        public const string WoodMark = "w:";
+
+        /// <summary>
+        /// Orders five logs into the yard. The expensive way to get wood, and that is the
+        /// point: it buys time on a day when nobody wants to walk.
+        /// </summary>
+        public static bool BuyWood(string woodId)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            var wood = runtime.Content.Wood(woodId);
+            if (wood == null) return false;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, WoodMark + woodId);
+                Notice = null;
+                return true;
+            }
+
+            if (!Deliver(runtime, woodId))
+            {
+                Notice = Lang.T("shop.short");
+                return false;
+            }
+
+            Notice = Lang.T("shop.inyard.wood", wood.Display);
+            return true;
+        }
+
+        /// <summary>
+        /// Takes the money and puts the logs down in the lane south of the yard. Used by the
+        /// host, whether the order came from here or over the wire.
+        /// </summary>
+        public static bool Deliver(GameRuntime runtime, string woodId)
+        {
+            if (runtime == null || runtime.Company == null) return false;
+
+            var wood = runtime.Content.Wood(woodId);
+            if (wood == null || !runtime.Company.UnlockedWoods.Contains(woodId)) return false;
+
+            var price = Core.Economy.Pricing.Delivery(woodId, runtime.Content);
+            if (!runtime.Company.Wallet.TrySpend(price)) return false;
+
+            for (int i = 0; i < Core.Economy.Pricing.LogsPerDelivery; i++)
+            {
+                var at = new Vector3(-2.2f + i * 1.1f, 0.4f, -8.6f);
+                ItemFactory.SpawnOnGround(new ItemKey("log", woodId), at, Bootstrap.WorldRoot);
+            }
+
+            return true;
+        }
+
         /// <summary>
         /// Buys one section of transport. Delivered into the yard like a machine, carried into
         /// place by hand, because transport is pulled and not painted.

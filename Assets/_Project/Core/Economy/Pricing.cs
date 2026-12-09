@@ -8,6 +8,21 @@ namespace WoodWorkshop.Core.Economy
     /// </summary>
     public static class Pricing
     {
+        /// <summary>How many logs one delivery brings.</summary>
+        public const int LogsPerDelivery = 5;
+
+        /// <summary>
+        /// What a delivery of logs costs. Buying wood is convenience and nothing else, so the
+        /// yard pays well over what the same logs are worth: whoever walks into the forest
+        /// should always be better off.
+        /// </summary>
+        public static Money Delivery(string woodId, ContentDatabase content)
+        {
+            var logs = ValueOf(new ItemKey("log", woodId), content, LogsPerDelivery);
+
+            return new Money((long)(logs.Cents * 1.8f));
+        }
+
         public static float QualityFactor(Quality quality)
         {
             switch (quality)

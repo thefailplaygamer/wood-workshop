@@ -49,6 +49,7 @@ namespace WoodWorkshop.Core.Content
         public const string MachinesFile = "machines.json";
         public const string UpgradesFile = "upgrades.json";
         public const string BeltsFile = "belts.json";
+        public const string SectorsFile = "sectors.json";
 
         /// <summary>The folder with one file per language, inside the content folder.</summary>
         public const string LanguageFolder = "lang";
@@ -131,6 +132,7 @@ namespace WoodWorkshop.Core.Content
             ReadList<MachineDef>(result, directory, MachinesFile, d => d.Id, d => result.Database.Add(d));
             ReadList<UpgradeDef>(result, directory, UpgradesFile, d => d.Id, d => result.Database.Add(d));
             ReadList<BeltDef>(result, directory, BeltsFile, d => d.Id, d => result.Database.Add(d));
+            ReadList<SectorDef>(result, directory, SectorsFile, d => d.Id, d => result.Database.Add(d));
 
             ContentValidator.Validate(result);
             return result;

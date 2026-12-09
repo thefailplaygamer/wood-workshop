@@ -18,6 +18,9 @@ namespace WoodWorkshop.Game
         public string NetId { get; set; } = "baum";
 
         public string WoodId = "spruce";
+
+        /// <summary>The piece of forest this tree stands in, for the right it needs.</summary>
+        public string SectorId = "home";
         public float Health = 140f;
         public int LogCount = 2;
         public float TrunkHeight = 6f;
@@ -100,16 +103,39 @@ namespace WoodWorkshop.Game
             if (_falling) return null;
 
             var runtime = GameRuntime.Instance;
+
+            if (!Mine(runtime))
+            {
+                var sector = runtime.Content.Sector(SectorId);
+                return Lang.T("prompt.tree.notyours",
+                              sector != null ? sector.Display : SectorId);
+            }
+
             bool axe = runtime != null &&
                        runtime.Company.ToolBonus("fell_speed", runtime.Content) > 1f;
             return axe ? Lang.T("prompt.fell.axe") : Lang.T("prompt.fell.fist");
         }
 
-        public bool CanInteract(PlayerActor actor) => !_falling;
+        /// <summary>
+        /// Whether this forest belongs to the firm. A sector with no right named always did,
+        /// and that is the one behind the hall.
+        /// </summary>
+        public bool Mine(GameRuntime runtime)
+        {
+            if (runtime == null || runtime.Company == null) return false;
+
+            var sector = runtime.Content.Sector(SectorId);
+            if (sector == null || string.IsNullOrEmpty(sector.Right)) return true;
+
+            return runtime.Company.IsUnlocked(sector.Right);
+        }
+
+        public bool CanInteract(PlayerActor actor) => !_falling && Mine(GameRuntime.Instance);
 
         public void Interact(PlayerActor actor)
         {
             if (_falling || Time.time < _nextSwing) return;
+            if (!Mine(GameRuntime.Instance)) return;
             _nextSwing = Time.time + SwingCooldown;
 
             var runtime = GameRuntime.Instance;
@@ -183,7 +209,7 @@ namespace WoodWorkshop.Game
             }
 
             // The spot does not stay bare. A sapling takes over and grows back to full size.
-            if (Grove.Instance != null) Grove.Instance.Plant(pivot, TrunkHeight, WoodId);
+            if (Grove.Instance != null) Grove.Instance.Plant(pivot, TrunkHeight, WoodId, SectorId);
 
             if (runtime != null) runtime.Note(Lang.T("note.felled", LogCount));
             Destroy(gameObject);

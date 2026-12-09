@@ -109,5 +109,55 @@ namespace WoodWorkshop.Tests
 
             Lang.Clear();
         }
+
+        /// <summary>
+        /// The sectors are rings that follow one another without a gap and without an overlap.
+        /// A gap would be a strip of ground where no tree ever stands, and an overlap would put
+        /// two woods in one place for no reason anybody could see.
+        /// </summary>
+        [Test]
+        public void DieWaldsektorenLiegenLueckenlosHintereinander()
+        {
+            var result = ContentLoader.LoadDirectory(
+                System.IO.Path.Combine(TestPaths.ProjectRoot, "Assets", "StreamingAssets", "content"));
+
+            Assert.IsFalse(result.HasErrors, string.Join(" | ", result.Issues));
+
+            var sectors = new System.Collections.Generic.List<SectorDef>(result.Database.Sectors.Values);
+            sectors.Sort((a, b) => a.Inner.CompareTo(b.Inner));
+
+            Assert.Greater(sectors.Count, 1, "Es gibt nur einen Sektor");
+
+            for (int i = 1; i < sectors.Count; i++)
+                Assert.AreEqual(sectors[i - 1].Outer, sectors[i].Inner, 0.01f,
+                                sectors[i].Id + " schliesst nicht an " + sectors[i - 1].Id + " an");
+
+            // Exactly one sector is free, otherwise the first tree would already cost money.
+            int free = 0;
+            foreach (var sector in sectors) if (string.IsNullOrEmpty(sector.Right)) free++;
+
+            Assert.AreEqual(1, free, "Nicht genau ein Sektor ist von Anfang an deiner");
+            Assert.IsTrue(string.IsNullOrEmpty(sectors[0].Right), "Der naechste Wald ist nicht der freie");
+        }
+
+        /// <summary>
+        /// Every wood belongs to a sector, otherwise it is a number nobody can ever hold. And
+        /// every right is a purchase that really exists.
+        /// </summary>
+        [Test]
+        public void JedeHolzartWaechstIrgendwo()
+        {
+            var result = ContentLoader.LoadDirectory(
+                System.IO.Path.Combine(TestPaths.ProjectRoot, "Assets", "StreamingAssets", "content"));
+
+            var db = result.Database;
+            var growing = new System.Collections.Generic.HashSet<string>();
+
+            foreach (var pair in db.Sectors)
+                foreach (var wood in pair.Value.Woods) growing.Add(wood);
+
+            foreach (var pair in db.Woods)
+                Assert.IsTrue(growing.Contains(pair.Key), pair.Key + " waechst in keinem Sektor");
+        }
     }
 }

@@ -18,6 +18,24 @@ namespace WoodWorkshop.Core.Content
                 if (string.IsNullOrEmpty(w.Name)) result.Warn("woods.json", w.Id + ": kein Name");
             }
 
+            foreach (var pair in db.Sectors)
+            {
+                var s = pair.Value;
+
+                if (s.Outer <= s.Inner)
+                    result.Error("sectors.json", s.Id + ": der aeussere Rand liegt nicht hinter dem inneren");
+                if (s.Trees < 1) result.Warn("sectors.json", s.Id + ": kein einziger Baum");
+                if (s.Woods == null || s.Woods.Count == 0)
+                    result.Error("sectors.json", s.Id + ": keine Holzart");
+                else
+                    foreach (var wood in s.Woods)
+                        if (db.Wood(wood) == null)
+                            result.Error("sectors.json", s.Id + ": unbekannte Holzart " + wood);
+
+                if (!string.IsNullOrEmpty(s.Right) && db.Upgrade(s.Right) == null)
+                    result.Error("sectors.json", s.Id + ": unbekanntes Recht " + s.Right);
+            }
+
             foreach (var pair in db.Items)
             {
                 var it = pair.Value;
@@ -51,8 +69,9 @@ namespace WoodWorkshop.Core.Content
                 var u = pair.Value;
                 if (u.PriceCents <= 0) result.Warn("upgrades.json", u.Id + ": Preis ist null");
                 if (string.IsNullOrEmpty(u.Effect)) result.Error("upgrades.json", u.Id + ": kein Effekt");
-                if (u.Kind != "tool" && u.Kind != "crew")
-                    result.Error("upgrades.json", u.Id + ": Art muss tool oder crew sein, nicht " + u.Kind);
+                if (u.Kind != "tool" && u.Kind != "crew" && u.Kind != "right")
+                    result.Error("upgrades.json",
+                                 u.Id + ": Art muss tool, crew oder right sein, nicht " + u.Kind);
                 if (u.Value <= 1f)
                     result.Warn("upgrades.json", u.Id + ": Wert von " + u.Value + " macht das Spiel nicht besser");
                 foreach (var need in u.Requires)
