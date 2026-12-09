@@ -16,8 +16,18 @@ namespace WoodWorkshop.Game
         {
             get
             {
+                if (_lit != null) return _lit;
+
+                // Nothing in a build references a shader, because the world is built from code,
+                // and Unity throws out what nobody references. One material asset holds the
+                // shader in the build, and it is read here so the dependency is in plain sight.
+                var anchor = Resources.Load<Material>("lit_vorlage");
+                if (anchor != null) _lit = anchor.shader;
+
                 if (_lit == null) _lit = Shader.Find("Universal Render Pipeline/Lit");
                 if (_lit == null) _lit = Shader.Find("Standard");
+
+                if (_lit == null) Debug.LogError("[Materials] Kein Shader, die Werkstatt bleibt grau");
                 return _lit;
             }
         }

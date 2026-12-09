@@ -1,0 +1,14 @@
+{
+    "name": "WoodWorkshop.Editor",
+    "rootNamespace": "WoodWorkshop.EditorTools",
+    "references": [ "WoodWorkshop.Core", "WoodWorkshop.Net", "WoodWorkshop.Game" ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

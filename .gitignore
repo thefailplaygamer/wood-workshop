@@ -43,3 +43,9 @@ tools/**/obj/
 steam_appid.txt
 *.secret
 .env
+
+
+# Builds
+dist/
+launcher/**/bin/
+launcher/**/obj/
