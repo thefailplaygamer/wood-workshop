@@ -969,6 +969,51 @@ namespace WoodWorkshop.Dev
                     console.Print("Now: " + Lang.Current + ", " + Lang.Count + " words");
                 });
 
+            CommandRegistry.Add("schliff",
+                "schliff [<item> <0..1>]",
+                "Zeigt oder setzt den Schliff der Werkzeuge",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+
+                    if (args.Length < 3)
+                    {
+                        foreach (var pair in runtime.Content.Items)
+                        {
+                            var def = pair.Value;
+                            if (def.BluntPerUse <= 0f) continue;
+
+                            console.Print("  " + def.Id.PadRight(10) +
+                                          (int)(company.Edge(def.Id) * 100f) + " Prozent");
+                        }
+
+                        console.Print("schliff <item> <0..1> setzt einen Wert");
+                        return;
+                    }
+
+                    string id = args[1];
+                    if (runtime.Content.Item(id) == null)
+                    {
+                        console.Print("Unbekannter Gegenstand: " + id);
+                        return;
+                    }
+
+                    float wish;
+                    if (!float.TryParse(args[2], System.Globalization.NumberStyles.Float,
+                                        System.Globalization.CultureInfo.InvariantCulture, out wish))
+                    {
+                        console.Print("Das ist keine Zahl: " + args[2]);
+                        return;
+                    }
+
+                    company.SetEdge(id, wish);
+                    company.Cheated = true;
+                    console.Print(id + " bei " + (int)(company.Edge(id) * 100f) + " Prozent");
+                });
+
             CommandRegistry.Add("content", "content", "Laedt die JSON-Dateien neu", (args, console) =>
             {
                 var runtime = GameRuntime.Instance;

@@ -147,6 +147,27 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// A blunt axe stays blunt over a save. Coming back sharp would make the grindstone a
+        /// thing nobody ever needs.
+        /// </summary>
+        [Test]
+        public void EineStumpfeAxtBleibtStumpf()
+        {
+            var content = Content();
+            content.Add(new ItemDef { Id = "axe", Name = "Axe", Tool = "fell_speed",
+                                      ToolValue = 1.35f, BluntPerUse = 0.01f });
+
+            var company = new CompanyState(content, new Money(0));
+            company.SetEdge("axe", 0.42f);
+
+            var back = SaveMapper.FromSave(SaveMapper.ToSave(company), content);
+
+            Assert.AreEqual(0.42f, back.Edge("axe"), 0.001f, "Der Schliff ist weg");
+            Assert.AreEqual(1f, back.Edge("chisel"), 0.001f,
+                            "Ein Werkzeug ohne Eintrag ist nicht neu und scharf");
+        }
+
+        /// <summary>
         /// A section of transport lies where it lay, at the height it lay, with its parcels on
         /// their slots. Height above all: a chute that comes back flat would stop working.
         /// </summary>

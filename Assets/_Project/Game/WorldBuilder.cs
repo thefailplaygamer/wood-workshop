@@ -48,6 +48,7 @@ namespace WoodWorkshop.Game
             factory.Reserve(2.3f, 0f, 1.1f, 0.9f);      // Kiste
             factory.Reserve(-2.85f, 2.2f, 0.4f, 1.6f);  // Werkzeugtafel
             factory.Reserve(0f, -5.6f, 2.8f, 1.4f);     // Verkaufsstand
+            factory.Reserve(1.2f, -2.6f, 1.0f, 0.5f);   // Schleifstein
         }
 
         static void Ground(Transform root)
@@ -97,6 +98,8 @@ namespace WoodWorkshop.Game
 
             var board = Box(root, "Werkzeugkatalog", new Vector3(-2.85f, 1.6f, 2.2f), new Vector3(0.1f, 0.9f, 1.4f), Materials.Wood);
             board.AddComponent<Shop>();
+
+            Grinder(root);
 
             var crate = Box(root, "Crate", new Vector3(2.3f, 0.35f, 0f), new Vector3(0.9f, 0.7f, 0.7f), Materials.Wood);
             crate.AddComponent<Crate>();
@@ -168,6 +171,26 @@ namespace WoodWorkshop.Game
         /// Finished pieces need a spot that lies inside the room. Taking it from the station's
         /// own facing put them in the north wall, where nobody could reach them.
         /// </summary>
+        /// <summary>
+        /// The grindstone beside the door. A wheel on a stand, and the only thing in the hall
+        /// that puts an edge back on a tool.
+        /// </summary>
+        static void Grinder(Transform root)
+        {
+            var stand = Box(root, "Grindstone", new Vector3(1.2f, 0.4f, -2.6f),
+                            new Vector3(0.7f, 0.8f, 0.4f), Materials.DarkWood);
+
+            var wheel = Cylinder(stand.transform, "Wheel", new Vector3(0f, 0.55f, 0f),
+                                 new Vector3(1.1f, 0.12f, 1.1f), Materials.Metal);
+            wheel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+
+            var hit = wheel.GetComponent<Collider>();
+            if (hit != null) Object.Destroy(hit);
+
+            // The component sits on the stand, so the whole thing is one thing to look at.
+            stand.AddComponent<Grindstone>();
+        }
+
         static HandStation Station(GameObject go, string stationId, string label,
                                    Transform root, Vector3 outputAt)
         {

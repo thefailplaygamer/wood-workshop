@@ -249,6 +249,11 @@ Präzision verlangen. Stufe 3 ist der Halbautomat, der läuft, solange jemand da
 nachlegt. Stufe 4 ist der Vollautomat mit Eingangs- und Ausgangskiste, Taktzeit, Stromverbrauch
 und Wartungsbedarf.
 
+Werkzeug wird stumpf, und zwar vom Arbeiten. Die Axt nach zehn Bäumen, der Beitel nach einer
+Handvoll Dübeln, harte Hölzer schneller. Eine halb stumpfe Axt gibt die Hälfte von dem, was sie
+gekostet hat, eine ganz stumpfe gar nichts. Am Schleifstein neben der Tür kommt die Schneide
+zurück, gehalten wird die Taste, geschliffen wird, was in der Hand liegt.
+
 ### Transport wird gezogen, nicht gemalt
 
 Kein Bauplanmodus, kein Gitter, keine Linie, die man mit der Maus hinzieht und die dann einfach

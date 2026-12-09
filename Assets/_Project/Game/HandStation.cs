@@ -313,6 +313,15 @@ namespace WoodWorkshop.Game
 
             var carried = actor.Pack ?? runtime.Company.Pack;
             string woodId = carried != null ? carried.SelectedKey.WoodId : null;
+
+            // One piece of work, one bite out of the edge, harder wood a bigger one.
+            if (!string.IsNullOrEmpty(SpeedEffect))
+            {
+                var worked = runtime.Content.Wood(woodId);
+                runtime.Company.Worked(SpeedEffect, runtime.Content, 1f,
+                                       worked != null ? worked.Hardness : 1f);
+            }
+
             actor.Carry.Consume();
 
             int spare = 0;

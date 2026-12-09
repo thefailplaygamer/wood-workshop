@@ -355,7 +355,18 @@ namespace WoodWorkshop.Game
             _ahead = 0f;
         }
 
-        void Cut(float travel) => Job.Cut(Cursor, travel * Removal * Sharpness() / Hardness());
+        void Cut(float travel)
+        {
+            Job.Cut(Cursor, travel * Removal * Sharpness() / Hardness());
+
+            // The chisel goes blunt by the metre, not by the dowel.
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return;
+
+            var wood = runtime.Content.Wood(WoodId);
+            runtime.Company.Worked("lathe_speed", runtime.Content, travel,
+                                   wood != null ? wood.Hardness : 1f);
+        }
 
         /// <summary>A guest pulled the chisel. Same movement, same cut, on the host's wood.</summary>
         public void Guide(float position, float travel)

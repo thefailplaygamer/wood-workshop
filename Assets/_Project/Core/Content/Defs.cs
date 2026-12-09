@@ -70,6 +70,13 @@ namespace WoodWorkshop.Core.Content
         /// </summary>
         public string Tool;
         public float ToolValue = 1f;
+
+        /// <summary>
+        /// How much edge one piece of work takes off, times the hardness of the wood. Zero
+        /// means this tool never goes blunt, which is right for a hand cart and wrong for an
+        /// axe.
+        /// </summary>
+        public float BluntPerUse;
         /// <summary>
         /// True for a tool you swing, which has to be the slot in your hand. False for a tool
         /// you work with at a station, where the hand slot holds the workpiece.

@@ -156,5 +156,83 @@ namespace WoodWorkshop.Tests
                                 def.Id + " verspricht " + def.Effect + ", das Werkzeug macht " + item.Tool);
             }
         }
+
+        /// <summary>
+        /// Work takes the edge off, and a blunt tool is worth as much as no tool. That is the
+        /// whole point: the bonus you bought is something you have to keep.
+        /// </summary>
+        [Test]
+        public void ArbeitNimmtDieSchneideUndStumpfIstWieOhne()
+        {
+            var company = new CompanyState(_content, new Money(0));
+            company.PickUp(new ItemKey("axe"), 1);
+            company.Pack.Selected = 0;
+
+            float sharp = company.ToolBonus("fell_speed", _content);
+            Assert.Greater(sharp, 1f, "Die Axt wirkt nicht");
+            Assert.AreEqual(1f, company.Edge("axe"), "Eine neue Axt ist nicht scharf");
+
+            company.Worked("fell_speed", _content, 1f);
+            Assert.Less(company.Edge("axe"), 1f, "Hacken nimmt nichts von der Schneide");
+            Assert.Less(company.ToolBonus("fell_speed", _content), sharp,
+                        "Die stumpfere Axt arbeitet genauso gut");
+
+            company.SetEdge("axe", 0f);
+            Assert.AreEqual(1f, company.ToolBonus("fell_speed", _content), 0.001f,
+                            "Eine ganz stumpfe Axt ist noch besser als keine");
+
+            // Half the edge is half the bonus, straight across.
+            company.SetEdge("axe", 0.5f);
+            Assert.AreEqual(1f + (sharp - 1f) * 0.5f, company.ToolBonus("fell_speed", _content),
+                            0.001f, "Der Schliff wirkt nicht gleichmaessig");
+        }
+
+        /// <summary>Hard wood eats the edge faster. Oak costs more than spruce in every way.</summary>
+        [Test]
+        public void HartesHolzNimmtMehrVonDerSchneide()
+        {
+            var soft = new CompanyState(_content, new Money(0));
+            var hard = new CompanyState(_content, new Money(0));
+
+            foreach (var company in new[] { soft, hard })
+            {
+                company.PickUp(new ItemKey("axe"), 1);
+                company.Pack.Selected = 0;
+            }
+
+            soft.Worked("fell_speed", _content, 1f, 1f);
+            hard.Worked("fell_speed", _content, 1f, 2.3f);
+
+            Assert.Less(hard.Edge("axe"), soft.Edge("axe"), "Eiche kostet nicht mehr als Fichte");
+        }
+
+        [Test]
+        public void SchaerfenGibtDieSchneideZurueckUndNichtMehr()
+        {
+            var company = new CompanyState(_content, new Money(0));
+
+            company.SetEdge("axe", 0.4f);
+            Assert.AreEqual(0.3f, company.Sharpen("axe", 0.3f), 0.001f);
+            Assert.AreEqual(0.7f, company.Edge("axe"), 0.001f);
+
+            // Over the top is not more than the top, and what it says it gave is the truth.
+            Assert.AreEqual(0.3f, company.Sharpen("axe", 1f), 0.001f, "Es gibt mehr als ganz");
+            Assert.AreEqual(1f, company.Edge("axe"), 0.001f);
+            Assert.AreEqual(0f, company.Sharpen("axe", 0.5f), 0.001f);
+        }
+
+        /// <summary>A tool with no number for it never goes blunt, and the cart is one.</summary>
+        [Test]
+        public void WasNichtStumpfWirdBleibtScharf()
+        {
+            var company = new CompanyState(_content, new Money(0));
+            company.PickUp(new ItemKey("handsaw"), 1);
+
+            company.Worked("saw_speed", _content, 1f);
+            Assert.Less(company.Edge("handsaw"), 1f, "Die Saege wird nie stumpf");
+
+            company.Worked("carry_limit", _content, 1f);
+            Assert.AreEqual(1f, company.Edge("handcart"), "Ein Wagen wird stumpf");
+        }
     }
 }

@@ -7,6 +7,8 @@
   { "Id": "power_box",    "Kind": "tool", "Name": "Fuse box",        "PriceCents": 6500, "Effect": "power_kw",    "Value": 2.00, "Note": "More than the one garage socket, then two machines run at once" },
   { "Id": "handcart",     "Kind": "tool", "Name": "Handcart",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Twice as much in one go" },
 
+  { "Id": "grind_wheel",  "Kind": "tool", "Name": "Grinding wheel",     "PriceCents": 2200, "Effect": "grind_speed", "Value": 2.00, "Note": "A real wheel with a crank, sharpening goes twice as fast" },
+
   { "Id": "quick_feet",   "Kind": "crew", "Name": "Quick feet",        "PriceCents": 1400, "Effect": "walk_speed",  "Value": 1.12, "Note": "Everybody walks a little faster" },
   { "Id": "strong_back",  "Kind": "crew", "Name": "Back training",       "PriceCents": 2600, "Effect": "carry_limit", "Value": 1.30, "Note": "Everybody carries more" },
   { "Id": "steady_hand",  "Kind": "crew", "Name": "Steady hand",        "PriceCents": 3400, "Effect": "lathe_band",  "Value": 1.30, "Note": "The green band on the lathe gets wider" }

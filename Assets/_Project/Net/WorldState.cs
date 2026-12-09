@@ -29,6 +29,7 @@ namespace WoodWorkshop.Net
 
             WriteMachines(company, writer);
             WriteBelts(company, writer);
+            WriteEdges(company, writer);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -65,6 +66,7 @@ namespace WoodWorkshop.Net
 
             ReadMachines(company, reader);
             ReadBelts(company, reader);
+            ReadEdges(company, reader);
 
             int count = reader.Byte();
             var members = new List<CrewMember>();
@@ -273,6 +275,39 @@ namespace WoodWorkshop.Net
             }
 
             belts.Trim(count);
+        }
+
+        /// <summary>
+        /// How sharp the tools are. A guest needs it for the prompt at the grindstone, and
+        /// the number itself belongs to the host like everything else about the workshop.
+        /// </summary>
+        static void WriteEdges(CompanyState company, NetWriter writer)
+        {
+            int count = company.Edges.Count < 255 ? company.Edges.Count : 255;
+            writer.Byte((byte)count);
+
+            int written = 0;
+            foreach (var pair in company.Edges)
+            {
+                if (written >= count) break;
+
+                writer.Text(pair.Key);
+                writer.Byte((byte)(pair.Value * 200f));
+                written++;
+            }
+        }
+
+        static void ReadEdges(CompanyState company, NetReader reader)
+        {
+            int count = reader.Byte();
+
+            for (int i = 0; i < count; i++)
+            {
+                string item = reader.Text();
+                float edge = reader.Byte() / 200f;
+
+                company.SetEdge(item, edge);
+            }
         }
 
         static void WriteInventory(Inventory inventory, NetWriter writer)

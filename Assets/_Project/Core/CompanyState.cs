@@ -119,7 +119,11 @@ namespace WoodWorkshop.Core
                 var def = content.Item(slot.Key.ItemId);
                 if (def == null || def.Tool != effect) continue;
                 if (def.ToolInHand && Pack.SelectedKey.ItemId != def.Id) continue;
-                if (def.ToolValue > best) best = def.ToolValue;
+
+                // A blunt tool is worth as much as no tool. Everything in between is the
+                // edge, straight across.
+                float worth = 1f + (def.ToolValue - 1f) * Edge(def.Id);
+                if (worth > best) best = worth;
             }
             return best;
         }
@@ -334,6 +338,71 @@ namespace WoodWorkshop.Core
         /// </summary>
         public float PowerSupply =>
             Production.Factory.BaseSupply * Multiplier("power_kw", _content);
+
+        // ---- the edge ----------------------------------------------------------------
+
+        /// <summary>
+        /// How sharp each kind of tool is, from zero to one. One entry per kind and not per
+        /// piece: a workshop has one axe in use, and a number per piece would need a place in
+        /// every stack and in every slot of the save.
+        /// </summary>
+        public readonly Dictionary<string, float> Edges = new Dictionary<string, float>();
+
+        /// <summary>A new tool is sharp, so an unknown kind counts as one.</summary>
+        public float Edge(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return 1f;
+
+            float edge;
+            return Edges.TryGetValue(itemId, out edge) ? edge : 1f;
+        }
+
+        public void SetEdge(string itemId, float edge)
+        {
+            if (string.IsNullOrEmpty(itemId)) return;
+
+            Edges[itemId] = edge < 0f ? 0f : (edge > 1f ? 1f : edge);
+        }
+
+        /// <summary>
+        /// Takes the edge off. Hard wood takes more, and a tool that is already blunt cannot
+        /// get blunter, which is what keeps the number from running away.
+        /// </summary>
+        public void Blunt(string itemId, float amount, float hardness = 1f)
+        {
+            if (string.IsNullOrEmpty(itemId) || amount <= 0f) return;
+
+            SetEdge(itemId, Edge(itemId) - amount * (hardness > 0f ? hardness : 1f));
+        }
+
+        /// <summary>Puts an edge back on. Returns what was really added.</summary>
+        public float Sharpen(string itemId, float amount)
+        {
+            if (string.IsNullOrEmpty(itemId) || amount <= 0f) return 0f;
+
+            float before = Edge(itemId);
+            SetEdge(itemId, before + amount);
+            return Edge(itemId) - before;
+        }
+
+        /// <summary>
+        /// The tool of this kind that is in use, blunted by the work. Called by whoever does
+        /// the work, because only they know how much of it was done.
+        /// </summary>
+        public void Worked(string effect, ContentDatabase content, float amount, float hardness = 1f)
+        {
+            if (content == null || string.IsNullOrEmpty(effect)) return;
+
+            foreach (var slot in Pack.Items.Used())
+            {
+                var def = content.Item(slot.Key.ItemId);
+                if (def == null || def.Tool != effect) continue;
+                if (def.ToolInHand && Pack.SelectedKey.ItemId != def.Id) continue;
+                if (def.BluntPerUse <= 0f) continue;
+
+                Blunt(def.Id, amount * def.BluntPerUse, hardness);
+            }
+        }
 
         /// <summary>Was this ever bought, whether it is a flag or a thing in a slot.</summary>
         public bool HasBought(string upgradeId) => IsUnlocked(upgradeId);

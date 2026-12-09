@@ -79,6 +79,13 @@ namespace WoodWorkshop.Core.Saves
         public List<SavedRide> Load = new List<SavedRide>();
     }
 
+    /// <summary>How sharp one kind of tool is. One line per kind that was ever used.</summary>
+    public sealed class SavedEdge
+    {
+        public string Item;
+        public float Edge = 1f;
+    }
+
     public sealed class SaveData
     {
         public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
@@ -97,6 +104,7 @@ namespace WoodWorkshop.Core.Saves
         public List<SavedStack> Store = new List<SavedStack>();
         public List<SavedMachine> Machines = new List<SavedMachine>();
         public List<SavedBelt> Belts = new List<SavedBelt>();
+        public List<SavedEdge> Edges = new List<SavedEdge>();
         public List<SavedCrewMember> Crew = new List<SavedCrewMember>();
 
         /// <summary>

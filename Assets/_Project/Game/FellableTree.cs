@@ -134,6 +134,11 @@ namespace WoodWorkshop.Game
             if (!sweet) _nextSwing = Time.time + MissCooldown;
 
             Health -= BaseDamage * tool / hardness * (first ? 1f : (sweet ? 2f : 0.25f));
+
+            // A swing that lands takes the edge off. A miss leaves the axe in the wood, which
+            // does not sharpen it either.
+            if (runtime != null)
+                runtime.Company.Worked("fell_speed", runtime.Content, sweet ? 1f : 0.5f, hardness);
             Sounds.Play(sweet ? Sounds.Chop : Sounds.Clunk, transform.position + Vector3.up,
                         sweet ? 1f : 0.7f, sweet ? Random.Range(0.94f, 1.08f) : 1f);
 

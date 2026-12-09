@@ -27,6 +27,9 @@ namespace WoodWorkshop.Core.Saves
             WriteMachines(data, company);
             WriteBelts(data, company);
 
+            foreach (var pair in company.Edges)
+                data.Edges.Add(new SavedEdge { Item = pair.Key, Edge = pair.Value });
+
             foreach (var member in company.Crew.Members)
             {
                 var saved = new SavedCrewMember
@@ -208,6 +211,10 @@ namespace WoodWorkshop.Core.Saves
             Read(company.Store, data.Store);
             ReadMachines(company, data, content);
             ReadBelts(company, data, content);
+
+            if (data.Edges != null)
+                foreach (var edge in data.Edges)
+                    company.SetEdge(edge.Item, edge.Edge);
             Read(company.Stand, data.Stand);
 
             if (data.Crew != null && data.Crew.Count > 0)

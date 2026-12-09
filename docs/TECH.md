@@ -360,6 +360,28 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Schliff
+
+Werkzeug wird stumpf. Der Schliff ist eine Zahl von null bis eins, eine je Art und nicht je
+Stück: eine Werkstatt hat eine Axt in Gebrauch, und eine Zahl pro Stück bräuchte einen Platz in
+jedem Stapel und in jedem Fach des Spielstands.
+
+Der Bonus läuft gleichmäßig mit: eine halb stumpfe Axt gibt die Hälfte des Aufschlags, eine
+ganz stumpfe gibt so viel wie keine. Damit ist ein gekaufter Vorteil etwas, das man behalten
+muss, und kein Haken, den man einmal setzt.
+
+Abgenutzt wird von der Arbeit und nicht von der Zeit. Jeder Hieb, jedes Stück an der Werkbank
+und jeder Zentimeter am Beitel nehmen etwas mit, multipliziert mit der Härte des Holzes. Wie
+viel, steht in den Inhaltsdaten; was dort keine Zahl hat, wird nie stumpf, und das ist für den
+Handwagen richtig.
+
+Zurück kommt der Schliff am Schleifstein neben der Tür. Gehalten wird die Taste, geschliffen
+wird, was in der Hand liegt, und der Schleifbock aus dem Katalog verdoppelt das Tempo. Nichts
+davon läuft von allein, denn eine stumpfe Axt soll ein Grund sein, dorthin zu gehen.
+
+Der Schliff steht im Spielstand, Version 8. Ein Spielstand von vorher hat keine Einträge, und
+das heißt: alles neu und scharf.
+
 ## Sprachen
 
 Englisch ist die Grundlage. Jeder Schlüssel steht auf Englisch in `content/lang/en.json`, jede

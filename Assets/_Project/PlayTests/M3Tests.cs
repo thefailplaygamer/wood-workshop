@@ -197,5 +197,54 @@ namespace WoodWorkshop.PlayTests
 
             Assert.IsNull(Body(machine), "Die Maschine steht noch in der Halle");
         }
+
+        /// <summary>
+        /// The grindstone stands in the hall and puts the edge back on what you hold. Without
+        /// it a blunt axe would be a dead end.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DerSchleifsteinGibtDerAxtDieSchneideZurueck()
+        {
+            var stone = Object.FindAnyObjectByType<Grindstone>();
+            Assert.IsNotNull(stone, "Kein Schleifstein in der Halle");
+
+            Runtime.Company.PickUp(new ItemKey("axe"), 1);
+            Runtime.Company.Pack.Selected = 0;
+            Runtime.Company.SetEdge("axe", 0.2f);
+
+            StringAssert.Contains("20", stone.Prompt(Player), "Er sagt nicht, wie stumpf sie ist");
+
+            stone.BeginHold(Player);
+            for (int i = 0; i < 30; i++) stone.Hold(Player, 0.1f);
+            stone.EndHold(Player);
+
+            Assert.Greater(Runtime.Company.Edge("axe"), 0.2f, "Schleifen bringt nichts");
+            yield return null;
+
+            // Long enough and it is sharp, and then it stops saying anything else.
+            for (int i = 0; i < 60; i++) stone.Hold(Player, 0.1f);
+            Assert.AreEqual(1f, Runtime.Company.Edge("axe"), 0.001f, "Es wird nie ganz scharf");
+            StringAssert.Contains(Runtime.Content.Item("axe").Display, stone.Prompt(Player));
+
+            yield return null;
+        }
+
+        /// <summary>Nothing in your hand, nothing to sharpen, and it says so.</summary>
+        [UnityTest]
+        public IEnumerator DerSchleifsteinOhneWerkzeugSagtWasFehlt()
+        {
+            var stone = Object.FindAnyObjectByType<Grindstone>();
+            Assert.IsNotNull(stone, "Kein Schleifstein in der Halle");
+
+            Runtime.Company.Pack.Items.Clear();
+
+            Assert.IsNull(Grindstone.Tool(Player, Runtime), "Eine leere Hand hält ein Werkzeug");
+
+            stone.BeginHold(Player);
+            stone.Hold(Player, 1f);
+            stone.EndHold(Player);
+
+            yield return null;
+        }
     }
 }

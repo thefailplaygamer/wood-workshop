@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 7;
+        public const int CurrentSchemaVersion = 8;
 
         public static void Save(string path, SaveData data)
         {
@@ -182,6 +182,15 @@ namespace WoodWorkshop.Core.Saves
                         if (belt["Turn"] == null) belt["Turn"] = 0;
                         if (belt["Wanted"] == null) belt["Wanted"] = "";
                     }
+                }
+            },
+
+            // Version 8 gave tools an edge. A workshop from before kept them sharp, so an
+            // empty list is the truthful answer and every tool counts as new.
+            {
+                8, root =>
+                {
+                    if (root["Edges"] == null) root["Edges"] = new JArray();
                 }
             },
         };

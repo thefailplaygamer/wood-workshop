@@ -89,7 +89,11 @@ verdoppelt den Hausanschluss. Gäste sehen alles, greifen in die Kisten und schi
 
 Damit ist die Ziellinie von M3 erreicht: die erste Maschine produziert ohne Spieler.
 
-Offen: Schärfen von Werkzeug und die Raumerweiterung bis zur Scheune.
+Steht auch: Schärfen. Werkzeug wird von der Arbeit stumpf, harte Hölzer nehmen mehr mit, und der
+Bonus läuft gleichmäßig mit dem Schliff. Am Schleifstein neben der Tür kommt er zurück, der
+Schleifbock aus dem Katalog verdoppelt das Tempo. Spielstand Version 8.
+
+Offen: die Raumerweiterung bis zur Scheune.
 
 Fertig, wenn die erste Maschine ohne Spieler weiterproduziert.
 
