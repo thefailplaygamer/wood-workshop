@@ -193,6 +193,28 @@ Eine Datei pro Firma, JSON mit gzip, atomar geschrieben über temporäre Datei u
 dazu drei rotierende Backups. Autosave alle zwei Minuten und beim Beenden. Ablage unter
 `%USERPROFILE%\AppData\LocalLow\<Firma>\WoodWorkshop\Saves\`.
 
+Mehrere Spielstände sind mehrere Dateien in diesem Ordner, der Dateiname ist der Name des
+Stands. Es gibt keine Indexdatei, denn ein Index, der dem Ordner widerspricht, ist schlimmer als
+keiner. Die Liste im Menü entsteht beim Öffnen der Seite: Ordner lesen, jede Datei anschauen,
+Firmenname, Kontostand, verkaufte Dübel und Spielzeit herausnehmen, nach Änderungsdatum
+sortieren. Das Datum kommt vom Dateisystem, damit das Format dafür nicht angefasst werden muss.
+
+Ein neuer Stand sucht sich erst einen freien Namen, aus "Werkstatt" wird "Werkstatt 2". Löschen
+verschiebt die Datei samt ihren Backups in den Unterordner `Papierkorb` und hängt einen
+Zeitstempel an. Niemand verliert zwanzig Stunden an einen Klick daneben, und das Spiel räumt
+dort nichts von allein weg.
+
+Namen werden auf Buchstaben, Ziffern, Leerzeichen, Strich und Unterstrich beschnitten und auf
+vierundzwanzig Zeichen gekürzt. Ein Name ist ein Dateiname, und ein Dateiname darf nicht auf
+einen anderen Ordner zeigen.
+
+Beim Start wird der Stand geöffnet, der zuletzt gespielt wurde. Welcher das war, steht in den
+`PlayerPrefs` und nicht im Spielstand. Ist er weg, nimmt das Spiel den zuletzt geänderten.
+
+Ein anderer Stand bedeutet eine andere Welt. Laden ersetzt deshalb die Firma und baut die
+Werkstatt neu auf, wie ein neues Spiel. Sonst stünden die Bäume und die herumliegenden Bretter
+aus einem fremden Spiel in der geladenen Firma.
+
 Jeder Spielstand trägt eine `schemaVersion`. Beim Laden laufen Migrationsschritte nacheinander
 durch. Das wird ab dem ersten Tag eingebaut, sonst sind alle älteren Spielstände beim ersten
 Umbau verloren. Version 2 kam mit dem Rucksack des Spielers und der Auslage des Verkaufsstands,

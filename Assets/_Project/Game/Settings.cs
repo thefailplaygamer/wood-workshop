@@ -15,6 +15,7 @@ namespace WoodWorkshop.Game
         const string MouseKey = "ww_mouse";
         const string NameKey = "ww_name";
         const string CodeKey = "ww_code";
+        const string SlotKey = "ww_slot";
 
         public static float Volume = 0.55f;
         public static float Tools = 1f;
@@ -26,6 +27,9 @@ namespace WoodWorkshop.Game
 
         /// <summary>The last code typed in, so nobody has to read it out twice.</summary>
         public static string LastCode = "";
+
+        /// <summary>The save opened last, so the game comes back where it was left.</summary>
+        public static string LastSlot = "";
 
         static bool _read;
 
@@ -40,6 +44,7 @@ namespace WoodWorkshop.Game
             MouseSpeed = PlayerPrefs.GetFloat(MouseKey, MouseSpeed);
             PlayerName = PlayerPrefs.GetString(NameKey, PlayerName);
             LastCode = PlayerPrefs.GetString(CodeKey, LastCode);
+            LastSlot = PlayerPrefs.GetString(SlotKey, LastSlot);
 
             Apply();
         }
@@ -52,6 +57,7 @@ namespace WoodWorkshop.Game
             PlayerPrefs.SetFloat(MouseKey, MouseSpeed);
             PlayerPrefs.SetString(NameKey, PlayerName ?? "Meister");
             PlayerPrefs.SetString(CodeKey, LastCode ?? "");
+            PlayerPrefs.SetString(SlotKey, LastSlot ?? "");
             PlayerPrefs.Save();
 
             Apply();

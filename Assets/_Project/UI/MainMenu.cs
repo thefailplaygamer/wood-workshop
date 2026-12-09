@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using WoodWorkshop.Game;
 using WoodWorkshop.Net;
@@ -14,7 +15,7 @@ namespace WoodWorkshop.UI
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
     {
-        public enum Page { None, Title, Pause, Options, Host, Join, Fresh }
+        public enum Page { None, Title, Pause, Options, Host, Join, Fresh, Slots }
 
         public static Page Where { get; private set; }
 
@@ -53,6 +54,18 @@ namespace WoodWorkshop.UI
         /// <summary>Whether there is a save to carry on with. Checked when a page opens.</summary>
         bool _again;
 
+        /// <summary>The save on the title screen, read when a page opens and not every frame.</summary>
+        SlotInfo _current;
+
+        /// <summary>The saves on the list page, likewise.</summary>
+        List<SlotInfo> _slots = new List<SlotInfo>();
+
+        /// <summary>The name typed in for a new game.</summary>
+        string _newName = "Werkstatt";
+
+        /// <summary>Which save has been asked about before it goes into the bin.</summary>
+        string _askDiscard;
+
         Transform _camera;
         Transform _cameraHome;
         float _drift;
@@ -86,6 +99,7 @@ namespace WoodWorkshop.UI
                 case "hosten": Show(Page.Host); return true;
                 case "anheuern": Show(Page.Join); return true;
                 case "neu": Show(Page.Fresh); return true;
+                case "staende": Show(Page.Slots); return true;
                 case "zu": Begin(); return true;
                 default: return false;
             }
@@ -125,6 +139,10 @@ namespace WoodWorkshop.UI
 
             var runtime = GameRuntime.Instance;
             _again = runtime != null && runtime.HasSave;
+            if (_again) _current = SaveSlots.Peek(runtime.Slot);
+
+            _askDiscard = null;
+            if (page == Page.Slots) _slots = SaveSlots.List();
 
             if (string.IsNullOrEmpty(_saying))
                 _saying = Sayings[Random.Range(0, Sayings.Length)];
@@ -204,6 +222,7 @@ namespace WoodWorkshop.UI
                 case Page.Host: Host(w, h); break;
                 case Page.Join: Join(w, h); break;
                 case Page.Fresh: Fresh(w, h); break;
+                case Page.Slots: Slots(w, h); break;
             }
         }
 
@@ -219,18 +238,30 @@ namespace WoodWorkshop.UI
             GUI.Label(new Rect(x + 4f, h * 0.16f + 84f, 560f, 30f), _saying, _sub);
             GUI.color = Color.white;
 
-            float y = h * 0.16f + 150f;
-            if (Button(new Rect(x, y, 360f, 52f), _again ? "Weiterspielen" : "Spiel starten")) Begin();
-            y += 60f;
-            if (Button(new Rect(x, y, 360f, 52f), "Neues Spiel")) Show(Page.Fresh);
-            y += 60f;
-            if (Button(new Rect(x, y, 360f, 52f), "Spiel hosten")) Show(Page.Host);
-            y += 60f;
-            if (Button(new Rect(x, y, 360f, 52f), "Spiel beitreten")) Show(Page.Join);
-            y += 60f;
-            if (Button(new Rect(x, y, 360f, 52f), "Einstellungen")) Show(Page.Options);
-            y += 60f;
-            if (Button(new Rect(x, y, 360f, 52f), "Spiel beenden")) Quit();
+            float y = h * 0.16f + 130f;
+
+            if (_again)
+            {
+                GUI.color = Quiet;
+                GUI.Label(new Rect(x + 2f, y, 520f, 22f),
+                          _current.Company + ", " + _current.Played + ", " + _current.Date, _small);
+                GUI.color = Color.white;
+            }
+
+            y += 26f;
+            if (Button(new Rect(x, y, 360f, 46f), _again ? "Weiterspielen" : "Spiel starten")) Begin();
+            y += 54f;
+            if (Button(new Rect(x, y, 360f, 46f), "Neues Spiel")) Show(Page.Fresh);
+            y += 54f;
+            if (Button(new Rect(x, y, 360f, 46f), "Spielstände")) Show(Page.Slots);
+            y += 54f;
+            if (Button(new Rect(x, y, 360f, 46f), "Spiel hosten")) Show(Page.Host);
+            y += 54f;
+            if (Button(new Rect(x, y, 360f, 46f), "Spiel beitreten")) Show(Page.Join);
+            y += 54f;
+            if (Button(new Rect(x, y, 360f, 46f), "Einstellungen")) Show(Page.Options);
+            y += 54f;
+            if (Button(new Rect(x, y, 360f, 46f), "Spiel beenden")) Quit();
 
             GUI.color = Quiet;
             GUI.Label(new Rect(x, h - 56f, 560f, 24f), "Meilenstein 2. Handarbeit, noch ohne Fließband.", _small);
@@ -412,25 +443,147 @@ namespace WoodWorkshop.UI
 
             float x = card.x + 34f;
             float width = card.width - 68f;
+            float y = card.y + 104f;
 
-            string text = "Kontostand, Lager, Verkaufsstand, Rucksack und gekaufte Werkzeuge " +
-                          "sind danach weg. Die Bäume stehen wieder, die Halle bleibt wie sie ist.\n\n";
+            GUI.color = Quiet;
+            GUI.Label(new Rect(x, y, width, 22f), "Name des Spielstands", _small);
+            GUI.color = Color.white;
+            y += 24f;
+            _newName = GUI.TextField(new Rect(x, y, 320f, 34f), _newName ?? "", 24, _field);
+            y += 46f;
 
-            text += _again
-                ? "Der bisherige Stand wird vorher nach company_01.save.vorher kopiert. " +
-                  "Die automatischen Sicherungen überschreiben diese Datei nicht."
-                : "Es gibt noch keinen Spielstand, es geht also nichts verloren.";
+            string free = SaveSlots.FreeName(_newName);
+            string text = "Der neue Stand bekommt seine eigene Datei. Vorhandene Spielstände bleiben, " +
+                          "wie sie sind.";
+
+            if (free != SaveSlots.Clean(_newName))
+                text += "\n\nDen Namen gibt es schon, der neue heißt dann " + free + ".";
 
             if (NetGame.Online)
                 text += "\n\nDie laufende Verbindung wird dabei beendet.";
 
             GUI.color = Cream;
-            GUI.Label(new Rect(x, card.y + 104f, width, 200f), text, _small);
+            GUI.Label(new Rect(x, y, width, 120f), text, _small);
             GUI.color = Color.white;
 
-            float y = card.yMax - 70f;
+            y = card.yMax - 70f;
             if (Button(new Rect(x, y, 260f, 46f), "Neues Spiel starten")) StartOver();
             if (Button(new Rect(x + 272f, y, 200f, 46f), "Abbrechen")) Show(_back);
+        }
+
+        /// <summary>
+        /// The saves as a list. Loading one swaps the company and builds the workshop again,
+        /// the same way a new game does, because a loaded company in an old world would keep
+        /// the trees and the dropped planks of somebody else's game.
+        /// </summary>
+        void Slots(float w, float h)
+        {
+            var card = Card(w, h, 740f, 560f, "Spielstände",
+                            "Ein Stand ist eine Datei. Gelöschtes liegt im Papierkorb daneben.");
+
+            float x = card.x + 34f;
+            float width = card.width - 68f;
+            float y = card.y + 104f;
+
+            var runtime = GameRuntime.Instance;
+
+            if (_slots.Count == 0)
+            {
+                GUI.color = Quiet;
+                GUI.Label(new Rect(x, y, width, 40f), "Noch kein Spielstand da.", _small);
+                GUI.color = Color.white;
+            }
+
+            for (int i = 0; i < _slots.Count && i < 6; i++)
+            {
+                var slot = _slots[i];
+                bool here = runtime != null && slot.Name == runtime.Slot;
+
+                var row = new Rect(x, y, width, 60f);
+                Draw.Fill(row, here ? new Color(0.22f, 0.17f, 0.10f, 0.9f) : new Color(0.09f, 0.07f, 0.05f, 0.8f));
+                if (here) Draw.Fill(new Rect(row.x, row.y, 3f, row.height), Accent);
+
+                GUI.color = Cream;
+                GUI.Label(new Rect(x + 14f, y + 6f, 300f, 24f), slot.Company, _label);
+                GUI.color = Quiet;
+                GUI.Label(new Rect(x + 14f, y + 30f, 420f, 22f),
+                          slot.Readable
+                              ? slot.Money + ", " + slot.Dowels + " Dübel verkauft, " + slot.Played +
+                                ", " + slot.Date
+                              : "Datei nicht lesbar, " + slot.Date,
+                          _small);
+                GUI.color = Color.white;
+
+                if (_askDiscard == slot.Name)
+                {
+                    GUI.color = Accent;
+                    GUI.Label(new Rect(x + 430f, y + 18f, 120f, 24f), "Wirklich?", _label);
+                    GUI.color = Color.white;
+
+                    if (Button(new Rect(x + width - 196f, y + 9f, 90f, 42f), "Ja")) Discard(slot.Name);
+                    if (Button(new Rect(x + width - 100f, y + 9f, 90f, 42f), "Nein")) _askDiscard = null;
+                }
+                else
+                {
+                    if (slot.Readable && !here &&
+                        Button(new Rect(x + width - 196f, y + 9f, 90f, 42f), "Laden")) Open(slot.Name);
+
+                    if (here)
+                    {
+                        GUI.color = Accent;
+                        GUI.Label(new Rect(x + width - 190f, y + 18f, 90f, 24f), "offen", _label);
+                        GUI.color = Color.white;
+                    }
+
+                    if (Button(new Rect(x + width - 100f, y + 9f, 90f, 42f), "Löschen"))
+                        _askDiscard = slot.Name;
+                }
+
+                y += 66f;
+            }
+
+            Note(x, card.yMax - 118f, width);
+
+            if (Button(new Rect(x, card.yMax - 62f, 220f, 46f), "Neues Spiel")) Show(Page.Fresh);
+            if (Button(new Rect(card.xMax - 194f, card.yMax - 62f, 160f, 46f), "Zurück")) Show(_back);
+        }
+
+        /// <summary>Another save into the game, world and all.</summary>
+        void Open(string name)
+        {
+            var net = NetGame.Instance;
+            if (net != null) net.Close();
+
+            Release();
+
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return;
+
+            if (!runtime.LoadSlot(name))
+            {
+                _note = "Der Stand " + name + " ist nicht lesbar";
+                if (!GameFlow.Started) Park();
+                return;
+            }
+
+            Bootstrap.Rebuild();
+            Settings.Apply();
+            Begin();
+        }
+
+        void Discard(string name)
+        {
+            _askDiscard = null;
+
+            string gone = SaveSlots.Discard(name);
+            _note = gone == null
+                ? "Da war keine Datei"
+                : name + " liegt jetzt im Papierkorb";
+
+            _slots = SaveSlots.List();
+
+            var runtime = GameRuntime.Instance;
+            _again = runtime != null && runtime.HasSave;
         }
 
         /// <summary>
@@ -446,7 +599,7 @@ namespace WoodWorkshop.UI
             Release();
 
             var runtime = GameRuntime.Instance;
-            if (runtime != null) runtime.StartFresh();
+            if (runtime != null) runtime.StartFresh(_newName);
 
             Bootstrap.Rebuild();
             Settings.Apply();

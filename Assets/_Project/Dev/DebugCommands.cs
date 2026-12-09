@@ -40,7 +40,7 @@ namespace WoodWorkshop.Dev
             CommandRegistry.Add("clear", "clear", "Leert die Ausgabe", (args, console) => console.Clear());
 
             CommandRegistry.Add("menu",
-                "menu <titel|pause|einstellungen|hosten|anheuern|neu|zu>",
+                "menu <titel|pause|einstellungen|hosten|anheuern|neu|staende|zu>",
                 "Oeffnet eine Seite des Hauptmenues",
                 (args, console) =>
                 {
@@ -54,7 +54,7 @@ namespace WoodWorkshop.Dev
                     string page = args.Length > 1 ? args[1].ToLowerInvariant() : "titel";
                     if (!open(page))
                     {
-                        console.Print("Seiten: titel, pause, einstellungen, hosten, anheuern, neu, zu");
+                        console.Print("Seiten: titel, pause, einstellungen, hosten, anheuern, neu, staende, zu");
                         return;
                     }
 
@@ -616,13 +616,78 @@ namespace WoodWorkshop.Dev
                 console.Print("Neu geladen, " + runtime.Content.Count + " Eintraege");
             });
 
-            CommandRegistry.Add("save", "save", "Schreibt den Spielstand", (args, console) =>
-            {
-                var runtime = GameRuntime.Instance;
-                if (runtime == null) return;
-                runtime.SaveNow();
-                console.Print(runtime.SavePath);
-            });
+            CommandRegistry.Add("save",
+                "save [liste|laden <name>|neu <name>|loeschen <name>]",
+                "Schreibt, listet, wechselt oder entsorgt Spielstaende",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null) return;
+
+                    string what = args.Length > 1 ? args[1].ToLowerInvariant() : "";
+                    string name = args.Length > 2 ? string.Join(" ", args, 2, args.Length - 2) : null;
+
+                    switch (what)
+                    {
+                        case "":
+                            runtime.SaveNow();
+                            console.Print(runtime.SavePath);
+                            return;
+
+                        case "liste":
+                            var all = SaveSlots.List();
+                            if (all.Count == 0)
+                            {
+                                console.Print("Kein Spielstand in " + SaveSlots.Folder);
+                                return;
+                            }
+
+                            foreach (var slot in all)
+                                console.Print((slot.Name == runtime.Slot ? "> " : "  ") + slot.Name +
+                                              "   " + (slot.Readable
+                                                  ? slot.Money + ", " + slot.Played + ", " + slot.Date
+                                                  : "nicht lesbar"));
+                            return;
+
+                        case "laden":
+                            if (name == null)
+                            {
+                                console.Print("save laden <name>");
+                                return;
+                            }
+
+                            if (!runtime.LoadSlot(name))
+                            {
+                                console.Print("Nicht lesbar: " + name);
+                                return;
+                            }
+
+                            Bootstrap.Rebuild();
+                            console.Print("Geladen: " + runtime.Slot);
+                            return;
+
+                        case "neu":
+                            string made = runtime.StartFresh(name ?? "Werkstatt");
+                            Bootstrap.Rebuild();
+                            console.Print("Neues Spiel in " + made);
+                            return;
+
+                        case "loeschen":
+                            if (name == null)
+                            {
+                                console.Print("save loeschen <name>");
+                                return;
+                            }
+
+                            string gone = SaveSlots.Discard(name);
+                            console.Print(gone == null ? "Da war keine Datei" : "Im Papierkorb: " + gone);
+                            return;
+
+                        default:
+                            console.Print("save, save liste, save laden <name>, save neu <name>, save loeschen <name>");
+                            return;
+                    }
+                });
 
             CommandRegistry.Add("load", "load", "Liest den Spielstand", (args, console) =>
             {

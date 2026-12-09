@@ -26,7 +26,11 @@ namespace WoodWorkshop.Game
         float _sinceSave;
 
         public string ContentPath => Path.Combine(Application.streamingAssetsPath, "content");
-        public string SavePath => Path.Combine(Application.persistentDataPath, "Saves", "company_01.save");
+
+        /// <summary>The save being played. One file in the save folder, named after it.</summary>
+        public string Slot { get; private set; } = SaveSlots.FirstName;
+
+        public string SavePath => SaveSlots.PathOf(Slot);
 
         public readonly List<string> Notes = new List<string>();
 
@@ -35,6 +39,9 @@ namespace WoodWorkshop.Game
             Instance = this;
             ReloadContent();
             Company = new CompanyState(Content, Money.FromEuro(0));
+
+            Settings.Load();
+            Slot = Chosen();
             TryLoad();
         }
 
@@ -101,38 +108,59 @@ namespace WoodWorkshop.Game
         public bool HasSave => File.Exists(SavePath);
 
         /// <summary>
-        /// A new company in the same workshop. The old save is copied aside first, under a name
-        /// that the rotating backups never touch, and the empty state is written at once so a
-        /// crash cannot bring the old company back.
+        /// Which save to open on start: the one played last if it is still there, otherwise the
+        /// one worked on most recently, otherwise the name the game used before slots existed.
+        /// </summary>
+        static string Chosen()
+        {
+            string last = Settings.LastSlot;
+            if (!string.IsNullOrEmpty(last) && SaveSlots.Exists(last)) return last;
+
+            return SaveSlots.Newest() ?? SaveSlots.FirstName;
+        }
+
+        /// <summary>Switches to another save and reads it. False when it is not readable.</summary>
+        public bool LoadSlot(string name)
+        {
+            Slot = SaveSlots.Clean(name);
+            Remember();
+            _sinceSave = 0f;
+
+            if (TryLoad()) return true;
+
+            Note("[Save] " + Slot + " nicht lesbar, Firma bleibt wie sie ist");
+            return false;
+        }
+
+        void Remember()
+        {
+            // A test run must not decide which save the player opens next.
+            if (!Persistence) return;
+
+            Settings.LastSlot = Slot;
+            Settings.Save();
+        }
+
+        /// <summary>
+        /// A new company in a save of its own. The name is made free first, so a new game can
+        /// never land on top of one that is still being played, and the empty state is written
+        /// at once so the slot exists before the first autosave.
         ///
         /// The world itself is rebuilt by the bootstrap, this only deals with the numbers.
         /// </summary>
-        public string StartFresh()
+        public string StartFresh(string wish)
         {
-            string kept = null;
-
-            if (Persistence && HasSave)
-            {
-                try
-                {
-                    kept = SavePath + ".vorher";
-                    File.Copy(SavePath, kept, true);
-                    Note("[Save] alter Stand liegt in " + Path.GetFileName(kept));
-                }
-                catch (System.Exception e)
-                {
-                    kept = null;
-                    UnityEngine.Debug.LogError("[Save] Sicherung fehlgeschlagen: " + e.Message);
-                }
-            }
+            Slot = SaveSlots.FreeName(wish);
+            Remember();
 
             Company = new CompanyState(Content, Money.FromEuro(0));
+            Company.CompanyName = Slot;
             _sinceSave = 0f;
 
             if (Persistence) SaveNow();
-            Note("[Start] Neue Firma, Kontostand " + Company.Wallet.Balance);
+            Note("[Start] Neue Firma in " + Slot + ", Kontostand " + Company.Wallet.Balance);
 
-            return kept;
+            return Slot;
         }
 
         public bool TryLoad()

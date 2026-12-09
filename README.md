@@ -38,9 +38,19 @@ Das Spiel startet mit einem Hauptmenü: weiterspielen, neues Spiel, hosten, beit
 Einstellungen, beenden. Escape öffnet dieselben Seiten mitten in der Arbeit. Die Konsole braucht
 dafür niemand mehr.
 
-Ein neues Spiel setzt die Firma zurück und baut die Werkstatt neu auf. Vorher wird der alte
-Stand nach `company_01.save.vorher` kopiert, und diese Datei fassen die automatischen
-Sicherungen nicht an.
+Spielstände gibt es mehrere. Jeder ist eine Datei mit seinem Namen, die Liste im Menü zeigt
+Firma, Kontostand, verkaufte Dübel, Spielzeit und wann du zuletzt dran warst. Ein neues Spiel
+nimmt sich einen freien Namen und überschreibt nie einen vorhandenen Stand. Löschen verschiebt
+die Datei in den Unterordner `Papierkorb`, dort bleibt sie liegen.
+
+Beim Start kommt der Stand hoch, den du zuletzt gespielt hast. In der Konsole geht dasselbe:
+
+```
+save liste              zeigt alle Staende
+save laden <name>       wechselt
+save neu <name>         neues Spiel
+save loeschen <name>    in den Papierkorb
+```
 
 Du hast neun Fächer und ein Traggewicht. Was eine Station fertigt, landet bei dir, und was nicht
 mehr passt, bleibt in ihrer Ablage liegen. Je schwerer du trägst, desto langsamer gehst du.
