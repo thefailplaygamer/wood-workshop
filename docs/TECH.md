@@ -360,6 +360,21 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Umrüsten
+
+Eine Maschine steht für ein Rezept, ein Holz und eine Güte eingerichtet. Kommt ein Durchgang,
+der in einem der drei abweicht, läuft zuerst die Umrüstzeit aus den Inhaltsdaten ab. Umrüsten
+ist Arbeit, es macht nur nichts: die Maschine sagt, wie viele Sekunden noch, die Lampe wird gelb,
+und erst danach zählt der erste Takt des Durchgangs.
+
+Null Sekunden heißt, dass es kein Umrüsten gibt, und das ist für eine Bandsäge richtig. Für die
+Riffelpresse sind es zwölf. Weil auch ein Holzwechsel zählt, kostet eine Linie, die gemischt
+gefüttert wird, sichtbar Zeit, und genau dafür gibt es den Sortierer.
+
+Was die Maschine eingerichtet ist, steht im Spielstand, Version 10. Eine Maschine von vorher
+steht für das eingerichtet, was sie gerade lief, damit der erste Durchgang nach dem Laden nichts
+zusätzlich kostet.
+
 ## Güteklassen in Rezepten
 
 Ein Teil eines Rezepts kann eine Güte tragen, ausgeschrieben: "Sanded", "Fluted", "Waxed",

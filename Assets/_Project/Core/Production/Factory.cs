@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Simulation;
 
 namespace WoodWorkshop.Core.Production
 {
@@ -362,6 +363,15 @@ namespace WoodWorkshop.Core.Production
             MachineUse = used;
         }
 
+        /// <summary>Seconds as whole ticks, and never less than one for anything above zero.</summary>
+        static long Ticks(float seconds)
+        {
+            if (seconds <= 0f) return 0;
+
+            long ticks = (long)(seconds * SimClock.TicksPerSecond);
+            return ticks < 1 ? 1 : ticks;
+        }
+
         /// <summary>
         /// The key a part of a recipe means, with the wood and the grade of the running cycle
         /// filled in. Everything that reads a recipe goes through here, so the question before
@@ -384,6 +394,15 @@ namespace WoodWorkshop.Core.Production
             }
 
             if (machine.Needed == 0 && !Load(content, machine, def)) return;
+
+            // Being set up is work too, it just makes nothing. It runs down before the first
+            // tick of the cycle, so a line that keeps changing over stands still a lot.
+            if (machine.Setup > 0)
+            {
+                machine.Setup--;
+                machine.Stop = MachineStop.Setup;
+                return;
+            }
 
             machine.Stop = MachineStop.Runs;
             machine.Progress++;
@@ -422,6 +441,14 @@ namespace WoodWorkshop.Core.Production
             machine.Grade = grade;
             machine.Progress = 0;
             machine.Needed = Length(content, recipe, wood);
+
+            bool same = machine.SetRecipe == recipe.Id && machine.SetWood == wood
+                        && machine.SetGrade == grade;
+
+            machine.Setup = same ? 0 : Ticks(def.SetupSeconds);
+            machine.SetRecipe = recipe.Id;
+            machine.SetWood = wood;
+            machine.SetGrade = grade;
             return true;
         }
 

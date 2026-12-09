@@ -164,6 +164,13 @@ namespace WoodWorkshop.Core.Content
         /// Laufstunden bis zur Wartung. Null heißt, die Maschine verschleißt nicht, und das
         /// gilt für alles, was von Hand bedient wird.
         /// </summary>
+        /// <summary>
+        /// Seconds of setup when the machine has to be changed over: another recipe, another
+        /// wood, another grade. Zero means it never needs it, which is right for a saw and
+        /// wrong for a fluting press.
+        /// </summary>
+        public float SetupSeconds;
+
         public float ServiceHours;
     }
 

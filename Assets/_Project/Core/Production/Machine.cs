@@ -13,7 +13,10 @@ namespace WoodWorkshop.Core.Production
         /// <summary>A half automatic one. It runs while somebody stands next to it.</summary>
         NoHand = 4,
         NoPower = 5,
-        Worn = 6
+        Worn = 6,
+
+        /// <summary>Being set up for another recipe, another wood or another grade.</summary>
+        Setup = 7
     }
 
     /// <summary>
@@ -47,6 +50,18 @@ namespace WoodWorkshop.Core.Production
         /// None for everything else, which is almost everything.
         /// </summary>
         public Content.Quality Grade;
+
+        /// <summary>Ticks left of a setup. Nothing is produced while this runs down.</summary>
+        public long Setup;
+
+        /// <summary>
+        /// What the machine stands set up for: the last recipe, wood and grade it really ran.
+        /// A cycle that matches all three starts right away, anything else costs the setup
+        /// time first.
+        /// </summary>
+        public string SetRecipe;
+        public string SetWood;
+        public Content.Quality SetGrade;
 
         /// <summary>Ticks into the running cycle.</summary>
         public long Progress;

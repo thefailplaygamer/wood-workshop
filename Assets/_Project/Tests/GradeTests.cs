@@ -47,7 +47,7 @@ namespace WoodWorkshop.Tests
         {
             var sander = Put("belt_sander", 0f);
             sander.Input.Add(Dowel(Quality.None), 4);
-            _factory.Step(_content, 120);
+            _factory.Step(_content, 220);
 
             Assert.AreEqual(4, sander.Output.CountOf(Dowel(Quality.Sanded)), "Geschliffen wird nicht");
             Assert.AreEqual(0, sander.Output.CountOf(Dowel(Quality.None)), "Rohe Duebel kommen zurueck");
@@ -55,13 +55,13 @@ namespace WoodWorkshop.Tests
 
             var press = Put("flute_press", 4f);
             press.Input.Add(Dowel(Quality.Sanded), 4);
-            _factory.Step(_content, 120);
+            _factory.Step(_content, 220);
 
             Assert.AreEqual(4, press.Output.CountOf(Dowel(Quality.Fluted)), "Geriffelt wird nicht");
 
             var bath = Put("wax_bath", 8f);
             bath.Input.Add(Dowel(Quality.Fluted), 10);
-            _factory.Step(_content, 200);
+            _factory.Step(_content, 320);
 
             Assert.AreEqual(10, bath.Output.CountOf(Dowel(Quality.Waxed)), "Gewachst wird nicht");
         }
@@ -76,7 +76,7 @@ namespace WoodWorkshop.Tests
             var sander = Put("belt_sander", 0f);
             sander.Input.Add(Dowel(Quality.Waxed), 8);
 
-            _factory.Step(_content, 120);
+            _factory.Step(_content, 220);
 
             Assert.AreEqual(8, sander.Input.CountOf(Dowel(Quality.Waxed)), "Der Gewachste wurde angefasst");
             Assert.AreEqual(0, sander.Output.CountOf(Dowel(Quality.Sanded)));
@@ -93,7 +93,7 @@ namespace WoodWorkshop.Tests
             var bundler = Put("bundler", 0f);
             bundler.Input.Add(Dowel(Quality.Waxed), 50);
 
-            _factory.Step(_content, 200);
+            _factory.Step(_content, 320);
 
             Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle", "spruce", Quality.Waxed)),
                             "Das Buendel ist nicht gewachst");
@@ -118,7 +118,7 @@ namespace WoodWorkshop.Tests
             bundler.Input.Add(Dowel(Quality.None), 50);
             bundler.Input.Add(Dowel(Quality.Waxed), 50);
 
-            _factory.Step(_content, 400);
+            _factory.Step(_content, 700);
 
             Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle", "spruce")),
                             "Kein rohes Buendel");
@@ -136,9 +136,58 @@ namespace WoodWorkshop.Tests
             var press = Put("briquette_press", 0f);
             press.Input.Add(Dowel(Quality.Scrap), 8);
 
-            _factory.Step(_content, 200);
+            _factory.Step(_content, 320);
 
             Assert.AreEqual(1, press.Output.CountOf(new ItemKey("briquette")), "Der Ausschuss bleibt liegen");
+        }
+
+        /// <summary>
+        /// Changing over costs time, staying on one thing does not. Two grades through one
+        /// machine take longer than twice the same grade, and that is the reason the sorter
+        /// exists.
+        /// </summary>
+        [Test]
+        public void DasUmruestenKostetZeit()
+        {
+            var steady = Put("bundler", 0f);
+            steady.Input.Add(Dowel(Quality.Waxed), 100);
+
+            var mixed = Put("bundler", 4f);
+            mixed.Input.Add(Dowel(Quality.Waxed), 50);
+            mixed.Input.Add(Dowel(Quality.None), 50);
+
+            _factory.Step(_content, 400);
+
+            Assert.AreEqual(2, steady.Output.TotalItems, "Zwei gleiche Buendel wurden nicht fertig");
+            Assert.AreEqual(1, mixed.Output.TotalItems,
+                            "Der Wechsel zwischen zwei Gueten kostet nichts");
+        }
+
+        /// <summary>
+        /// While it is being set up the machine says so, and it produces nothing. A yellow lamp
+        /// and a number of seconds beat a machine that just stands there.
+        /// </summary>
+        [Test]
+        public void WaehrendDesUmruestensSagtDieMaschineBescheid()
+        {
+            var press = Put("flute_press", 0f);
+            press.Input.Add(Dowel(Quality.Sanded), 4);
+
+            _factory.Step(_content, 20);
+
+            Assert.AreEqual(MachineStop.Setup, press.Stop, "Sie sagt nicht, dass sie umgeruestet wird");
+            Assert.Greater(press.Setup, 0, "Es laeuft keine Umruestzeit");
+            Assert.AreEqual(0, press.Output.TotalItems, "Beim Umruesten fiel schon etwas an");
+
+            _factory.Step(_content, 200);
+
+            Assert.AreEqual(4, press.Output.CountOf(Dowel(Quality.Fluted)), "Danach laeuft sie nicht");
+
+            // Set up for the same thing again: no second setup.
+            press.Input.Add(Dowel(Quality.Sanded), 4);
+            _factory.Step(_content, 1);
+
+            Assert.AreEqual(0, press.Setup, "Fuer dasselbe wird nochmal umgeruestet");
         }
     }
 }

@@ -128,7 +128,10 @@ Durchlaufschleifer, Riffeln mit Presse oder Automat, Wachsbad, Bündelmaschine. 
 arbeiten am selben Dübel und unterscheiden ihn an der Güte. Ausschuss geht in die Brikettpresse,
 Schwarten werden am Sägebock zu Brennholz. Spielstand Version 9.
 
-Offen in M4: Umrüstzeiten.
+Steht: Umrüstzeiten. Ein anderes Rezept, ein anderes Holz oder eine andere Güte kostet erst
+Sekunden, dann läuft der Durchgang. Spielstand Version 10.
+
+Damit ist M4 fertig.
 
 Fertig, wenn eine Linie vom Rohling bis zur Palette ohne Spieler durchläuft.
 

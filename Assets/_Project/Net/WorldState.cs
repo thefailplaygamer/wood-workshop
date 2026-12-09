@@ -118,6 +118,7 @@ namespace WoodWorkshop.Net
                 writer.Text(machine.RecipeId);
                 writer.Text(machine.WoodId);
                 writer.Byte((byte)machine.Grade);
+                writer.Long(machine.Setup);
                 writer.Long(machine.Progress);
                 writer.Long(machine.Needed);
                 writer.Long(machine.TicksRun);
@@ -146,6 +147,7 @@ namespace WoodWorkshop.Net
                 string recipe = reader.Text();
                 string wood = reader.Text();
                 var grade = (Quality)reader.Byte();
+                long setup = reader.Long();
                 long progress = reader.Long();
                 long needed = reader.Long();
                 long run = reader.Long();
@@ -175,6 +177,7 @@ namespace WoodWorkshop.Net
                 machine.RecipeId = recipe;
                 machine.WoodId = wood;
                 machine.Grade = grade;
+                machine.Setup = setup;
                 machine.Progress = progress;
                 machine.Needed = needed;
                 machine.TicksRun = run;

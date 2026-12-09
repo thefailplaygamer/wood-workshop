@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 9;
+        public const int CurrentSchemaVersion = 10;
 
         public static void Save(string path, SaveData data)
         {
@@ -204,6 +204,24 @@ namespace WoodWorkshop.Core.Saves
 
                     foreach (var machine in machines)
                         if (machine["Grade"] == null) machine["Grade"] = 0;
+                }
+            },
+
+            // Version 10 brought setup times. A machine from before stands set up for what it
+            // was last running, so the first cycle after loading costs nothing extra.
+            {
+                10, root =>
+                {
+                    var machines = root["Machines"] as JArray;
+                    if (machines == null) return;
+
+                    foreach (var machine in machines)
+                    {
+                        if (machine["Setup"] == null) machine["Setup"] = 0;
+                        if (machine["SetRecipe"] == null) machine["SetRecipe"] = machine["Recipe"];
+                        if (machine["SetWood"] == null) machine["SetWood"] = machine["Wood"];
+                        if (machine["SetGrade"] == null) machine["SetGrade"] = machine["Grade"];
+                    }
                 }
             },
         };

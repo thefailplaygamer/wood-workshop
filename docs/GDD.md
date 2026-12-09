@@ -249,6 +249,11 @@ Präzision verlangen. Stufe 3 ist der Halbautomat, der läuft, solange jemand da
 nachlegt. Stufe 4 ist der Vollautomat mit Eingangs- und Ausgangskiste, Taktzeit, Stromverbrauch
 und Wartungsbedarf.
 
+Umrüsten kostet Zeit. Jede Maschine steht für ein Rezept, ein Holz und eine Güte eingerichtet,
+und jeder Wechsel kostet Sekunden, in denen nichts entsteht. Eine Linie, die sauber getrennt
+läuft, ist deshalb schneller als eine, die alles durch dieselbe Maschine schiebt. Das ist der
+Grund, Sortierer zu bauen, und nicht nur Platz.
+
 Die Güte eines Dübels ist der Weg durch die zweite Hälfte der Kette: roh, geschliffen, geriffelt,
 gewachst. Jede Stufe hat ihre Maschine, jede bringt mehr Geld, und wer fünfzig gleiche Dübel
 bündelt, verkauft ein Bündel, das die Güte behält. Ausschuss von der Drechselbank ist kein

@@ -42,6 +42,12 @@ namespace WoodWorkshop.Core.Saves
 
         /// <summary>The grade of the running cycle, for a recipe that passes one through.</summary>
         public int Grade;
+
+        /// <summary>Ticks left of a setup, and what the machine stands set up for.</summary>
+        public long Setup;
+        public string SetRecipe;
+        public string SetWood;
+        public int SetGrade;
         public long Progress;
         public long Needed;
         public long TicksRun;

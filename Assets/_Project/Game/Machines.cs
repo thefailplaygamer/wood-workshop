@@ -63,6 +63,8 @@ namespace WoodWorkshop.Game
                 case MachineStop.NoHand: return Lang.T("stop.nohand");
                 case MachineStop.NoPower: return Lang.T("stop.nopower");
                 case MachineStop.Worn: return Lang.T("stop.worn");
+                case MachineStop.Setup:
+                    return Lang.T("stop.setup", (int)(machine.Setup / Core.Simulation.SimClock.TicksPerSecond) + 1);
                 default: return Lang.T("stop.norecipe");
             }
         }
@@ -164,6 +166,7 @@ namespace WoodWorkshop.Game
             {
                 case MachineStop.Runs: _lamp.sharedMaterial = Green; break;
                 case MachineStop.NoHand: _lamp.sharedMaterial = Yellow; break;
+                case MachineStop.Setup: _lamp.sharedMaterial = Yellow; break;
                 case MachineStop.NoInput: _lamp.sharedMaterial = Dark; break;
                 default: _lamp.sharedMaterial = Red; break;
             }
