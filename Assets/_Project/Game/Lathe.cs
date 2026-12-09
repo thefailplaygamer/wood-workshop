@@ -3,6 +3,7 @@ using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Core.Minigames;
+using WoodWorkshop.Net;
 
 namespace WoodWorkshop.Game
 {
@@ -31,6 +32,9 @@ namespace WoodWorkshop.Game
         public Transform OutputPoint;
 
         public static Lathe Active { get; private set; }
+
+        /// <summary>True while any piece is on any lathe, so the host knows to keep sending.</summary>
+        public static bool Busy { get; private set; }
         public static string Verdict { get; private set; }
         public static float VerdictTime { get; private set; }
 
@@ -47,7 +51,7 @@ namespace WoodWorkshop.Game
             return "Drechselbank, braucht einen Rohling";
         }
 
-        public bool CanInteract(PlayerActor actor) => Active == null && Holding(actor);
+        public bool CanInteract(PlayerActor actor) => Job == null && Active == null && Holding(actor);
 
         public void Interact(PlayerActor actor) => Begin(actor);
 
@@ -61,37 +65,85 @@ namespace WoodWorkshop.Game
         }
 
         PlayerActor _user;
+        /// <summary>True on a guest, where this bench only shows what the host is turning.</summary>
+        bool _mirror;
+
+        /// <summary>Whose piece is on the bench, or minus one when it is free.</summary>
+        public int Seat { get; private set; } = -1;
+
+        /// <summary>True when this bench only shows what somebody else is turning.</summary>
+        public bool Mirrored => _mirror;
 
         public void Begin(PlayerActor actor)
         {
-            if (!Holding(actor)) return;
+            if (Job == null && !Holding(actor)) return;
 
-            // The lathe is a window with a mouse in it. Until a guest can drive one, it stays
-            // with whoever is sitting here.
-            if (actor != null && !actor.IsLocal)
-            {
-                GameRuntime.Instance.Note("[Netz] Die Drechselbank geht im Netz noch nicht");
-                return;
-            }
+            // One bench, one piece. The second person has to wait, here as in the workshop.
+            if (Job != null) return;
 
+            var runtime = GameRuntime.Instance;
             _user = actor;
-            WoodId = GameRuntime.Instance.Company.Pack.SelectedKey.WoodId;
+            _mirror = false;
+            WoodId = (actor.Pack ?? runtime.Company.Pack).SelectedKey.WoodId;
+            Seat = SeatOf(actor);
             actor.Carry.Consume();
 
             // A steady hand widens the band that counts as finished.
-            float band = 0.07f * GameRuntime.Instance.Company.Multiplier("lathe_band", GameRuntime.Instance.Content);
+            float band = 0.07f * runtime.Company.Multiplier("lathe_band", runtime.Content);
             Job = new LatheJob(24, 1f, 0.45f, band);
+            Busy = true;
             Since = Time.time;
             Cursor = 0.5f;
-            Active = this;
-            InputGate.Mode = InputGate.State.Minigame;
 
             BuildBlank();
-            TakeCamera();
+
+            // Only the person sitting here gets the window, the camera and the mouse.
+            if (actor.IsLocal) Look();
 
             _chips = Chips.Build(transform.parent, _centre, WoodId);
             _hiss = Sounds.Loop(Sounds.Chisel, _centre, transform.parent);
             Sounds.Play(Sounds.Spin, _centre);
+        }
+
+        /// <summary>
+        /// On a guest: the host says this bench is ours now. The piece, the window and the view
+        /// are built here, the wood itself is cut over there.
+        /// </summary>
+        public void Watch(string woodId, float band, int seat)
+        {
+            if (Job != null) return;
+
+            _user = Bootstrap.Player;
+            _mirror = true;
+            _ahead = 0f;
+            _notches = 0;
+            WoodId = woodId;
+            Seat = seat;
+            Job = new LatheJob(24, 1f, 0.45f, band);
+            Busy = true;
+            Since = Time.time;
+            Cursor = 0.5f;
+
+            BuildBlank();
+            Look();
+
+            _chips = Chips.Build(transform.parent, _centre, WoodId);
+            _hiss = Sounds.Loop(Sounds.Chisel, _centre, transform.parent);
+            Sounds.Play(Sounds.Spin, _centre);
+        }
+
+        void Look()
+        {
+            Active = this;
+            InputGate.Mode = InputGate.State.Minigame;
+            TakeCamera();
+        }
+
+        static int SeatOf(PlayerActor actor)
+        {
+            if (actor == null) return -1;
+            var member = actor.Carry != null ? actor.Carry.Member : null;
+            return member != null ? member.Seat : 0;
         }
 
         const float BlankLength = 0.62f;
@@ -228,15 +280,29 @@ namespace WoodWorkshop.Game
             _cameraHome = null;
         }
 
+        /// <summary>Hand movement a guest has not sent yet, in one tenth of a second.</summary>
+        float _ahead;
+        int _notches;
+        float _send;
+
         void Update()
         {
-            if (Active != this || Job == null) return;
+            if (Job == null) return;
 
+            if (Active == this) Drive();
+
+            ShowBlank();
+
+            // The wood only comes off where the piece belongs. A guest draws, the host cuts.
+            if (!_mirror && (Job.Broken || Job.Done)) Finish();
+        }
+
+        void Drive()
+        {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                Stop();
-                Hand(new ItemKey("blank", WoodId), 1);
-                Say("Abgebrochen");
+                if (_mirror) NetGame.Ask(IntentKind.HoldEnd, NetId);
+                else Give();
                 return;
             }
 
@@ -248,16 +314,95 @@ namespace WoodWorkshop.Game
             // line is what makes a straight dowel possible: it never cuts below itself, so the
             // wood ends up as even as the line was steady.
             float wheel = Input.GetAxisRaw("Mouse ScrollWheel");
-            if (Mathf.Abs(wheel) > 0.0001f) Job.SetDepth(Job.Depth - Mathf.Sign(wheel) * DepthStep);
+            int notch = Mathf.Abs(wheel) > 0.0001f ? (int)Mathf.Sign(wheel) : 0;
+            if (notch != 0) Job.SetDepth(Job.Depth - notch * DepthStep);
 
-            if (travel > 0.0001f)
-                Job.Cut(Cursor, travel * Removal * Sharpness() / Hardness());
+            if (travel > 0.0001f) Cut(travel);
 
             Spray(Job.LastTaken);
             Hiss(Job.LastTaken, travel);
-            ShowBlank();
 
+            if (!_mirror) return;
+
+            // A guest cuts its own picture at once and sends the same movement on. The host
+            // does the real cut, and its answer corrects whatever drifted apart.
+            _ahead += travel;
+            _notches += notch;
+            _send += Time.deltaTime;
+            if (_send < Protocol.SendInterval) return;
+
+            _send = 0f;
+            for (int i = 0; i < Mathf.Abs(_notches); i++)
+                NetGame.Ask(IntentKind.Wheel, NetId, _notches > 0 ? 1 : -1);
+            _notches = 0;
+
+            if (_ahead > 0.0001f)
+                NetGame.Ask(IntentKind.Guide, NetId,
+                            Mathf.RoundToInt(Cursor * 1000f), Mathf.RoundToInt(_ahead * 1000f));
+            _ahead = 0f;
+        }
+
+        void Cut(float travel) => Job.Cut(Cursor, travel * Removal * Sharpness() / Hardness());
+
+        /// <summary>A guest pulled the chisel. Same movement, same cut, on the host's wood.</summary>
+        public void Guide(float position, float travel)
+        {
+            if (Job == null || _mirror) return;
+
+            Cursor = Mathf.Clamp(position, -Job.Overrun, 1f + Job.Overrun);
+            if (travel > 0.0001f) Cut(travel);
             if (Job.Broken || Job.Done) Finish();
+        }
+
+        /// <summary>One notch of a guest's wheel.</summary>
+        public void Turn(int direction)
+        {
+            if (Job == null || _mirror || direction == 0) return;
+            Job.SetDepth(Job.Depth - Mathf.Sign(direction) * DepthStep);
+        }
+
+        /// <summary>Takes the piece off the bench unfinished and gives it back.</summary>
+        public void Give()
+        {
+            if (Job == null) return;
+
+            string wood = WoodId;
+            bool mine = !_mirror;
+            int seat = Seat;
+            var user = _user;
+            Stop();
+
+            if (mine)
+            {
+                Hand(user, new ItemKey("blank", wood), 1);
+                Report(seat, "Abgebrochen");
+            }
+        }
+
+        /// <summary>
+        /// The verdict goes to whoever turned the piece. On a guest's piece that is a line over
+        /// the wire, on our own it is the bench in front of us.
+        /// </summary>
+        void Report(int seat, string text)
+        {
+            if (seat > 0)
+            {
+                NetGame.Verdict(seat, text);
+                var runtime = GameRuntime.Instance;
+                if (runtime != null) runtime.Note("[Drechselbank] " + text);
+                return;
+            }
+
+            Say(text);
+        }
+
+        /// <summary>On a guest: the state of the piece as the host sees it.</summary>
+        public void Mirror(float depth, float[] radius, int torn, bool local)
+        {
+            if (Job == null || !_mirror) return;
+
+            Job.Overwrite(depth, radius, torn);
+            if (local) return;
         }
 
         Vector3 Drop() => OutputPoint != null
@@ -284,6 +429,8 @@ namespace WoodWorkshop.Game
             bool broken = Job.Broken;
             bool clean = quality == Quality.Sanded;
             Vector3 where = _centre;
+            int seat = Seat;
+            var user = _user;
             Stop();
 
             if (broken || quality == Quality.Scrap) Sounds.Play(Sounds.Snap, where, 0.9f);
@@ -305,7 +452,7 @@ namespace WoodWorkshop.Game
                     key = key.With(quality);
                     made = key;
                 }
-                Hand(key, amount.Count);
+                Hand(user, key, amount.Count);
             }
 
             // The price belongs in the message. Otherwise nobody notices that a lumpy dowel is
@@ -314,21 +461,27 @@ namespace WoodWorkshop.Game
 
             if (quality == Quality.Scrap)
             {
-                Say(broken ? "Gebrochen, Ausschuss für " + worth : "Krumm geworden, Ausschuss für " + worth);
+                Report(seat, broken
+                    ? "Gebrochen, Ausschuss für " + worth
+                    : "Krumm geworden, Ausschuss für " + worth);
             }
             else
             {
                 runtime.Company.DowelsMade++;
-                Say(quality == Quality.Sanded
+                Report(seat, quality == Quality.Sanded
                     ? "Sauber, kein Schleifen nötig, " + worth
                     : "Dübel fertig, " + worth);
             }
         }
 
         /// <summary>Into the pack, and whatever does not fit onto the floor beside the lathe.</summary>
-        void Hand(ItemKey key, int count)
+        /// <summary>
+        /// Into the hands of whoever turned it. The bench is already cleared by then, so the
+        /// person is passed in and not looked up.
+        /// </summary>
+        void Hand(PlayerActor user, ItemKey key, int count)
         {
-            int left = _user != null ? _user.Carry.Add(key, count) : count;
+            int left = user != null && user.Carry != null ? user.Carry.Add(key, count) : count;
             for (int i = 0; i < left; i++)
                 ItemFactory.SpawnOnGround(key, Drop() + Random.insideUnitSphere * 0.15f, transform.parent)
                            .MakePhysical(Vector3.zero, Random.insideUnitSphere);
@@ -337,8 +490,17 @@ namespace WoodWorkshop.Game
         void Stop()
         {
             ClearBlank();
-            ReturnCamera();
             Job = null;
+            Busy = false;
+            Seat = -1;
+            _user = null;
+            _mirror = false;
+
+            // Only the view that was taken is given back. A guest at the bench never moved the
+            // host's camera, so there is nothing to put right there.
+            if (Active != this) return;
+
+            ReturnCamera();
             Active = null;
             InputGate.Mode = InputGate.State.Play;
         }
@@ -350,5 +512,8 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime != null) runtime.Note("[Drechselbank] " + text);
         }
+
+        /// <summary>A verdict that came in over the wire, about our own piece.</summary>
+        public static void Tell(string text) => Say(text);
     }
 }

@@ -67,6 +67,21 @@ namespace WoodWorkshop.Core.Minigames
         /// <summary>Lowest the chisel may be pushed. Below the band it breaks the blank.</summary>
         public float DeepestAllowed => Target - Tolerance * 1.5f;
 
+        /// <summary>
+        /// Takes the state of the piece from somewhere else. Only a guest uses this, where the
+        /// wood on the screen has to follow the wood on the host, not the other way round.
+        /// </summary>
+        public void Overwrite(float depth, float[] radius, int torn)
+        {
+            if (radius == null) return;
+
+            Depth = depth;
+            Torn = torn;
+
+            int count = radius.Length < Radius.Length ? radius.Length : Radius.Length;
+            for (int i = 0; i < count; i++) Radius[i] = radius[i];
+        }
+
         public void SetDepth(float depth)
         {
             if (depth < DeepestAllowed) depth = DeepestAllowed;

@@ -79,6 +79,8 @@ namespace WoodWorkshop.Game
 
         public void ShowOthers(List<PlayerFrame> frames, int me) { }
 
+        public void Told(string line) { }
+
         public PlayerFrame MyFrame() => _me;
 
         public void Dropped(string why) { }

@@ -71,6 +71,16 @@ namespace WoodWorkshop.Core.Minigames
             return good;
         }
 
+        /// <summary>
+        /// Takes the beat from somewhere else. A guest swinging an axe has to see the marker
+        /// the host is judging, not one of its own that happens to look similar.
+        /// </summary>
+        public void Overwrite(int level, float phase)
+        {
+            Level = level < 0 ? 0 : level;
+            Phase = phase < 0f ? 0f : (phase > 1f ? 1f : phase);
+        }
+
         public void Reset()
         {
             Level = 0;

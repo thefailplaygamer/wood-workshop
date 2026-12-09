@@ -56,6 +56,24 @@ namespace WoodWorkshop.Net
             _byPeer.Clear();
         }
 
+        /// <summary>A line to one person, not to the room.</summary>
+        public void Say(int player, string line)
+        {
+            if (_transport == null || string.IsNullOrEmpty(line)) return;
+
+            foreach (var guest in _byPeer.Values)
+            {
+                if (guest.Id != player) continue;
+
+                var note = new NetWriter(64);
+                note.Byte((byte)ToGuest.Chat);
+                note.Text(line);
+                _transport.Send(guest.Peer, note.ToArray());
+                SentMessages++;
+                return;
+            }
+        }
+
         public void Update(double deltaTime)
         {
             if (_transport == null) return;

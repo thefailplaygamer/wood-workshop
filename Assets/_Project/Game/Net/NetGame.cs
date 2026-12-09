@@ -345,8 +345,13 @@ namespace WoodWorkshop.Game
                 }
 
                 case IntentKind.HoldEnd:
+                {
+                    // Letting go at the lathe means taking the piece off unfinished.
+                    var lathe = NetThings.Find(intent.Target) as Lathe;
+                    if (lathe != null && lathe.Seat == player) lathe.Give();
                     EndHold(player);
                     break;
+                }
 
                 case IntentKind.Select:
                     actor.Carry.Select(intent.A);
@@ -368,17 +373,103 @@ namespace WoodWorkshop.Game
                     break;
                 }
 
+                case IntentKind.Guide:
+                {
+                    var lathe = NetThings.Find(intent.Target) as Lathe;
+                    if (lathe != null && lathe.Seat == player)
+                        lathe.Guide(intent.A / 1000f, intent.B / 1000f);
+                    _dirty = true;
+                    break;
+                }
+
+                case IntentKind.Wheel:
+                {
+                    var lathe = NetThings.Find(intent.Target) as Lathe;
+                    if (lathe != null && lathe.Seat == player) lathe.Turn(intent.A);
+                    _dirty = true;
+                    break;
+                }
+
+                case IntentKind.Shift:
+                {
+                    Shift(player, avatar, intent.A, intent.B);
+                    _dirty = true;
+                    break;
+                }
+
+                case IntentKind.Sell:
+                {
+                    if (Allowed(avatar, (int)Holder.Stand)) SalesStand.Sell();
+                    _dirty = true;
+                    break;
+                }
+
                 case IntentKind.Buy:
                 {
                     var company = Company;
                     var runtime = GameRuntime.Instance;
                     if (company == null || runtime == null) break;
                     var def = runtime.Content.Upgrade(intent.Target);
-                    if (def != null) company.TryBuyUpgrade(def);
+                    if (def != null) company.TryBuyUpgrade(def, company.Crew.At(player));
                     _dirty = true;
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// A guest moved something from one slot to another. The host checks that the guest is
+        /// actually standing at the crate, because a message costs nothing to send.
+        /// </summary>
+        void Shift(int player, RemoteAvatar avatar, int move, int count)
+        {
+            var company = Company;
+            var member = company != null ? company.Crew.At(player) : null;
+            if (member == null) return;
+
+            int fromWhere = (move >> 24) & 0xF;
+            int fromSlot = (move >> 16) & 0xFF;
+            int toWhere = (move >> 8) & 0xF;
+            int toSlot = move & 0xFF;
+
+            if (!Allowed(avatar, fromWhere) || !Allowed(avatar, toWhere)) return;
+
+            var from = Bag(company, member, fromWhere);
+            var to = Bag(company, member, toWhere);
+            if (from == null || to == null) return;
+
+            bool intoPack = toWhere == (int)Holder.Pack;
+            Transfers.Move(from, fromSlot, to, toSlot, count,
+                           intoPack ? company.LimitFor(member) : 0f,
+                           intoPack ? member.Pack : null);
+        }
+
+        static Inventory Bag(CompanyState company, CrewMember member, int where)
+        {
+            switch ((Holder)where)
+            {
+                case Holder.Pack: return member.Pack.Items;
+                case Holder.Store: return company.Store;
+                case Holder.Stand: return company.Stand;
+                default: return null;
+            }
+        }
+
+        /// <summary>The crate is only open to somebody standing at it.</summary>
+        static bool Allowed(RemoteAvatar avatar, int where)
+        {
+            if (where == (int)Holder.Pack) return true;
+            if (avatar == null) return false;
+
+            var all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                bool right = where == (int)Holder.Store ? all[i] is Crate : all[i] is SalesStand;
+                if (!right) continue;
+                if ((all[i].transform.position - avatar.transform.position).sqrMagnitude < 16f) return true;
+            }
+
+            return false;
         }
 
         void EndHold(int player)
@@ -468,7 +559,10 @@ namespace WoodWorkshop.Game
             {
                 bool was = _dirty;
                 _dirty = false;
-                return was;
+
+                // Work that moves by itself has to go out every tick, otherwise a guest sees a
+                // beat that stands still and a piece that does not get thinner.
+                return was || Lathe.Busy || FellableTree.Busy > 0;
             }
         }
 
@@ -498,6 +592,109 @@ namespace WoodWorkshop.Game
                 writer.Text(pair.Key);
                 writer.Float(pair.Value);
             }
+
+            WriteLathe(writer);
+            WriteTrees(writer);
+        }
+
+        /// <summary>
+        /// Only the trees somebody is actually chopping. A forest of two hundred would be a
+        /// waste of a message, and a tree nobody touches has nothing to tell.
+        /// </summary>
+        void WriteTrees(NetWriter writer)
+        {
+            var trees = Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None);
+
+            int count = 0;
+            for (int i = 0; i < trees.Length; i++) if (trees[i].Started) count++;
+
+            writer.Byte((byte)Mathf.Min(count, 255));
+            int sent = 0;
+            for (int i = 0; i < trees.Length && sent < 255; i++)
+            {
+                if (!trees[i].Started) continue;
+                sent++;
+
+                writer.Text(trees[i].NetId);
+                writer.Byte((byte)Mathf.Clamp(trees[i].Bar.Level, 0, 255));
+                writer.Byte((byte)Mathf.Clamp(Mathf.RoundToInt(trees[i].Bar.Phase * 255f), 0, 255));
+                writer.Float(trees[i].Health);
+            }
+        }
+
+        void ReadTrees(NetReader reader)
+        {
+            int count = reader.Byte();
+            for (int i = 0; i < count; i++)
+            {
+                string id = reader.Text();
+                int level = reader.Byte();
+                float phase = reader.Byte() / 255f;
+                float health = reader.Float();
+
+                var tree = NetThings.Find(id) as FellableTree;
+                if (tree != null) tree.Mirror(level, phase, health, true);
+            }
+        }
+
+        /// <summary>
+        /// The piece on the lathe, segment by segment. One byte per segment is finer than the
+        /// band that decides whether a dowel is clean, so nobody loses a dowel to rounding.
+        /// </summary>
+        void WriteLathe(NetWriter writer)
+        {
+            var lathe = NetThings.Find("lathe") as Lathe;
+            var job = lathe != null ? lathe.Job : null;
+
+            writer.Bool(job != null);
+            if (job == null) return;
+
+            writer.Short((short)lathe.Seat);
+            writer.Text(lathe.WoodId);
+            writer.Float(job.Tolerance);
+            writer.Float(job.Depth);
+            writer.Short((short)job.Torn);
+
+            writer.Byte((byte)job.Radius.Length);
+            for (int i = 0; i < job.Radius.Length; i++)
+                writer.Byte((byte)Mathf.Clamp(Mathf.RoundToInt(job.Radius[i] * 255f), 0, 255));
+        }
+
+        readonly float[] _radius = new float[64];
+
+        void ReadLathe(NetReader reader)
+        {
+            var lathe = NetThings.Find("lathe") as Lathe;
+            bool busy = reader.Bool();
+
+            if (!busy)
+            {
+                // The host took the piece off, so this bench is free here too.
+                if (lathe != null && lathe.Mirrored && lathe.Job != null) lathe.Give();
+                return;
+            }
+
+            int seat = reader.Short();
+            string wood = reader.Text();
+            float band = reader.Float();
+            float depth = reader.Float();
+            int torn = reader.Short();
+
+            int count = reader.Byte();
+            for (int i = 0; i < count; i++)
+            {
+                float value = reader.Byte() / 255f;
+                if (i < _radius.Length) _radius[i] = value;
+            }
+
+            if (lathe == null) return;
+
+            var company = Company;
+            int me = company != null ? company.Crew.Me.Seat : -1;
+            if (seat != me) return;
+
+            if (lathe.Job == null) lathe.Watch(wood, band, seat);
+            lathe.Mirror(depth, _radius, torn, true);
         }
 
         // ---------------------------------------------------------------- guest side
@@ -527,6 +724,9 @@ namespace WoodWorkshop.Game
                 float value = reader.Float();
                 if (!string.IsNullOrEmpty(id)) _progress[id] = value;
             }
+
+            ReadLathe(reader);
+            ReadTrees(reader);
         }
 
         public void ShowOthers(List<PlayerFrame> frames, int me)
@@ -561,6 +761,21 @@ namespace WoodWorkshop.Game
         {
             var player = Bootstrap.Player;
             return player != null ? FrameOf(_guest != null ? _guest.Me : 1, player) : new PlayerFrame();
+        }
+
+        public void Told(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+
+            // The host only ever says something about our own work, so it belongs on our bench.
+            Lathe.Tell(line);
+        }
+
+        /// <summary>The host tells whoever was turning how it went.</summary>
+        public static void Verdict(int seat, string line)
+        {
+            if (Instance == null || Instance._host == null || seat <= 0) return;
+            Instance._host.Say(seat, line);
         }
 
         public void Dropped(string why)

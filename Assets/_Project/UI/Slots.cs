@@ -19,6 +19,10 @@ namespace WoodWorkshop.UI
         public static int HeldCount;
         static Inventory _from;
 
+        /// <summary>Where the stack on the cursor came from, for the message to the host.</summary>
+        static int _fromWhere = -1;
+        static int _fromSlot = -1;
+
         public static bool Dragging => HeldCount > 0 && !Held.IsEmpty;
 
         /// <summary>
@@ -44,6 +48,22 @@ namespace WoodWorkshop.UI
             Held = default;
             HeldCount = 0;
             _from = null;
+            _fromWhere = -1;
+            _fromSlot = -1;
+        }
+
+        /// <summary>
+        /// As a guest the move only looks as if it happened here. The same move goes to the
+        /// host, and its answer a tenth of a second later is the one that counts.
+        /// </summary>
+        static void Tell(int where, int slot, int count)
+        {
+            if (!Game.NetGame.IsGuest) return;
+            if (_fromWhere < 0 || where < 0 || _fromSlot < 0) return;
+
+            int move = ((_fromWhere & 0xF) << 24) | ((_fromSlot & 0xFF) << 16)
+                     | ((where & 0xF) << 8) | (slot & 0xFF);
+            Game.NetGame.Ask(Net.IntentKind.Shift, null, move, count);
         }
 
         /// <summary>
@@ -52,8 +72,9 @@ namespace WoodWorkshop.UI
         /// </summary>
         public static void Grid(Rect area, Inventory inventory, int columns, float cell,
                                 ContentDatabase content, float weightLimit = 0f,
-                                PlayerPack pack = null, int selected = -1)
+                                PlayerPack pack = null, int selected = -1, int where = -1)
         {
+            _where = where;
             if (inventory == null) return;
 
             var e = Event.current;
@@ -109,6 +130,9 @@ namespace WoodWorkshop.UI
             }
         }
 
+        /// <summary>Which grid is being drawn right now. Set by Grid, read by Lift and Place.</summary>
+        static int _where = -1;
+
         static void Lift(Inventory inventory, int index, bool single)
         {
             var slot = inventory.Slot(index);
@@ -121,6 +145,8 @@ namespace WoodWorkshop.UI
             Held = slot.Key;
             HeldCount = taken;
             _from = inventory;
+            _fromWhere = _where;
+            _fromSlot = index;
         }
 
         static void Place(Inventory inventory, int index, float weightLimit, PlayerPack pack)
@@ -143,14 +169,21 @@ namespace WoodWorkshop.UI
                     return;
                 }
 
+                Tell(_where, index, 0);
+
                 Held = slot.Key;
                 HeldCount = slot.Count;
                 _from = inventory;
+                _fromWhere = _where;
+                _fromSlot = index;
                 return;
             }
 
             int leftover = inventory.AddAt(index, Held, allowed);
-            HeldCount -= allowed - leftover;
+            int moved = allowed - leftover;
+            if (moved > 0) Tell(_where, index, moved);
+
+            HeldCount -= moved;
             if (HeldCount <= 0) Clear();
         }
 
@@ -160,6 +193,8 @@ namespace WoodWorkshop.UI
 
             int leftover = inventory.AddAt(index, Held, 1);
             if (leftover > 0) return;
+
+            Tell(_where, index, 1);
 
             HeldCount--;
             if (HeldCount <= 0) Clear();

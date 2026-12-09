@@ -135,6 +135,10 @@ namespace WoodWorkshop.Net
                     _world.ShowOthers(_frames, Me);
                     break;
 
+                case ToGuest.Chat:
+                    _world.Told(reader.Text());
+                    break;
+
                 case ToGuest.Closed:
                     Lost(reader.Text());
                     break;

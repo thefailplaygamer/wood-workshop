@@ -1,7 +1,7 @@
 {
     "name": "WoodWorkshop.UI",
     "rootNamespace": "WoodWorkshop.UI",
-    "references": [ "WoodWorkshop.Core", "WoodWorkshop.Game" ],
+    "references": [ "WoodWorkshop.Core", "WoodWorkshop.Net", "WoodWorkshop.Game" ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

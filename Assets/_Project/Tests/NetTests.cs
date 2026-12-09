@@ -92,6 +92,10 @@ namespace WoodWorkshop.Tests
 
             public PlayerFrame MyFrame() => Mine;
 
+            public string Heard2;
+
+            public void Told(string line) => Heard2 = line;
+
             public void Dropped(string why) => Dropout = why;
         }
 
@@ -246,6 +250,18 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(1, _guest.Seen.Count, "Der Gast sieht den Host nicht");
             Assert.IsTrue(_guest.Seen.ContainsKey(0), "Der Host fehlt in der Werkstatt");
             Assert.AreEqual(1f, _guest.Seen[0].X, 0.02f);
+        }
+
+        /// <summary>The host can say something to one person without telling the room.</summary>
+        [Test]
+        public void TheHostCanTellOnePersonSomething()
+        {
+            Join();
+
+            _server.Say(1, "Dübel fertig, 0,48 €");
+            Run();
+
+            Assert.AreEqual("Dübel fertig, 0,48 €", _guest.Heard2);
         }
 
         [Test]

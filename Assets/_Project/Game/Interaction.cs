@@ -136,7 +136,12 @@ namespace WoodWorkshop.Game
                 HoldProgress = 0f;
 
                 if (Input.GetKeyDown(KeyCode.E) && Target != null)
-                    NetGame.Ask(IntentKind.Use, id);
+                {
+                    // A window belongs on this screen. What is moved in it is asked for
+                    // afterwards, slot by slot.
+                    if (Target is ILocalWindow) Target.Interact(Actor);
+                    else NetGame.Ask(IntentKind.Use, id);
+                }
             }
 
             if (Input.GetKeyDown(KeyCode.G)) NetGame.Ask(IntentKind.Drop);

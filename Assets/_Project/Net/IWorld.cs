@@ -54,6 +54,9 @@ namespace WoodWorkshop.Net
         /// <summary>Where we are, to be sent to the host.</summary>
         PlayerFrame MyFrame();
 
+        /// <summary>A line the host meant for us alone, like the verdict on our own dowel.</summary>
+        void Told(string line);
+
         /// <summary>The host is gone or turned us away.</summary>
         void Dropped(string why);
     }

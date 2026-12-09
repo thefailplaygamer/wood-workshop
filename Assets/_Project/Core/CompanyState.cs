@@ -114,11 +114,18 @@ namespace WoodWorkshop.Core
         /// True when a bought tool is somewhere the company can still reach it. A tool left in
         /// the forest is gone, and then the catalogue sells it again.
         /// </summary>
-        public bool Owns(string itemId)
+        public bool Owns(string itemId) => Owns(itemId, Crew.Me);
+
+        /// <summary>
+        /// Does this person have one, counting the shared store. Somebody else's axe does not
+        /// count, otherwise the second person in the lobby could never buy one.
+        /// </summary>
+        public bool Owns(string itemId, CrewMember who)
         {
             if (string.IsNullOrEmpty(itemId)) return false;
 
-            foreach (var slot in Pack.Items.Used()) if (slot.Key.ItemId == itemId) return true;
+            var pack = (who ?? Crew.Me).Pack;
+            foreach (var slot in pack.Items.Used()) if (slot.Key.ItemId == itemId) return true;
             foreach (var slot in Store.Used()) if (slot.Key.ItemId == itemId) return true;
             foreach (var slot in Stand.Used()) if (slot.Key.ItemId == itemId) return true;
             return false;
@@ -128,10 +135,18 @@ namespace WoodWorkshop.Core
         /// Buys one entry off the board. An entry that hands over an item may be bought again
         /// once that item is gone, so losing your axe costs money and not the run.
         /// </summary>
-        public bool TryBuyUpgrade(UpgradeDef def)
+        public bool TryBuyUpgrade(UpgradeDef def) => TryBuyUpgrade(def, Crew.Me);
+
+        /// <summary>
+        /// The same, for one person. Everybody needs their own axe, so what counts as owned is
+        /// what the buyer has, not what somebody else is carrying.
+        /// </summary>
+        public bool TryBuyUpgrade(UpgradeDef def, CrewMember buyer)
         {
             if (def == null) return false;
-            if (def.IsItem ? Owns(def.Item) : IsUnlocked(def.Id)) return false;
+
+            var who = buyer ?? Crew.Me;
+            if (def.IsItem ? Owns(def.Item, who) : IsUnlocked(def.Id)) return false;
 
             foreach (var need in def.Requires)
                 if (!HasBought(need)) return false;
@@ -141,7 +156,7 @@ namespace WoodWorkshop.Core
             if (def.IsItem)
             {
                 var key = new ItemKey(def.Item, null);
-                if (PickUp(key, 1) > 0) Store.Add(key, 1);
+                if (PickUp(who, key, 1) > 0) Store.Add(key, 1);
             }
 
             UnlockedUpgrades.Add(def.Id);

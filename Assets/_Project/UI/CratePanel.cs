@@ -1,3 +1,4 @@
+using WoodWorkshop.Core;
 using UnityEngine;
 using WoodWorkshop.Game;
 
@@ -48,14 +49,14 @@ namespace WoodWorkshop.UI
                       GameText.Pieces(runtime.Company.Store.TotalItems), _line);
 
             var store = new Rect(panel.x + 24f, panel.y + 52f, Columns * (Cell + 4f), 6f * (Cell + 4f));
-            Slots.Grid(store, runtime.Company.Store, Columns, Cell, runtime.Content);
+            Slots.Grid(store, runtime.Company.Store, Columns, Cell, runtime.Content, where: (int)Holder.Store);
 
             GUI.Label(new Rect(panel.x + 24f, store.yMax + 10f, 300f, 22f), "Rucksack", _line);
 
             var pack = runtime.Company.Pack;
             var mine = new Rect(panel.x + 24f, store.yMax + 36f, 9f * (Cell + 4f), Cell);
             Slots.Grid(mine, pack.Items, 9, Cell, runtime.Content,
-                       runtime.Company.CarryLimit, pack, pack.Selected);
+                       runtime.Company.CarryLimit, pack, pack.Selected, (int)Holder.Pack);
 
             GUI.Label(new Rect(panel.x + 24f, mine.yMax + 8f, 460f, 22f),
                       "Ziehen legt um, Rechtsklick nimmt ein Stück", _small);

@@ -1,3 +1,4 @@
+using WoodWorkshop.Core;
 using UnityEngine;
 using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Game;
@@ -47,7 +48,7 @@ namespace WoodWorkshop.UI
             GUI.Label(new Rect(panel.x + 24f, panel.y + 14f, 300f, 26f), "Verkaufsstand", _head);
 
             var counter = new Rect(panel.x + 24f, panel.y + 52f, Columns * (Cell + 4f), 2f * (Cell + 4f));
-            Slots.Grid(counter, runtime.Company.Stand, Columns, Cell, runtime.Content);
+            Slots.Grid(counter, runtime.Company.Stand, Columns, Cell, runtime.Content, where: (int)Holder.Stand);
 
             var total = SalesStand.Value(runtime);
             GUI.Label(new Rect(counter.xMax + 20f, counter.y + 4f, 220f, 24f), "Auslage", _line);
@@ -62,11 +63,15 @@ namespace WoodWorkshop.UI
             var pack = runtime.Company.Pack;
             var mine = new Rect(panel.x + 24f, counter.yMax + 62f, 9f * (Cell + 4f), Cell);
             Slots.Grid(mine, pack.Items, 9, Cell, runtime.Content,
-                       runtime.Company.CarryLimit, pack, pack.Selected);
+                       runtime.Company.CarryLimit, pack, pack.Selected, (int)Holder.Pack);
 
             GUI.enabled = total.Cents > 0 && !Slots.Dragging;
             if (GUI.Button(new Rect(panel.x + 24f, mine.yMax + 22f, 320f, 36f), "Verkaufen für " + total))
-                SalesStand.Sell();
+            {
+                // The money belongs to the company, so the host counts it.
+                if (NetGame.IsGuest) NetGame.Ask(Net.IntentKind.Sell);
+                else SalesStand.Sell();
+            }
             GUI.enabled = true;
 
             if (SalesStand.Notice != null)

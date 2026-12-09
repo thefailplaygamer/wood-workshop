@@ -57,11 +57,42 @@ namespace WoodWorkshop.Game
         /// </summary>
         public bool Started { get; private set; }
 
+        /// <summary>
+        /// How many trees are being worked on right now. The host sends the beat only while
+        /// this is above zero, so a quiet forest costs nothing.
+        /// </summary>
+        public static int Busy { get; private set; }
+
+        void Wake()
+        {
+            if (Started) return;
+            Started = true;
+            Busy++;
+        }
+
+        void Sleep()
+        {
+            if (!Started) return;
+            Started = false;
+            Busy--;
+            if (Busy < 0) Busy = 0;
+        }
+
+        void OnDestroy() => Sleep();
+
         void Awake() => _full = Health;
 
         void Update()
         {
             if (!_falling && Started) Bar.Advance(Time.deltaTime);
+        }
+
+        /// <summary>On a guest: the beat and the state of the trunk as the host has them.</summary>
+        public void Mirror(int level, float phase, float health, bool started)
+        {
+            if (started) Wake(); else Sleep();
+            Health = health;
+            Bar.Overwrite(level, phase);
         }
 
         public string Prompt(PlayerActor actor)
@@ -95,7 +126,7 @@ namespace WoodWorkshop.Game
             // counts double and tightens the band, while a miss barely scratches the tree,
             // leaves the axe stuck for twice as long, and loosens the band again.
             bool first = !Started;
-            Started = true;
+            Wake();
 
             bool sweet = first || Bar.Strike();
             LastHitTime = Time.time;
@@ -112,6 +143,7 @@ namespace WoodWorkshop.Game
         IEnumerator Fall()
         {
             _falling = true;
+            Sleep();
 
             Vector3 pivot = transform.position;
             Vector3 axis = Vector3.Cross(Vector3.up, Random.insideUnitSphere.normalized + Vector3.right * 0.1f).normalized;

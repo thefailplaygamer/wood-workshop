@@ -13,6 +13,14 @@ namespace WoodWorkshop.Game
     }
 
     /// <summary>
+    /// Something whose use is a window on your own screen. A guest opens it here and moves
+    /// things by asking, instead of sending a key press that would open it at the host.
+    /// </summary>
+    public interface ILocalWindow
+    {
+    }
+
+    /// <summary>
     /// Every named thing in the workshop. Built when first asked and again whenever a name is
     /// missing, so a tree that grew back is found without anybody keeping a list up to date.
     /// </summary>
