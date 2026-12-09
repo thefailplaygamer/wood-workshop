@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 13;
+        public const int CurrentSchemaVersion = 14;
 
         public static void Save(string path, SaveData data)
         {
@@ -254,6 +254,16 @@ namespace WoodWorkshop.Core.Saves
                     if (root["Unpaid"] == null) root["Unpaid"] = 0;
                     if (root["HandsHired"] == null) root["HandsHired"] = 0;
                     if (root["Hands"] == null) root["Hands"] = new JArray();
+                }
+            },
+
+            // Version 14 brought moving prices. A save from before owes the trade nothing, and
+            // the round it starts in comes out of its own clock on the first tick.
+            {
+                14, root =>
+                {
+                    if (root["MarketRound"] == null) root["MarketRound"] = 0;
+                    if (root["Market"] == null) root["Market"] = new JArray();
                 }
             },
 

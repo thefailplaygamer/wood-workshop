@@ -313,6 +313,8 @@
   "ui.board.title": "The board",
   "ui.close": "Close",
   "ui.drag.hint": "Drag to move, right click takes one piece",
+  "ui.market.glut": "({0} taken lately)",
+  "ui.market.price": "{0} at {1} percent",
   "ui.pack": "Backpack",
   "ui.pack.load": "Load {0} of {1}",
   "ui.stand.counter": "Counter",

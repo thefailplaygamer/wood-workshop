@@ -46,6 +46,11 @@ namespace WoodWorkshop.Core.Saves
                     Taken = order.Taken
                 });
 
+            data.MarketRound = company.Market.Round;
+
+            foreach (var pair in company.Market.Sold)
+                data.Market.Add(new SavedGlut { Item = pair.Key, Pieces = pair.Value });
+
             data.Unpaid = company.Unpaid;
             data.HandsHired = company.Hands.Hired;
 
@@ -264,6 +269,13 @@ namespace WoodWorkshop.Core.Saves
             if (data.Edges != null)
                 foreach (var edge in data.Edges)
                     company.SetEdge(edge.Item, edge.Edge);
+
+            company.Market.Clear();
+            company.Market.Round = data.MarketRound;
+
+            if (data.Market != null)
+                foreach (var glut in data.Market)
+                    company.Market.Adopt(glut.Item, glut.Pieces);
 
             company.Unpaid = data.Unpaid;
             company.Hands.Clear();

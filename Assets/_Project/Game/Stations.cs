@@ -185,8 +185,11 @@ namespace WoodWorkshop.Game
         public static Money Value(GameRuntime runtime)
         {
             var sum = Money.Zero;
-            foreach (var slot in runtime.Company.Stand.Used())
-                sum += Pricing.ValueOf(slot.Key, runtime.Content, slot.Count);
+            var company = runtime.Company;
+
+            foreach (var slot in company.Stand.Used())
+                sum += company.Market.Value(slot.Key, runtime.Content, company.Clock, slot.Count);
+
             return sum;
         }
 
@@ -205,6 +208,9 @@ namespace WoodWorkshop.Game
             {
                 sold += slot.Count;
                 if (slot.Key.ItemId == "dowel_8x40") company.DowelsSold += slot.Count;
+
+                // The trade remembers what it just took, and pays less for the next lot.
+                company.Market.Took(slot.Key.ItemId, slot.Count);
             }
 
             company.Stand.Clear();

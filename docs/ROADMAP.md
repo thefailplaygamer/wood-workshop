@@ -172,7 +172,10 @@ ist die Hand, auf die eine halbautomatische Maschine wartet, holt sich Material 
 bringt zurück, was herauskommt. Lohn stündlich, auch nachts, und ohne Lohn geht er. Der billige
 verschneidet jedes zwölfte Stück, der Geselle kaum etwas. Spielstand Version 13.
 
-Offen in M6: Wegfindung, damit jemand quer durch die Halle läuft, Marktpreise, Versandrampe,
+Steht: Marktpreise. Jede Ware hat eine Laune, die alle zwei Stunden neu gezogen wird, und wer
+alles auf einmal abgibt, drückt den Preis dieser Ware selbst. Spielstand Version 14.
+
+Offen in M6: Wegfindung, damit jemand quer durch die Halle läuft, Versandrampe,
 Meisterbrief-Perks.
 
 

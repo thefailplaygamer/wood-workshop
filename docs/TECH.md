@@ -360,6 +360,21 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Preise
+
+Der Preis einer Ware ist der Grundwert mal Holz mal Güte, und darüber liegt der Markt. Der Markt
+hat zwei Teile. Die Laune kommt aus Takt und Name, zwischen 82 und 124 Prozent, und steht zwei
+Stunden Spielzeit lang. Das Zweite ist selbstverschuldet: was der Handel gerade abgenommen hat,
+zieht den Preis dieser einen Ware herunter, 600 Stück halbieren ihn, und jede Runde fällt die
+Menge um die Hälfte, bis sie weg ist. Unter 45 Prozent geht nichts.
+
+Gerundet wird einmal am Ende, damit hundert Stück hundertmal eins wert sind.
+
+Die Laune braucht keinen Spielstand und keine Leitung: sie kommt aus der Uhr, die beide Seiten
+haben. Übertragen und gespeichert werden nur die Mengen, die der Handel abgenommen hat.
+Aufträge rechnen weiter mit dem Grundwert, denn ein angenommener Auftrag ist ein Preis, der schon
+zugesagt wurde. Spielstand Version 14.
+
 ## Leute
 
 Was eine Hand kostet und wie oft sie etwas verschneidet, steht in `crew.json`. Angestellt wird am

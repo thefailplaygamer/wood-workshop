@@ -32,6 +32,7 @@ namespace WoodWorkshop.Net
             WriteEdges(company, writer);
             WriteOrders(company, writer);
             WriteHands(company, writer);
+            WriteMarket(company, writer);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -73,6 +74,7 @@ namespace WoodWorkshop.Net
             ReadEdges(company, reader);
             ReadOrders(company, reader);
             ReadHands(company, reader);
+            ReadMarket(company, reader);
 
             int count = reader.Byte();
             var members = new List<CrewMember>();
@@ -287,6 +289,43 @@ namespace WoodWorkshop.Net
             }
 
             belts.Trim(count);
+        }
+
+        /// <summary>
+        /// What the trade has had enough of. The prices themselves come out of the clock, which
+        /// both sides have, so only the piles have to travel.
+        /// </summary>
+        static void WriteMarket(CompanyState company, NetWriter writer)
+        {
+            writer.Long(company.Market.Round);
+
+            var piles = company.Market.Sold;
+            int count = piles.Count < 120 ? piles.Count : 120;
+            writer.Byte((byte)count);
+
+            int written = 0;
+            foreach (var pair in piles)
+            {
+                if (written >= count) break;
+
+                writer.Text(pair.Key);
+                writer.Int(pair.Value);
+                written++;
+            }
+        }
+
+        static void ReadMarket(CompanyState company, NetReader reader)
+        {
+            company.Market.Clear();
+            company.Market.Round = reader.Long();
+
+            int count = reader.Byte();
+
+            for (int i = 0; i < count; i++)
+            {
+                string id = reader.Text();
+                company.Market.Adopt(id, reader.Int());
+            }
         }
 
         /// <summary>

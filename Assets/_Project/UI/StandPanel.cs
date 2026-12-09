@@ -58,6 +58,8 @@ namespace WoodWorkshop.UI
                 GUI.Label(new Rect(panel.x + 24f, counter.yMax + 10f, 520f, 22f),
                           Lang.T("ui.stand.empty"), _small);
 
+            Prices(runtime, panel, counter.yMax + 8f);
+
             GUI.Label(new Rect(panel.x + 24f, counter.yMax + 36f, 300f, 22f), Lang.T("ui.pack"), _line);
 
             var pack = runtime.Company.Pack;
@@ -84,6 +86,38 @@ namespace WoodWorkshop.UI
             }
 
             Slots.PaintHeld(runtime.Content);
+        }
+
+        /// <summary>
+        /// What the trade pays today for what lies on the counter. Only for what lies there,
+        /// because a list of every price in the game is a list nobody reads.
+        /// </summary>
+        void Prices(GameRuntime runtime, Rect panel, float y)
+        {
+            var company = runtime.Company;
+            var seen = new System.Collections.Generic.List<string>();
+
+            float x = panel.xMax - 300f;
+
+            foreach (var slot in company.Stand.Used())
+            {
+                if (seen.Contains(slot.Key.ItemId)) continue;
+                seen.Add(slot.Key.ItemId);
+
+                float factor = company.Market.Factor(slot.Key.ItemId, company.Clock);
+                int glut = company.Market.Glut(slot.Key.ItemId);
+
+                var item = runtime.Content.Item(slot.Key.ItemId);
+                string name = item != null ? item.Display : slot.Key.ItemId;
+
+                string text = Lang.T("ui.market.price", name, (int)(factor * 100f));
+                if (glut > 0) text += " " + Lang.T("ui.market.glut", glut);
+
+                GUI.Label(new Rect(x, y, 300f, 20f), text, _small);
+                y += 20f;
+
+                if (seen.Count >= 5) break;
+            }
         }
     }
 }

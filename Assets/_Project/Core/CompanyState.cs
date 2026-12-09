@@ -24,6 +24,9 @@ namespace WoodWorkshop.Core
         /// <summary>The board by the door. Only the host writes on it.</summary>
         public readonly Economy.OrderBoard Orders = new Economy.OrderBoard();
 
+        /// <summary>What the trade pays today, and what it has had enough of.</summary>
+        public readonly Economy.Market Market = new Economy.Market();
+
         /// <summary>Everybody the workshop pays.</summary>
         public readonly Workforce Hands = new Workforce();
 

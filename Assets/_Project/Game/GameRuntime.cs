@@ -102,8 +102,9 @@ namespace WoodWorkshop.Game
                 Company.Conveyors.Step(Content, Company.Factory, Belts.Ends, 1);
             }
 
-            // The board looks at the clock itself, so asking it once per batch is enough.
+            // Both of these look at the clock themselves, so asking once per batch is enough.
             Company.Orders.Refresh(Company, Content);
+            Company.Market.Refresh(Company.Clock);
         }
 
         /// <summary>Which languages lie in the content folder.</summary>

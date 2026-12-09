@@ -358,6 +358,16 @@ zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei Stunden
 Holz kaufen statt holen wird in Akt III freigeschaltet, bleibt aber immer teurer als selbst
 fällen. Es ist eine Bequemlichkeit für Spieler, die lieber in der Halle bleiben, keine Abkürzung.
 
+## Was der Handel heute zahlt
+
+Der Preis steht nicht fest. Jede Ware hat eine Laune, die alle zwei Stunden neu ist, zwischen
+82 und 124 Prozent, und am Stand steht, wie es gerade aussieht. Das allein wäre nur Rauschen,
+deshalb gibt es den zweiten Teil: wer zweitausend Dübel auf einmal abgibt, bekommt für die
+letzten davon die Hälfte. Der Handel vergisst das wieder, Runde um Runde, aber nicht sofort.
+
+Damit ist Lagern eine Entscheidung. Eine Kiste voll Ware ist kein toter Bestand, sondern etwas,
+das man in Portionen abgibt, oder über einen Auftrag, der seinen Preis schon zugesagt hat.
+
 ## Leute, die man bezahlt
 
 Irgendwann ist die halbautomatische Maschine der Flaschenhals, und der Flaschenhals ist man

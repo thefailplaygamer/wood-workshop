@@ -313,6 +313,8 @@
   "ui.board.title": "Die Tafel",
   "ui.close": "Schließen",
   "ui.drag.hint": "Ziehen legt um, Rechtsklick nimmt ein Stück",
+  "ui.market.glut": "({0} zuletzt abgenommen)",
+  "ui.market.price": "{0} zu {1} Prozent",
   "ui.pack": "Rucksack",
   "ui.pack.load": "Last {0} von {1}",
   "ui.stand.counter": "Auslage",

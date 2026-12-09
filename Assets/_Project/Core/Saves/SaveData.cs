@@ -122,6 +122,13 @@ namespace WoodWorkshop.Core.Saves
         public long SinceWage;
     }
 
+    /// <summary>One pile the trade has had enough of.</summary>
+    public sealed class SavedGlut
+    {
+        public string Item;
+        public int Pieces;
+    }
+
     public sealed class SaveData
     {
         public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
@@ -152,6 +159,9 @@ namespace WoodWorkshop.Core.Saves
         public long LastOffer;
         public int OrdersWritten;
         public List<SavedOrder> Orders = new List<SavedOrder>();
+
+        public long MarketRound;
+        public List<SavedGlut> Market = new List<SavedGlut>();
 
         public int Unpaid;
         public int HandsHired;

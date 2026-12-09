@@ -1014,6 +1014,58 @@ namespace WoodWorkshop.Dev
                     console.Print(id + " bei " + (int)(company.Edge(id) * 100f) + " Prozent");
                 });
 
+            CommandRegistry.Add("markt",
+                "markt [liste|runde|abnehmen <ware> <menge>]",
+                "Zeigt die Preise und laesst den Handel abnehmen",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    var market = company.Market;
+                    string what = args.Length > 1 ? args[1] : "liste";
+
+                    if (what == "runde")
+                    {
+                        // Forward to the next round, so the prices can be seen moving without
+                        // waiting two hours for it.
+                        company.Cheated = true;
+                        company.Clock.AdvanceSeconds(Core.Economy.Market.RoundSeconds);
+                        market.Refresh(company.Clock);
+                        console.Print("Runde " + market.Round);
+                        return;
+                    }
+
+                    if (what == "abnehmen" && args.Length > 3)
+                    {
+                        int pieces;
+                        if (!int.TryParse(args[3], out pieces))
+                        {
+                            console.Print("Das ist keine Menge: " + args[3]);
+                            return;
+                        }
+
+                        company.Cheated = true;
+                        market.Took(args[2], pieces);
+                        console.Print(args[2] + " zu " +
+                                      (int)(market.Factor(args[2], company.Clock) * 100f) + " Prozent");
+                        return;
+                    }
+
+                    console.Print("Runde " + market.Round);
+
+                    foreach (var pair in runtime.Content.Items)
+                    {
+                        if (pair.Value.BaseValueCents <= 0) continue;
+
+                        int glut = market.Glut(pair.Key);
+                        console.Print("  " + pair.Key.PadRight(14) +
+                                      (int)(market.Factor(pair.Key, company.Clock) * 100f) +
+                                      " Prozent" + (glut > 0 ? ", " + glut + " abgenommen" : ""));
+                    }
+                });
+
             CommandRegistry.Add("lehrling",
                 "lehrling [liste|anstellen <art>|posten <id> <maschine>|weg <id>]",
                 "Stellt Leute an und stellt sie an Maschinen",
