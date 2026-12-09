@@ -1014,6 +1014,35 @@ namespace WoodWorkshop.Dev
                     console.Print(id + " bei " + (int)(company.Edge(id) * 100f) + " Prozent");
                 });
 
+            CommandRegistry.Add("schicht",
+                "schicht [<minuten>]",
+                "Laesst die Werkstatt so lange allein weiterlaufen",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    double minutes = 60.0;
+                    if (args.Length > 1 &&
+                        !double.TryParse(args[1], System.Globalization.NumberStyles.Float,
+                                         System.Globalization.CultureInfo.InvariantCulture, out minutes))
+                    {
+                        console.Print("Das ist keine Zahl: " + args[1]);
+                        return;
+                    }
+
+                    var shift = Core.Simulation.Shift.Run(runtime.Company, runtime.Content,
+                                                          minutes * 60.0, Belts.Ends);
+
+                    runtime.Company.Cheated = true;
+                    console.Print((int)(shift.Seconds / 60.0) + " Minuten gelaufen, " +
+                                  shift.Made + " Stueck dazu");
+
+                    if (shift.Seconds < minutes * 60.0)
+                        console.Print("Mehr als " + Core.Simulation.Shift.MaxHours +
+                                      " Stunden zahlt eine Schicht nicht aus");
+                });
+
             CommandRegistry.Add("content", "content", "Laedt die JSON-Dateien neu", (args, console) =>
             {
                 var runtime = GameRuntime.Instance;

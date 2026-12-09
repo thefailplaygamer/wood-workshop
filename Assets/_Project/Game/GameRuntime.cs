@@ -217,6 +217,8 @@ namespace WoodWorkshop.Game
                 Company = SaveMapper.FromSave(data, Content);
                 foreach (var n in notes) Note("[Save] " + n);
                 Note(Lang.T("note.save.loaded", Company.Wallet.Balance));
+
+                RunShift(data.WrittenAt);
                 return true;
             }
             catch (System.Exception e)
@@ -224,6 +226,29 @@ namespace WoodWorkshop.Game
                 UnityEngine.Debug.LogError("[Save] nicht lesbar: " + e.Message);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// The shift that ran while nobody played. Fully automatic machines and transport keep
+        /// going, hand work does not, and eight hours is as much as any night pays out.
+        ///
+        /// A save with no time written in it gets nothing, because a shift nobody waited for
+        /// would be a present and not a result.
+        /// </summary>
+        void RunShift(long writtenAt)
+        {
+            if (!Persistence || writtenAt <= 0L) return;
+
+            double now = (System.DateTime.UtcNow -
+                          new System.DateTime(1970, 1, 1, 0, 0, 0, System.DateTimeKind.Utc)).TotalSeconds;
+            double away = now - writtenAt;
+
+            if (away < 60.0) return;
+
+            var shift = Core.Simulation.Shift.Run(Company, Content, away, Belts.Ends);
+            if (!shift.Ran) return;
+
+            Note(Lang.T("note.shift", (int)(shift.Seconds / 60.0), shift.Made));
         }
 
         public void Note(string line)

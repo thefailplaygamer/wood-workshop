@@ -182,6 +182,7 @@
   "note.save.loaded": "[Save] loaded, balance {0}",
   "note.save.unreadable": "[Save] {0} is not readable, the company stays as it is",
   "note.save.written": "[Save] written: {0}",
+  "note.shift": "[Shift] {0} minutes ran on, {1} pieces came out",
   "note.shop": "[Catalogue] {0} bought",
   "note.sold": "[Sale] {0} for {1}",
   "note.stand.full": "[Stand] no room left",

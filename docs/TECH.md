@@ -360,6 +360,22 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Schicht
+
+Beim Laden steht im Spielstand, wann er geschrieben wurde, in Sekunden seit 1970 in UTC.
+`Shift.Run` nimmt die Zeit seit damals, kappt sie bei acht Stunden und läuft dieselbe Schleife,
+die eine normale Sekunde läuft: Maschinen, dann Transport, Takt für Takt. Ein anderer Weg wäre
+ein anderes Spiel.
+
+Was keine Hand hat, steht. Ein Halbautomat ohne jemanden daneben meldet `NoHand`, genau wie im
+laufenden Spiel, und deshalb zahlt eine Nacht nur das aus, was wirklich allein läuft. Die Uhr
+läuft mit, sonst würde Nachwachsen über Nacht stehen, während die Produktion läuft.
+
+Ein Spielstand ohne Zeitstempel bekommt keine Schicht. Stunden zu verschenken, auf die niemand
+gewartet hat, wäre ein Geschenk und kein Ergebnis. Gezählt wird vorher und nachher, was in
+Maschinen, auf Bändern und in der Kiste liegt, damit die Zeile, die der Spieler liest, eine
+echte Zahl ist.
+
 ## Wald
 
 Ein Sektor ist ein Ring um den Hof, beschrieben in `sectors.json`: innerer Rand, äußerer Rand,

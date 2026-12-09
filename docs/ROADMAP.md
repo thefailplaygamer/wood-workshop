@@ -158,6 +158,11 @@ Dauer: Monate.
 
 ## M6 Lehrlinge, Aufträge, Schichtbetrieb
 
+Steht: Schichtbetrieb. Der Spielstand weiß, wann er geschrieben wurde, und beim Laden läuft die
+Werkstatt die Zeit nach, gekappt bei acht Stunden. Vollautomaten und Transport laufen, Handarbeit
+steht. Spielstand Version 11.
+
+
 Lehrlinge mit Wegfindung, Lohn, Fertigkeitsniveau und Fehlern. Auftragstafel mit Fristen in
 Spielzeit, Ruf, Marktpreise, Versandrampe für den Großhandel. Schichtbetrieb für die Zeit, in der
 niemand spielt, begrenzt auf acht Stunden. Meisterbrief-Perks.

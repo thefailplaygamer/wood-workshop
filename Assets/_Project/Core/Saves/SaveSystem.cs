@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 10;
+        public const int CurrentSchemaVersion = 11;
 
         public static void Save(string path, SaveData data)
         {
@@ -224,6 +224,17 @@ namespace WoodWorkshop.Core.Saves
                     }
                 }
             },
+
+            // Version 11 writes down when it was written, for the shift that runs while nobody
+            // plays. A save from before has no time, and then there is no shift: inventing one
+            // would hand out hours that nobody waited.
+            {
+                11, root =>
+                {
+                    if (root["WrittenAt"] == null) root["WrittenAt"] = 0;
+                }
+            },
+
         };
 
         static void RotateBackups(string path)

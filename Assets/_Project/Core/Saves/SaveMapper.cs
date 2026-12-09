@@ -27,6 +27,10 @@ namespace WoodWorkshop.Core.Saves
             WriteMachines(data, company);
             WriteBelts(data, company);
 
+            data.WrittenAt = (long)(System.DateTime.UtcNow -
+                                    new System.DateTime(1970, 1, 1, 0, 0, 0, System.DateTimeKind.Utc))
+                             .TotalSeconds;
+
             foreach (var pair in company.Edges)
                 data.Edges.Add(new SavedEdge { Item = pair.Key, Edge = pair.Value });
 

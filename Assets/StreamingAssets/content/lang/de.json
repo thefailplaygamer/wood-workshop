@@ -182,6 +182,7 @@
   "note.save.loaded": "[Save] geladen, Kontostand {0}",
   "note.save.unreadable": "[Save] {0} nicht lesbar, Firma bleibt wie sie ist",
   "note.save.written": "[Save] geschrieben: {0}",
+  "note.shift": "[Schicht] {0} Minuten liefen weiter, {1} Stück kamen heraus",
   "note.shop": "[Katalog] {0} gekauft",
   "note.sold": "[Verkauf] {0} für {1}",
   "note.stand.full": "[Stand] kein Platz mehr",

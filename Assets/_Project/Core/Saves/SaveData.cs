@@ -103,6 +103,12 @@ namespace WoodWorkshop.Core.Saves
         public long Tick;
         public bool Cheated;
 
+        /// <summary>
+        /// When this was written, in seconds since 1970 in UTC. The shift that runs while
+        /// nobody plays is measured against it, and a save without one gets no shift.
+        /// </summary>
+        public long WrittenAt;
+
         public long DowelsMade;
         public long DowelsSold;
         public long TreesFelled;
