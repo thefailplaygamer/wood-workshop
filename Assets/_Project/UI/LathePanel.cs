@@ -29,6 +29,7 @@ namespace WoodWorkshop.UI
             float h = Screen.height;
 
             var panel = new Rect(w * 0.5f - 380f, h - 300f, 760f, 210f);
+            Help(lathe, panel);
             Draw.Fill(panel, new Color(0.05f, 0.05f, 0.06f, 0.88f));
             Draw.Frame(panel, new Color(1f, 1f, 1f, 0.25f));
 
@@ -85,6 +86,44 @@ namespace WoodWorkshop.UI
                               ? "Zu tiefer Span, Mausrad zurückdrehen"
                               : "Maus waagerecht führt den Beitel, Mausrad stellt die Spantiefe. [Esc] abbrechen",
                           _center);
+        }
+
+        /// <summary>
+        /// Three lines above the bench. Nobody guesses a wheel, and nobody guesses that a deep
+        /// cut tears the wood, so it is written down until the piece is well under way.
+        /// </summary>
+        void Help(Lathe lathe, Rect panel)
+        {
+            var job = lathe.Job;
+            bool fresh = Time.time - lathe.Since < 14f && job.Completion < 0.35f;
+            bool tearing = job.Torn > 0;
+            bool tooDeep = job.TooDeepAt(lathe.Cursor);
+
+            if (!fresh && !tearing && !tooDeep) return;
+
+            var box = new Rect(panel.x, panel.y - 104f, 440f, 92f);
+            Draw.Fill(box, new Color(0.05f, 0.05f, 0.06f, 0.85f));
+            Draw.Frame(box, new Color(1f, 1f, 1f, 0.2f));
+
+            Draw.Shadowed(new Rect(box.x + 14f, box.y + 8f, box.width - 28f, 22f),
+                          "Mausrad   eine Spanstufe tiefer", _line);
+            Draw.Shadowed(new Rect(box.x + 14f, box.y + 30f, box.width - 28f, 22f),
+                          "Maus       Beitel über die Länge ziehen", _line);
+
+            // The one thing that ruins a dowel, in the colour it deserves.
+            bool blink = Mathf.Repeat(Time.time, 0.7f) < 0.42f;
+            GUI.color = tooDeep || tearing
+                ? (blink ? new Color(1f, 0.55f, 0.3f) : new Color(1f, 0.8f, 0.6f))
+                : new Color(0.85f, 0.85f, 0.85f);
+
+            Draw.Shadowed(new Rect(box.x + 14f, box.y + 58f, box.width - 28f, 24f),
+                          tearing
+                              ? "Holz ist ausgerissen, das wird kein sauberer Dübel"
+                              : (tooDeep
+                                  ? "Zu tief auf einmal, so reißt das Holz aus"
+                                  : "Höchstens zwei Stufen auf einmal, sonst reißt das Holz aus"),
+                          _line);
+            GUI.color = Color.white;
         }
 
         static Color Colour(LatheJob job, float radius)

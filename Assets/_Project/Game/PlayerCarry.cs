@@ -17,6 +17,11 @@ namespace WoodWorkshop.Game
         ItemKey _shownKey;
         int _shownSlot = -1;
 
+        /// <summary>Where the hands sit when nothing is in the way.</summary>
+        Vector3 _holdHome;
+        bool _knowsHome;
+        static readonly RaycastHit[] _hits = new RaycastHit[8];
+
         public PlayerPack Pack
         {
             get
@@ -112,7 +117,55 @@ namespace WoodWorkshop.Game
             }
 
             Refresh(false);
+            Tuck();
             Load(pack);
+        }
+
+        /// <summary>
+        /// Pulls the hands in when a wall is closer than arm's length, so a carried trunk no
+        /// longer pokes through the workshop. The piece itself has no collider while it is
+        /// held, because one that pushed against the world would shove the player around.
+        /// </summary>
+        void Tuck()
+        {
+            if (HoldPoint == null) return;
+
+            if (!_knowsHome)
+            {
+                _holdHome = HoldPoint.localPosition;
+                _knowsHome = true;
+            }
+
+            if (_shown == null)
+            {
+                HoldPoint.localPosition = _holdHome;
+                return;
+            }
+
+            var arm = HoldPoint.parent;
+            if (arm == null) return;
+
+            Vector3 from = arm.position;
+            Vector3 target = arm.TransformPoint(_holdHome);
+            Vector3 way = target - from;
+            float reach = way.magnitude;
+            if (reach < 0.01f) return;
+
+            float radius = Mathf.Clamp(_shown.Girth, 0.08f, 0.55f);
+            float room = reach;
+
+            int found = Physics.SphereCastNonAlloc(from, radius, way / reach, _hits, reach,
+                                                   ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < found; i++)
+            {
+                // Our own body and whatever we carry are not obstacles.
+                if (_hits[i].collider == null) continue;
+                if (_hits[i].collider.transform.IsChildOf(transform)) continue;
+                if (_hits[i].distance < room) room = _hits[i].distance;
+            }
+
+            float keep = Mathf.Clamp(room, 0.12f, reach);
+            HoldPoint.localPosition = _holdHome * (keep / reach);
         }
 
         void Load(PlayerPack pack)

@@ -379,6 +379,62 @@ namespace WoodWorkshop.PlayTests
         /// The sawhorse wants both hands in turn. The same side twice is not a stroke, it is a
         /// jammed blade, and that has to cost instead of count.
         /// </summary>
+        /// <summary>
+        /// A trunk on the shoulder is longer than the arms, so without this it stands halfway
+        /// outside the workshop whenever somebody walks up to a wall.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CarriedWoodStaysInsideTheWalls()
+        {
+            Assert.AreEqual(0, Runtime.Company.PickUp(new ItemKey("log", "spruce"), 1));
+            Runtime.Company.Pack.SelectFilled();
+
+            var body = Player.GetComponent<CharacterController>();
+            var hands = Player.Carry.HoldPoint;
+
+            body.enabled = false;
+            Player.transform.position = new Vector3(0f, 0f, -0.5f);
+            body.enabled = true;
+
+            InputGate.Mode = InputGate.State.Minigame;
+            Player.Head.rotation = Quaternion.LookRotation(Vector3.forward);
+            yield return null;
+            yield return null;
+
+            float open = hands.localPosition.magnitude;
+            Assert.Greater(open, 0.5f, "Mitten im Raum sind die Haende schon eingezogen");
+
+            body.enabled = false;
+            Player.transform.position = new Vector3(0f, 0f, 2.45f);
+            body.enabled = true;
+            Player.Head.rotation = Quaternion.LookRotation(Vector3.forward);
+            yield return null;
+            yield return null;
+
+            Assert.Less(hands.localPosition.magnitude, open,
+                        "Der Stamm steckt unveraendert in der Wand");
+
+            InputGate.Mode = InputGate.State.Play;
+        }
+
+        /// <summary>A tool has to look like a tool, not like the block it used to be.</summary>
+        [UnityTest]
+        public IEnumerator ToolsLookLikeTools()
+        {
+            var axe = ItemFactory.Spawn(new ItemKey("axe", null), new Vector3(0f, 8f, 0f));
+            var billet = ItemFactory.Spawn(new ItemKey("billet", "spruce"), new Vector3(1f, 8f, 0f));
+
+            Assert.Greater(axe.GetComponentsInChildren<Renderer>().Length, 1,
+                           "Die Axt ist ein einzelner Klotz");
+            Assert.AreNotEqual(billet.HoldRotation, axe.HoldRotation,
+                               "Die Axt liegt quer wie ein Brett");
+            Assert.IsNotNull(axe.GetComponent<Collider>(), "Die Axt hat keine Huelle");
+
+            Object.Destroy(axe.gameObject);
+            Object.Destroy(billet.gameObject);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator TheSawWantsBothHandsInTurn()
         {

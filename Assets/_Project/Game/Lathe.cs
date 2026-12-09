@@ -35,6 +35,8 @@ namespace WoodWorkshop.Game
         public LatheJob Job { get; private set; }
         public float Cursor { get; private set; }
         public string WoodId { get; private set; }
+        /// <summary>When this piece was chucked up, so the help can fade out by itself.</summary>
+        public float Since { get; private set; }
 
         public string Prompt(PlayerActor actor)
         {
@@ -69,6 +71,7 @@ namespace WoodWorkshop.Game
             // A steady hand widens the band that counts as finished.
             float band = 0.07f * GameRuntime.Instance.Company.Multiplier("lathe_band", GameRuntime.Instance.Content);
             Job = new LatheJob(24, 1f, 0.45f, band);
+            Since = Time.time;
             Cursor = 0.5f;
             Active = this;
             InputGate.Mode = InputGate.State.Minigame;

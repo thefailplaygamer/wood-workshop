@@ -75,6 +75,10 @@ Tastatur und Maus laufen bis M7 über das alte `Input`, weil das ohne Asset-Date
 Projekteinstellung steht auf "Both", damit der Umstieg auf das Input System später ohne Umbau
 geht. Rebindbare Tasten kommen in M7.
 
+Unity meldet dazu in den Projekteinstellungen gelb: "This project uses Input Manager, which is
+marked for deprecation." Das ist genau diese Entscheidung und kein Fehler. Die Meldung
+verschwindet in M7 mit dem Umstieg und bis dahin bleibt sie stehen.
+
 Simulationstakt: feste zehn Hertz. Alles Produktive läuft in ganzzahligen Schritten und ist
 deterministisch, damit `timescale 1000` dasselbe Ergebnis liefert wie Echtzeit und der
 Schichtbetrieb in einem Rutsch nachgerechnet werden kann. Spielerbewegung und Minispiele laufen

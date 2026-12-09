@@ -14,6 +14,11 @@ namespace WoodWorkshop.Game
         public bool Heavy;
         public float Mass = 2f;
 
+        /// <summary>How it sits in the hand. A plank lies across, a tool points forward.</summary>
+        public Quaternion HoldRotation = Quaternion.Euler(0f, 0f, 90f);
+        /// <summary>Half the diagonal of the piece, used to keep it out of walls.</summary>
+        public float Girth = 0.3f;
+
         Collider[] _colliders;
         Rigidbody _body;
 
@@ -54,7 +59,7 @@ namespace WoodWorkshop.Game
             MakeStill();
             transform.SetParent(holdPoint, false);
             transform.localPosition = Vector3.zero;
-            transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            transform.localRotation = HoldRotation;
         }
 
         void SetColliders(bool enabled)

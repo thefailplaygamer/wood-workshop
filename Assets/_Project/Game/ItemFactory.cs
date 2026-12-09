@@ -7,6 +7,10 @@ namespace WoodWorkshop.Game
     /// <summary>
     /// Builds a carryable thing out of primitives. Shape comes from the item, colour from the
     /// wood. Real meshes replace this later without touching anything that calls it.
+    ///
+    /// A piece is a parent with its parts under it and one box collider around the whole thing.
+    /// That way an axe can be a shaft and a head instead of a block that happens to be called
+    /// an axe.
     /// </summary>
     public static class ItemFactory
     {
@@ -29,20 +33,7 @@ namespace WoodWorkshop.Game
             var content = runtime != null ? runtime.Content : null;
             var def = content != null ? content.Item(key.ItemId) : null;
 
-            PrimitiveType shape;
-            Vector3 size;
-            switch (key.ItemId)
-            {
-                case "log": shape = PrimitiveType.Cylinder; size = new Vector3(0.34f, 1.1f, 0.34f); break;
-                case "billet": shape = PrimitiveType.Cube; size = new Vector3(0.12f, 0.12f, 1.0f); break;
-                case "blank": shape = PrimitiveType.Cube; size = new Vector3(0.05f, 0.05f, 0.3f); break;
-                case "dowel_8x40": shape = PrimitiveType.Cylinder; size = new Vector3(0.04f, 0.1f, 0.04f); break;
-                default: shape = PrimitiveType.Cube; size = new Vector3(0.25f, 0.25f, 0.25f); break;
-            }
-
-            var go = GameObject.CreatePrimitive(shape);
-            go.name = "Item_" + key;
-            go.transform.localScale = size;
+            var go = new GameObject("Item_" + key);
             go.transform.position = position;
             if (parent != null) go.transform.SetParent(parent, true);
 
@@ -50,14 +41,106 @@ namespace WoodWorkshop.Game
             var material = wood != null
                 ? Materials.FromHex("wood_" + wood.Id, wood.ColorHex)
                 : Materials.Wood;
-            go.GetComponent<Renderer>().sharedMaterial = material;
+
+            Vector3 size;
+            Quaternion inHand;
+            Build(key.ItemId, go.transform, material, out size, out inHand);
+
+            var box = go.AddComponent<BoxCollider>();
+            box.size = size;
 
             var item = go.AddComponent<CarryableItem>();
             item.Key = key;
             item.DisplayName = content != null ? content.DisplayName(key) : key.ItemId;
             item.Heavy = def != null && def.Heavy;
             item.Mass = def != null ? Mathf.Max(0.4f, def.Weight * 0.8f) : 1f;
+            item.HoldRotation = inHand;
+            item.Girth = size.magnitude * 0.5f;
             return item;
+        }
+
+        /// <summary>
+        /// The parts of one item. Returns the box that holds them all and the angle it sits at
+        /// in the hand, because a tool is held differently from a plank.
+        /// </summary>
+        static void Build(string itemId, Transform root, Material wood,
+                          out Vector3 size, out Quaternion inHand)
+        {
+            // Wood lies across the arms, tools point the way they are used.
+            inHand = Quaternion.Euler(0f, 0f, 90f);
+
+            switch (itemId)
+            {
+                case "log":
+                    Part(root, PrimitiveType.Cylinder, wood, Vector3.zero,
+                         new Vector3(0.34f, 0.55f, 0.34f), Quaternion.Euler(90f, 0f, 0f));
+                    size = new Vector3(0.34f, 0.34f, 1.1f);
+                    return;
+
+                case "billet":
+                    Part(root, PrimitiveType.Cube, wood, Vector3.zero, new Vector3(0.12f, 0.12f, 1f));
+                    size = new Vector3(0.12f, 0.12f, 1f);
+                    return;
+
+                case "blank":
+                    Part(root, PrimitiveType.Cube, wood, Vector3.zero, new Vector3(0.05f, 0.05f, 0.3f));
+                    size = new Vector3(0.05f, 0.05f, 0.3f);
+                    return;
+
+                case "dowel_8x40":
+                    Part(root, PrimitiveType.Cylinder, wood, Vector3.zero,
+                         new Vector3(0.04f, 0.05f, 0.04f), Quaternion.Euler(90f, 0f, 0f));
+                    size = new Vector3(0.04f, 0.04f, 0.1f);
+                    return;
+
+                case "axe":
+                    // Shaft forward, head across the far end, like it hangs from a hand.
+                    Part(root, PrimitiveType.Cube, Materials.DarkWood, new Vector3(0f, 0f, 0.02f),
+                         new Vector3(0.045f, 0.045f, 0.62f));
+                    Part(root, PrimitiveType.Cube, Materials.Metal, new Vector3(0.05f, 0f, 0.3f),
+                         new Vector3(0.14f, 0.1f, 0.06f));
+                    Part(root, PrimitiveType.Cube, Materials.Metal, new Vector3(0.13f, 0f, 0.3f),
+                         new Vector3(0.05f, 0.06f, 0.09f));
+                    size = new Vector3(0.2f, 0.1f, 0.66f);
+                    inHand = Quaternion.Euler(-18f, 0f, 0f);
+                    return;
+
+                case "chisel":
+                    Part(root, PrimitiveType.Cylinder, Materials.DarkWood, new Vector3(0f, 0f, -0.07f),
+                         new Vector3(0.035f, 0.09f, 0.035f), Quaternion.Euler(90f, 0f, 0f));
+                    Part(root, PrimitiveType.Cube, Materials.Metal, new Vector3(0f, 0f, 0.08f),
+                         new Vector3(0.022f, 0.012f, 0.22f));
+                    size = new Vector3(0.05f, 0.05f, 0.4f);
+                    inHand = Quaternion.Euler(-10f, 0f, 0f);
+                    return;
+
+                case "handsaw":
+                    Part(root, PrimitiveType.Cube, Materials.Metal, new Vector3(0f, 0.02f, 0.14f),
+                         new Vector3(0.012f, 0.11f, 0.46f));
+                    Part(root, PrimitiveType.Cube, Materials.DarkWood, new Vector3(0f, 0f, -0.14f),
+                         new Vector3(0.04f, 0.13f, 0.12f));
+                    size = new Vector3(0.05f, 0.16f, 0.6f);
+                    inHand = Quaternion.Euler(-8f, 0f, 0f);
+                    return;
+
+                default:
+                    Part(root, PrimitiveType.Cube, wood, Vector3.zero, new Vector3(0.25f, 0.25f, 0.25f));
+                    size = new Vector3(0.25f, 0.25f, 0.25f);
+                    return;
+            }
+        }
+
+        static void Part(Transform root, PrimitiveType shape, Material material,
+                         Vector3 at, Vector3 size, Quaternion? turn = null)
+        {
+            var go = GameObject.CreatePrimitive(shape);
+            go.name = "Teil";
+            Object.Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = at;
+            go.transform.localRotation = turn ?? Quaternion.identity;
+            go.transform.localScale = size;
+            go.GetComponent<Renderer>().sharedMaterial = material;
         }
     }
 }
