@@ -7,11 +7,11 @@ using WoodWorkshop.Core.Minigames;
 namespace WoodWorkshop.Game
 {
     /// <summary>
-    /// The lathe. A blank spins, the chisel follows the mouse along it, and material only comes
-    /// off while the mouse moves. Fast even sweeps work, resting on one spot does nothing, and
-    /// going too deep anywhere snaps the blank.
+    /// The lathe. A blank spins, the chisel rides at a depth you set and takes off everything
+    /// above it while it travels. Sideways mouse sweeps along the blank, forward and back sets
+    /// how deep the chisel sits.
     ///
-    /// The rules live in LatheJob. This only turns mouse travel into cuts.
+    /// The rules live in LatheJob. This only turns mouse movement into cuts.
     /// </summary>
     public sealed class Lathe : MonoBehaviour, IInteractable
     {
@@ -19,6 +19,8 @@ namespace WoodWorkshop.Game
         public float CursorSpeed = 0.028f;
         /// <summary>How much wood one unit of mouse travel takes off.</summary>
         public float Removal = 0.021f;
+        /// <summary>How far one unit of mouse travel pushes the chisel into the wood.</summary>
+        public float DepthSpeed = 0.011f;
 
         /// <summary>Where a cancelled blank is put down. Set when the world is built.</summary>
         public Transform OutputPoint;
@@ -61,13 +63,19 @@ namespace WoodWorkshop.Game
             WoodId = GameRuntime.Instance.Company.Pack.SelectedKey.WoodId;
             actor.Carry.Consume();
 
-            Job = new LatheJob();
+            // A steady hand widens the band that counts as finished.
+            float band = 0.07f * GameRuntime.Instance.Company.Multiplier("lathe_band", GameRuntime.Instance.Content);
+            Job = new LatheJob(24, 1f, 0.45f, band);
             Cursor = 0.5f;
             Active = this;
             InputGate.Mode = InputGate.State.Minigame;
 
             BuildBlank();
             TakeCamera();
+
+            _chips = Chips.Build(transform.parent, _centre, WoodId);
+            _hiss = Sounds.Loop(Sounds.Chisel, _centre, transform.parent);
+            Sounds.Play(Sounds.Spin, _centre);
         }
 
         const float BlankLength = 0.62f;
@@ -78,6 +86,8 @@ namespace WoodWorkshop.Game
         Transform _chisel;
         Transform _camera;
         Transform _cameraHome;
+        ParticleSystem _chips;
+        AudioSource _hiss;
         Vector3 _centre;
 
         /// <summary>
@@ -138,16 +148,44 @@ namespace WoodWorkshop.Game
             }
 
             if (_chisel != null)
-                _chisel.position = _centre + new Vector3(0.16f, -0.015f, Cursor * BlankLength - BlankLength / 2f);
+            {
+                float lift = Job.Depth * BlankRadius + 0.012f;
+                _chisel.position = _centre +
+                    new Vector3(0.16f, -lift, Cursor * BlankLength - BlankLength / 2f);
+            }
+        }
+
+        /// <summary>The chisel only sings while it cuts, and harder the more it takes.</summary>
+        void Hiss(float taken, float travel)
+        {
+            if (_hiss == null) return;
+
+            float want = taken > 0f ? Mathf.Clamp(0.3f + taken * 30f, 0f, 1f) : 0f;
+            _hiss.volume = Mathf.Lerp(_hiss.volume, want * Sounds.Volume, 14f * Time.deltaTime);
+            _hiss.pitch = 0.85f + Mathf.Clamp01(travel * 0.05f) * 0.5f;
+        }
+
+        /// <summary>Chips fly where the chisel bites, and only while it really takes something.</summary>
+        void Spray(float taken)
+        {
+            if (_chips == null || _chisel == null || taken <= 0f) return;
+
+            _chips.transform.position = _chisel.position + new Vector3(-0.1f, 0.01f, 0f);
+            int count = Mathf.Clamp(Mathf.RoundToInt(taken * 900f), 1, 14);
+            _chips.Emit(count);
         }
 
         void ClearBlank()
         {
             if (_blank != null) Destroy(_blank.gameObject);
             if (_chisel != null) Destroy(_chisel.gameObject);
+            if (_chips != null) Destroy(_chips.gameObject);
+            if (_hiss != null) Destroy(_hiss.gameObject);
             _blank = null;
             _chisel = null;
             _rings = null;
+            _chips = null;
+            _hiss = null;
         }
 
         /// <summary>Puts the view on the work and gives it back untouched afterwards.</summary>
@@ -186,13 +224,21 @@ namespace WoodWorkshop.Game
                 return;
             }
 
-            float travel = Mathf.Abs(Input.GetAxisRaw("Mouse X"));
-            Cursor = Mathf.Clamp(Cursor + Input.GetAxisRaw("Mouse X") * CursorSpeed,
-                                 -Job.Overrun, 1f + Job.Overrun);
+            float sideways = Input.GetAxisRaw("Mouse X");
+            float forward = Input.GetAxisRaw("Mouse Y");
+
+            float travel = Mathf.Abs(sideways);
+            Cursor = Mathf.Clamp(Cursor + sideways * CursorSpeed, -Job.Overrun, 1f + Job.Overrun);
+
+            // Forward pushes the chisel in, back lifts it off. The depth line is what makes a
+            // straight dowel possible: it never cuts below itself.
+            if (Mathf.Abs(forward) > 0.0001f) Job.SetDepth(Job.Depth - forward * DepthSpeed);
 
             if (travel > 0.0001f)
                 Job.Cut(Cursor, travel * Removal * Sharpness() / Hardness());
 
+            Spray(Job.LastTaken);
+            Hiss(Job.LastTaken, travel);
             ShowBlank();
 
             if (Job.Broken || Job.Done) Finish();
@@ -220,7 +266,12 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             Quality quality = Job.Result;
             bool broken = Job.Broken;
+            bool clean = quality == Quality.Sanded;
+            Vector3 where = _centre;
             Stop();
+
+            if (broken || quality == Quality.Scrap) Sounds.Play(Sounds.Snap, where, 0.9f);
+            else Sounds.Play(Sounds.Tap, where, 0.9f, clean ? 1.5f : 1.1f);
 
             if (runtime == null) return;
 

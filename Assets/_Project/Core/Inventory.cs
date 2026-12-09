@@ -82,6 +82,57 @@ namespace WoodWorkshop.Core
             return true;
         }
 
+        /// <summary>
+        /// Puts things in one named slot, which is what dragging onto a slot means. Returns what
+        /// did not fit, so the caller can leave the rest where it came from.
+        /// </summary>
+        public int AddAt(int index, ItemKey key, int count)
+        {
+            if (key.IsEmpty || count <= 0) return count;
+            if (index < 0 || index >= _slots.Length) return count;
+
+            int stack = _content != null ? _content.StackSizeOf(key.ItemId) : 1;
+
+            if (_slots[index].IsEmpty)
+            {
+                int moved = stack < count ? stack : count;
+                _slots[index].Key = key;
+                _slots[index].Count = moved;
+                return count - moved;
+            }
+
+            if (_slots[index].Key != key) return count;
+
+            int room = stack - _slots[index].Count;
+            if (room <= 0) return count;
+
+            int fits = room < count ? room : count;
+            _slots[index].Count += fits;
+            return count - fits;
+        }
+
+        /// <summary>Takes from one named slot. Returns what really came out.</summary>
+        public int RemoveAt(int index, int count)
+        {
+            if (index < 0 || index >= _slots.Length || count <= 0) return 0;
+            if (_slots[index].IsEmpty) return 0;
+
+            int taken = _slots[index].Count < count ? _slots[index].Count : count;
+            _slots[index].Count -= taken;
+            if (_slots[index].Count <= 0) _slots[index] = default;
+            return taken;
+        }
+
+        /// <summary>Trades two slots, so dragging onto a full slot does something sensible.</summary>
+        public void Swap(int a, int b)
+        {
+            if (a < 0 || b < 0 || a >= _slots.Length || b >= _slots.Length || a == b) return;
+
+            var keep = _slots[a];
+            _slots[a] = _slots[b];
+            _slots[b] = keep;
+        }
+
         public void Clear()
         {
             for (int i = 0; i < _slots.Length; i++) _slots[i] = default;

@@ -36,6 +36,9 @@ namespace WoodWorkshop.PlayTests
             Runtime.Company.Pack.Selected = 0;
             Runtime.Company.DowelsMade = 0;
             Runtime.Company.DowelsSold = 0;
+            // Windows are static, so one test must not leave another one locked out.
+            if (Crate.Open != null) Crate.Open.Close();
+            if (SalesStand.Open != null) SalesStand.Open.Close();
             InputGate.Mode = InputGate.State.Play;
         }
 
@@ -209,12 +212,20 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual(InputGate.State.Minigame, InputGate.Mode);
 
             var job = lathe.Job;
+            float depth = job.Start;
             for (int pass = 0; pass < 500 && !job.Done && !job.Broken; pass++)
+            {
+                depth -= 0.05f;
+                job.SetDepth(depth);
+
                 for (int i = 0; i <= 40; i++)
                 {
                     float t = -job.Overrun + (1f + 2f * job.Overrun) * i / 40f;
-                    job.Cut(pass % 2 == 0 ? t : 1f - t, 0.004f);
+                    job.Cut(pass % 2 == 0 ? t : 1f - t, 0.06f);
                 }
+            }
+
+            Assert.AreEqual(0, job.Torn, "Feine Spaene duerfen nichts ausreissen");
 
             Assert.IsTrue(job.Done, "Der Rohling wird nicht fertig");
             yield return null;
@@ -258,7 +269,13 @@ namespace WoodWorkshop.PlayTests
 
             Runtime.Company.PickUp(new ItemKey("dowel_8x40", "oak", Quality.Raw), 20);
             Runtime.Company.Pack.SelectFilled();
+
             stand.Interact(Player);
+            Assert.AreSame(stand, SalesStand.Open, "Der Stand geht nicht auf");
+            Assert.AreEqual(0, SalesStand.Value(Runtime).Cents, "Oeffnen legt schon etwas aus");
+            stand.Close();
+
+            SalesStand.Lay(Runtime);
 
             Assert.Greater(SalesStand.Value(Runtime).Cents, 0, "Nichts ausgelegt");
             Assert.AreEqual(0, InPack("dowel_8x40"), "Die Ware blieb im Rucksack");
@@ -279,7 +296,7 @@ namespace WoodWorkshop.PlayTests
 
             tree.Health = 100000f;
             float wide = tree.SweetHalf;
-            float slow = tree.MarkerSpeed;
+            float slow = tree.Bar.Speed;
 
             for (int i = 0; i < 4; i++)
             {
@@ -290,7 +307,61 @@ namespace WoodWorkshop.PlayTests
 
             Assert.Greater(tree.Hits, 0, "Kein Treffer gezaehlt");
             Assert.Less(tree.SweetHalf, wide, "Das gruene Band wird nicht enger");
-            Assert.Greater(tree.MarkerSpeed, slow, "Der Marker wird nicht schneller");
+            Assert.Greater(tree.Bar.Speed, slow, "Der Marker wird nicht schneller");
+        }
+
+        /// <summary>
+        /// A miss has to cost something, otherwise hammering the key is as good as timing.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AMissCostsTimeAndMakesItEasierAgain()
+        {
+            var tree = Object.FindFirstObjectByType<FellableTree>();
+            tree.Health = 100000f;
+
+            while (!tree.InSweetSpot) yield return null;
+            tree.Interact(Player);
+            yield return new WaitForSeconds(1.1f);
+
+            int level = tree.Hits;
+            Assert.Greater(level, 0);
+            float narrow = tree.SweetHalf;
+
+            while (tree.InSweetSpot) yield return null;
+            float before = tree.Health;
+            tree.Interact(Player);
+
+            Assert.IsTrue(tree.Stuck, "Nach einem Fehlschlag klemmt die Axt nicht");
+            Assert.Less(tree.Hits, level, "Das Band wird nach einem Fehlschlag nicht weiter");
+            Assert.Greater(tree.SweetHalf, narrow);
+            Assert.Greater(before - tree.Health, 0f, "Ein Fehlschlag tut gar nichts");
+            Assert.Less(before - tree.Health, 6f, "Ein Fehlschlag haut genauso rein wie ein Treffer");
+        }
+
+        /// <summary>
+        /// Handwork is not waiting. A station has to go faster when the strokes land than when
+        /// somebody only holds the key.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator StrokesAreFasterThanHoldingOn()
+        {
+            var station = Station("sawhorse");
+
+            Assert.AreEqual(0, Runtime.Company.PickUp(new ItemKey("log", "spruce"), 1));
+            Runtime.Company.Pack.SelectFilled();
+
+            station.BeginHold(Player);
+            for (int i = 0; i < 20; i++) station.Hold(Player, 0.05f);
+            float lazy = station.Progress;
+
+            // One stroke is worth more than the whole second of holding before it.
+            while (!station.Bar.InBand) station.Hold(Player, 0.02f);
+            float before = station.Progress;
+            station.StrokeForTest();
+
+            Assert.Greater(station.Progress - before, lazy, "Ein Strich bringt nicht mehr als Warten");
+            station.EndHold(Player);
+            yield return null;
         }
 
         [UnityTest]
@@ -321,7 +392,10 @@ namespace WoodWorkshop.PlayTests
             int before = CountInWorld("log");
             long felled = Runtime.Company.TreesFelled;
 
-            tree.Health = 5f;
+            // Low enough that even a swing beside the beat brings it down, once the axe is free
+            // again after whatever the test before did.
+            while (tree.Stuck) yield return null;
+            tree.Health = 0.5f;
             tree.Interact(Player);
 
             float waited = 0f;

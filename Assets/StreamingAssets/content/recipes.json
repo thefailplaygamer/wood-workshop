@@ -1,11 +1,11 @@
 [
   {
-    "Id": "saw_log_by_hand", "Station": "sawhorse", "Seconds": 16.0, "MinLevel": "Hand",
+    "Id": "saw_log_by_hand", "Station": "sawhorse", "Seconds": 13.0, "MinLevel": "Hand",
     "Input":  [ { "Item": "log", "Count": 1 } ],
     "Output": [ { "Item": "billet", "Count": 2 }, { "Item": "offcut", "Count": 2 } ]
   },
   {
-    "Id": "cut_blank_by_hand", "Station": "bench", "Seconds": 9.0, "MinLevel": "Hand",
+    "Id": "cut_blank_by_hand", "Station": "bench", "Seconds": 8.0, "MinLevel": "Hand",
     "Input":  [ { "Item": "billet", "Count": 1 } ],
     "Output": [ { "Item": "blank", "Count": 3 }, { "Item": "sawdust", "Count": 2 } ]
   },

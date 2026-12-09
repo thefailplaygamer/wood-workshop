@@ -62,13 +62,15 @@ namespace WoodWorkshop.UI
             {
                 Prompt(w, h);
                 ChopRhythm(w, h);
+                StationRhythm(w, h);
                 HoldBar(w, h);
             }
 
             Verdict(w, h);
 
             Draw.Shadowed(new Rect(16f, h - 30f, 760f, 24f),
-                "[E] benutzen   [1-9] Fach wählen   [G] ablegen   [Shift] rennen   [F3] Konsole", _line);
+                "[E] benutzen   [Maus] im Takt arbeiten   [1-9] Fach wählen   [G] ablegen   [F3] Konsole",
+                _line);
         }
 
         void Prompt(float w, float h)
@@ -82,8 +84,8 @@ namespace WoodWorkshop.UI
         }
 
         /// <summary>
-        /// The marker that runs back and forth while a tree is in view. A swing in the middle
-        /// bites twice as deep.
+        /// The marker that runs back and forth while a tree is in view. A swing in the green
+        /// bites twice as deep and narrows the green, a swing beside it leaves the axe stuck.
         /// </summary>
         void ChopRhythm(float w, float h)
         {
@@ -91,27 +93,49 @@ namespace WoodWorkshop.UI
             if (tree == null) return;
 
             var bar = new Rect(w / 2f - 160f, h / 2f + 78f, 320f, 16f);
-            Draw.Fill(bar, new Color(0f, 0f, 0f, 0.5f));
-
-            var sweet = new Rect(bar.x + bar.width * (FellableTree.SweetCentre - tree.SweetHalf), bar.y,
-                                 bar.width * tree.SweetHalf * 2f, bar.height);
-            Draw.Fill(sweet, new Color(0.35f, 0.75f, 0.35f, 0.8f));
-
-            var marker = new Rect(bar.x + bar.width * tree.SweetPhase - 2f, bar.y - 3f, 4f, bar.height + 6f);
-            Draw.Fill(marker, Color.white);
-            Draw.Frame(bar, new Color(1f, 1f, 1f, 0.35f));
+            Rhythm(bar, tree.Bar, tree.Stuck);
 
             var health = new Rect(bar.x, bar.y + 22f, bar.width, 8f);
             Draw.Bar(health, tree.Remaining, new Color(0.8f, 0.55f, 0.3f));
 
-            if (Time.time - FellableTree.LastHitTime < 0.25f && FellableTree.LastHitWasSweet)
-                Draw.Shadowed(new Rect(w / 2f - 100f, bar.y - 30f, 200f, 24f), "Voll getroffen", _center);
+            if (Time.time - FellableTree.LastHitTime < 0.3f)
+                Draw.Shadowed(new Rect(w / 2f - 150f, bar.y - 30f, 300f, 24f),
+                              FellableTree.LastHitWasSweet ? "Voll getroffen" : "Daneben, Axt klemmt",
+                              _center);
+        }
+
+        /// <summary>The same bar at the bench and the sawhorse, one click per stroke.</summary>
+        void StationRhythm(float w, float h)
+        {
+            var station = Interactor.Target as HandStation;
+            if (station == null || !station.Working) return;
+
+            Rhythm(new Rect(w / 2f - 160f, h / 2f + 78f, 320f, 16f), station.Bar, station.Stuck);
+        }
+
+        void Rhythm(Rect bar, Core.Minigames.RhythmBar rhythm, bool stuck)
+        {
+            Draw.Fill(bar, new Color(0f, 0f, 0f, 0.5f));
+
+            var sweet = new Rect(bar.x + bar.width * (0.5f - rhythm.Half), bar.y,
+                                 bar.width * rhythm.Half * 2f, bar.height);
+            Draw.Fill(sweet, stuck
+                ? new Color(0.8f, 0.4f, 0.25f, 0.8f)
+                : new Color(0.35f, 0.75f, 0.35f, 0.8f));
+
+            var marker = new Rect(bar.x + bar.width * rhythm.Phase - 2f, bar.y - 3f, 4f, bar.height + 6f);
+            Draw.Fill(marker, Color.white);
+            Draw.Frame(bar, new Color(1f, 1f, 1f, 0.35f));
+
+            if (rhythm.Level > 0)
+                Draw.Shadowed(new Rect(bar.xMax + 10f, bar.y - 3f, 120f, 22f),
+                              "Takt " + rhythm.Level, _line);
         }
 
         void HoldBar(float w, float h)
         {
             if (Interactor.HoldProgress <= 0f) return;
-            Draw.Bar(new Rect(w / 2f - 110f, h / 2f + 76f, 220f, 12f),
+            Draw.Bar(new Rect(w / 2f - 110f, h / 2f + 104f, 220f, 12f),
                      Interactor.HoldProgress, new Color(0.85f, 0.7f, 0.35f));
         }
 

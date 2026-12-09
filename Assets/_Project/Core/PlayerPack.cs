@@ -65,18 +65,23 @@ namespace WoodWorkshop.Core
         /// Puts what fits into the pack and returns what is left over. The caller decides where
         /// the rest goes, usually into the output tray of the station that made it.
         /// </summary>
+        /// <summary>How many more of this the carrier could take before it gets too heavy.</summary>
+        public int RoomFor(ItemKey key, float limit)
+        {
+            float each = WeightOf(key);
+            if (each <= 0f) return int.MaxValue;
+
+            float free = limit - Weight;
+            return free <= 0f ? 0 : (int)(free / each);
+        }
+
         public int Add(ItemKey key, int count, float limit)
         {
             if (count <= 0) return 0;
 
-            float each = WeightOf(key);
             int room = count;
-            if (each > 0f)
-            {
-                float free = limit - Weight;
-                int byWeight = free <= 0f ? 0 : (int)(free / each);
-                if (byWeight < room) room = byWeight;
-            }
+            int byWeight = RoomFor(key, limit);
+            if (byWeight < room) room = byWeight;
 
             if (room <= 0) return count;
 

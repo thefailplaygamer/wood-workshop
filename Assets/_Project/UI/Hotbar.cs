@@ -63,8 +63,14 @@ namespace WoodWorkshop.UI
                 GUI.Label(new Rect(box.x + 4f, box.y + 1f, 20f, 16f), (i + 1).ToString(), _index);
                 if (slot.IsEmpty) continue;
 
-                GUI.Label(new Rect(box.x + 3f, box.y + 16f, box.width - 6f, 40f),
-                          runtime.Content.DisplayName(slot.Key), _name);
+                ItemIcon.Paint(new Rect(box.x + 6f, box.y + 8f, box.width - 12f, box.height - 28f),
+                               slot.Key, runtime.Content);
+
+                // The name only on the slot in hand. Nine names at once is a wall of text.
+                if (picked)
+                    GUI.Label(new Rect(box.x - 20f, box.yMax + 2f, box.width + 40f, 30f),
+                              runtime.Content.DisplayName(slot.Key), _name);
+
                 if (slot.Count > 1)
                     GUI.Label(new Rect(box.x, box.y, box.width - 5f, box.height - 2f), "x" + slot.Count, _count);
             }

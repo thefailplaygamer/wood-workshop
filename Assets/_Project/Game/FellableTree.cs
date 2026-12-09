@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using WoodWorkshop.Core;
+using WoodWorkshop.Core.Minigames;
 
 namespace WoodWorkshop.Game
 {
@@ -19,19 +20,21 @@ namespace WoodWorkshop.Game
         public float TrunkHeight = 6f;
 
         public const float SweetCentre = 0.5f;
-        const float SwingCooldown = 0.55f;
+        const float SwingCooldown = 0.5f;
+        /// <summary>A swing that misses leaves the axe stuck for this long.</summary>
+        const float MissCooldown = 0.95f;
         const float BaseDamage = 12f;
 
         /// <summary>
-        /// Every hit in the green makes the next one harder: the band narrows and the marker
-        /// runs faster. A tree you have been working on demands more than a fresh one.
+        /// The timing bar. Every hit in the green makes the next one harder, every miss makes it
+        /// easier again, so the tree asks for as much as the player can give.
         /// </summary>
-        public int Hits { get; private set; }
+        public RhythmBar Bar { get; } = new RhythmBar();
 
-        public float SweetHalf => Mathf.Max(0.085f * Mathf.Pow(0.8f, Hits), 0.022f);
-        public float MarkerSpeed => 1.15f + 0.16f * Hits;
-        public float SweetPhase => Mathf.PingPong(Time.time * MarkerSpeed, 1f);
-        public bool InSweetSpot => Mathf.Abs(SweetPhase - SweetCentre) <= SweetHalf;
+        public int Hits => Bar.Level;
+        public float SweetHalf => Bar.Half;
+        public float SweetPhase => Bar.Phase;
+        public bool InSweetSpot => Bar.InBand;
 
         float _full;
         float _nextSwing;
@@ -42,8 +45,15 @@ namespace WoodWorkshop.Game
         public static bool LastHitWasSweet { get; private set; }
 
         public float Remaining => _full <= 0f ? 0f : Health / _full;
+        /// <summary>True while the axe is stuck after a miss.</summary>
+        public bool Stuck => Time.time < _nextSwing;
 
         void Awake() => _full = Health;
+
+        void Update()
+        {
+            if (!_falling) Bar.Advance(Time.deltaTime);
+        }
 
         public string Prompt(PlayerActor actor) => _falling ? null : "[E] fällen";
 
@@ -64,12 +74,17 @@ namespace WoodWorkshop.Game
                 tool = runtime.Company.Multiplier("fell_speed", runtime.Content);
             }
 
-            bool sweet = InSweetSpot;
+            // A hit in the green counts double and tightens the band. A miss barely scratches
+            // the tree, leaves the axe stuck for twice as long, and loosens the band again.
+            bool sweet = Bar.Strike();
             LastHitTime = Time.time;
             LastHitWasSweet = sweet;
-            if (sweet) Hits++;
+            if (!sweet) _nextSwing = Time.time + MissCooldown;
 
-            Health -= BaseDamage * tool / hardness * (sweet ? 2f : 1f);
+            Health -= BaseDamage * tool / hardness * (sweet ? 2f : 0.25f);
+            Sounds.Play(sweet ? Sounds.Chop : Sounds.Clunk, transform.position + Vector3.up,
+                        sweet ? 1f : 0.7f, sweet ? Random.Range(0.94f, 1.08f) : 1f);
+
             if (Health <= 0f) StartCoroutine(Fall());
         }
 
@@ -80,6 +95,8 @@ namespace WoodWorkshop.Game
             Vector3 pivot = transform.position;
             Vector3 axis = Vector3.Cross(Vector3.up, Random.insideUnitSphere.normalized + Vector3.right * 0.1f).normalized;
             if (axis.sqrMagnitude < 0.01f) axis = Vector3.right;
+
+            Sounds.Play(Sounds.Snap, transform.position + Vector3.up, 1f, 0.8f);
 
             float fallen = 0f;
             while (fallen < 86f)
@@ -92,6 +109,7 @@ namespace WoodWorkshop.Game
 
             var runtime = GameRuntime.Instance;
             if (runtime != null) runtime.Company.TreesFelled++;
+            Sounds.Play(Sounds.Crash, transform.position, 1f);
 
             yield return new WaitForSeconds(0.4f);
 

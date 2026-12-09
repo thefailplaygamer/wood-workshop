@@ -4,13 +4,18 @@ using WoodWorkshop.Game;
 
 namespace WoodWorkshop.UI
 {
-    /// <summary>What lies on the counter, what it brings, and the button that sells it.</summary>
+    /// <summary>
+    /// The counter. Only what lies here is for sale, so laying it out is the work, and the
+    /// button only turns it into money.
+    /// </summary>
     public sealed class StandPanel : MonoBehaviour
     {
+        const float Cell = 52f;
+        const int Columns = 6;
+
         GUIStyle _line;
         GUIStyle _small;
         GUIStyle _head;
-        Vector2 _scroll;
 
         void OnGUI()
         {
@@ -29,61 +34,51 @@ namespace WoodWorkshop.UI
 
             if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
             {
+                Slots.PutBack();
                 stand.Close();
                 return;
             }
 
-            var panel = new Rect(Screen.width * 0.5f - 300f, Screen.height * 0.5f - 210f, 600f, 420f);
+            float width = 24f + 9f * (Cell + 4f) + 46f;
+            var panel = new Rect(Screen.width * 0.5f - width / 2f, Screen.height * 0.5f - 230f, width, 460f);
             Draw.Fill(panel, new Color(0.07f, 0.07f, 0.08f, 0.94f));
             Draw.Frame(panel, new Color(1f, 1f, 1f, 0.25f));
 
-            GUI.Label(new Rect(panel.x + 20f, panel.y + 14f, 300f, 26f), "Verkaufsstand", _head);
+            GUI.Label(new Rect(panel.x + 24f, panel.y + 14f, 300f, 26f), "Verkaufsstand", _head);
 
-            var view = new Rect(panel.x + 16f, panel.y + 52f, panel.width - 32f, 272f);
-            int rows = 0;
-            foreach (var slot in runtime.Company.Stand.Used()) rows++;
-
-            _scroll = GUI.BeginScrollView(view, _scroll, new Rect(0f, 0f, view.width - 20f, rows * 40f));
-
-            float y = 0f;
-            foreach (var slot in runtime.Company.Stand.Used())
-            {
-                var row = new Rect(0f, y, view.width - 24f, 36f);
-                Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
-
-                GUI.Label(new Rect(row.x + 10f, row.y + 8f, 280f, 22f),
-                          runtime.Content.DisplayName(slot.Key), _line);
-                GUI.Label(new Rect(row.x + 290f, row.y + 9f, 60f, 20f), "x" + slot.Count, _small);
-                GUI.Label(new Rect(row.x + 350f, row.y + 9f, 120f, 20f),
-                          Pricing.ValueOf(slot.Key, runtime.Content, slot.Count).ToString(), _small);
-
-                if (GUI.Button(new Rect(row.xMax - 110f, row.y + 4f, 100f, 28f), "Zurück"))
-                {
-                    SalesStand.TakeBack(slot.Key);
-                    GUI.EndScrollView();
-                    return;
-                }
-
-                y += 40f;
-            }
-
-            GUI.EndScrollView();
-
-            if (rows == 0)
-                GUI.Label(new Rect(panel.x + 24f, panel.y + 60f, 400f, 22f),
-                          "Nichts ausgelegt. Nimm etwas in die Hand und drück [E] am Stand.", _small);
+            var counter = new Rect(panel.x + 24f, panel.y + 52f, Columns * (Cell + 4f), 2f * (Cell + 4f));
+            Slots.Grid(counter, runtime.Company.Stand, Columns, Cell, runtime.Content);
 
             var total = SalesStand.Value(runtime);
-            GUI.enabled = total.Cents > 0;
-            if (GUI.Button(new Rect(panel.x + 20f, panel.yMax - 54f, 300f, 36f), "Alles verkaufen für " + total))
+            GUI.Label(new Rect(counter.xMax + 20f, counter.y + 4f, 220f, 24f), "Auslage", _line);
+            GUI.Label(new Rect(counter.xMax + 20f, counter.y + 30f, 220f, 24f), total.ToString(), _head);
+
+            if (runtime.Company.Stand.TotalItems == 0)
+                GUI.Label(new Rect(panel.x + 24f, counter.yMax + 10f, 520f, 22f),
+                          "Nichts ausgelegt. Zieh etwas aus dem Rucksack auf die Auslage.", _small);
+
+            GUI.Label(new Rect(panel.x + 24f, counter.yMax + 36f, 300f, 22f), "Rucksack", _line);
+
+            var pack = runtime.Company.Pack;
+            var mine = new Rect(panel.x + 24f, counter.yMax + 62f, 9f * (Cell + 4f), Cell);
+            Slots.Grid(mine, pack.Items, 9, Cell, runtime.Content,
+                       runtime.Company.CarryLimit, pack, pack.Selected);
+
+            GUI.enabled = total.Cents > 0 && !Slots.Dragging;
+            if (GUI.Button(new Rect(panel.x + 24f, mine.yMax + 22f, 320f, 36f), "Verkaufen für " + total))
                 SalesStand.Sell();
             GUI.enabled = true;
 
             if (SalesStand.Notice != null)
-                GUI.Label(new Rect(panel.x + 330f, panel.yMax - 46f, 140f, 22f), SalesStand.Notice, _small);
+                GUI.Label(new Rect(panel.x + 360f, mine.yMax + 30f, 240f, 22f), SalesStand.Notice, _small);
 
-            if (GUI.Button(new Rect(panel.xMax - 130f, panel.yMax - 50f, 110f, 30f), "Schließen"))
+            if (GUI.Button(new Rect(panel.xMax - 134f, panel.yMax - 46f, 110f, 30f), "Schließen"))
+            {
+                Slots.PutBack();
                 stand.Close();
+            }
+
+            Slots.PaintHeld(runtime.Content);
         }
     }
 }

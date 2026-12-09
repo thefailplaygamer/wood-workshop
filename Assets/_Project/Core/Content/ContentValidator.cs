@@ -51,6 +51,10 @@ namespace WoodWorkshop.Core.Content
                 var u = pair.Value;
                 if (u.PriceCents <= 0) result.Warn("upgrades.json", u.Id + ": Preis ist null");
                 if (string.IsNullOrEmpty(u.Effect)) result.Error("upgrades.json", u.Id + ": kein Effekt");
+                if (u.Kind != "tool" && u.Kind != "crew")
+                    result.Error("upgrades.json", u.Id + ": Art muss tool oder crew sein, nicht " + u.Kind);
+                if (u.Value <= 1f)
+                    result.Warn("upgrades.json", u.Id + ": Wert von " + u.Value + " macht das Spiel nicht besser");
                 foreach (var need in u.Requires)
                     if (db.Upgrade(need) == null)
                         result.Error("upgrades.json", u.Id + ": unbekannte Voraussetzung " + need);

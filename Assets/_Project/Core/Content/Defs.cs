@@ -74,6 +74,13 @@ namespace WoodWorkshop.Core.Content
     {
         public string Id;
         public string Name;
+        /// <summary>
+        /// "tool" is a thing somebody holds, a sharper axe or a better saw. "crew" is training
+        /// that counts for everyone in the lobby at once. Both are bought from the same board,
+        /// but they are not the same kind of thing and the catalogue says so.
+        /// </summary>
+        public string Kind = "tool";
+        public bool IsCrew => Kind == "crew";
         /// <summary>One short line for the catalogue.</summary>
         public string Note;
         public long PriceCents;

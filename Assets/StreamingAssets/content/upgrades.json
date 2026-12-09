@@ -1,7 +1,11 @@
 [
-  { "Id": "sharp_axe",    "Name": "Scharfe Axt",        "PriceCents": 1000, "Effect": "fell_speed",  "Value": 1.35, "Note": "Jeder Hieb nimmt mehr mit" },
-  { "Id": "sharp_chisel", "Name": "Scharfes Beitel",    "PriceCents": 1700, "Effect": "lathe_speed", "Value": 1.25, "Note": "Mehr Holz pro Zug an der Drechselbank" },
-  { "Id": "hand_saw_good","Name": "Fuchsschwanz",       "PriceCents": 2900, "Effect": "saw_speed",   "Value": 1.30, "Note": "Sägebock und Werkbank gehen schneller" },
-  { "Id": "quick_chuck",  "Name": "Schnellspannfutter", "PriceCents": 4900, "Effect": "lathe_speed", "Value": 1.30, "Note": "Weniger Umspannen, mehr Zeit am Holz", "Requires": [ "sharp_chisel" ] },
-  { "Id": "handcart",     "Name": "Handwagen",          "PriceCents": 8300, "Effect": "carry_limit",  "Value": 2.00, "Note": "Doppelt so viel auf einmal" }
+  { "Id": "sharp_axe",    "Kind": "tool", "Name": "Scharfe Axt",        "PriceCents": 1000, "Effect": "fell_speed",  "Value": 1.35, "Note": "Jeder Hieb nimmt mehr mit" },
+  { "Id": "sharp_chisel", "Kind": "tool", "Name": "Scharfes Beitel",    "PriceCents": 1700, "Effect": "lathe_speed", "Value": 1.25, "Note": "Mehr Holz pro Zug an der Drechselbank" },
+  { "Id": "hand_saw_good","Kind": "tool", "Name": "Fuchsschwanz",       "PriceCents": 2900, "Effect": "saw_speed",   "Value": 1.30, "Note": "Sägebock und Werkbank gehen schneller" },
+  { "Id": "quick_chuck",  "Kind": "tool", "Name": "Schnellspannfutter", "PriceCents": 4900, "Effect": "lathe_speed", "Value": 1.30, "Note": "Weniger Umspannen, mehr Zeit am Holz", "Requires": [ "sharp_chisel" ] },
+  { "Id": "handcart",     "Kind": "tool", "Name": "Handwagen",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Doppelt so viel auf einmal" },
+
+  { "Id": "quick_feet",   "Kind": "crew", "Name": "Flinke Füße",        "PriceCents": 1400, "Effect": "walk_speed",  "Value": 1.12, "Note": "Alle gehen etwas schneller" },
+  { "Id": "strong_back",  "Kind": "crew", "Name": "Rückenschule",       "PriceCents": 2600, "Effect": "carry_limit", "Value": 1.30, "Note": "Alle tragen mehr" },
+  { "Id": "steady_hand",  "Kind": "crew", "Name": "Ruhige Hand",        "PriceCents": 3400, "Effect": "lathe_band",  "Value": 1.30, "Note": "Das grüne Band an der Drechselbank wird breiter" }
 ]

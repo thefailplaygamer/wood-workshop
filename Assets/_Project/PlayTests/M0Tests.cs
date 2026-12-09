@@ -35,6 +35,9 @@ namespace WoodWorkshop.PlayTests
             _runtime.Company.Pack.Items.Clear();
             _runtime.Company.Pack.BaseLimit = 12f;
             _runtime.Company.Pack.Selected = 0;
+            // Windows are static, so one test must not leave another one locked out.
+            if (Crate.Open != null) Crate.Open.Close();
+            if (SalesStand.Open != null) SalesStand.Open.Close();
             InputGate.Mode = InputGate.State.Play;
         }
 
@@ -77,6 +80,10 @@ namespace WoodWorkshop.PlayTests
             var crate = Object.FindFirstObjectByType<Crate>();
             Assert.IsTrue(crate.CanInteract(player));
             crate.Interact(player);
+            Assert.AreSame(crate, Crate.Open, "Die Kiste geht nicht auf");
+            crate.Close();
+
+            Crate.Store(_runtime);
             yield return null;
 
             Assert.IsFalse(player.Carry.IsCarrying, "Der Stamm klebt noch an den Haenden");
@@ -90,6 +97,8 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual(0, SalesStand.Value(_runtime).Cents, "Der Stand hat etwas, das nie ausgelegt wurde");
 
             stand.Interact(player);
+            stand.Close();
+            SalesStand.Lay(_runtime);
             yield return null;
 
             Assert.Greater(SalesStand.Value(_runtime).Cents, 0, "Nichts auf dem Stand gelandet");

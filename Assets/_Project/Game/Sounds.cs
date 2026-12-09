@@ -1,0 +1,298 @@
+using UnityEngine;
+
+namespace WoodWorkshop.Game
+{
+    /// <summary>
+    /// Every sound in the game, written out sample by sample. No audio files, same reason the
+    /// scenes are built from code: a change shows up in the diff.
+    ///
+    /// None of this pretends to be a recording. It is noise and sine waves shaped by envelopes,
+    /// which is enough to tell a chop from a snap from a coin.
+    /// </summary>
+    public static class Sounds
+    {
+        const int Rate = 44100;
+
+        public static float Volume = 0.55f;
+
+        static AudioClip _chop, _snap, _crash, _stroke, _chisel, _spin, _coin, _tap, _clunk;
+
+        public static AudioClip Chop { get { if (_chop == null) _chop = MakeChop(); return _chop; } }
+        public static AudioClip Snap { get { if (_snap == null) _snap = MakeSnap(); return _snap; } }
+        public static AudioClip Crash { get { if (_crash == null) _crash = MakeCrash(); return _crash; } }
+        public static AudioClip Stroke { get { if (_stroke == null) _stroke = MakeStroke(); return _stroke; } }
+        public static AudioClip Chisel { get { if (_chisel == null) _chisel = MakeChisel(); return _chisel; } }
+        public static AudioClip Spin { get { if (_spin == null) _spin = MakeSpin(); return _spin; } }
+        public static AudioClip Coin { get { if (_coin == null) _coin = MakeCoin(); return _coin; } }
+        public static AudioClip Tap { get { if (_tap == null) _tap = MakeTap(); return _tap; } }
+        public static AudioClip Clunk { get { if (_clunk == null) _clunk = MakeClunk(); return _clunk; } }
+
+        static AudioSource[] _pool;
+        static int _next;
+
+        public static void Play(AudioClip clip, Vector3 at, float volume = 1f, float pitch = 1f)
+        {
+            if (clip == null) return;
+
+            var source = Free();
+            if (source == null) return;
+
+            source.transform.position = at;
+            source.clip = clip;
+            source.loop = false;
+            source.volume = Mathf.Clamp01(volume * Volume);
+            source.pitch = pitch;
+            source.Play();
+        }
+
+        /// <summary>A source the caller keeps and controls, for work that lasts.</summary>
+        public static AudioSource Loop(AudioClip clip, Vector3 at, Transform parent)
+        {
+            if (clip == null) return null;
+
+            Listen();
+            var holder = new GameObject("Klang");
+            holder.transform.SetParent(parent, true);
+            holder.transform.position = at;
+
+            var source = holder.AddComponent<AudioSource>();
+            source.clip = clip;
+            source.loop = true;
+            source.volume = 0f;
+            source.spatialBlend = 0.7f;
+            source.minDistance = 1.5f;
+            source.maxDistance = 22f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.Play();
+            return source;
+        }
+
+        static AudioSource Free()
+        {
+            Listen();
+            if (_pool == null || _pool.Length == 0 || _pool[0] == null)
+            {
+                var holder = new GameObject("Klangquellen");
+                _pool = new AudioSource[8];
+                for (int i = 0; i < _pool.Length; i++)
+                {
+                    var one = new GameObject("Quelle " + (i + 1));
+                    one.transform.SetParent(holder.transform, false);
+                    var source = one.AddComponent<AudioSource>();
+                    source.spatialBlend = 0.7f;
+                    source.minDistance = 2f;
+                    source.maxDistance = 30f;
+                    source.rolloffMode = AudioRolloffMode.Linear;
+                    source.playOnAwake = false;
+                    _pool[i] = source;
+                }
+            }
+
+            // Round robin. Cutting off the oldest sound is better than swallowing the new one.
+            for (int i = 0; i < _pool.Length; i++)
+            {
+                var candidate = _pool[(_next + i) % _pool.Length];
+                if (candidate != null && !candidate.isPlaying)
+                {
+                    _next = (_next + i + 1) % _pool.Length;
+                    return candidate;
+                }
+            }
+
+            var oldest = _pool[_next];
+            _next = (_next + 1) % _pool.Length;
+            return oldest;
+        }
+
+        /// <summary>A camera built from code has no ears until someone gives it some.</summary>
+        static void Listen()
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            if (cam.GetComponent<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();
+        }
+
+        // The writing part.
+
+        static int _seed = 20261209;
+
+        static float Hiss()
+        {
+            // Deterministic, so a sound is the same on every machine and in every test run.
+            _seed = _seed * 1103515245 + 12345;
+            return ((_seed >> 9) & 0xFFFF) / 32768f - 1f;
+        }
+
+        static float[] Buffer(float seconds) => new float[(int)(Rate * Mathf.Max(seconds, 0.01f))];
+
+        static AudioClip Finish(string name, float[] data, float peak = 0.8f)
+        {
+            float high = 0.0001f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float value = data[i] < 0f ? -data[i] : data[i];
+                if (value > high) high = value;
+            }
+
+            float scale = peak / high;
+            for (int i = 0; i < data.Length; i++) data[i] *= scale;
+
+            var clip = AudioClip.Create(name, data.Length, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>One pole, the cheapest way to turn white noise into something woody.</summary>
+        static float Smooth(float carry, float sample, float hertz)
+        {
+            float a = 1f - Mathf.Exp(-2f * Mathf.PI * hertz / Rate);
+            return carry + (sample - carry) * a;
+        }
+
+        static AudioClip MakeChop()
+        {
+            var data = Buffer(0.3f);
+            float low = 0f, thump = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                low = Smooth(low, Hiss(), 700f);
+                thump = Smooth(thump, Mathf.Sin(2f * Mathf.PI * 95f * t), 400f);
+                float envelope = Mathf.Exp(-22f * t);
+                data[i] = (low * 1.2f + thump * 0.8f) * envelope;
+            }
+            return Finish("chop", data);
+        }
+
+        static AudioClip MakeSnap()
+        {
+            var data = Buffer(0.55f);
+            float low = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                low = Smooth(low, Hiss(), 2600f);
+                float crack = Mathf.Exp(-38f * t) + 0.5f * Mathf.Exp(-30f * Mathf.Abs(t - 0.06f));
+                float creak = Mathf.Sin(2f * Mathf.PI * (200f - 110f * t) * t) * Mathf.Exp(-7f * t);
+                data[i] = low * crack + creak * 0.35f;
+            }
+            return Finish("snap", data);
+        }
+
+        static AudioClip MakeCrash()
+        {
+            var data = Buffer(1.5f);
+            float low = 0f, rumble = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                low = Smooth(low, Hiss(), 900f);
+                rumble = Smooth(rumble, Hiss(), 120f);
+                float swell = Mathf.Min(t / 0.12f, 1f) * Mathf.Exp(-2.2f * t);
+                data[i] = (low * 0.7f + rumble * 1.6f) * swell;
+            }
+            return Finish("crash", data);
+        }
+
+        static AudioClip MakeStroke()
+        {
+            var data = Buffer(0.4f);
+            float low = 0f, lower = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float sample = Hiss();
+                low = Smooth(low, sample, 3200f);
+                lower = Smooth(lower, sample, 420f);
+                float envelope = Mathf.Sin(Mathf.PI * t / 0.4f);
+                data[i] = (low - lower) * envelope;
+            }
+            return Finish("stroke", data, 0.7f);
+        }
+
+        static AudioClip MakeChisel()
+        {
+            // One second that loops, with a slow wobble so the loop point does not stick out.
+            var data = Buffer(1f);
+            float low = 0f, lower = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float sample = Hiss();
+                low = Smooth(low, sample, 2400f);
+                lower = Smooth(lower, sample, 500f);
+                float wobble = 0.82f + 0.18f * Mathf.Sin(2f * Mathf.PI * 3f * t);
+                data[i] = (low - lower) * wobble;
+            }
+
+            // Fade the seam so the loop does not click.
+            int fade = Rate / 200;
+            for (int i = 0; i < fade; i++)
+            {
+                float k = (float)i / fade;
+                data[i] *= k;
+                data[data.Length - 1 - i] *= k;
+            }
+            return Finish("chisel", data, 0.6f);
+        }
+
+        static AudioClip MakeSpin()
+        {
+            var data = Buffer(0.9f);
+            float low = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                low = Smooth(low, Hiss(), 1200f);
+                float hertz = 90f + 180f * Mathf.Min(t / 0.5f, 1f);
+                float motor = Mathf.Sin(2f * Mathf.PI * hertz * t);
+                float envelope = Mathf.Min(t / 0.08f, 1f) * Mathf.Exp(-1.6f * t);
+                data[i] = (motor * 0.8f + low * 0.5f) * envelope;
+            }
+            return Finish("spin", data, 0.5f);
+        }
+
+        static AudioClip MakeCoin()
+        {
+            var data = Buffer(0.45f);
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float first = Mathf.Sin(2f * Mathf.PI * 1180f * t) * Mathf.Exp(-9f * t);
+                float second = Mathf.Sin(2f * Mathf.PI * 1760f * t) * Mathf.Exp(-13f * t);
+                float late = t > 0.08f
+                    ? Mathf.Sin(2f * Mathf.PI * 2360f * (t - 0.08f)) * Mathf.Exp(-16f * (t - 0.08f))
+                    : 0f;
+                data[i] = first * 0.6f + second * 0.4f + late * 0.35f;
+            }
+            return Finish("coin", data, 0.55f);
+        }
+
+        static AudioClip MakeTap()
+        {
+            var data = Buffer(0.14f);
+            float low = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                low = Smooth(low, Hiss(), 1100f);
+                data[i] = low * Mathf.Exp(-48f * t);
+            }
+            return Finish("tap", data, 0.6f);
+        }
+
+        static AudioClip MakeClunk()
+        {
+            var data = Buffer(0.3f);
+            float low = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                low = Smooth(low, Hiss(), 260f);
+                float body = Mathf.Sin(2f * Mathf.PI * 72f * t);
+                data[i] = (low * 1.4f + body * 0.6f) * Mathf.Exp(-15f * t);
+            }
+            return Finish("clunk", data, 0.65f);
+        }
+    }
+}

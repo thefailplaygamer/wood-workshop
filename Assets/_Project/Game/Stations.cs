@@ -5,7 +5,8 @@ using WoodWorkshop.Core.Economy;
 namespace WoodWorkshop.Game
 {
     /// <summary>
-    /// The store. A full hand puts the stack in, an empty hand opens it and takes something out.
+    /// The store. It opens as a grid of slots, and things move in and out by dragging, so you
+    /// decide what goes where instead of a key deciding for you.
     /// </summary>
     public sealed class Crate : MonoBehaviour, IInteractable
     {
@@ -21,36 +22,21 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime == null) return Label;
 
-            var pack = runtime.Company.Pack;
-            if (pack.HasSelection)
-                return "[E] " + runtime.Content.DisplayName(pack.SelectedKey) + " einlagern";
-
             int total = runtime.Company.Store.TotalItems;
-            if (total == 0) return Label + ", leer";
+            if (total == 0) return "[E] " + Label + " öffnen, leer";
             return "[E] " + Label + " öffnen, " + GameText.Pieces(total) + " drin";
         }
 
-        public bool CanInteract(PlayerActor actor)
-        {
-            var runtime = GameRuntime.Instance;
-            if (Open != null || runtime == null) return false;
-            return runtime.Company.Pack.HasSelection || runtime.Company.Store.TotalItems > 0;
-        }
+        public bool CanInteract(PlayerActor actor) => Open == null;
 
         public void Interact(PlayerActor actor)
         {
-            var runtime = GameRuntime.Instance;
-            if (runtime == null) return;
-
-            if (runtime.Company.Pack.HasSelection)
-            {
-                Store(runtime);
-                return;
-            }
+            if (GameRuntime.Instance == null) return;
 
             Open = this;
             Notice = null;
             InputGate.Mode = InputGate.State.Menu;
+            Sounds.Play(Sounds.Tap, transform.position, 0.6f);
         }
 
         public void Close()
@@ -60,8 +46,8 @@ namespace WoodWorkshop.Game
             InputGate.Mode = InputGate.State.Play;
         }
 
-        /// <summary>Moves the whole held stack into the store.</summary>
-        static void Store(GameRuntime runtime)
+        /// <summary>Moves the whole held stack into the store. Used by the console and by tests.</summary>
+        public static void Store(GameRuntime runtime)
         {
             var pack = runtime.Company.Pack;
             var key = pack.SelectedKey;
@@ -122,36 +108,21 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime == null) return "Verkaufsstand";
 
-            var pack = runtime.Company.Pack;
-            if (pack.HasSelection)
-                return "[E] " + runtime.Content.DisplayName(pack.SelectedKey) + " auslegen";
-
             var value = Value(runtime);
-            if (value.Cents <= 0) return "Verkaufsstand, nichts ausgelegt";
+            if (value.Cents <= 0) return "[E] Stand öffnen, nichts ausgelegt";
             return "[E] Stand öffnen, " + value + " ausgelegt";
         }
 
-        public bool CanInteract(PlayerActor actor)
-        {
-            var runtime = GameRuntime.Instance;
-            if (Open != null || runtime == null) return false;
-            return runtime.Company.Pack.HasSelection || runtime.Company.Stand.TotalItems > 0;
-        }
+        public bool CanInteract(PlayerActor actor) => Open == null;
 
         public void Interact(PlayerActor actor)
         {
-            var runtime = GameRuntime.Instance;
-            if (runtime == null) return;
-
-            if (runtime.Company.Pack.HasSelection)
-            {
-                Lay(runtime);
-                return;
-            }
+            if (GameRuntime.Instance == null) return;
 
             Open = this;
             Notice = null;
             InputGate.Mode = InputGate.State.Menu;
+            Sounds.Play(Sounds.Tap, transform.position, 0.6f);
         }
 
         public void Close()
@@ -161,8 +132,8 @@ namespace WoodWorkshop.Game
             InputGate.Mode = InputGate.State.Play;
         }
 
-        /// <summary>Puts the held stack on the counter.</summary>
-        static void Lay(GameRuntime runtime)
+        /// <summary>Puts the held stack on the counter. Used by the console and by tests.</summary>
+        public static void Lay(GameRuntime runtime)
         {
             var pack = runtime.Company.Pack;
             var key = pack.SelectedKey;
@@ -227,6 +198,7 @@ namespace WoodWorkshop.Game
 
             company.Stand.Clear();
             company.Wallet.Earn(total);
+            Sounds.Play(Sounds.Coin, Camera.main != null ? Camera.main.transform.position : Vector3.zero, 0.8f);
             runtime.Note("[Verkauf] " + GameText.Pieces(sold) + " für " + total);
             Notice = GameText.Pieces(sold) + " verkauft";
             return total;

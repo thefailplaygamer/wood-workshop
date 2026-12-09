@@ -43,6 +43,7 @@ namespace WoodWorkshop.Game
                 return false;
             }
 
+            Sounds.Play(Sounds.Tap, item.transform.position, 0.6f, Random.Range(0.95f, 1.15f));
             Destroy(item.gameObject);
             Pack.SelectFilled();
             Refresh(true);
@@ -73,6 +74,7 @@ namespace WoodWorkshop.Game
             Vector3 at = HoldPoint.position + HoldPoint.forward * 0.45f;
             var item = ItemFactory.Spawn(key, at, null);
             item.MakePhysical(HoldPoint.forward * 1.6f, Random.insideUnitSphere * 2f);
+            Sounds.Play(Sounds.Clunk, at, 0.4f, 1.3f);
 
             Refresh(true);
         }
@@ -119,7 +121,8 @@ namespace WoodWorkshop.Game
             if (runtime == null || Controller == null) return;
 
             float load = pack.Load(runtime.Company.CarryLimit);
-            Controller.SpeedFactor = Mathf.Lerp(1f, 0.42f, load);
+            float legs = runtime.Company.Multiplier("walk_speed", runtime.Content);
+            Controller.SpeedFactor = Mathf.Lerp(1f, 0.42f, load) * legs;
             Controller.CanJump = load < 0.6f;
         }
 

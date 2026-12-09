@@ -1,0 +1,67 @@
+namespace WoodWorkshop.Core.Minigames
+{
+    /// <summary>
+    /// The timing bar behind every piece of handwork: a marker runs back and forth, hitting the
+    /// green counts, missing it costs.
+    ///
+    /// It gets harder with every good hit and easier with every miss, so it settles at whatever
+    /// the player can actually do instead of being one fixed difficulty for everyone.
+    /// </summary>
+    public sealed class RhythmBar
+    {
+        public float WideHalf = 0.085f;
+        public float NarrowHalf = 0.022f;
+        public float SlowSpeed = 1.15f;
+        public float SpeedStep = 0.16f;
+        /// <summary>How much the green shrinks per good hit.</summary>
+        public float Tighten = 0.82f;
+
+        /// <summary>How many good hits in a row have piled up. Misses take it back down.</summary>
+        public int Level { get; private set; }
+        public float Phase { get; private set; } = 0.5f;
+
+        int _direction = 1;
+
+        public float Half
+        {
+            get
+            {
+                float half = WideHalf;
+                for (int i = 0; i < Level; i++) half *= Tighten;
+                return half < NarrowHalf ? NarrowHalf : half;
+            }
+        }
+
+        public float Speed => SlowSpeed + SpeedStep * Level;
+
+        public bool InBand => (Phase > 0.5f ? Phase - 0.5f : 0.5f - Phase) <= Half;
+
+        public void Advance(float deltaTime)
+        {
+            if (deltaTime <= 0f) return;
+
+            Phase += _direction * Speed * deltaTime;
+            while (Phase > 1f || Phase < 0f)
+            {
+                if (Phase > 1f) { Phase = 2f - Phase; _direction = -1; }
+                if (Phase < 0f) { Phase = -Phase; _direction = 1; }
+            }
+        }
+
+        /// <summary>One swing or one stroke. True when it landed in the green.</summary>
+        public bool Strike()
+        {
+            bool good = InBand;
+            if (good) Level++;
+            else if (Level > 0) Level--;
+            return good;
+        }
+
+        public void Reset()
+        {
+            Level = 0;
+            Phase = 0.5f;
+            _direction = 1;
+        }
+    }
+}

@@ -1,0 +1,140 @@
+using UnityEngine;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
+
+namespace WoodWorkshop.UI
+{
+    /// <summary>
+    /// A symbol per item, drawn from rectangles in the colour of its wood. Placeholder art, but
+    /// a shape and a colour are read faster than a word, and a slot full of text tells you
+    /// nothing at a glance.
+    /// </summary>
+    public static class ItemIcon
+    {
+        public static void Paint(Rect box, ItemKey key, ContentDatabase content)
+        {
+            if (string.IsNullOrEmpty(key.ItemId)) return;
+
+            Color wood = Colour(key, content);
+            Color dark = wood * 0.62f;
+            dark.a = 1f;
+            Color light = Color.Lerp(wood, Color.white, 0.3f);
+
+            // A square to draw in, centred, so a wide slot does not stretch the symbol.
+            float size = Mathf.Min(box.width, box.height);
+            var area = new Rect(box.center.x - size / 2f, box.center.y - size / 2f, size, size);
+
+            switch (key.ItemId)
+            {
+                case "log": Log(area, wood, dark); break;
+                case "billet": Block(area, 0.62f, 0.44f, wood, dark, light); break;
+                case "blank": Block(area, 0.26f, 0.68f, wood, dark, light); break;
+                case "dowel_8x40": Dowels(area, wood, dark, light); break;
+                case "offcut": Wedge(area, wood, dark); break;
+                case "firewood": Bundle(area, wood, dark); break;
+                case "sawdust": Heap(area, wood, dark); break;
+                default: Block(area, 0.5f, 0.5f, wood, dark, light); break;
+            }
+
+            if (key.Quality == Quality.Sanded || key.Quality == Quality.Waxed)
+                Draw.Fill(new Rect(area.x + size * 0.08f, area.y + size * 0.08f, size * 0.1f, size * 0.1f),
+                          new Color(1f, 0.95f, 0.7f, 0.9f));
+        }
+
+        static Color Colour(ItemKey key, ContentDatabase content)
+        {
+            var item = content != null ? content.Item(key.ItemId) : null;
+            if (item != null && !item.HasWood) return new Color(0.78f, 0.72f, 0.58f);
+
+            var wood = content != null && key.WoodId != null ? content.Wood(key.WoodId) : null;
+            Color colour;
+            if (wood != null && ColorUtility.TryParseHtmlString(wood.ColorHex, out colour)) return colour;
+            return new Color(0.76f, 0.58f, 0.36f);
+        }
+
+        /// <summary>Lying down, with darker ends for the cut faces.</summary>
+        static void Log(Rect a, Color wood, Color dark)
+        {
+            float height = a.height * 0.38f;
+            var body = new Rect(a.x + a.width * 0.04f, a.center.y - height / 2f, a.width * 0.92f, height);
+            Draw.Fill(body, wood);
+            Draw.Fill(new Rect(body.x, body.y, body.width * 0.12f, body.height), dark);
+            Draw.Fill(new Rect(body.xMax - body.width * 0.12f, body.y, body.width * 0.12f, body.height), dark);
+
+            // Bark, a couple of lines along the grain.
+            Draw.Fill(new Rect(body.x, body.y + body.height * 0.22f, body.width, 1f), dark);
+            Draw.Fill(new Rect(body.x, body.y + body.height * 0.7f, body.width, 1f), dark);
+        }
+
+        /// <summary>A block with a lighter top face, enough to read as solid.</summary>
+        static void Block(Rect a, float wide, float tall, Color wood, Color dark, Color light)
+        {
+            float width = a.width * wide;
+            float height = a.height * tall;
+            var face = new Rect(a.center.x - width / 2f, a.center.y - height / 2f + a.height * 0.06f, width, height);
+
+            Draw.Fill(face, wood);
+            Draw.Fill(new Rect(face.x, face.y - a.height * 0.1f, width, a.height * 0.1f), light);
+            Draw.Fill(new Rect(face.xMax - width * 0.16f, face.y, width * 0.16f, face.height), dark);
+        }
+
+        static void Dowels(Rect a, Color wood, Color dark, Color light)
+        {
+            float width = a.width * 0.13f;
+            for (int i = 0; i < 3; i++)
+            {
+                float height = a.height * (0.62f - i * 0.06f);
+                var rod = new Rect(a.x + a.width * (0.26f + i * 0.2f), a.center.y - height / 2f, width, height);
+                Draw.Fill(rod, wood);
+                Draw.Fill(new Rect(rod.x, rod.y, width * 0.3f, rod.height), light);
+                Draw.Fill(new Rect(rod.x, rod.y, width, 2f), dark);
+            }
+        }
+
+        /// <summary>Offcuts are wedges, the bit nobody wanted.</summary>
+        static void Wedge(Rect a, Color wood, Color dark)
+        {
+            int rows = 9;
+            float rowHeight = a.height * 0.5f / rows;
+            for (int i = 0; i < rows; i++)
+            {
+                float width = a.width * 0.72f * (1f - (float)i / rows);
+                Draw.Fill(new Rect(a.x + a.width * 0.14f, a.center.y - a.height * 0.25f + i * rowHeight,
+                                   width, rowHeight + 0.5f),
+                          i == 0 ? dark : wood);
+            }
+        }
+
+        static void Bundle(Rect a, Color wood, Color dark)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                float height = a.height * (0.58f + (i % 2) * 0.08f);
+                var stick = new Rect(a.x + a.width * (0.22f + i * 0.15f), a.center.y - height / 2f,
+                                     a.width * 0.1f, height);
+                Draw.Fill(stick, i % 2 == 0 ? wood : wood * 0.85f);
+            }
+            Draw.Fill(new Rect(a.x + a.width * 0.16f, a.center.y - a.height * 0.04f, a.width * 0.68f,
+                               a.height * 0.08f), dark);
+        }
+
+        /// <summary>A heap of specks. Same every time, because the scatter is seeded.</summary>
+        static void Heap(Rect a, Color wood, Color dark)
+        {
+            int seed = 991;
+            for (int i = 0; i < 26; i++)
+            {
+                seed = seed * 1103515245 + 12345;
+                float u = ((seed >> 10) & 0x3FF) / 1023f;
+                seed = seed * 1103515245 + 12345;
+                float v = ((seed >> 10) & 0x3FF) / 1023f;
+
+                float spread = 0.52f * (1f - v * 0.7f);
+                float x = a.center.x + (u - 0.5f) * a.width * spread * 2f;
+                float y = a.center.y + a.height * 0.26f - v * a.height * 0.42f;
+                float speck = a.width * 0.055f;
+                Draw.Fill(new Rect(x, y, speck, speck), i % 4 == 0 ? dark : wood);
+            }
+        }
+    }
+}

@@ -6,7 +6,7 @@ namespace WoodWorkshop.UI
 {
     /// <summary>
     /// Side view of the spinning blank. Each bar is one slice of the wood, the green band is the
-    /// target, the red line is where it snaps.
+    /// target, the red line is where it snaps and the bright line is where the chisel rides.
     /// </summary>
     public sealed class LathePanel : MonoBehaviour
     {
@@ -50,19 +50,40 @@ namespace WoodWorkshop.UI
 
             Edge(stock, mid, scale, job.Target - job.Tolerance, new Color(0.85f, 0.3f, 0.25f, 0.9f));
 
+            // Where the chisel rides. Red once the next pass would tear instead of cut.
+            bool tooDeep = job.TooDeepAt(lathe.Cursor);
+            var depthColour = tooDeep
+                ? new Color(0.95f, 0.45f, 0.2f, 0.95f)
+                : new Color(0.55f, 0.8f, 1f, 0.95f);
+            Edge(stock, mid, scale, job.Depth, depthColour);
+
             float cursorX = stock.x + stock.width * lathe.Cursor;
             Draw.Fill(new Rect(cursorX - 1.5f, stock.y - 14f, 3f, stock.height + 28f),
                       new Color(1f, 0.95f, 0.8f, 0.9f));
 
-            Draw.Shadowed(new Rect(panel.x + 30f, panel.y + 18f, 500f, 24f),
-                          "Drechseln", _line);
-            Draw.Shadowed(new Rect(panel.x + 150f, panel.y + 18f, 260f, 24f),
-                          "gleichmäßig: " + Mathf.RoundToInt(job.Evenness * 100f) + " %", _line);
+            // The bite, drawn where it happens: the wood this pass would take at the chisel.
+            float bite = job.BiteAt(lathe.Cursor);
+            if (bite > 0f)
+            {
+                float top = (job.Depth + bite) * scale;
+                float bottom = job.Depth * scale;
+                var colour = new Color(depthColour.r, depthColour.g, depthColour.b, 0.35f);
+                Draw.Fill(new Rect(cursorX - 9f, mid - top, 18f, top - bottom), colour);
+                Draw.Fill(new Rect(cursorX - 9f, mid + bottom, 18f, top - bottom), colour);
+            }
+
+            Draw.Shadowed(new Rect(panel.x + 30f, panel.y + 18f, 500f, 24f), "Drechseln", _line);
+            Draw.Shadowed(new Rect(panel.x + 150f, panel.y + 18f, 300f, 24f),
+                          "gleichmäßig: " + Mathf.RoundToInt(job.Evenness * 100f) + " %" +
+                          (job.Torn > 0 ? ", ausgerissen" : ""), _line);
             Draw.Bar(new Rect(panel.x + panel.width - 290f, panel.y + 22f, 260f, 14f),
                      job.Completion, new Color(0.8f, 0.65f, 0.3f));
 
             Draw.Shadowed(new Rect(panel.x, panel.yMax - 30f, panel.width, 24f),
-                          "Maus waagerecht ziehen, ruhig und gleichmäßig. [Esc] abbrechen", _center);
+                          tooDeep
+                              ? "Zu tiefer Span, Maus zurückziehen"
+                              : "Maus waagerecht führt den Beitel, vor und zurück stellt die Spantiefe. [Esc] abbrechen",
+                          _center);
         }
 
         static Color Colour(LatheJob job, float radius)
