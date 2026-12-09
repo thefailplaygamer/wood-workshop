@@ -20,6 +20,12 @@ namespace WoodWorkshop.Core
         /// it is saved, it is sent to guests and it runs without Unity.
         /// </summary>
         public readonly Production.Factory Factory = new Production.Factory();
+
+        /// <summary>
+        /// Every section of transport. Same deal as the machines: it belongs to the firm, it is
+        /// saved, and it runs without Unity.
+        /// </summary>
+        public readonly Production.Conveyors Conveyors = new Production.Conveyors();
         public SimClock Clock = new SimClock();
 
         /// <summary>Everybody who works here, each with their own pack.</summary>
@@ -214,6 +220,78 @@ namespace WoodWorkshop.Core
             if (machine == null) Wallet.Earn(new Money(def.PriceCents));
 
             return machine;
+        }
+
+        /// <summary>
+        /// Buys one section of transport and has it delivered near the spot asked for. The
+        /// height is where its surface lies, which is what a chute lives off.
+        /// </summary>
+        public Production.Belt TryBuyBelt(BeltDef def, float wishX, float wishZ, float yaw,
+                                          float height, out string note)
+        {
+            note = null;
+
+            if (def == null)
+            {
+                note = "Den Abschnitt gibt es nicht";
+                return null;
+            }
+
+            if (def.PriceCents <= 0)
+            {
+                note = "Der ist nicht zu kaufen";
+                return null;
+            }
+
+            float x, z;
+            if (!Conveyors.FreeSpotNear(_content, Factory, def, wishX, wishZ, yaw, height, out x, out z))
+            {
+                note = "Kein Platz dafür";
+                return null;
+            }
+
+            if (!Wallet.TrySpend(new Money(def.PriceCents)))
+            {
+                note = "Reicht nicht";
+                return null;
+            }
+
+            var belt = Conveyors.Place(_content, Factory, def.Id, x, z, yaw, height, out note);
+            if (belt == null) Wallet.Earn(new Money(def.PriceCents));
+
+            return belt;
+        }
+
+        /// <summary>
+        /// Takes a section away again, half the price comes back. It has to be empty, for the
+        /// same reason a machine does: nothing disappears on the way out.
+        /// </summary>
+        public bool ScrapBelt(Production.Belt belt, out string note)
+        {
+            note = null;
+
+            if (belt == null)
+            {
+                note = "Den Abschnitt gibt es nicht";
+                return false;
+            }
+
+            if (belt.Load.Count > 0)
+            {
+                note = "Erst abräumen";
+                return false;
+            }
+
+            var def = _content != null ? _content.Belt(belt.KindId) : null;
+
+            if (!Conveyors.Remove(belt))
+            {
+                note = "Der liegt hier nicht";
+                return false;
+            }
+
+            if (def != null && def.PriceCents > 0) Wallet.Earn(new Money(def.PriceCents / 2));
+            return true;
         }
 
         /// <summary>

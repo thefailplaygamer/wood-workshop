@@ -26,8 +26,10 @@ namespace WoodWorkshop.Game
             EnsureSun();
             Player = CreatePlayer(root, spawn);
 
-            // One component for all machines, so no machine gets an Update of its own.
+            // One component for all machines and one for all transport, so nothing down there
+            // gets an Update of its own.
             root.gameObject.AddComponent<Machines>();
+            root.gameObject.AddComponent<Belts>();
 
             // The lobby rides along from the start. Alone it costs nothing and does nothing.
             root.gameObject.AddComponent<NetGame>();
@@ -54,6 +56,7 @@ namespace WoodWorkshop.Game
             if (Shop.Open != null) Shop.Open.Close();
             Lathe.Forget();
             Machines.Clear();
+            Belts.Clear();
             NetThings.Forget();
 
             if (Player != null) Object.DestroyImmediate(Player.gameObject);

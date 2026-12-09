@@ -28,6 +28,7 @@ namespace WoodWorkshop.Net
             foreach (var id in company.UnlockedUpgrades) writer.Text(id);
 
             WriteMachines(company, writer);
+            WriteBelts(company, writer);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -63,6 +64,7 @@ namespace WoodWorkshop.Net
             }
 
             ReadMachines(company, reader);
+            ReadBelts(company, reader);
 
             int count = reader.Byte();
             var members = new List<CrewMember>();
@@ -175,6 +177,99 @@ namespace WoodWorkshop.Net
             }
 
             factory.Trim(count);
+        }
+
+        /// <summary>
+        /// Transport. A section is cheap to send: where it lies, how high, and the parcels on
+        /// it with their slot. A guest never steps it, so the host's picture is the truth.
+        /// </summary>
+        static void WriteBelts(CompanyState company, NetWriter writer)
+        {
+            var belts = company.Conveyors;
+            int count = belts.Count < 255 ? belts.Count : 255;
+
+            writer.Byte((byte)count);
+
+            for (int i = 0; i < count; i++)
+            {
+                var belt = belts.At(i);
+
+                writer.Text(belt.KindId);
+                writer.Short((short)(belt.X * 100f));
+                writer.Short((short)(belt.Z * 100f));
+                writer.Byte((byte)(Factory.Quarter(belt.Yaw) / 90f));
+                writer.Short((short)(belt.Height * 100f));
+                writer.Byte((byte)belt.Stop);
+
+                int load = belt.Load.Count < 255 ? belt.Load.Count : 255;
+                writer.Byte((byte)load);
+
+                for (int r = 0; r < load; r++)
+                {
+                    var ride = belt.Load[r];
+
+                    writer.Text(ride.Key.ItemId);
+                    writer.Text(ride.Key.WoodId);
+                    writer.Byte((byte)ride.Key.Quality);
+                    writer.Short((short)ride.Count);
+                    writer.Byte((byte)ride.Slot);
+                }
+            }
+        }
+
+        static void ReadBelts(CompanyState company, NetReader reader)
+        {
+            var belts = company.Conveyors;
+            int count = reader.Byte();
+
+            for (int i = 0; i < count; i++)
+            {
+                string kind = reader.Text();
+                float x = reader.Short() / 100f;
+                float z = reader.Short() / 100f;
+                float yaw = reader.Byte() * 90f;
+                float height = reader.Short() / 100f;
+                var stop = (BeltStop)reader.Byte();
+
+                var belt = i < belts.Count ? belts.At(i) : null;
+
+                if (belt == null || belt.KindId != kind)
+                {
+                    belt = new Belt { KindId = kind };
+
+                    if (i < belts.Count) belts.Replace(i, belt);
+                    else belts.Adopt(belt);
+                }
+
+                belt.X = x;
+                belt.Z = z;
+                belt.Yaw = yaw;
+                belt.Height = height;
+                belt.Stop = stop;
+
+                int load = reader.Byte();
+                belt.Load.Clear();
+
+                for (int r = 0; r < load; r++)
+                {
+                    string item = reader.Text();
+                    string wood = reader.Text();
+                    var quality = (Quality)reader.Byte();
+                    int pieces = reader.Short();
+                    int slot = reader.Byte();
+
+                    if (string.IsNullOrEmpty(item)) continue;
+
+                    belt.Load.Add(new Ride
+                    {
+                        Key = new ItemKey(item, wood, quality),
+                        Count = pieces,
+                        Slot = slot
+                    });
+                }
+            }
+
+            belts.Trim(count);
         }
 
         static void WriteInventory(Inventory inventory, NetWriter writer)

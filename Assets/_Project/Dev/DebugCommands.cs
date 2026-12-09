@@ -746,6 +746,152 @@ namespace WoodWorkshop.Dev
                     }
                 });
 
+            CommandRegistry.Add("band",
+                "band [liste|<kennung>|auflegen|weg|kette]",
+                "Legt Transportabschnitte hin und baut eine Linie zum Ausprobieren",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    var belts = company.Conveyors;
+                    string what = args.Length > 1 ? args[1].ToLowerInvariant() : "liste";
+
+                    var player = Bootstrap.Player;
+                    var at = player != null ? player.transform.position : Vector3.zero;
+                    var near = belts.Nearest(at.x, at.z, 3f);
+
+                    switch (what)
+                    {
+                        case "liste":
+                            if (belts.Count == 0)
+                            {
+                                console.Print("Kein Abschnitt in der Werkstatt");
+                                console.Print("Zu haben: " + BeltKinds(runtime));
+                                return;
+                            }
+
+                            for (int i = 0; i < belts.Count; i++)
+                            {
+                                var belt = belts.At(i);
+
+                                console.Print(i + "  " + belt.KindId +
+                                              "  bei " + belt.X.ToString("0.0") + " / " +
+                                              belt.Z.ToString("0.0") +
+                                              "  Hoehe " + belt.Height.ToString("0.00") +
+                                              "  " + BeltThing.Says(belt) +
+                                              "  " + belt.Pieces + " Teile");
+                            }
+
+                            console.Print("Baender ziehen " + belts.PowerUse.ToString("0.0") + " kW");
+                            return;
+
+                        case "auflegen":
+                        {
+                            if (near == null)
+                            {
+                                console.Print("Kein Abschnitt in Reichweite");
+                                return;
+                            }
+
+                            int left = belts.PutOn(runtime.Content, near,
+                                                   new ItemKey("billet", "spruce"), 2);
+                            company.Cheated = true;
+                            console.Print(left == 0 ? "Liegt drauf" : "Kein Platz drauf");
+                            return;
+                        }
+
+                        case "weg":
+                        {
+                            if (near == null)
+                            {
+                                console.Print("Kein Abschnitt in Reichweite");
+                                return;
+                            }
+
+                            string note;
+                            console.Print(company.ScrapBelt(near, out note) ? "Weggeraeumt" : note);
+                            return;
+                        }
+
+                        case "kette":
+                        {
+                            // A whole line without playing up to it: a saw that runs by itself,
+                            // two sections and the crate at the end.
+                            company.Cheated = true;
+
+                            string note;
+                            var saw = company.Factory.Place(runtime.Content, "bandsaw_feed",
+                                                            2.3f, -1.6f, 0f, out note);
+                            if (saw == null)
+                            {
+                                console.Print("Die Saege passt nicht hin: " + note);
+                                return;
+                            }
+
+                            saw.Input.Add(new ItemKey("log", "spruce"), 4);
+
+                            float z = -0.2f;
+                            for (int i = 0; i < 2; i++)
+                            {
+                                var piece = belts.Place(runtime.Content, company.Factory, "motor_belt",
+                                                        2.3f, z, 0f, 0.9f, out note);
+                                if (piece == null)
+                                {
+                                    console.Print("Abschnitt " + i + " passt nicht hin: " + note);
+                                    return;
+                                }
+
+                                z += 1.8f;
+                            }
+
+                            company.Factory.PowerSupply = 9f;
+                            console.Print("Saege, zwei Baender und die Kiste am Ende. Niemand muss dabeistehen.");
+                            return;
+                        }
+
+                        default:
+                        {
+                            var def = runtime.Content.Belt(args[1]);
+                            if (def == null)
+                            {
+                                console.Print("Unbekannt. Zu haben: " + BeltKinds(runtime));
+                                return;
+                            }
+
+                            var head = player != null ? player.transform.forward : Vector3.forward;
+                            head.y = 0f;
+                            if (head.sqrMagnitude < 0.01f) head = Vector3.forward;
+                            head.Normalize();
+
+                            var spot = at + head * 2f;
+
+                            float x, z;
+                            if (!belts.FreeSpotNear(runtime.Content, company.Factory, def,
+                                                    spot.x, spot.z, 0f, 0.9f, out x, out z))
+                            {
+                                console.Print("Kein Platz dafuer");
+                                return;
+                            }
+
+                            string note;
+                            var laid = belts.Place(runtime.Content, company.Factory, def.Id,
+                                                   x, z, 0f, 0.9f, out note);
+                            if (laid == null)
+                            {
+                                console.Print(note);
+                                return;
+                            }
+
+                            company.Cheated = true;
+                            console.Print(def.Name + " liegt bei " + x.ToString("0.0") + " / " +
+                                          z.ToString("0.0"));
+                            return;
+                        }
+                    }
+                });
+
             CommandRegistry.Add("content", "content", "Laedt die JSON-Dateien neu", (args, console) =>
             {
                 var runtime = GameRuntime.Instance;
@@ -880,6 +1026,20 @@ namespace WoodWorkshop.Dev
             }
             return runtime.Company;
         }
+        /// <summary>Which sections of transport the content knows.</summary>
+        static string BeltKinds(GameRuntime runtime)
+        {
+            var text = new System.Text.StringBuilder();
+
+            foreach (var pair in runtime.Content.Belts)
+            {
+                if (text.Length > 0) text.Append(", ");
+                text.Append(pair.Key);
+            }
+
+            return text.ToString();
+        }
+
         /// <summary>Which machines the content knows, for the console's own help.</summary>
         static string Kinds(GameRuntime runtime)
         {

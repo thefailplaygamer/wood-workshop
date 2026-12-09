@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 5;
+        public const int CurrentSchemaVersion = 6;
 
         public static void Save(string path, SaveData data)
         {
@@ -157,6 +157,14 @@ namespace WoodWorkshop.Core.Saves
                 5, root =>
                 {
                     if (root["Machines"] == null) root["Machines"] = new JArray();
+                }
+            },
+
+            // Version 6 added transport. Same thing: an older workshop carries by hand.
+            {
+                6, root =>
+                {
+                    if (root["Belts"] == null) root["Belts"] = new JArray();
                 }
             },
         };

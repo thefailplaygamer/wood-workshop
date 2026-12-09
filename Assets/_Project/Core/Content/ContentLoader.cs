@@ -48,6 +48,7 @@ namespace WoodWorkshop.Core.Content
         public const string RecipesFile = "recipes.json";
         public const string MachinesFile = "machines.json";
         public const string UpgradesFile = "upgrades.json";
+        public const string BeltsFile = "belts.json";
 
         public static ContentLoadResult LoadDirectory(string directory)
         {
@@ -64,6 +65,7 @@ namespace WoodWorkshop.Core.Content
             ReadList<RecipeDef>(result, directory, RecipesFile, d => d.Id, d => result.Database.Add(d));
             ReadList<MachineDef>(result, directory, MachinesFile, d => d.Id, d => result.Database.Add(d));
             ReadList<UpgradeDef>(result, directory, UpgradesFile, d => d.Id, d => result.Database.Add(d));
+            ReadList<BeltDef>(result, directory, BeltsFile, d => d.Id, d => result.Database.Add(d));
 
             ContentValidator.Validate(result);
             return result;

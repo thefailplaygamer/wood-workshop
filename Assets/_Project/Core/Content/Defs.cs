@@ -105,6 +105,40 @@ namespace WoodWorkshop.Core.Content
         public float ServiceHours;
     }
 
+    /// <summary>
+    /// Ein Abschnitt Transport: Rutsche, Kurbelband, Motorband. Alle drei sind dasselbe Stück
+    /// Code mit anderen Zahlen, und genau daran hängt die Stufenleiter des Transports.
+    /// </summary>
+    public sealed class BeltDef
+    {
+        public string Id;
+        public string Name;
+        public string Note = "";
+        public int Stage = 1;
+        public AutomationLevel Level = AutomationLevel.Tool;
+        public long PriceCents;
+
+        /// <summary>Länge eines Abschnitts in Metern und wie viele Plätze darauf liegen.</summary>
+        public float Length = 1.5f;
+        public int Slots = 6;
+
+        /// <summary>
+        /// Tausendstel eines Platzes pro Takt. Ganze Zahl, damit nichts driftet: zweihundert
+        /// heißt ein Platz in fünf Takten, also eine halbe Sekunde.
+        /// </summary>
+        public int SlotThousandths = 200;
+
+        public float PowerKw;
+
+        /// <summary>Läuft nur, wenn das Ende tiefer liegt als der Anfang.</summary>
+        public bool NeedsSlope;
+
+        /// <summary>Läuft nur, solange jemand daneben kurbelt.</summary>
+        public bool NeedsCrank;
+
+        public float Width = 0.5f;
+    }
+
     public sealed class UpgradeDef
     {
         public string Id;

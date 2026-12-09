@@ -25,6 +25,7 @@ namespace WoodWorkshop.Core.Saves
             Write(data.Store, company.Store);
             Write(data.Stand, company.Stand);
             WriteMachines(data, company);
+            WriteBelts(data, company);
 
             foreach (var member in company.Crew.Members)
             {
@@ -82,6 +83,69 @@ namespace WoodWorkshop.Core.Saves
         /// Machines back into the hall, exactly where they stood. Nothing is asked about
         /// whether they fit, because a save is a fact and not a proposal.
         /// </summary>
+        static void WriteBelts(SaveData into, CompanyState company)
+        {
+            foreach (var belt in company.Conveyors.All)
+            {
+                var saved = new SavedBelt
+                {
+                    Kind = belt.KindId,
+                    X = belt.X,
+                    Z = belt.Z,
+                    Yaw = belt.Yaw,
+                    Height = belt.Height,
+                    Carry = belt.Carry
+                };
+
+                for (int i = 0; i < belt.Load.Count; i++)
+                {
+                    var ride = belt.Load[i];
+
+                    saved.Load.Add(new SavedRide
+                    {
+                        Item = ride.Key.ItemId,
+                        Wood = ride.Key.WoodId,
+                        Quality = (int)ride.Key.Quality,
+                        Count = ride.Count,
+                        Slot = ride.Slot
+                    });
+                }
+
+                into.Belts.Add(saved);
+            }
+        }
+
+        static void ReadBelts(CompanyState company, SaveData data, ContentDatabase content)
+        {
+            if (data.Belts == null) return;
+
+            foreach (var saved in data.Belts)
+            {
+                if (content != null && content.Belt(saved.Kind) == null) continue;
+
+                var belt = new Production.Belt
+                {
+                    KindId = saved.Kind,
+                    X = saved.X,
+                    Z = saved.Z,
+                    Yaw = saved.Yaw,
+                    Height = saved.Height,
+                    Carry = saved.Carry
+                };
+
+                if (saved.Load != null)
+                    foreach (var ride in saved.Load)
+                        belt.Load.Add(new Production.Ride
+                        {
+                            Key = new ItemKey(ride.Item, ride.Wood, (Quality)ride.Quality),
+                            Count = ride.Count,
+                            Slot = ride.Slot
+                        });
+
+                company.Conveyors.Adopt(belt);
+            }
+        }
+
         static void ReadMachines(CompanyState company, SaveData data, ContentDatabase content)
         {
             if (data.Machines == null) return;
@@ -139,6 +203,7 @@ namespace WoodWorkshop.Core.Saves
             foreach (var id in data.UnlockedWoods) company.UnlockedWoods.Add(id);
             Read(company.Store, data.Store);
             ReadMachines(company, data, content);
+            ReadBelts(company, data, content);
             Read(company.Stand, data.Stand);
 
             if (data.Crew != null && data.Crew.Count > 0)

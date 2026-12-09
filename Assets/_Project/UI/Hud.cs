@@ -108,10 +108,11 @@ namespace WoodWorkshop.UI
 
         void Prompt(float w, float h)
         {
-            string prompt = Machines.Hauling ? Machines.Hint : Interactor.Prompt;
+            string prompt = Machines.Hauling ? Machines.Hint
+                            : Belts.Hauling ? Belts.Hint : Interactor.Prompt;
             if (string.IsNullOrEmpty(prompt)) return;
 
-            GUI.color = Machines.Hauling || Interactor.Ready
+            GUI.color = Machines.Hauling || Belts.Hauling || Interactor.Ready
                         ? Color.white : new Color(0.75f, 0.75f, 0.75f);
             Draw.Shadowed(new Rect(w / 2f - 300f, h / 2f + 40f, 600f, 26f), prompt, _center);
             GUI.color = Color.white;

@@ -146,6 +146,50 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(3, loaded.Output.SlotCount);
         }
 
+        /// <summary>
+        /// A section of transport lies where it lay, at the height it lay, with its parcels on
+        /// their slots. Height above all: a chute that comes back flat would stop working.
+        /// </summary>
+        [Test]
+        public void TransportLiegtNachDemLadenWiederDa()
+        {
+            var content = Content();
+            content.Add(new ItemDef { Id = "billet", Name = "Abschnitt", StackSize = 8 });
+            content.Add(new WoodDef { Id = "beech", Name = "Buche" });
+            content.Add(new BeltDef
+            {
+                Id = "chute", Name = "Rutsche", Length = 1.5f, Slots = 6, SlotThousandths = 300,
+                NeedsSlope = true, PriceCents = 900
+            });
+
+            var company = new CompanyState(content, new Money(0));
+
+            string note;
+            var belt = company.Conveyors.Place(content, company.Factory, "chute",
+                                               1.5f, -2.5f, 90f, 1.3f, out note);
+            Assert.IsNotNull(belt, note);
+
+            company.Conveyors.PutOn(content, belt, new ItemKey("billet", "beech"), 3);
+            belt.Carry = 150;
+
+            var back = SaveMapper.FromSave(SaveMapper.ToSave(company), content);
+
+            Assert.AreEqual(1, back.Conveyors.Count, "Der Abschnitt ist nicht mitgekommen");
+
+            var loaded = back.Conveyors.At(0);
+            Assert.AreEqual("chute", loaded.KindId);
+            Assert.AreEqual(1.5f, loaded.X, 0.001f);
+            Assert.AreEqual(-2.5f, loaded.Z, 0.001f);
+            Assert.AreEqual(90f, loaded.Yaw, 0.001f);
+            Assert.AreEqual(1.3f, loaded.Height, 0.001f, "Die Hoehe ist weg");
+            Assert.AreEqual(150, loaded.Carry, "Der Rest des Takts ist weg");
+            Assert.AreEqual(1, loaded.Load.Count, "Die Ware ist weg");
+            Assert.AreEqual("billet", loaded.Load[0].Key.ItemId);
+            Assert.AreEqual("beech", loaded.Load[0].Key.WoodId, "Das Holz ist weg");
+            Assert.AreEqual(3, loaded.Load[0].Count);
+            Assert.AreEqual(0, loaded.Load[0].Slot);
+        }
+
         /// <summary>A save from before the machines loads with an empty hall and keeps the rest.</summary>
         [Test]
         public void EinStandOhneMaschinenBleibtLesbar()
@@ -160,9 +204,12 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(SaveSystem.CurrentSchemaVersion, data.SchemaVersion);
             Assert.IsNotNull(data.Machines, "Die Maschinenliste fehlt ganz");
             Assert.AreEqual(0, data.Machines.Count, "Aus dem Nichts sind Maschinen aufgetaucht");
+            Assert.IsNotNull(data.Belts, "Die Bandliste fehlt ganz");
+            Assert.AreEqual(0, data.Belts.Count, "Aus dem Nichts sind Baender aufgetaucht");
 
             var company = SaveMapper.FromSave(data, Content());
             Assert.AreEqual(0, company.Factory.Count);
+            Assert.AreEqual(0, company.Conveyors.Count);
             Assert.AreEqual(4200L, company.Wallet.Balance.Cents, "Der Rest ist bei der Migration verloren gegangen");
         }
 

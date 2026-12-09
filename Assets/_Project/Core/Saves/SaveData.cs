@@ -47,6 +47,32 @@ namespace WoodWorkshop.Core.Saves
         public List<SavedStack> Output = new List<SavedStack>();
     }
 
+    /// <summary>One parcel on a belt, on its whole slot.</summary>
+    public sealed class SavedRide
+    {
+        public string Item;
+        public string Wood;
+        public int Quality;
+        public int Count;
+        public int Slot;
+    }
+
+    /// <summary>
+    /// One section of transport, where it lies and what is on it. Height is in there, because a
+    /// chute that loads back flat would stop working.
+    /// </summary>
+    public sealed class SavedBelt
+    {
+        public string Kind;
+        public float X;
+        public float Z;
+        public float Yaw;
+        public float Height;
+        public int Carry;
+
+        public List<SavedRide> Load = new List<SavedRide>();
+    }
+
     public sealed class SaveData
     {
         public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
@@ -64,6 +90,7 @@ namespace WoodWorkshop.Core.Saves
         public List<string> UnlockedWoods = new List<string>();
         public List<SavedStack> Store = new List<SavedStack>();
         public List<SavedMachine> Machines = new List<SavedMachine>();
+        public List<SavedBelt> Belts = new List<SavedBelt>();
         public List<SavedCrewMember> Crew = new List<SavedCrewMember>();
 
         /// <summary>

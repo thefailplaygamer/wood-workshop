@@ -52,6 +52,7 @@ namespace WoodWorkshop.UI
 
             float y = 0f;
             y = MachineRows(runtime, inside.width, y);
+            y = BeltRows(runtime, inside.width, y);
             y = Section(runtime, inside.width, y, false, "Werkzeug", "Hängt an der Wand und wird benutzt");
             Section(runtime, inside.width, y, true, "Mannschaft", "Gilt für alle in der Lobby");
 
@@ -70,12 +71,15 @@ namespace WoodWorkshop.UI
             foreach (var pair in runtime.Content.Machines)
                 if (pair.Value.PriceCents > 0) machines++;
 
+            foreach (var pair in runtime.Content.Belts)
+                if (pair.Value.PriceCents > 0) machines++;
+
             int tools = 0;
             int crew = 0;
             foreach (var pair in runtime.Content.Upgrades)
                 if (pair.Value.IsCrew) crew++; else tools++;
 
-            return 3f * 48f + (machines + tools + crew) * 60f + 30f;
+            return 4f * 48f + (machines + tools + crew) * 60f + 30f;
         }
 
         /// <summary>
@@ -110,6 +114,49 @@ namespace WoodWorkshop.UI
 
                 GUI.enabled = runtime.Company.Wallet.Balance.Cents >= def.PriceCents;
                 if (GUI.Button(button, price.ToString())) Shop.BuyMachine(def.Id);
+                GUI.enabled = true;
+
+                y += 60f;
+            }
+
+            return y + 20f;
+        }
+
+        /// <summary>
+        /// Transport, section by section. The same section is bought again and again, that is
+        /// how a line gets longer.
+        /// </summary>
+        float BeltRows(GameRuntime runtime, float width, float y)
+        {
+            GUI.Label(new Rect(16f, y, 300f, 24f), "Transport", _line);
+            GUI.Label(new Rect(140f, y + 2f, 460f, 22f),
+                      "Abschnitt für Abschnitt, mit T und Z höher und tiefer", _small);
+            y += 28f;
+
+            foreach (var pair in runtime.Content.Belts)
+            {
+                var def = pair.Value;
+                if (def.PriceCents <= 0) continue;
+
+                var row = new Rect(12f, y, width - 24f, 54f);
+                Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
+
+                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 360f, 22f), def.Name, _line);
+                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 420f, 20f), def.Note, _small);
+
+                int lying = 0;
+                foreach (var belt in runtime.Company.Conveyors.All)
+                    if (belt.KindId == def.Id) lying++;
+
+                if (lying > 0)
+                    GUI.Label(new Rect(row.xMax - 290f, row.y + 16f, 130f, 22f),
+                              lying == 1 ? "einer liegt" : lying + " liegen", _small);
+
+                var button = new Rect(row.xMax - 150f, row.y + 11f, 140f, 32f);
+                var price = new Core.Economy.Money(def.PriceCents);
+
+                GUI.enabled = runtime.Company.Wallet.Balance.Cents >= def.PriceCents;
+                if (GUI.Button(button, price.ToString())) Shop.BuyBelt(def.Id);
                 GUI.enabled = true;
 
                 y += 60f;

@@ -480,7 +480,7 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>The hall is six and a half metres square, the yard lies south of it.</summary>
-        static bool Inside(float x, float z, float width, float depth)
+        public static bool Inside(float x, float z, float width, float depth)
         {
             if (Within(x, z, width, depth, 0f, 0f, 6.2f, 6.2f)) return true;
             if (Within(x, z, width, depth, 0f, -5.5f, 7.6f, 4.6f)) return true;

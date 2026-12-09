@@ -19,6 +19,10 @@ namespace WoodWorkshop.Game
         public const KeyCode Cancel = KeyCode.Q;
         /// <summary>Drop what you carry on the floor.</summary>
         public const KeyCode Let = KeyCode.G;
+        /// <summary>A step higher, for a belt section in your hands.</summary>
+        public const KeyCode Up = KeyCode.T;
+        /// <summary>A step lower.</summary>
+        public const KeyCode Down = KeyCode.Z;
 
         public static float Sideways => Axis(KeyCode.A, KeyCode.LeftArrow, KeyCode.D, KeyCode.RightArrow);
         public static float Forward => Axis(KeyCode.S, KeyCode.DownArrow, KeyCode.W, KeyCode.UpArrow);

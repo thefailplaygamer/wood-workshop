@@ -75,6 +75,42 @@ namespace WoodWorkshop.Game
             return true;
         }
 
+        /// <summary>Marks a section of transport on the wire.</summary>
+        public const string BeltMark = "b:";
+
+        /// <summary>
+        /// Buys one section of transport. Delivered into the yard like a machine, carried into
+        /// place by hand, because transport is pulled and not painted.
+        /// </summary>
+        public static bool BuyBelt(string kindId)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            var def = runtime.Content.Belt(kindId);
+            if (def == null) return false;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, BeltMark + kindId);
+                Notice = null;
+                return true;
+            }
+
+            string note;
+            var belt = runtime.Company.TryBuyBelt(def, Belts.Delivery.x, Belts.Delivery.y, 0f,
+                                                  Belts.TableHeight, out note);
+
+            if (belt == null)
+            {
+                Notice = note ?? "Reicht nicht";
+                return false;
+            }
+
+            Notice = def.Name + " liegt im Hof";
+            return true;
+        }
+
         public static bool Buy(string upgradeId)
         {
             var runtime = GameRuntime.Instance;

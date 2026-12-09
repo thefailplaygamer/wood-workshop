@@ -22,13 +22,29 @@ namespace WoodWorkshop.Core.Production
         public float PowerSupply = 3.5f;
 
         /// <summary>What the machines drew in the last tick.</summary>
-        public float PowerUse { get; private set; }
+        public float MachineUse { get; private set; }
+
+        /// <summary>
+        /// What the belts drew in the last tick. Kept apart from the machines so the belts can
+        /// ask what is left over without the answer depending on who ran first.
+        /// </summary>
+        public float BeltUse { get; private set; }
+
+        /// <summary>Everything that was drawn in the last tick.</summary>
+        public float PowerUse => MachineUse + BeltUse;
 
         /// <summary>
         /// Sets the draw without stepping anything. Only a guest does this, from what the host
         /// sent, because a guest never runs the machines itself.
         /// </summary>
-        public void SetUse(float kilowatts) => PowerUse = kilowatts;
+        public void SetUse(float kilowatts)
+        {
+            MachineUse = kilowatts;
+            BeltUse = 0f;
+        }
+
+        /// <summary>What the belts took this tick. Set once per tick, never added up.</summary>
+        public void SetBeltUse(float kilowatts) => BeltUse = kilowatts;
 
         public int Count => _machines.Count;
         public Machine At(int index) => _machines[index];
@@ -197,12 +213,22 @@ namespace WoodWorkshop.Core.Production
             float width, depth;
             Footprint(def, yaw, out width, out depth);
 
+            return FreeArea(content, x, z, width, depth, except);
+        }
+
+        /// <summary>
+        /// The same question for a plain rectangle, which is what a belt section needs: it is
+        /// not a machine, but it may not lie in one either.
+        /// </summary>
+        public bool FreeArea(ContentDatabase content, float x, float z, float width, float depth,
+                             Machine except)
+        {
             for (int i = 0; i < _machines.Count; i++)
             {
                 var other = _machines[i];
                 if (ReferenceEquals(other, except)) continue;
 
-                var otherDef = content.Machine(other.KindId);
+                var otherDef = content != null ? content.Machine(other.KindId) : null;
                 if (otherDef == null) continue;
 
                 float otherWidth, otherDepth;
@@ -324,7 +350,7 @@ namespace WoodWorkshop.Core.Production
                 Work(content, machine, def);
             }
 
-            PowerUse = used;
+            MachineUse = used;
         }
 
         void Work(ContentDatabase content, Machine machine, MachineDef def)

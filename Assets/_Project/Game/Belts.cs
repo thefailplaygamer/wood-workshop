@@ -1,0 +1,553 @@
+using System.Collections.Generic;
+using UnityEngine;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Production;
+using WoodWorkshop.Net;
+
+namespace WoodWorkshop.Game
+{
+    /// <summary>
+    /// One section of transport as you see it. The section itself is a row in a list; this is
+    /// the frame, the rollers and the parcels lying on it. No Update of its own.
+    ///
+    /// Holding the key is the work: at a crank belt it turns the handle, and the first moment
+    /// of the hold lays on what you carry or takes the front parcel off. One key, both things,
+    /// which is what makes one person crank while the other lays on.
+    /// </summary>
+    public sealed class BeltThing : MonoBehaviour, IHoldInteractable, INetThing
+    {
+        public Belt Data;
+        public int Index;
+
+        public string NetId => "belt_" + Index;
+
+        readonly List<Transform> _parcels = new List<Transform>();
+        Renderer _frame;
+
+        public BeltDef Def
+        {
+            get
+            {
+                var runtime = GameRuntime.Instance;
+                return runtime != null && Data != null ? runtime.Content.Belt(Data.KindId) : null;
+            }
+        }
+
+        public float Progress => 0f;
+
+        public string Prompt(PlayerActor actor)
+        {
+            if (Data == null) return null;
+            if (Belts.Held != null) return null;
+
+            var def = Def;
+            string name = def != null ? def.Name : Data.KindId;
+
+            string what = actor != null && actor.Carry != null && actor.Carry.IsCarrying
+                          ? "auflegen"
+                          : Data.Load.Count > 0 ? "abnehmen" : "nichts drauf";
+
+            if (def != null && def.NeedsCrank) what = "kurbeln, kurz drücken legt auf";
+
+            return "[E] " + name + ", " + what + "   [F] schieben   " + Says(Data);
+        }
+
+        public static string Says(Belt belt)
+        {
+            if (belt == null) return "";
+
+            switch (belt.Stop)
+            {
+                case BeltStop.Runs: return "läuft";
+                case BeltStop.Empty: return "leer";
+                case BeltStop.Blocked: return "steht, vorne ist zu";
+                case BeltStop.NoCrank: return "wartet auf die Kurbel";
+                case BeltStop.NoSlope: return "kein Gefälle";
+                case BeltStop.NoPower: return "kein Strom";
+                default: return "unbekannt";
+            }
+        }
+
+        public bool CanInteract(PlayerActor actor) => Belts.Held == null;
+
+        public void Interact(PlayerActor actor) => Hands(actor);
+
+        public void BeginHold(PlayerActor actor) => Hands(actor);
+
+        public void Hold(PlayerActor actor, float deltaTime)
+        {
+            var def = Def;
+            if (def == null || !def.NeedsCrank || Data == null) return;
+
+            // The crank only counts while somebody really holds it, so the manager clears it
+            // again at the end of every frame.
+            Belts.Crank(Data);
+        }
+
+        public void EndHold(PlayerActor actor)
+        {
+            if (Data != null) Data.Cranked = false;
+        }
+
+        /// <summary>
+        /// What one press does: lay on what you carry, or take the front parcel. The hand in
+        /// question can belong to a guest, so everything goes through the actor.
+        /// </summary>
+        void Hands(PlayerActor actor)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || Data == null || actor == null) return;
+
+            // A guest asks, the host does it, the answer comes with the next picture.
+            if (NetGame.IsGuest && actor.IsLocal)
+            {
+                NetGame.Ask(IntentKind.Use, NetId);
+                return;
+            }
+
+            var carry = actor.Carry;
+            var belts = runtime.Company.Conveyors;
+            var pack = actor.Pack;
+
+            if (carry != null && carry.IsCarrying && pack != null)
+            {
+                var key = pack.SelectedKey;
+                if (!key.IsEmpty && belts.PutOn(runtime.Content, Data, key, 1) == 0) carry.Consume();
+                return;
+            }
+
+            ItemKey taken;
+            int count;
+            if (!belts.TakeOff(Data, out taken, out count)) return;
+
+            // Into the pack, and what does not fit lies back on the section.
+            int left = runtime.Company.PickUp(Crew(runtime, actor), taken, count);
+            if (left > 0) belts.PutOn(runtime.Content, Data, taken, left);
+        }
+
+        static CrewMember Crew(GameRuntime runtime, PlayerActor actor)
+        {
+            var pack = actor.Pack;
+            if (pack == null) return null;
+
+            foreach (var member in runtime.Company.Crew.Members)
+                if (ReferenceEquals(member.Pack, pack)) return member;
+
+            return null;
+        }
+
+        /// <summary>Builds the frame. Called once, by the manager.</summary>
+        public void Dress(BeltDef def)
+        {
+            if (def == null) return;
+
+            float length = def.Length;
+            float width = def.Width;
+
+            var frame = WorldBuilder.Box(transform, "Rahmen", new Vector3(0f, -0.06f, 0f),
+                                         new Vector3(width, 0.1f, length), Materials.Metal);
+            _frame = frame.GetComponent<Renderer>();
+
+            // Legs, so it stands somewhere instead of floating.
+            WorldBuilder.Box(transform, "Bein vorn", new Vector3(0f, -0.5f, length / 2f - 0.1f),
+                             new Vector3(0.08f, 0.8f, 0.08f), Materials.DarkWood);
+            WorldBuilder.Box(transform, "Bein hinten", new Vector3(0f, -0.5f, -length / 2f + 0.1f),
+                             new Vector3(0.08f, 0.8f, 0.08f), Materials.DarkWood);
+
+            int rollers = def.Slots;
+            for (int i = 0; i < rollers; i++)
+            {
+                float along = length * (i + 0.5f) / rollers - length / 2f;
+                var roller = WorldBuilder.Cylinder(transform, "Rolle", new Vector3(0f, 0f, along),
+                                                   new Vector3(width - 0.06f, 0.03f, width - 0.06f),
+                                                   Materials.Metal);
+                roller.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+
+                var collider = roller.GetComponent<Collider>();
+                if (collider != null) Object.Destroy(collider);
+            }
+
+            // A handle, so you can see which end is the crank end.
+            if (def.NeedsCrank)
+                WorldBuilder.Cylinder(transform, "Kurbel", new Vector3(width / 2f + 0.08f, -0.2f, -length / 2f + 0.2f),
+                                      new Vector3(0.06f, 0.14f, 0.06f), Materials.DarkWood)
+                            .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        }
+
+        /// <summary>
+        /// Lays the parcels out along the section. One small block per parcel, made and unmade
+        /// by the manager, because a dowel is not an object with physics.
+        /// </summary>
+        public void Show(BeltDef def, GameRuntime runtime)
+        {
+            if (def == null || Data == null) return;
+
+            while (_parcels.Count < Data.Load.Count)
+            {
+                var block = WorldBuilder.Box(transform, "Paket", Vector3.zero,
+                                             new Vector3(0.26f, 0.16f, 0.26f), Materials.Wood);
+
+                var collider = block.GetComponent<Collider>();
+                if (collider != null) Object.Destroy(collider);
+
+                _parcels.Add(block.transform);
+            }
+
+            for (int i = 0; i < _parcels.Count; i++)
+            {
+                var parcel = _parcels[i];
+                if (parcel == null) continue;
+
+                if (i >= Data.Load.Count)
+                {
+                    parcel.gameObject.SetActive(false);
+                    continue;
+                }
+
+                var ride = Data.Load[i];
+                float along = def.Length * (ride.Slot + 0.5f) / def.Slots - def.Length / 2f;
+
+                parcel.gameObject.SetActive(true);
+                parcel.localPosition = new Vector3(0f, 0.11f, along);
+
+                var paint = parcel.GetComponent<Renderer>();
+                if (paint != null) paint.sharedMaterial = Paint(runtime, ride.Key);
+            }
+        }
+
+        static Material Paint(GameRuntime runtime, ItemKey key)
+        {
+            var wood = runtime != null ? runtime.Content.Wood(key.WoodId) : null;
+            return wood != null && !string.IsNullOrEmpty(wood.ColorHex)
+                   ? Materials.FromHex("holz_" + wood.Id, wood.ColorHex)
+                   : Materials.Wood;
+        }
+
+        public void Light(bool hauling, bool fits)
+        {
+            if (_frame == null) return;
+
+            _frame.sharedMaterial = hauling
+                                    ? Materials.Flat(fits ? "rohbau_gruen" : "rohbau_rot",
+                                                     fits ? new Color(0.4f, 0.7f, 0.45f)
+                                                          : new Color(0.7f, 0.42f, 0.4f))
+                                    : Materials.Metal;
+        }
+    }
+
+    /// <summary>
+    /// The bridge between the list of sections and the hall. One Update for all of them: build
+    /// bodies, lay out parcels, clear the crank, and carry a section when somebody pushes it.
+    ///
+    /// It is also the world at the end of a belt: what the crate and the stand take, and where
+    /// a parcel lands when there is nothing at all.
+    /// </summary>
+    public sealed class Belts : MonoBehaviour
+    {
+        /// <summary>
+        /// Where a bought section is put down: the west side of the yard, so it lands neither
+        /// in the sales stand nor among the delivered machines.
+        /// </summary>
+        public static readonly Vector2 Delivery = new Vector2(-2.6f, -4.6f);
+
+        /// <summary>How high a section is bought. Table height, like everything else.</summary>
+        public const float TableHeight = 0.9f;
+
+        public static BeltThing Held { get; private set; }
+        public static bool Hauling => Held != null;
+
+        static float _heldYaw;
+        static float _heldHeight = TableHeight;
+        static float _oldX, _oldZ, _oldYaw, _oldHeight;
+        static bool _fits;
+        static string _notice;
+
+        static WorldEnds _ends;
+
+        /// <summary>What a belt finds at its end besides machines and other belts.</summary>
+        public static IBeltEnds Ends => _ends ?? (_ends = new WorldEnds());
+
+        readonly List<BeltThing> _bodies = new List<BeltThing>();
+        Transform _yard;
+
+        static readonly HashSet<Belt> Cranking = new HashSet<Belt>();
+
+        /// <summary>Somebody is turning this one right now. Cleared again every frame.</summary>
+        public static void Crank(Belt belt)
+        {
+            if (belt == null) return;
+
+            belt.Cranked = true;
+            Cranking.Add(belt);
+        }
+
+        public static string Hint
+        {
+            get
+            {
+                if (Held == null) return null;
+                if (_notice != null) return _notice;
+
+                return (_fits ? "[E] hinlegen" : "Hier passt er nicht hin")
+                       + "   [R] drehen   [T] höher   [Z] tiefer   [Q] zurück";
+            }
+        }
+
+        void Update()
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || runtime.Company == null) return;
+
+            Sync(runtime);
+            Haul(runtime);
+            Paint(runtime);
+
+            // The crank is a key held down. Anything nobody held this frame stands still.
+            if (Cranking.Count > 0) Cranking.Clear();
+        }
+
+        void Sync(GameRuntime runtime)
+        {
+            var belts = runtime.Company.Conveyors;
+
+            for (int i = _bodies.Count - 1; i >= 0; i--)
+            {
+                var body = _bodies[i];
+                if (body == null) { _bodies.RemoveAt(i); continue; }
+
+                bool still = false;
+                for (int b = 0; b < belts.Count; b++)
+                    if (ReferenceEquals(belts.At(b), body.Data)) { still = true; body.Index = b; break; }
+
+                if (still) continue;
+
+                if (ReferenceEquals(Held, body)) Held = null;
+                Object.Destroy(body.gameObject);
+                _bodies.RemoveAt(i);
+            }
+
+            for (int b = 0; b < belts.Count; b++)
+            {
+                var data = belts.At(b);
+                if (Body(data) != null) continue;
+
+                var def = runtime.Content.Belt(data.KindId);
+                if (def == null) continue;
+
+                if (_yard == null)
+                {
+                    _yard = new GameObject("Transport").transform;
+                    _yard.SetParent(Bootstrap.WorldRoot, false);
+                }
+
+                var go = new GameObject(def.Name);
+                go.transform.SetParent(_yard, false);
+
+                var thing = go.AddComponent<BeltThing>();
+                thing.Data = data;
+                thing.Index = b;
+                thing.Dress(def);
+
+                _bodies.Add(thing);
+            }
+
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                var body = _bodies[i];
+                if (body == null || body.Data == null) continue;
+                if (ReferenceEquals(Held, body)) continue;
+
+                body.transform.localPosition = new Vector3(body.Data.X, body.Data.Height, body.Data.Z);
+                body.transform.localRotation = Quaternion.Euler(0f, body.Data.Yaw, 0f);
+            }
+        }
+
+        BeltThing Body(Belt data)
+        {
+            for (int i = 0; i < _bodies.Count; i++)
+                if (_bodies[i] != null && ReferenceEquals(_bodies[i].Data, data)) return _bodies[i];
+
+            return null;
+        }
+
+        void Paint(GameRuntime runtime)
+        {
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                var body = _bodies[i];
+                if (body == null) continue;
+
+                body.Show(body.Def, runtime);
+                body.Light(ReferenceEquals(Held, body), _fits);
+            }
+        }
+
+        // ---- pushing a section ----------------------------------------------------------
+
+        void Haul(GameRuntime runtime)
+        {
+            var player = Bootstrap.Player;
+            if (player == null) return;
+
+            if (Held == null)
+            {
+                if (InputGate.Blocked || Machines.Hauling) return;
+
+                var target = Interactor.Target as BeltThing;
+                if (target != null && Input.GetKeyDown(Keys.Haul)) Grab(target);
+                return;
+            }
+
+            if (InputGate.Mode == InputGate.State.Menu) { Give(); return; }
+
+            if (Input.GetKeyDown(Keys.Turn)) _heldYaw = Factory.Quarter(_heldYaw + 90f);
+            if (Input.GetKeyDown(Keys.Up)) _heldHeight = Mathf.Min(_heldHeight + 0.2f, 2.2f);
+            if (Input.GetKeyDown(Keys.Down)) _heldHeight = Mathf.Max(_heldHeight - 0.2f, 0.1f);
+
+            var head = player.Head != null ? player.Head : player.transform;
+            var ahead = head.forward;
+            ahead.y = 0f;
+            if (ahead.sqrMagnitude < 0.001f) ahead = Vector3.forward;
+            ahead.Normalize();
+
+            var spot = player.transform.position + ahead * 1.6f;
+
+            Held.transform.localPosition = new Vector3(spot.x, _heldHeight, spot.z);
+            Held.transform.localRotation = Quaternion.Euler(0f, _heldYaw, 0f);
+
+            _fits = Fits(runtime, Held.Data, spot.x, spot.z, _heldYaw, _heldHeight);
+
+            if (Input.GetKeyDown(Keys.Use) || Input.GetKeyDown(Keys.Haul)) Put(spot.x, spot.z);
+            else if (Input.GetKeyDown(Keys.Cancel)) Give();
+        }
+
+        void Grab(BeltThing target)
+        {
+            if (target == null || target.Data == null) return;
+
+            Held = target;
+            _heldYaw = target.Data.Yaw;
+            _heldHeight = target.Data.Height;
+            _oldX = target.Data.X;
+            _oldZ = target.Data.Z;
+            _oldYaw = target.Data.Yaw;
+            _oldHeight = target.Data.Height;
+            _notice = null;
+
+            if (NetGame.IsGuest) NetGame.Ask(IntentKind.Haul, target.NetId);
+        }
+
+        void Put(float x, float z)
+        {
+            if (Held == null) return;
+
+            if (!_fits)
+            {
+                _notice = "Da passt er nicht hin";
+                return;
+            }
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Settle, Held.NetId, Machines.Centimetres(x, z),
+                            (int)(_heldYaw / 90f) | (Mathf.RoundToInt(_heldHeight * 100f) << 8));
+            }
+            else
+            {
+                Held.Data.X = x;
+                Held.Data.Z = z;
+                Held.Data.Yaw = Factory.Quarter(_heldYaw);
+                Held.Data.Height = _heldHeight;
+            }
+
+            _notice = null;
+            Held = null;
+        }
+
+        void Give()
+        {
+            if (Held == null) return;
+
+            if (NetGame.IsGuest)
+                NetGame.Ask(IntentKind.Settle, Held.NetId, Machines.Centimetres(_oldX, _oldZ),
+                            (int)(_oldYaw / 90f) | (Mathf.RoundToInt(_oldHeight * 100f) << 8));
+
+            Held.transform.localPosition = new Vector3(_oldX, _oldHeight, _oldZ);
+            Held.transform.localRotation = Quaternion.Euler(0f, _oldYaw, 0f);
+            Held = null;
+            _notice = null;
+        }
+
+        /// <summary>
+        /// Whether a section may lie there. Same rule as for machines, plus the height, which
+        /// is what lets a chute run over a belt instead of into it.
+        /// </summary>
+        public static bool Fits(GameRuntime runtime, Belt belt, float x, float z, float yaw, float height)
+        {
+            if (runtime == null || belt == null) return false;
+
+            var def = runtime.Content.Belt(belt.KindId);
+            if (def == null) return false;
+
+            float width, depth;
+            Conveyors.Area(def, yaw, out width, out depth);
+
+            if (!Machines.Inside(x, z, width, depth)) return false;
+
+            return runtime.Company.Conveyors.Free(runtime.Content, runtime.Company.Factory, def,
+                                                  x, z, yaw, height, belt);
+        }
+
+        public static void Clear()
+        {
+            Held = null;
+            _notice = null;
+            Cranking.Clear();
+        }
+
+        /// <summary>
+        /// The crate, the stand and the floor. The core asks where things can go, this answers
+        /// for this world, and a parcel that nobody takes really does land on the ground.
+        /// </summary>
+        sealed class WorldEnds : IBeltEnds
+        {
+            Crate _crate;
+            SalesStand _stand;
+
+            public Inventory Taking(float x, float z, float height)
+            {
+                var runtime = GameRuntime.Instance;
+                if (runtime == null || runtime.Company == null) return null;
+
+                if (_crate == null) _crate = Object.FindAnyObjectByType<Crate>();
+                if (_stand == null) _stand = Object.FindAnyObjectByType<SalesStand>();
+
+                if (Near(_crate, x, z)) return runtime.Company.Store;
+                if (Near(_stand, x, z)) return runtime.Company.Stand;
+
+                return null;
+            }
+
+            static bool Near(Component thing, float x, float z)
+            {
+                if (thing == null) return false;
+
+                var at = thing.transform.position;
+                float dx = at.x - x;
+                float dz = at.z - z;
+
+                return dx * dx + dz * dz < 1.2f;
+            }
+
+            public void Falls(ItemKey key, int count, float x, float z, float height)
+            {
+                var where = new Vector3(x, height + 0.1f, z);
+
+                // Really on the floor, one piece at a time, so you trip over the mistake.
+                for (int i = 0; i < count && i < 12; i++)
+                    ItemFactory.SpawnOnGround(key, where, Bootstrap.WorldRoot);
+            }
+        }
+    }
+}

@@ -360,6 +360,43 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Transport
+
+Ein Förderband ist dieselbe Art Ding wie eine Maschine: ein Eintrag in einer Liste, getaktet in
+einem Durchlauf, ohne eigenes `Update` und ohne Physik. Was oben liegt, sind Pakete mit Fach,
+Holz, Menge und Platznummer.
+
+Bewegt wird in ganzen Fächern. Jeder Abschnitt sammelt pro Takt Tausendstel eines Fachs aus den
+Inhaltsdaten, und sobald tausend zusammen sind, rückt die Ladung ein Fach vor. Damit hängt kein
+Transport an der Bildrate, und vier Takte auf einmal sind dasselbe wie viermal ein Takt.
+
+Vorgerückt wird von vorne nach hinten. Das vorderste Paket geht zuerst, sonst würde ein Paket in
+einem Takt zweimal fahren. Was vom Ende abgeht, landet in dieser Reihenfolge: nächster
+Abschnitt, Eingangskiste einer Maschine, Kiste oder Verkaufsstand, Boden. Ein Band, das nirgends
+endet, verliert also wirklich die Ware auf den Boden, und dieser Fehler ist sichtbar statt
+stillschweigend behoben.
+
+Gezogen wird nur aus Maschinen. Ein Abschnitt, der mit seinem Anfang an einer Ausgangskiste
+liegt, holt sich die fertige Arbeit von selbst. Aus einer Kiste zieht er nichts: wer eine Kiste
+leeren will, legt dafür auf, sonst würde sich jedes Band stillschweigend am Lager bedienen.
+
+Ein Paket, das gerade übergeben wurde, wartet den Rest des Takts ab. Ohne diese Zeile wäre eine
+Naht zwischen zwei Abschnitten eine Abkürzung, und zwei kurze Bänder wären schneller als ein
+langes.
+
+Die Stufen kommen aus den Inhaltsdaten und nicht aus dem Code. Die Rutsche braucht Gefälle, also
+einen tieferen Abschnitt davor; das Kurbelband braucht jemanden, der die Taste hält; das
+Motorband braucht Strom. Strom wird getrennt gezählt, Maschinen und Bänder, damit die Frage
+"wieviel ist noch übrig" nicht davon abhängt, wer in diesem Takt zuerst lief.
+
+Abschnitte liegen auf einer Höhe, in Schritten von zwanzig Zentimetern. Zwei Abschnitte, die
+mehr als fünfunddreißig Zentimeter auseinander liegen, stören sich nicht: eine Rutsche kann über
+ein Band hinweggehen. Getragen wird wie eine Maschine, mit F, gedreht mit R, höher mit T und
+tiefer mit Z, abgelegt mit E.
+
+Transport steht im Spielstand, Version 6, mit Position, Höhe, dem angesammelten Rest des Takts
+und allen Paketen samt Fach. Eine Rutsche, die flach zurückkommt, hätte aufgehört zu laufen.
+
 ## Oracle-Cloud-Server
 
 Für das Spiel selbst nicht nötig, Steam und der direkte Beitritt erledigen das Netzwerk.

@@ -513,6 +513,16 @@ namespace WoodWorkshop.Game
                         break;
                     }
 
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.BeltMark))
+                    {
+                        string kind = intent.Target.Substring(Shop.BeltMark.Length);
+                        string bought;
+                        company.TryBuyBelt(runtime.Content.Belt(kind), Game.Belts.Delivery.x,
+                                           Game.Belts.Delivery.y, 0f, Game.Belts.TableHeight, out bought);
+                        _dirty = true;
+                        break;
+                    }
+
                     var def = runtime.Content.Upgrade(intent.Target);
                     if (def != null && company.TryBuyUpgrade(def, company.Crew.At(player)))
                         WorldBuilder.Fit(runtime);
@@ -524,14 +534,44 @@ namespace WoodWorkshop.Game
                 case IntentKind.Haul:
                 {
                     // Taking hold costs nothing and changes nothing. The host only notes who
-                    // has what, so two people cannot push the same machine in two directions.
+                    // has what, so two people cannot push the same thing in two directions.
                     var machine = Machine(intent.Target);
                     if (machine != null && !Carrying(machine, player)) _hauling[player] = machine;
+
+                    var belt = BeltOf(intent.Target);
+                    if (belt != null) _haulingBelt[player] = belt;
                     break;
                 }
 
                 case IntentKind.Settle:
                 {
+                    var belt = BeltOf(intent.Target);
+                    if (belt != null)
+                    {
+                        Core.Production.Belt held;
+                        if (!_haulingBelt.TryGetValue(player, out held) || !ReferenceEquals(held, belt))
+                            break;
+
+                        float bx, bz;
+                        Game.Machines.Metres(intent.A, out bx, out bz);
+
+                        float beltYaw = Core.Production.Factory.Quarter((intent.B & 0xFF) * 90f);
+                        float height = ((intent.B >> 8) & 0xFFFF) / 100f;
+
+                        if (Reaches(avatar, bx, bz) &&
+                            Game.Belts.Fits(GameRuntime.Instance, belt, bx, bz, beltYaw, height))
+                        {
+                            belt.X = bx;
+                            belt.Z = bz;
+                            belt.Yaw = beltYaw;
+                            belt.Height = height;
+                        }
+
+                        _haulingBelt.Remove(player);
+                        _dirty = true;
+                        break;
+                    }
+
                     var machine = Machine(intent.Target);
                     if (machine == null) break;
 
@@ -566,8 +606,19 @@ namespace WoodWorkshop.Game
                 case IntentKind.Scrap:
                 {
                     var company = Company;
+                    if (company == null) break;
+
+                    var belt = BeltOf(intent.Target);
+                    if (belt != null)
+                    {
+                        string scrapped;
+                        if (Reaches(avatar, belt.X, belt.Z)) company.ScrapBelt(belt, out scrapped);
+                        _dirty = true;
+                        break;
+                    }
+
                     var machine = Machine(intent.Target);
-                    if (company == null || machine == null) break;
+                    if (machine == null) break;
                     if (!Reaches(avatar, machine.X, machine.Z)) break;
 
                     string note;
@@ -580,6 +631,24 @@ namespace WoodWorkshop.Game
 
         readonly Dictionary<int, Core.Production.Machine> _hauling =
             new Dictionary<int, Core.Production.Machine>();
+
+        readonly Dictionary<int, Core.Production.Belt> _haulingBelt =
+            new Dictionary<int, Core.Production.Belt>();
+
+        /// <summary>The section a guest named, by its place in the list.</summary>
+        static Core.Production.Belt BeltOf(string target)
+        {
+            const string mark = "belt_";
+            if (string.IsNullOrEmpty(target) || !target.StartsWith(mark)) return null;
+
+            int index;
+            if (!int.TryParse(target.Substring(mark.Length), out index)) return null;
+
+            var company = GameRuntime.Instance != null ? GameRuntime.Instance.Company : null;
+            if (company == null || index < 0 || index >= company.Conveyors.Count) return null;
+
+            return company.Conveyors.At(index);
+        }
 
         /// <summary>
         /// The machine a guest named. The name is its place in the list, which is enough

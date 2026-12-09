@@ -11,12 +11,14 @@ namespace WoodWorkshop.Core.Content
         readonly Dictionary<string, ItemDef> _items = new Dictionary<string, ItemDef>();
         readonly Dictionary<string, RecipeDef> _recipes = new Dictionary<string, RecipeDef>();
         readonly Dictionary<string, MachineDef> _machines = new Dictionary<string, MachineDef>();
+        readonly Dictionary<string, BeltDef> _belts = new Dictionary<string, BeltDef>();
         readonly Dictionary<string, UpgradeDef> _upgrades = new Dictionary<string, UpgradeDef>();
 
         public IReadOnlyDictionary<string, WoodDef> Woods => _woods;
         public IReadOnlyDictionary<string, ItemDef> Items => _items;
         public IReadOnlyDictionary<string, RecipeDef> Recipes => _recipes;
         public IReadOnlyDictionary<string, MachineDef> Machines => _machines;
+        public IReadOnlyDictionary<string, BeltDef> Belts => _belts;
         public IReadOnlyDictionary<string, UpgradeDef> Upgrades => _upgrades;
 
         ulong _mark = 14695981039346656037UL;
@@ -46,12 +48,14 @@ namespace WoodWorkshop.Core.Content
         public void Add(ItemDef d) { _items[d.Id] = d; }
         public void Add(RecipeDef d) { _recipes[d.Id] = d; }
         public void Add(MachineDef d) { _machines[d.Id] = d; }
+        public void Add(BeltDef d) { _belts[d.Id] = d; }
         public void Add(UpgradeDef d) { _upgrades[d.Id] = d; }
 
         public WoodDef Wood(string id) { WoodDef d; return id != null && _woods.TryGetValue(id, out d) ? d : null; }
         public ItemDef Item(string id) { ItemDef d; return id != null && _items.TryGetValue(id, out d) ? d : null; }
         public RecipeDef Recipe(string id) { RecipeDef d; return id != null && _recipes.TryGetValue(id, out d) ? d : null; }
         public MachineDef Machine(string id) { MachineDef d; return id != null && _machines.TryGetValue(id, out d) ? d : null; }
+        public BeltDef Belt(string id) { BeltDef d; return id != null && _belts.TryGetValue(id, out d) ? d : null; }
         public UpgradeDef Upgrade(string id) { UpgradeDef d; return id != null && _upgrades.TryGetValue(id, out d) ? d : null; }
 
         public int StackSizeOf(string itemId)
@@ -85,6 +89,7 @@ namespace WoodWorkshop.Core.Content
             }
         }
 
-        public int Count => _woods.Count + _items.Count + _recipes.Count + _machines.Count + _upgrades.Count;
+        public int Count => _woods.Count + _items.Count + _recipes.Count + _machines.Count
+                            + _upgrades.Count + _belts.Count;
     }
 }

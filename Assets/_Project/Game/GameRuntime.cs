@@ -74,12 +74,29 @@ namespace WoodWorkshop.Game
         /// Only the host runs the workshop. A guest sees the result in the next picture, and
         /// that is what keeps two machines from producing twice.
         /// </summary>
+        /// <summary>
+        /// Runs ticks without waiting for the clock. The console and the tests use it, and it
+        /// goes through the same code as a normal second, so a test cannot pass on a path that
+        /// the game never takes.
+        /// </summary>
+        public void Advance(int ticks)
+        {
+            if (ticks > 0) Simulate(ticks);
+        }
+
         void Simulate(int ticks)
         {
             if (NetGame.IsGuest) return;
 
             Company.Factory.PowerSupply = Company.PowerSupply;
-            Company.Factory.Step(Content, ticks);
+
+            // Machines first, then the belts, one tick at a time. The belts run on what the
+            // machines left over, and that only works out if both see the same tick.
+            for (int i = 0; i < ticks; i++)
+            {
+                Company.Factory.Step(Content, 1);
+                Company.Conveyors.Step(Content, Company.Factory, Belts.Ends, 1);
+            }
         }
 
         public void ReloadContent()

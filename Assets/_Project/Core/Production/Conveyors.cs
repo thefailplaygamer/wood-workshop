@@ -1,0 +1,496 @@
+using System.Collections.Generic;
+using WoodWorkshop.Core.Content;
+
+namespace WoodWorkshop.Core.Production
+{
+    /// <summary>
+    /// Everything at the end of a belt that is not a machine and not another belt: the crate,
+    /// the sales stand, and the floor. Where those stand is a question about the world, so the
+    /// game answers it and the core only asks.
+    /// </summary>
+    public interface IBeltEnds
+    {
+        /// <summary>What takes goods at this spot, or null when there is nothing.</summary>
+        Inventory Taking(float x, float z, float height);
+
+        /// <summary>
+        /// Nothing takes it. Then it really lies there, on the floor, and somebody has to pick
+        /// it up. A belt that ends nowhere is a mistake you can see.
+        /// </summary>
+        void Falls(ItemKey key, int count, float x, float z, float height);
+    }
+
+    /// <summary>
+    /// Every section of transport, in one list, stepped in one pass after the machines. The
+    /// order in the list decides who gets the last free slot, the same way it does for power.
+    ///
+    /// A parcel lies on a whole slot and moves a whole slot at a time. Nothing is a fraction of
+    /// a metre, so nothing drifts, and a section that was stepped three hundred times in one
+    /// call looks exactly like one that was stepped three hundred times in three hundred.
+    /// </summary>
+    public sealed class Conveyors
+    {
+        readonly List<Belt> _belts = new List<Belt>();
+
+        /// <summary>How close two sections have to be to hand over.</summary>
+        public const float Together = 0.6f;
+
+        /// <summary>How far a belt reaches into a machine or a crate at its end.</summary>
+        public const float Into = 1.4f;
+
+        public float PowerUse { get; private set; }
+
+        public int Count => _belts.Count;
+        public Belt At(int index) => _belts[index];
+        public IEnumerable<Belt> All => _belts;
+
+        public void Clear() => _belts.Clear();
+        public void Adopt(Belt belt) { if (belt != null) _belts.Add(belt); }
+        public bool Remove(Belt belt) => belt != null && _belts.Remove(belt);
+
+        public void Trim(int count)
+        {
+            if (count < 0) count = 0;
+            while (_belts.Count > count) _belts.RemoveAt(_belts.Count - 1);
+        }
+
+        public void Replace(int index, Belt belt)
+        {
+            if (belt != null && index >= 0 && index < _belts.Count) _belts[index] = belt;
+        }
+
+        public Belt Nearest(float x, float z, float reach)
+        {
+            Belt found = null;
+            float best = reach * reach;
+
+            for (int i = 0; i < _belts.Count; i++)
+            {
+                float dx = _belts[i].X - x;
+                float dz = _belts[i].Z - z;
+                float away = dx * dx + dz * dz;
+
+                if (away > best) continue;
+                best = away;
+                found = _belts[i];
+            }
+
+            return found;
+        }
+
+        // ---- putting one down -----------------------------------------------------------
+
+        public Belt Place(ContentDatabase content, Factory factory, string kindId,
+                          float x, float z, float yaw, float height, out string note)
+        {
+            note = null;
+
+            var def = content != null ? content.Belt(kindId) : null;
+            if (def == null)
+            {
+                note = "Diesen Abschnitt gibt es nicht";
+                return null;
+            }
+
+            if (!Free(content, factory, def, x, z, yaw, height, null))
+            {
+                note = "Da liegt schon etwas";
+                return null;
+            }
+
+            var belt = new Belt
+            {
+                KindId = kindId,
+                X = x,
+                Z = z,
+                Yaw = Factory.Quarter(yaw),
+                Height = height
+            };
+
+            _belts.Add(belt);
+            return belt;
+        }
+
+        /// <summary>
+        /// Whether a section may lie there. Two sections do not share a spot, and no section
+        /// lies in a machine or in the workbench. Two that are far enough apart in height do
+        /// cross, one above the other, which is the whole point of a chute.
+        /// </summary>
+        public bool Free(ContentDatabase content, Factory factory, BeltDef def,
+                         float x, float z, float yaw, float height, Belt except)
+        {
+            if (def == null) return false;
+
+            float width, depth;
+            Area(def, yaw, out width, out depth);
+
+            for (int i = 0; i < _belts.Count; i++)
+            {
+                var other = _belts[i];
+                if (ReferenceEquals(other, except)) continue;
+
+                var otherDef = content.Belt(other.KindId);
+                if (otherDef == null) continue;
+
+                if (Away(other.Height, height) > 0.35f) continue;
+
+                float otherWidth, otherDepth;
+                Area(otherDef, other.Yaw, out otherWidth, out otherDepth);
+
+                bool apartX = Away(x, other.X) >= (width + otherWidth) / 2f;
+                bool apartZ = Away(z, other.Z) >= (depth + otherDepth) / 2f;
+
+                if (!apartX && !apartZ) return false;
+            }
+
+            return factory == null || factory.FreeArea(content, x, z, width, depth, null);
+        }
+
+        /// <summary>The rectangle a section covers, long side along the way it carries.</summary>
+        public static void Area(BeltDef def, float yaw, out float width, out float depth)
+        {
+            int quarters = ((int)(Factory.Quarter(yaw) / 90f)) & 3;
+            bool sideways = quarters == 1 || quarters == 3;
+
+            float length = def.Length;
+            float across = def.Width;
+
+            width = sideways ? length : across;
+            depth = sideways ? across : length;
+        }
+
+        static float Away(float a, float b) => a > b ? a - b : b - a;
+
+        /// <summary>
+        /// A free spot near the wish, in rings of half a metre and in a fixed order, the same
+        /// way a machine is delivered.
+        /// </summary>
+        public bool FreeSpotNear(ContentDatabase content, Factory factory, BeltDef def,
+                                 float wishX, float wishZ, float yaw, float height,
+                                 out float x, out float z)
+        {
+            x = wishX;
+            z = wishZ;
+
+            if (Free(content, factory, def, wishX, wishZ, yaw, height, null)) return true;
+
+            for (int ring = 1; ring <= 12; ring++)
+            {
+                float step = ring * 0.5f;
+
+                for (int side = 0; side < 8; side++)
+                {
+                    float tryX = wishX + step * Sideways[side];
+                    float tryZ = wishZ + step * Forward[side];
+
+                    if (!Free(content, factory, def, tryX, tryZ, yaw, height, null)) continue;
+
+                    x = tryX;
+                    z = tryZ;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        static readonly float[] Sideways = { 1f, -1f, 0f, 0f, 1f, 1f, -1f, -1f };
+        static readonly float[] Forward = { 0f, 0f, 1f, -1f, 1f, -1f, 1f, -1f };
+
+        // ---- loading by hand ------------------------------------------------------------
+
+        /// <summary>
+        /// Puts something on the section by hand, as far back as there is room. This is the
+        /// other half of the crank belt: one person turns the handle, one person lays on.
+        /// Returns what did not fit.
+        /// </summary>
+        public int PutOn(ContentDatabase content, Belt belt, ItemKey key, int count)
+        {
+            var def = content != null ? content.Belt(belt.KindId) : null;
+            if (def == null || count <= 0 || key.IsEmpty) return count;
+
+            for (int slot = 0; slot < def.Slots; slot++)
+            {
+                if (belt.Taken(slot)) continue;
+
+                belt.Load.Add(new Ride { Key = key, Count = count, Slot = slot });
+                Sort(belt);
+                return 0;
+            }
+
+            return count;
+        }
+
+        /// <summary>Takes the front parcel off again, for the hand that wants it back.</summary>
+        public bool TakeOff(Belt belt, out ItemKey key, out int count)
+        {
+            key = ItemKey.None;
+            count = 0;
+
+            if (belt == null || belt.Load.Count == 0) return false;
+
+            var ride = belt.Load[0];
+            key = ride.Key;
+            count = ride.Count;
+            belt.Load.RemoveAt(0);
+            return true;
+        }
+
+        /// <summary>Front first, so the parcel about to leave is always the first one.</summary>
+        static void Sort(Belt belt)
+        {
+            belt.Load.Sort((a, b) => b.Slot.CompareTo(a.Slot));
+        }
+
+        // ---- the pass -------------------------------------------------------------------
+
+        public void Step(ContentDatabase content, Factory factory, IBeltEnds ends, int ticks)
+        {
+            if (content == null || _belts.Count == 0) return;
+
+            for (int t = 0; t < ticks; t++) Tick(content, factory, ends);
+        }
+
+        void Tick(ContentDatabase content, Factory factory, IBeltEnds ends)
+        {
+            float left = factory != null ? factory.PowerSupply - factory.MachineUse : 0f;
+            float used = 0f;
+
+            for (int i = 0; i < _belts.Count; i++)
+            {
+                var belt = _belts[i];
+                var def = content.Belt(belt.KindId);
+
+                if (def == null)
+                {
+                    belt.Stop = BeltStop.NoKind;
+                    continue;
+                }
+
+                if (def.NeedsCrank && !belt.Cranked)
+                {
+                    belt.Stop = BeltStop.NoCrank;
+                    continue;
+                }
+
+                if (def.NeedsSlope && !Downhill(content, belt, def))
+                {
+                    belt.Stop = BeltStop.NoSlope;
+                    continue;
+                }
+
+                if (def.PowerKw > 0f)
+                {
+                    if (def.PowerKw > left)
+                    {
+                        belt.Stop = BeltStop.NoPower;
+                        continue;
+                    }
+
+                    left -= def.PowerKw;
+                    used += def.PowerKw;
+                }
+
+                Move(content, factory, ends, belt, def);
+            }
+
+            PowerUse = used;
+            if (factory != null) factory.SetBeltUse(used);
+
+            // The tick is over, so nothing is fresh any more.
+            for (int i = 0; i < _belts.Count; i++)
+            {
+                var load = _belts[i].Load;
+
+                for (int r = 0; r < load.Count; r++)
+                {
+                    if (!load[r].Fresh) continue;
+
+                    var ride = load[r];
+                    ride.Fresh = false;
+                    load[r] = ride;
+                }
+            }
+        }
+
+        /// <summary>
+        /// A chute lives off the drop. The section it hands to has to lie lower, and if there
+        /// is none, the drop off the end is enough.
+        /// </summary>
+        bool Downhill(ContentDatabase content, Belt belt, BeltDef def)
+        {
+            float x, z;
+            Handover(belt, def, out x, out z);
+
+            var next = Next(content, belt, x, z);
+            return next == null || next.Height < belt.Height - 0.02f;
+        }
+
+        void Move(ContentDatabase content, Factory factory, IBeltEnds ends, Belt belt, BeltDef def)
+        {
+            belt.Carry += def.SlotThousandths;
+            int steps = belt.Carry / 1000;
+            belt.Carry -= steps * 1000;
+
+            belt.Stop = belt.Load.Count == 0 ? BeltStop.Empty : BeltStop.Runs;
+
+            for (int s = 0; s < steps; s++) Advance(content, factory, ends, belt, def);
+
+            Pull(content, factory, belt, def);
+        }
+
+        void Advance(ContentDatabase content, Factory factory, IBeltEnds ends, Belt belt, BeltDef def)
+        {
+            for (int i = 0; i < belt.Load.Count; i++)
+            {
+                var ride = belt.Load[i];
+
+                if (ride.Fresh) continue;
+
+                if (ride.Slot >= def.Slots - 1)
+                {
+                    int moved = HandOver(content, factory, ends, belt, def, ride);
+
+                    if (moved <= 0)
+                    {
+                        belt.Stop = BeltStop.Blocked;
+                        continue;
+                    }
+
+                    if (moved >= ride.Count)
+                    {
+                        belt.Load.RemoveAt(i);
+                        i--;
+                        continue;
+                    }
+
+                    ride.Count -= moved;
+                    belt.Load[i] = ride;
+                    belt.Stop = BeltStop.Blocked;
+                    continue;
+                }
+
+                if (belt.Taken(ride.Slot + 1)) continue;
+
+                ride.Slot++;
+                belt.Load[i] = ride;
+            }
+        }
+
+        /// <summary>
+        /// The parcel leaves the section. First another section, then a machine, then whatever
+        /// the world has standing there, and if all of that is nothing, it falls on the floor.
+        /// Returns how many pieces left.
+        /// </summary>
+        int HandOver(ContentDatabase content, Factory factory, IBeltEnds ends, Belt belt,
+                     BeltDef def, Ride ride)
+        {
+            float x, z;
+            Handover(belt, def, out x, out z);
+
+            var next = Next(content, belt, x, z);
+            if (next != null)
+            {
+                var nextDef = content.Belt(next.KindId);
+                if (nextDef == null) return 0;
+                if (next.Taken(0)) return 0;
+
+                next.Load.Add(new Ride { Key = ride.Key, Count = ride.Count, Slot = 0, Fresh = true });
+                Sort(next);
+                return ride.Count;
+            }
+
+            var machine = factory != null ? factory.Nearest(x, z, Into) : null;
+            if (machine != null && machine.Input != null)
+                return ride.Count - machine.Input.Add(ride.Key, ride.Count);
+
+            if (ends != null)
+            {
+                var taking = ends.Taking(x, z, belt.Height);
+                if (taking != null) return ride.Count - taking.Add(ride.Key, ride.Count);
+
+                ends.Falls(ride.Key, ride.Count, x, z, belt.Height);
+                return ride.Count;
+            }
+
+            return 0;
+        }
+
+        /// <summary>
+        /// A section pulls out of the machine it starts at. Out of a crate it does not: the
+        /// store holds everything the firm owns, and a belt that quietly empties it into a saw
+        /// would be a trap and not an automation.
+        /// </summary>
+        void Pull(ContentDatabase content, Factory factory, Belt belt, BeltDef def)
+        {
+            if (factory == null || belt.Taken(0)) return;
+
+            float x, z;
+            belt.Start(def, out x, out z);
+
+            float dx, dz;
+            belt.Direction(out dx, out dz);
+
+            var machine = factory.Nearest(x - dx * 0.3f, z - dz * 0.3f, Into);
+            if (machine == null || machine.Output == null) return;
+
+            foreach (var slot in machine.Output.Used())
+            {
+                var key = slot.Key;
+                int count = slot.Count;
+
+                if (!machine.Output.Remove(key, count)) continue;
+
+                belt.Load.Add(new Ride { Key = key, Count = count, Slot = 0 });
+                Sort(belt);
+                return;
+            }
+        }
+
+        /// <summary>The spot just past the end, where the next thing has to be.</summary>
+        public static void Handover(Belt belt, BeltDef def, out float x, out float z)
+        {
+            belt.End(def, out x, out z);
+
+            float dx, dz;
+            belt.Direction(out dx, out dz);
+
+            x += dx * 0.3f;
+            z += dz * 0.3f;
+        }
+
+        /// <summary>
+        /// The section that starts where this one ends. Height counts: two sections at the same
+        /// spot but a metre apart in height are not connected.
+        /// </summary>
+        public Belt Next(ContentDatabase content, Belt belt, float x, float z)
+        {
+            Belt found = null;
+            float best = Together * Together;
+
+            for (int i = 0; i < _belts.Count; i++)
+            {
+                var other = _belts[i];
+                if (ReferenceEquals(other, belt)) continue;
+
+                var def = content.Belt(other.KindId);
+                if (def == null) continue;
+
+                if (Away(other.Height, belt.Height) > 0.45f) continue;
+
+                float sx, sz;
+                other.Start(def, out sx, out sz);
+
+                float dx = sx - x;
+                float dz = sz - z;
+                float away = dx * dx + dz * dz;
+
+                if (away > best) continue;
+                best = away;
+                found = other;
+            }
+
+            return found;
+        }
+    }
+}

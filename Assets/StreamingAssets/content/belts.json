@@ -1,0 +1,5 @@
+[
+  { "Id": "chute",      "Name": "Rutsche",     "Level": "Tool",     "PriceCents": 900,  "Length": 1.5, "Slots": 6, "SlotThousandths": 400, "NeedsSlope": true, "Note": "Läuft nur abwärts und kostet keinen Strom" },
+  { "Id": "crank_belt", "Name": "Kurbelband",  "Level": "Jig",      "PriceCents": 2600, "Length": 1.5, "Slots": 6, "SlotThousandths": 220, "NeedsCrank": true, "Note": "Läuft, solange jemand daneben kurbelt" },
+  { "Id": "motor_belt", "Name": "Motorband",   "Level": "FullAuto", "PriceCents": 5200, "Length": 1.5, "Slots": 6, "SlotThousandths": 260, "PowerKw": 0.4,     "Note": "Läuft allein, braucht Strom" }
+]

@@ -31,6 +31,10 @@ Maus        umsehen
 E           benutzen, halten für Arbeit an einer Station
 Maustasten  arbeiten, an jeder Station anders
 Mausrad     an der Drechselbank die Spantiefe
+F           Maschine oder Bandabschnitt tragen
+R           beim Tragen drehen
+T und Z     einen Bandabschnitt höher und tiefer legen
+Q           beim Tragen zurück an den alten Platz
 G           ablegen
 Escape      Pause, und von dort ins Menü
 F3          Konsole

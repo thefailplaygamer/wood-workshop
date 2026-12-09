@@ -64,9 +64,9 @@ namespace WoodWorkshop.Game
                 return;
             }
 
-            // A machine in your hands takes the keys, otherwise putting it down would also
+            // Anything in your hands takes the keys, otherwise putting it down would also
             // press whatever is behind it.
-            if (Machines.Hauling)
+            if (Machines.Hauling || Belts.Hauling)
             {
                 StopHold();
                 return;

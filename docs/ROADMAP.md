@@ -101,6 +101,17 @@ Vollautomaten für alle zehn Produktionsstufen, Förderbänder, Weichen, Sortier
 Absauganlage, Späne zu Briketts, Ausschuss zu Brennholz. Qualitätsstufen, Umrüstzeiten,
 Produktvarianten.
 
+Steht: Transport. Abschnitte sind Einträge in einer Liste, getaktet im selben Durchlauf wie die
+Maschinen, Pakete rücken in ganzen Fächern vor. Rutsche, Kurbelband und Motorband mit Gefälle,
+Kurbel und Strom als Bedingung. Ein Abschnitt zieht aus der Ausgangskiste einer Maschine und
+gibt an den nächsten Abschnitt, in eine Maschine, in die Kiste oder auf den Boden. Gekauft im
+Katalog, geliefert in den Hof, getragen mit F, gedreht mit R, in der Höhe verstellt mit T und Z.
+Transport steht im Spielstand, Version 6, und geht als Momentaufnahme an die Gäste.
+
+Damit läuft die erste Linie: Säge, Band, Kiste, und niemand steht dabei.
+
+Offen in M4: Weichen, Sortierer, Lagerregale, Absauganlage, Späne zu Briketts, Qualitätsstufen.
+
 Fertig, wenn eine Linie vom Rohling bis zur Palette ohne Spieler durchläuft.
 
 Dauer: Monate.
