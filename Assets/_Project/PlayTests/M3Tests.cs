@@ -1,0 +1,201 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Economy;
+using WoodWorkshop.Core.Production;
+using WoodWorkshop.Game;
+
+namespace WoodWorkshop.PlayTests
+{
+    /// <summary>
+    /// Machines in the running game: bought, delivered, standing somewhere, running or not
+    /// running for a reason. The factory itself is tested without Unity, this is about the
+    /// hall: that a body appears, that somebody standing next to it counts, and that nothing
+    /// may be put down inside the workbench.
+    /// </summary>
+    public sealed class M3Tests
+    {
+        PlayerActor Player => Bootstrap.Player;
+        GameRuntime Runtime => GameRuntime.Instance;
+
+        [UnitySetUp]
+        public IEnumerator Prepare()
+        {
+            yield return null;
+            yield return null;
+
+            GameFlow.Begin();
+
+            Assert.IsNotNull(Runtime, "Kein GameRuntime, das Spiel startet nicht");
+            Runtime.Persistence = false;
+            Runtime.Company.Wallet.SetBalance(new Money(0));
+            Runtime.Company.Store.Clear();
+            Runtime.Company.Pack.Items.Clear();
+            Runtime.Company.UnlockedUpgrades.Clear();
+            Runtime.Company.Factory.Clear();
+
+            if (Crate.Open != null) Crate.Open.Close();
+            if (Shop.Open != null) Shop.Open.Close();
+            Machines.Clear();
+            InputGate.Mode = InputGate.State.Play;
+
+            // Away from the machines, so nothing counts as attended by accident.
+            Park(new Vector3(0f, 0.2f, -1.5f));
+            yield return null;
+        }
+
+        void Park(Vector3 at)
+        {
+            var body = Player.GetComponent<CharacterController>();
+            if (body != null) body.enabled = false;
+
+            Player.transform.position = at;
+
+            if (body != null) body.enabled = true;
+        }
+
+        static MachineThing Body(Machine machine)
+        {
+            foreach (var thing in Object.FindObjectsByType<MachineThing>(FindObjectsSortMode.None))
+                if (ReferenceEquals(thing.Data, machine)) return thing;
+
+            return null;
+        }
+
+        Machine Set(string kind, float x, float z)
+        {
+            string note;
+            var machine = Runtime.Company.Factory.Place(Runtime.Content, kind, x, z, 0f, out note);
+            Assert.IsNotNull(machine, "Nicht hingestellt: " + note);
+            return machine;
+        }
+
+        void Fill(Machine machine, string item, int count)
+        {
+            machine.Input.Add(new ItemKey(item, "spruce"), count);
+        }
+
+        /// <summary>A bought machine stands in the yard and has a body you can walk up to.</summary>
+        [UnityTest]
+        public IEnumerator EineGekaufteMaschineStehtImHof()
+        {
+            var def = Runtime.Content.Machine("bandsaw");
+            Assert.IsNotNull(def, "Die Bandsäge fehlt im Inhalt");
+
+            Runtime.Company.Wallet.SetBalance(new Money(def.PriceCents));
+
+            Assert.IsTrue(Shop.BuyMachine("bandsaw"), Shop.Notice);
+            Assert.AreEqual(1, Runtime.Company.Factory.Count, "Sie steht nicht da");
+            Assert.AreEqual(0L, Runtime.Company.Wallet.Balance.Cents, "Sie war umsonst");
+
+            var machine = Runtime.Company.Factory.At(0);
+            Assert.AreEqual(Machines.Delivery.x, machine.X, 0.6f, "Nicht im Hof");
+            Assert.AreEqual(Machines.Delivery.y, machine.Z, 0.6f, "Nicht im Hof");
+
+            yield return null;
+
+            var body = Body(machine);
+            Assert.IsNotNull(body, "Keine Maschine zu sehen");
+            Assert.AreEqual(machine.X, body.transform.position.x, 0.01f);
+            Assert.AreEqual(machine.Z, body.transform.position.z, 0.01f);
+            Assert.AreEqual("[E] Bandsäge, wartet auf Holz   [F] schieben", body.Prompt(Player),
+                            "Eine leere Maschine soll nach Holz fragen und nicht nach Leuten");
+        }
+
+        /// <summary>
+        /// The line M3 is finished at: a machine that keeps producing with nobody in the hall.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DerVollautomatProduziertOhneSpieler()
+        {
+            var machine = Set("bandsaw_feed", 2.4f, -4.0f);
+            Fill(machine, "log", 2);
+
+            Park(new Vector3(0f, 0.2f, 2.9f));
+            yield return null;
+
+            long before = machine.Output.TotalItems;
+            Assert.AreEqual(0, before);
+
+            // Eight seconds of spruce is eighty ticks, and nobody is standing anywhere near.
+            Runtime.Company.Factory.PowerSupply = Runtime.Company.PowerSupply;
+            Runtime.Company.Factory.Step(Runtime.Content, 80);
+
+            Assert.IsFalse(machine.Attended, "Jemand steht doch daneben");
+            Assert.AreEqual(3, machine.Output.CountOf(new ItemKey("billet", "spruce")),
+                            "Der Vollautomat produziert nicht allein");
+        }
+
+        /// <summary>The half automatic one is a tool: it runs while you stand at it.</summary>
+        [UnityTest]
+        public IEnumerator DieBandsaegeBrauchtJemandenDaneben()
+        {
+            var machine = Set("bandsaw", 2.4f, -4.6f);
+            Fill(machine, "log", 2);
+
+            Park(new Vector3(0f, 0.2f, 0f));
+            yield return null;
+            yield return null;
+
+            Assert.IsFalse(machine.Attended, "Aus fünf Metern zählt sie als bedient");
+
+            Runtime.Company.Factory.PowerSupply = Runtime.Company.PowerSupply;
+            Runtime.Company.Factory.Step(Runtime.Content, 80);
+            Assert.AreEqual(0, machine.Output.TotalItems, "Sie läuft ohne jemanden");
+            Assert.AreEqual(MachineStop.NoHand, machine.Stop);
+
+            Park(new Vector3(2.4f, 0.2f, -3.5f));
+
+            // The manager looks every quarter second, so one frame is not enough.
+            yield return new WaitForSeconds(0.4f);
+
+            Assert.IsTrue(machine.Attended, "Direkt daneben zählt nicht");
+
+            Runtime.Company.Factory.Step(Runtime.Content, 80);
+            Assert.AreEqual(3, machine.Output.CountOf(new ItemKey("billet", "spruce")),
+                            "Mit jemandem daneben läuft sie auch nicht");
+        }
+
+        /// <summary>
+        /// Where a machine may stand is a question about this hall: inside the walls or in the
+        /// yard, and never inside the workbench.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EineMaschineStehtNichtInDerWandUndNichtInDerWerkbank()
+        {
+            var machine = Set("bandsaw", 2.4f, -4.6f);
+            yield return null;
+
+            Assert.IsTrue(Machines.Fits(Runtime, machine, 0f, -1.0f, 0f), "Mitten in der Halle nicht");
+            Assert.IsTrue(Machines.Fits(Runtime, machine, 2.4f, -4.6f, 0f), "Im Hof nicht");
+
+            Assert.IsFalse(Machines.Fits(Runtime, machine, 0f, 2.4f, 0f), "Mitten in der Werkbank");
+            Assert.IsFalse(Machines.Fits(Runtime, machine, -2.2f, 0f, 0f), "Mitten in der Drechselbank");
+            Assert.IsFalse(Machines.Fits(Runtime, machine, 0f, 12f, 0f), "Draußen im Wald");
+            Assert.IsFalse(Machines.Fits(Runtime, machine, 3.1f, 0f, 0f), "In der Ostwand");
+
+            // Turned a quarter, the long side points the other way and it fits again.
+            Assert.IsTrue(Machines.Fits(Runtime, machine, 2.6f, -1.6f, 90f), "Gedreht passt sie nicht");
+        }
+
+        /// <summary>A machine that is gone takes its body with it.</summary>
+        [UnityTest]
+        public IEnumerator WeggestelltIstAuchAusDerHalleVerschwunden()
+        {
+            var machine = Set("bandsaw", 2.4f, -4.6f);
+            yield return null;
+
+            Assert.IsNotNull(Body(machine), "Keine Maschine zu sehen");
+
+            string note;
+            Assert.IsTrue(Runtime.Company.Scrap(machine, out note), note);
+
+            yield return null;
+            yield return null;
+
+            Assert.IsNull(Body(machine), "Die Maschine steht noch in der Halle");
+        }
+    }
+}

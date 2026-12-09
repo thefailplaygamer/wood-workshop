@@ -9,6 +9,17 @@ namespace WoodWorkshop.Game
     /// </summary>
     public static class Keys
     {
+        /// <summary>Use whatever is in reach.</summary>
+        public const KeyCode Use = KeyCode.E;
+        /// <summary>Take a machine into your hands and put it down again.</summary>
+        public const KeyCode Haul = KeyCode.F;
+        /// <summary>A quarter turn, for whatever is in your hands.</summary>
+        public const KeyCode Turn = KeyCode.R;
+        /// <summary>Never mind, put it back.</summary>
+        public const KeyCode Cancel = KeyCode.Q;
+        /// <summary>Drop what you carry on the floor.</summary>
+        public const KeyCode Let = KeyCode.G;
+
         public static float Sideways => Axis(KeyCode.A, KeyCode.LeftArrow, KeyCode.D, KeyCode.RightArrow);
         public static float Forward => Axis(KeyCode.S, KeyCode.DownArrow, KeyCode.W, KeyCode.UpArrow);
 

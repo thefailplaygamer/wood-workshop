@@ -20,11 +20,34 @@ namespace WoodWorkshop.Game
             Ground(root);
             Hall(root);
             Interior(root);
+            Furniture();
             FitInto(root, GameRuntime.Instance);
             Yard(root);
             Forest(root);
 
             return new Vector3(0f, 0.2f, -1.5f);
+        }
+
+        /// <summary>
+        /// Everything that stands in the hall without being a machine. A bought machine has to
+        /// know about it, otherwise it ends up inside the workbench. Written down here because
+        /// here is where it gets built.
+        /// </summary>
+        static void Furniture()
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || runtime.Company == null) return;
+
+            var factory = runtime.Company.Factory;
+            factory.ClearReserved();
+
+            factory.Reserve(0f, 2.4f, 2.6f, 1.0f);      // Werkbank
+            factory.Reserve(2.3f, 2.2f, 1.4f, 1.1f);    // Sägebock
+            factory.Reserve(-2.2f, 0f, 1.0f, 2.1f);     // Drechselbank
+            factory.Reserve(-2.2f, -2.0f, 1.0f, 2.1f);  // Platz der zweiten Bank, auch vorher
+            factory.Reserve(2.3f, 0f, 1.1f, 0.9f);      // Kiste
+            factory.Reserve(-2.85f, 2.2f, 0.4f, 1.6f);  // Werkzeugtafel
+            factory.Reserve(0f, -5.6f, 2.8f, 1.4f);     // Verkaufsstand
         }
 
         static void Ground(Transform root)
@@ -234,10 +257,10 @@ namespace WoodWorkshop.Game
             return "beech";
         }
 
-        static GameObject Box(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>
+        public static GameObject Box(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>
             Primitive(PrimitiveType.Cube, parent, name, at, size, material);
 
-        static GameObject Cylinder(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>
+        public static GameObject Cylinder(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>
             Primitive(PrimitiveType.Cylinder, parent, name, at, size, material);
 
         static GameObject Sphere(Transform parent, string name, Vector3 at, Vector3 size, Material material) =>

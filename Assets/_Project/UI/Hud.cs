@@ -17,6 +17,7 @@ namespace WoodWorkshop.UI
             go.AddComponent<LathePanel>();
             go.AddComponent<ShopPanel>();
             go.AddComponent<CratePanel>();
+            go.AddComponent<MachinePanel>();
             go.AddComponent<StandPanel>();
             go.AddComponent<Hotbar>();
             go.AddComponent<MainMenu>();
@@ -107,10 +108,11 @@ namespace WoodWorkshop.UI
 
         void Prompt(float w, float h)
         {
-            string prompt = Interactor.Prompt;
+            string prompt = Machines.Hauling ? Machines.Hint : Interactor.Prompt;
             if (string.IsNullOrEmpty(prompt)) return;
 
-            GUI.color = Interactor.Ready ? Color.white : new Color(0.75f, 0.75f, 0.75f);
+            GUI.color = Machines.Hauling || Interactor.Ready
+                        ? Color.white : new Color(0.75f, 0.75f, 0.75f);
             Draw.Shadowed(new Rect(w / 2f - 300f, h / 2f + 40f, 600f, 26f), prompt, _center);
             GUI.color = Color.white;
         }

@@ -43,6 +43,12 @@ namespace WoodWorkshop.Core
 
         readonly ContentDatabase _content;
 
+        /// <summary>
+        /// The numbers behind the firm. Handed out because a snapshot from the host has to be
+        /// able to build a box with the right number of slots.
+        /// </summary>
+        public ContentDatabase Content => _content;
+
         public CompanyState(ContentDatabase content, Money startMoney)
         {
             _content = content;
@@ -168,6 +174,88 @@ namespace WoodWorkshop.Core
             UnlockedUpgrades.Add(def.Id);
             return true;
         }
+
+        /// <summary>
+        /// Buys a machine and has it put down near the spot asked for. A machine is a thing and
+        /// not an unlock, so the same one can be bought twice, and the money is only gone once
+        /// it really stands somewhere.
+        /// </summary>
+        public Production.Machine TryBuyMachine(MachineDef def, float wishX, float wishZ, float yaw,
+                                                out string note)
+        {
+            note = null;
+
+            if (def == null)
+            {
+                note = "Die Maschine gibt es nicht";
+                return null;
+            }
+
+            if (def.PriceCents <= 0)
+            {
+                note = "Die ist nicht zu kaufen";
+                return null;
+            }
+
+            float x, z;
+            if (!Factory.FreeSpotNear(_content, def.Id, wishX, wishZ, yaw, out x, out z))
+            {
+                note = "Kein Platz dafür";
+                return null;
+            }
+
+            if (!Wallet.TrySpend(new Money(def.PriceCents)))
+            {
+                note = "Reicht nicht";
+                return null;
+            }
+
+            var machine = Factory.Place(_content, def.Id, x, z, yaw, out note);
+            if (machine == null) Wallet.Earn(new Money(def.PriceCents));
+
+            return machine;
+        }
+
+        /// <summary>
+        /// Takes a machine away again and gives half the price back. Both boxes have to be
+        /// empty: a machine that swallows its contents on the way out would be a quiet way of
+        /// losing a day of work.
+        /// </summary>
+        public bool Scrap(Production.Machine machine, out string note)
+        {
+            note = null;
+
+            if (machine == null)
+            {
+                note = "Die Maschine gibt es nicht";
+                return false;
+            }
+
+            if (machine.Input != null && machine.Input.TotalItems > 0 ||
+                machine.Output != null && machine.Output.TotalItems > 0)
+            {
+                note = "Erst die Kisten leeren";
+                return false;
+            }
+
+            var def = _content != null ? _content.Machine(machine.KindId) : null;
+
+            if (!Factory.Remove(machine))
+            {
+                note = "Die steht hier nicht";
+                return false;
+            }
+
+            if (def != null && def.PriceCents > 0) Wallet.Earn(new Money(def.PriceCents / 2));
+            return true;
+        }
+
+        /// <summary>
+        /// What the house connection carries, with the box in the cellar counted in. The
+        /// machines ask this before they draw anything.
+        /// </summary>
+        public float PowerSupply =>
+            Production.Factory.BaseSupply * Multiplier("power_kw", _content);
 
         /// <summary>Was this ever bought, whether it is a flag or a thing in a slot.</summary>
         public bool HasBought(string upgradeId) => IsUnlocked(upgradeId);

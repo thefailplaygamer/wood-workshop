@@ -70,7 +70,18 @@ namespace WoodWorkshop.Net
         /// <summary>A turn of the wheel at the lathe, A is the direction.</summary>
         Wheel = 10,
         /// <summary>Where the chisel sits along the piece, A is a thousandth.</summary>
-        Guide = 11
+        Guide = 11,
+        /// <summary>Take a machine into your hands. Target names it.</summary>
+        Haul = 12,
+        /// <summary>
+        /// Put the machine down. A holds the spot in centimetres, B the quarter turn. The host
+        /// checks whether it may stand there, a guest only asks.
+        /// </summary>
+        Settle = 13,
+        /// <summary>Service the machine that is named, so it runs again.</summary>
+        Service = 14,
+        /// <summary>Take the machine that is named away again, half the price comes back.</summary>
+        Scrap = 15
     }
 
     /// <summary>One thing a guest wants done. Four numbers cover everything so far.</summary>

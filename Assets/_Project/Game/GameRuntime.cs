@@ -78,6 +78,7 @@ namespace WoodWorkshop.Game
         {
             if (NetGame.IsGuest) return;
 
+            Company.Factory.PowerSupply = Company.PowerSupply;
             Company.Factory.Step(Content, ticks);
         }
 

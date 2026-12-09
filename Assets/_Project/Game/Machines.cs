@@ -1,0 +1,511 @@
+using System.Collections.Generic;
+using UnityEngine;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Production;
+using WoodWorkshop.Net;
+
+namespace WoodWorkshop.Game
+{
+    /// <summary>
+    /// One machine as you see it. The thing itself is a row in the factory list, this is only
+    /// the body: it carries no state of its own and it has no Update, so a machine cannot drift
+    /// apart from what the simulation says about it.
+    /// </summary>
+    public sealed class MachineThing : MonoBehaviour, IInteractable, INetThing, ILocalWindow
+    {
+        public Machine Data;
+        public int Index;
+
+        /// <summary>The name a guest uses for this machine. The place in the list is the name.</summary>
+        public string NetId => "machine_" + Index;
+
+        /// <summary>The machine whose boxes are open on this screen.</summary>
+        public static MachineThing Open { get; private set; }
+        public static string Notice { get; private set; }
+
+        Renderer _lamp;
+        Renderer _body;
+
+        public MachineDef Def
+        {
+            get
+            {
+                var runtime = GameRuntime.Instance;
+                return runtime != null && Data != null ? runtime.Content.Machine(Data.KindId) : null;
+            }
+        }
+
+        public string Prompt(PlayerActor actor)
+        {
+            if (Data == null) return null;
+            if (ReferenceEquals(Open, this)) return null;
+
+            var def = Def;
+            string name = def != null ? def.Name : Data.KindId;
+
+            if (Machines.Held != null)
+                return ReferenceEquals(Machines.Held, this) ? null : name;
+
+            return "[E] " + name + ", " + Says(Data, def) + "   [F] schieben";
+        }
+
+        /// <summary>What the machine would answer if you asked it why it stands still.</summary>
+        public static string Says(Machine machine, MachineDef def)
+        {
+            if (machine == null) return "";
+
+            switch (machine.Stop)
+            {
+                case MachineStop.Runs: return "läuft, " + (int)(machine.Share * 100f) + " Prozent";
+                case MachineStop.NoInput: return "wartet auf Holz";
+                case MachineStop.OutputFull: return "Kiste voll";
+                case MachineStop.NoHand: return "braucht jemanden daneben";
+                case MachineStop.NoPower: return "kein Strom";
+                case MachineStop.Worn: return "muss gewartet werden";
+                default: return "kein Rezept";
+            }
+        }
+
+        public bool CanInteract(PlayerActor actor) => Open == null && Machines.Held == null;
+
+        public void Interact(PlayerActor actor)
+        {
+            // Boxes are a window, and a window belongs to whoever pressed the key.
+            if (actor != null && !actor.IsLocal) return;
+
+            Open = this;
+            Notice = null;
+            InputGate.Mode = InputGate.State.Menu;
+        }
+
+        public void Close()
+        {
+            if (!ReferenceEquals(Open, this)) return;
+
+            Open = null;
+            Notice = null;
+            InputGate.Mode = InputGate.State.Play;
+        }
+
+        public static void Say(string text) => Notice = text;
+
+        public static void Forget()
+        {
+            Open = null;
+            Notice = null;
+        }
+
+        /// <summary>Builds the body. Called once, by the manager, never by the machine itself.</summary>
+        public void Dress(MachineDef def)
+        {
+            if (def == null) return;
+
+            float width = def.FootprintX > 0f ? def.FootprintX : 1f;
+            float depth = def.FootprintZ > 0f ? def.FootprintZ : 1f;
+
+            var housing = WorldBuilder.Box(transform, "Gehaeuse", new Vector3(0f, 0.42f, 0f),
+                                          new Vector3(width, 0.84f, depth), Materials.Metal);
+            _body = housing.GetComponent<Renderer>();
+
+            WorldBuilder.Box(transform, "Tisch", new Vector3(0f, 0.88f, 0f),
+                             new Vector3(width + 0.08f, 0.08f, depth + 0.08f), Materials.DarkWood);
+
+            // The blade stands across the table, that is enough to tell a saw from a bench.
+            var blade = WorldBuilder.Cylinder(transform, "Blatt", new Vector3(0f, 1.06f, 0f),
+                                              new Vector3(0.5f, 0.02f, 0.5f), Materials.Metal);
+            blade.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+
+            var lamp = WorldBuilder.Box(transform, "Lampe", new Vector3(width / 2f - 0.12f, 1.0f, -depth / 2f),
+                                        new Vector3(0.12f, 0.12f, 0.12f), Materials.Flat("lampe_aus", Color.gray));
+            _lamp = lamp.GetComponent<Renderer>();
+
+            // Nobody walks through a machine.
+            var block = housing.GetComponent<Collider>();
+            if (block != null) block.isTrigger = false;
+        }
+
+        /// <summary>
+        /// The lamp on the housing. Green runs, yellow waits for a person, red is a problem.
+        /// One glance across the hall should say which machine needs you.
+        /// </summary>
+        public void Light(bool hauling, bool fits)
+        {
+            if (_lamp == null) return;
+
+            if (hauling)
+            {
+                _lamp.sharedMaterial = fits ? Green : Red;
+                if (_body != null) _body.sharedMaterial = fits ? GreenBody : RedBody;
+                return;
+            }
+
+            if (_body != null) _body.sharedMaterial = Materials.Metal;
+            if (Data == null) return;
+
+            switch (Data.Stop)
+            {
+                case MachineStop.Runs: _lamp.sharedMaterial = Green; break;
+                case MachineStop.NoHand: _lamp.sharedMaterial = Yellow; break;
+                case MachineStop.NoInput: _lamp.sharedMaterial = Dark; break;
+                default: _lamp.sharedMaterial = Red; break;
+            }
+        }
+
+        static Material Green => Materials.Flat("lampe_gruen", new Color(0.35f, 0.85f, 0.35f));
+        static Material Yellow => Materials.Flat("lampe_gelb", new Color(0.9f, 0.78f, 0.3f));
+        static Material Red => Materials.Flat("lampe_rot", new Color(0.85f, 0.3f, 0.25f));
+        static Material Dark => Materials.Flat("lampe_aus", Color.gray);
+        static Material GreenBody => Materials.Flat("rohbau_gruen", new Color(0.4f, 0.7f, 0.45f));
+        static Material RedBody => Materials.Flat("rohbau_rot", new Color(0.7f, 0.42f, 0.4f));
+    }
+
+    /// <summary>
+    /// The bridge between the factory list and the hall. One Update for all machines: it builds
+    /// bodies for rows that have none, throws away bodies whose row is gone, tells the
+    /// simulation who is standing next to what, and carries a machine when somebody pushes it.
+    ///
+    /// No machine has its own Update, which is the rule the whole production side rests on.
+    /// </summary>
+    public sealed class Machines : MonoBehaviour
+    {
+        /// <summary>Where a bought machine is put down, in the yard beside the door.</summary>
+        public static readonly Vector2 Delivery = new Vector2(2.6f, -4.6f);
+
+        /// <summary>How far from the middle of a machine somebody counts as standing at it.</summary>
+        public const float Reach = 1.3f;
+
+        /// <summary>The machine somebody is pushing around, if any.</summary>
+        public static MachineThing Held { get; private set; }
+
+        static float _heldYaw;
+        static float _oldX, _oldZ, _oldYaw;
+        static bool _fits;
+        static string _notice;
+
+        /// <summary>What the last attempt to put a machine down had to say.</summary>
+        public static string Notice => _notice;
+
+        /// <summary>
+        /// What to do with the machine in your hands. Takes the place of the crosshair line
+        /// while something is being pushed around.
+        /// </summary>
+        public static string Hint
+        {
+            get
+            {
+                if (Held == null) return null;
+                if (_notice != null) return _notice;
+
+                return _fits
+                       ? "[E] hinstellen   [R] drehen   [Q] zurück"
+                       : "Hier passt sie nicht hin   [R] drehen   [Q] zurück";
+            }
+        }
+
+        public static bool Hauling => Held != null;
+
+        readonly List<MachineThing> _bodies = new List<MachineThing>();
+        Transform _yard;
+        float _nextLook;
+        PlayerActor[] _people = new PlayerActor[0];
+
+        void Update()
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || runtime.Company == null) return;
+
+            Sync(runtime);
+
+            if (!NetGame.IsGuest) Attend(runtime);
+
+            Haul(runtime);
+            Paint();
+        }
+
+        // ---- bodies ---------------------------------------------------------------------
+
+        void Sync(GameRuntime runtime)
+        {
+            var factory = runtime.Company.Factory;
+
+            // Rows that lost their body, and bodies whose row is gone.
+            for (int i = _bodies.Count - 1; i >= 0; i--)
+            {
+                var body = _bodies[i];
+                if (body == null) { _bodies.RemoveAt(i); continue; }
+
+                bool still = false;
+                for (int m = 0; m < factory.Count; m++)
+                    if (ReferenceEquals(factory.At(m), body.Data)) { still = true; body.Index = m; break; }
+
+                if (still) continue;
+
+                if (ReferenceEquals(Held, body)) Held = null;
+                body.Close();
+                Object.Destroy(body.gameObject);
+                _bodies.RemoveAt(i);
+            }
+
+            for (int m = 0; m < factory.Count; m++)
+            {
+                var data = factory.At(m);
+                if (Body(data) != null) continue;
+
+                var def = runtime.Content.Machine(data.KindId);
+                if (def == null) continue;
+
+                if (_yard == null)
+                {
+                    _yard = new GameObject("Maschinen").transform;
+                    _yard.SetParent(Bootstrap.WorldRoot, false);
+                }
+
+                var go = new GameObject(def.Name);
+                go.transform.SetParent(_yard, false);
+
+                var thing = go.AddComponent<MachineThing>();
+                thing.Data = data;
+                thing.Index = m;
+                thing.Dress(def);
+
+                _bodies.Add(thing);
+            }
+
+            // Everything stands where the data says it stands, every frame, so a machine that
+            // moved on the host is in the right place here too.
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                var body = _bodies[i];
+                if (body == null || body.Data == null) continue;
+                if (ReferenceEquals(Held, body)) continue;
+
+                body.transform.localPosition = new Vector3(body.Data.X, 0f, body.Data.Z);
+                body.transform.localRotation = Quaternion.Euler(0f, body.Data.Yaw, 0f);
+            }
+        }
+
+        MachineThing Body(Machine data)
+        {
+            for (int i = 0; i < _bodies.Count; i++)
+                if (_bodies[i] != null && ReferenceEquals(_bodies[i].Data, data)) return _bodies[i];
+
+            return null;
+        }
+
+        void Paint()
+        {
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                var body = _bodies[i];
+                if (body == null) continue;
+                body.Light(ReferenceEquals(Held, body), _fits);
+            }
+        }
+
+        // ---- who is standing where ------------------------------------------------------
+
+        /// <summary>
+        /// A half automatic machine runs while somebody is next to it. Who that is does not
+        /// matter, host or guest, so this looks at every person in the hall.
+        /// </summary>
+        void Attend(GameRuntime runtime)
+        {
+            if (Time.time >= _nextLook)
+            {
+                _nextLook = Time.time + 0.25f;
+                _people = Object.FindObjectsByType<PlayerActor>(FindObjectsSortMode.None);
+            }
+
+            var factory = runtime.Company.Factory;
+
+            for (int m = 0; m < factory.Count; m++)
+            {
+                var data = factory.At(m);
+                var def = runtime.Content.Machine(data.KindId);
+
+                float width, depth;
+                if (def != null) Factory.Footprint(def, data.Yaw, out width, out depth);
+                else { width = 1f; depth = 1f; }
+
+                float near = Reach + (width > depth ? width : depth) / 2f;
+                data.Attended = Somebody(data.X, data.Z, near);
+            }
+        }
+
+        bool Somebody(float x, float z, float near)
+        {
+            float limit = near * near;
+
+            for (int i = 0; i < _people.Length; i++)
+            {
+                var person = _people[i];
+                if (person == null) continue;
+
+                var at = person.transform.position;
+                float dx = at.x - x;
+                float dz = at.z - z;
+
+                if (dx * dx + dz * dz <= limit) return true;
+            }
+
+            return false;
+        }
+
+        // ---- pushing a machine ----------------------------------------------------------
+
+        void Haul(GameRuntime runtime)
+        {
+            var player = Bootstrap.Player;
+            if (player == null) return;
+
+            if (Held == null)
+            {
+                if (InputGate.Blocked) return;
+
+                var target = Interactor.Target as MachineThing;
+                if (target != null && Input.GetKeyDown(Keys.Haul)) Grab(target);
+                return;
+            }
+
+            // While a machine is in your hands it hangs in front of you and the keys belong to
+            // it. Escape and a closing window let go of it, nothing is left stuck in the air.
+            if (InputGate.Mode == InputGate.State.Menu) { Give(runtime); return; }
+
+            if (Input.GetKeyDown(Keys.Turn)) _heldYaw = Factory.Quarter(_heldYaw + 90f);
+
+            var head = player.Head != null ? player.Head : player.transform;
+            var ahead = head.forward;
+            ahead.y = 0f;
+            if (ahead.sqrMagnitude < 0.001f) ahead = Vector3.forward;
+            ahead.Normalize();
+
+            var spot = player.transform.position + ahead * 1.7f;
+
+            Held.transform.localPosition = new Vector3(spot.x, 0f, spot.z);
+            Held.transform.localRotation = Quaternion.Euler(0f, _heldYaw, 0f);
+
+            _fits = Fits(runtime, Held.Data, spot.x, spot.z, _heldYaw);
+
+            if (Input.GetKeyDown(Keys.Use) || Input.GetKeyDown(Keys.Haul)) Put(runtime, spot.x, spot.z);
+            else if (Input.GetKeyDown(Keys.Cancel)) Give(runtime);
+        }
+
+        void Grab(MachineThing target)
+        {
+            if (target == null || target.Data == null) return;
+
+            Held = target;
+            _heldYaw = target.Data.Yaw;
+            _oldX = target.Data.X;
+            _oldZ = target.Data.Z;
+            _oldYaw = target.Data.Yaw;
+            _notice = null;
+
+            if (NetGame.IsGuest) NetGame.Ask(IntentKind.Haul, target.NetId);
+        }
+
+        void Put(GameRuntime runtime, float x, float z)
+        {
+            if (Held == null) return;
+
+            if (!_fits)
+            {
+                _notice = "Da passt sie nicht hin";
+                return;
+            }
+
+            if (NetGame.IsGuest)
+            {
+                // The host decides. The wish carries the spot in centimetres and the quarter
+                // turn, because a guest may not write into the workshop.
+                NetGame.Ask(IntentKind.Settle, Held.NetId, Centimetres(x, z), (int)(_heldYaw / 90f));
+            }
+            else
+            {
+                Held.Data.X = x;
+                Held.Data.Z = z;
+                Held.Data.Yaw = Factory.Quarter(_heldYaw);
+            }
+
+            _notice = null;
+            Held = null;
+        }
+
+        /// <summary>Back where it came from, nothing moved.</summary>
+        void Give(GameRuntime runtime)
+        {
+            if (Held == null) return;
+
+            if (NetGame.IsGuest) NetGame.Ask(IntentKind.Settle, Held.NetId, Centimetres(_oldX, _oldZ),
+                                             (int)(_oldYaw / 90f));
+
+            Held.transform.localPosition = new Vector3(_oldX, 0f, _oldZ);
+            Held.transform.localRotation = Quaternion.Euler(0f, _oldYaw, 0f);
+            Held = null;
+            _notice = null;
+        }
+
+        /// <summary>
+        /// Two numbers in one, in centimetres: the yard is forty metres across, so both fit in
+        /// sixteen bits each with room left over.
+        /// </summary>
+        public static int Centimetres(float x, float z) =>
+            ((Mathf.RoundToInt(x * 100f) + 8000) << 16) | (Mathf.RoundToInt(z * 100f) + 8000);
+
+        public static void Metres(int packed, out float x, out float z)
+        {
+            x = (((packed >> 16) & 0xFFFF) - 8000) / 100f;
+            z = ((packed & 0xFFFF) - 8000) / 100f;
+        }
+
+        /// <summary>
+        /// Whether a machine may stand there: inside the hall or in the yard, and nothing else
+        /// in the way. The hall is checked here and not in the core, because where the walls
+        /// are is a question about this world and not about the rules of production.
+        /// </summary>
+        public static bool Fits(GameRuntime runtime, Machine machine, float x, float z, float yaw)
+        {
+            if (runtime == null || machine == null) return false;
+
+            var def = runtime.Content.Machine(machine.KindId);
+            if (def == null) return false;
+
+            float width, depth;
+            Factory.Footprint(def, yaw, out width, out depth);
+
+            if (!Inside(x, z, width, depth)) return false;
+
+            return runtime.Company.Factory.Free(runtime.Content, machine.KindId, x, z, yaw, machine);
+        }
+
+        /// <summary>The hall is six and a half metres square, the yard lies south of it.</summary>
+        static bool Inside(float x, float z, float width, float depth)
+        {
+            if (Within(x, z, width, depth, 0f, 0f, 6.2f, 6.2f)) return true;
+            if (Within(x, z, width, depth, 0f, -5.5f, 7.6f, 4.6f)) return true;
+
+            return false;
+        }
+
+        static bool Within(float x, float z, float width, float depth,
+                           float areaX, float areaZ, float areaWidth, float areaDepth)
+        {
+            return x - width / 2f >= areaX - areaWidth / 2f
+                && x + width / 2f <= areaX + areaWidth / 2f
+                && z - depth / 2f >= areaZ - areaDepth / 2f
+                && z + depth / 2f <= areaZ + areaDepth / 2f;
+        }
+
+        /// <summary>
+        /// Lets go of everything. Called when the world is rebuilt, so no machine body outlives
+        /// the hall it stood in.
+        /// </summary>
+        public static void Clear()
+        {
+            Held = null;
+            _notice = null;
+            MachineThing.Forget();
+        }
+    }
+}

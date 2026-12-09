@@ -64,6 +64,14 @@ namespace WoodWorkshop.Game
                 return;
             }
 
+            // A machine in your hands takes the keys, otherwise putting it down would also
+            // press whatever is behind it.
+            if (Machines.Hauling)
+            {
+                StopHold();
+                return;
+            }
+
             if (NetGame.IsGuest)
             {
                 AsGuest();

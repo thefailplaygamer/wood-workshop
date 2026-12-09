@@ -79,13 +79,17 @@ Hier stand einmal "Bauraster". Das Design sagt an der Stelle das Gegenteil, näm
 Bauplanmodus und kein Gitter: eine Maschine ist Material, du trägst sie hin und stellst sie dort
 hin, wo sie stehen soll. Das Design gilt, die Zeile hier war älter.
 
-Steht: der Maschinenteil des Kerns. Maschinen sind Einträge in einer Liste, die in einem
-Durchlauf getaktet wird, mit Eingangs- und Ausgangsfächern, Taktzeit aus Rezept und Holzhärte,
-Strombedarf, Verschleiß und Wartung. Platz wird über Grundflächen geprüft, nicht über Felder.
-Maschinen stehen im Spielstand, Version 5. Alles davon läuft ohne Unity und ist getestet.
+Steht: Maschinen sind Einträge in einer Liste, die in einem Durchlauf getaktet wird, mit
+Eingangs- und Ausgangsfächern, Taktzeit aus Rezept und Holzhärte, Strombedarf, Verschleiß und
+Wartung. Platz wird über Grundflächen geprüft, nicht über Felder. Maschinen stehen im
+Spielstand, Version 5. Gekauft werden sie im Katalog, geliefert in den Hof, hingetragen mit F,
+gedreht mit R, abgestellt mit E, weggestellt für die Hälfte des Preises. Bandsäge und Kreissäge
+laufen, solange jemand daneben steht, die Bandsäge mit Vorschub läuft allein. Der Stromkasten
+verdoppelt den Hausanschluss. Gäste sehen alles, greifen in die Kisten und schieben mit.
 
-Offen: die Maschinen anfassen und hinstellen können, Fenster für Eingang und Ausgang, der erste
-Vollautomat in den Inhaltsdaten, Stromausbau, Schärfen, Scheune.
+Damit ist die Ziellinie von M3 erreicht: die erste Maschine produziert ohne Spieler.
+
+Offen: Schärfen von Werkzeug und die Raumerweiterung bis zur Scheune.
 
 Fertig, wenn die erste Maschine ohne Spieler weiterproduziert.
 

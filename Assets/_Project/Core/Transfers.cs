@@ -1,7 +1,7 @@
 namespace WoodWorkshop.Core
 {
     /// <summary>Where a thing can sit. Short numbers, because they travel over the wire.</summary>
-    public enum Holder { Pack = 0, Store = 1, Stand = 2 }
+    public enum Holder { Pack = 0, Store = 1, Stand = 2, MachineIn = 3, MachineOut = 4 }
 
     /// <summary>
     /// Moving things between pack, crate and stand. One place for the rules, because the same

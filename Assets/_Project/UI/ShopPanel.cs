@@ -1,14 +1,19 @@
 using UnityEngine;
+using WoodWorkshop.Core.Content;
 using WoodWorkshop.Game;
 
 namespace WoodWorkshop.UI
 {
-    /// <summary>The catalogue. One row per tool, buy on the right.</summary>
+    /// <summary>
+    /// The catalogue. One row per thing, buy on the right. Machines stand on top, because from
+    /// here on they are what the money is for.
+    /// </summary>
     public sealed class ShopPanel : MonoBehaviour
     {
         GUIStyle _line;
         GUIStyle _small;
         GUIStyle _head;
+        Vector2 _scroll;
 
         void OnGUI()
         {
@@ -31,7 +36,7 @@ namespace WoodWorkshop.UI
                 return;
             }
 
-            var panel = new Rect(Screen.width * 0.5f - 320f, Screen.height * 0.5f - 280f, 640f, 560f);
+            var panel = new Rect(Screen.width * 0.5f - 330f, Screen.height * 0.5f - 300f, 660f, 600f);
             Draw.Fill(panel, new Color(0.07f, 0.07f, 0.08f, 0.94f));
             Draw.Frame(panel, new Color(1f, 1f, 1f, 0.25f));
 
@@ -39,22 +44,106 @@ namespace WoodWorkshop.UI
             GUI.Label(new Rect(panel.xMax - 220f, panel.y + 18f, 200f, 24f),
                       runtime.Company.Wallet.Balance.ToString(), _line);
 
-            float y = panel.y + 52f;
-            y = Section(runtime, panel, y, false, "Werkzeug", "Hängt an der Wand und wird benutzt");
-            y = Section(runtime, panel, y, true, "Mannschaft", "Gilt für alle in der Lobby");
+            // More rows than fit, so the list scrolls instead of growing out of the screen.
+            var view = new Rect(panel.x + 8f, panel.y + 48f, panel.width - 16f, panel.height - 118f);
+            var inside = new Rect(0f, 0f, view.width - 20f, Height(runtime));
+
+            _scroll = GUI.BeginScrollView(view, _scroll, inside);
+
+            float y = 0f;
+            y = MachineRows(runtime, inside.width, y);
+            y = Section(runtime, inside.width, y, false, "Werkzeug", "Hängt an der Wand und wird benutzt");
+            Section(runtime, inside.width, y, true, "Mannschaft", "Gilt für alle in der Lobby");
+
+            GUI.EndScrollView();
 
             if (Shop.Notice != null)
-                GUI.Label(new Rect(panel.x + 20f, panel.yMax - 62f, 400f, 22f), Shop.Notice, _small);
+                GUI.Label(new Rect(panel.x + 20f, panel.yMax - 62f, 460f, 22f), Shop.Notice, _small);
 
             if (GUI.Button(new Rect(panel.xMax - 130f, panel.yMax - 46f, 110f, 30f), "Schließen"))
                 shop.Close();
         }
 
-        /// <summary>One block of the board. Tools above, what the crew learns below.</summary>
-        float Section(GameRuntime runtime, Rect panel, float y, bool crew, string title, string note)
+        float Height(GameRuntime runtime)
         {
-            GUI.Label(new Rect(panel.x + 20f, y, 300f, 24f), title, _line);
-            GUI.Label(new Rect(panel.x + 140f, y + 2f, 400f, 22f), note, _small);
+            int machines = 0;
+            foreach (var pair in runtime.Content.Machines)
+                if (pair.Value.PriceCents > 0) machines++;
+
+            int tools = 0;
+            int crew = 0;
+            foreach (var pair in runtime.Content.Upgrades)
+                if (pair.Value.IsCrew) crew++; else tools++;
+
+            return 3f * 48f + (machines + tools + crew) * 60f + 30f;
+        }
+
+        /// <summary>
+        /// The machines. Buying one has it put down in the yard, and the same one can be bought
+        /// again, because a machine is a thing and not an unlock.
+        /// </summary>
+        float MachineRows(GameRuntime runtime, float width, float y)
+        {
+            GUI.Label(new Rect(16f, y, 300f, 24f), "Maschinen", _line);
+            GUI.Label(new Rect(140f, y + 2f, 440f, 22f),
+                      "Werden in den Hof geliefert, mit F schiebst du sie hin", _small);
+            y += 28f;
+
+            foreach (var pair in runtime.Content.Machines)
+            {
+                var def = pair.Value;
+                if (def.PriceCents <= 0) continue;
+
+                var row = new Rect(12f, y, width - 24f, 54f);
+                Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
+
+                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 360f, 22f), def.Name, _line);
+                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 400f, 20f), Says(def), _small);
+
+                int standing = Standing(runtime, def.Id);
+                if (standing > 0)
+                    GUI.Label(new Rect(row.xMax - 290f, row.y + 16f, 130f, 22f),
+                              standing == 1 ? "eine steht da" : standing + " stehen da", _small);
+
+                var button = new Rect(row.xMax - 150f, row.y + 11f, 140f, 32f);
+                var price = new Core.Economy.Money(def.PriceCents);
+
+                GUI.enabled = runtime.Company.Wallet.Balance.Cents >= def.PriceCents;
+                if (GUI.Button(button, price.ToString())) Shop.BuyMachine(def.Id);
+                GUI.enabled = true;
+
+                y += 60f;
+            }
+
+            return y + 20f;
+        }
+
+        static int Standing(GameRuntime runtime, string kindId)
+        {
+            int found = 0;
+            foreach (var machine in runtime.Company.Factory.All)
+                if (machine.KindId == kindId) found++;
+
+            return found;
+        }
+
+        static string Says(MachineDef def)
+        {
+            string text = def.Level >= AutomationLevel.FullAuto
+                          ? "Läuft allein, solange Holz und Strom da sind"
+                          : "Läuft, solange jemand daneben steht";
+
+            if (def.PowerKw > 0f) text += ", " + def.PowerKw.ToString("0.0") + " kW";
+            if (def.ServiceHours > 0f) text += ", Wartung nach " + (int)def.ServiceHours + " Stunden";
+
+            return text;
+        }
+
+        /// <summary>One block of the board. Tools above, what the crew learns below.</summary>
+        float Section(GameRuntime runtime, float width, float y, bool crew, string title, string note)
+        {
+            GUI.Label(new Rect(16f, y, 300f, 24f), title, _line);
+            GUI.Label(new Rect(140f, y + 2f, 440f, 22f), note, _small);
             y += 28f;
 
             foreach (var pair in runtime.Content.Upgrades)
@@ -62,11 +151,11 @@ namespace WoodWorkshop.UI
                 var def = pair.Value;
                 if (def.IsCrew != crew) continue;
 
-                var row = new Rect(panel.x + 16f, y, panel.width - 32f, 54f);
+                var row = new Rect(12f, y, width - 24f, 54f);
                 Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
 
                 GUI.Label(new Rect(row.x + 10f, row.y + 4f, 330f, 22f), def.Name, _line);
-                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 380f, 20f), def.Note, _small);
+                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 400f, 20f), def.Note, _small);
 
                 bool owned = def.IsItem ? runtime.Company.Owns(def.Item)
                                         : runtime.Company.IsUnlocked(def.Id);
@@ -92,11 +181,11 @@ namespace WoodWorkshop.UI
                 y += 60f;
             }
 
-            return y + 10f;
+            return y + 20f;
         }
 
         /// <summary>Where a bought tool is, because that decides whether it is doing anything.</summary>
-        static string Where(GameRuntime runtime, Core.Content.UpgradeDef def)
+        static string Where(GameRuntime runtime, UpgradeDef def)
         {
             if (!def.IsItem) return "gekauft";
 
@@ -109,7 +198,7 @@ namespace WoodWorkshop.UI
             return "im Lager";
         }
 
-        static string Missing(GameRuntime runtime, Core.Content.UpgradeDef def)
+        static string Missing(GameRuntime runtime, UpgradeDef def)
         {
             foreach (var need in def.Requires)
             {

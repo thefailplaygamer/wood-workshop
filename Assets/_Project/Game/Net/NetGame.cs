@@ -484,14 +484,14 @@ namespace WoodWorkshop.Game
 
                 case IntentKind.Shift:
                 {
-                    Shift(player, avatar, intent.A, intent.B);
+                    Shift(player, avatar, intent.Target, intent.A, intent.B);
                     _dirty = true;
                     break;
                 }
 
                 case IntentKind.Sell:
                 {
-                    if (Allowed(avatar, (int)Holder.Stand)) SalesStand.Sell();
+                    if (Allowed(avatar, (int)Holder.Stand, null)) SalesStand.Sell();
                     _dirty = true;
                     break;
                 }
@@ -501,6 +501,18 @@ namespace WoodWorkshop.Game
                     var company = Company;
                     var runtime = GameRuntime.Instance;
                     if (company == null || runtime == null) break;
+
+                    // A machine is marked, because it is a thing and not an unlock.
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.MachineMark))
+                    {
+                        string kind = intent.Target.Substring(Shop.MachineMark.Length);
+                        string bought;
+                        company.TryBuyMachine(runtime.Content.Machine(kind), Game.Machines.Delivery.x,
+                                              Game.Machines.Delivery.y, 0f, out bought);
+                        _dirty = true;
+                        break;
+                    }
+
                     var def = runtime.Content.Upgrade(intent.Target);
                     if (def != null && company.TryBuyUpgrade(def, company.Crew.At(player)))
                         WorldBuilder.Fit(runtime);
@@ -508,14 +520,114 @@ namespace WoodWorkshop.Game
                     _dirty = true;
                     break;
                 }
+
+                case IntentKind.Haul:
+                {
+                    // Taking hold costs nothing and changes nothing. The host only notes who
+                    // has what, so two people cannot push the same machine in two directions.
+                    var machine = Machine(intent.Target);
+                    if (machine != null && !Carrying(machine, player)) _hauling[player] = machine;
+                    break;
+                }
+
+                case IntentKind.Settle:
+                {
+                    var machine = Machine(intent.Target);
+                    if (machine == null) break;
+
+                    Core.Production.Machine mine;
+                    if (!_hauling.TryGetValue(player, out mine) || !ReferenceEquals(mine, machine)) break;
+
+                    float x, z;
+                    Game.Machines.Metres(intent.A, out x, out z);
+                    float yaw = Core.Production.Factory.Quarter(intent.B * 90f);
+
+                    // Near the person who is putting it down, and only where it may stand.
+                    if (Reaches(avatar, x, z) && Game.Machines.Fits(GameRuntime.Instance, machine, x, z, yaw))
+                    {
+                        machine.X = x;
+                        machine.Z = z;
+                        machine.Yaw = yaw;
+                    }
+
+                    _hauling.Remove(player);
+                    _dirty = true;
+                    break;
+                }
+
+                case IntentKind.Service:
+                {
+                    var machine = Machine(intent.Target);
+                    if (machine != null && Reaches(avatar, machine.X, machine.Z)) machine.Service();
+                    _dirty = true;
+                    break;
+                }
+
+                case IntentKind.Scrap:
+                {
+                    var company = Company;
+                    var machine = Machine(intent.Target);
+                    if (company == null || machine == null) break;
+                    if (!Reaches(avatar, machine.X, machine.Z)) break;
+
+                    string note;
+                    company.Scrap(machine, out note);
+                    _dirty = true;
+                    break;
+                }
             }
+        }
+
+        readonly Dictionary<int, Core.Production.Machine> _hauling =
+            new Dictionary<int, Core.Production.Machine>();
+
+        /// <summary>
+        /// The machine a guest named. The name is its place in the list, which is enough
+        /// because a snapshot gives everybody the same list in the same order.
+        /// </summary>
+        static Core.Production.Machine Machine(string target)
+        {
+            const string mark = "machine_";
+            if (string.IsNullOrEmpty(target) || !target.StartsWith(mark)) return null;
+
+            int index;
+            if (!int.TryParse(target.Substring(mark.Length), out index)) return null;
+
+            var company = GameRuntime.Instance != null ? GameRuntime.Instance.Company : null;
+            if (company == null || index < 0 || index >= company.Factory.Count) return null;
+
+            return company.Factory.At(index);
+        }
+
+        /// <summary>Whether somebody else is already pushing this one around.</summary>
+        bool Carrying(Core.Production.Machine machine, int except)
+        {
+            foreach (var pair in _hauling)
+                if (pair.Key != except && ReferenceEquals(pair.Value, machine)) return true;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Whether the guest is close enough for this to be its own doing. Four metres, the
+        /// same as at the crate: a message costs nothing to send, so the host measures.
+        /// </summary>
+        static bool Reaches(RemoteAvatar avatar, float x, float z)
+        {
+            if (avatar == null) return false;
+
+            var at = avatar.transform.position;
+            float dx = at.x - x;
+            float dz = at.z - z;
+
+            return dx * dx + dz * dz < 16f;
         }
 
         /// <summary>
         /// A guest moved something from one slot to another. The host checks that the guest is
         /// actually standing at the crate, because a message costs nothing to send.
         /// </summary>
-        void Shift(int player, RemoteAvatar avatar, int move, int count)
+        void Shift(int player, RemoteAvatar avatar, string target, int move, int count)
         {
             var company = Company;
             var member = company != null ? company.Crew.At(player) : null;
@@ -526,10 +638,13 @@ namespace WoodWorkshop.Game
             int toWhere = (move >> 8) & 0xF;
             int toSlot = move & 0xFF;
 
-            if (!Allowed(avatar, fromWhere) || !Allowed(avatar, toWhere)) return;
+            // A machine box says which machine in the target, the others need no name.
+            var machine = Machine(target);
 
-            var from = Bag(company, member, fromWhere);
-            var to = Bag(company, member, toWhere);
+            if (!Allowed(avatar, fromWhere, machine) || !Allowed(avatar, toWhere, machine)) return;
+
+            var from = Bag(company, member, fromWhere, machine);
+            var to = Bag(company, member, toWhere, machine);
             if (from == null || to == null) return;
 
             bool intoPack = toWhere == (int)Holder.Pack;
@@ -538,22 +653,28 @@ namespace WoodWorkshop.Game
                            intoPack ? member.Pack : null);
         }
 
-        static Inventory Bag(CompanyState company, CrewMember member, int where)
+        static Inventory Bag(CompanyState company, CrewMember member, int where,
+                             Core.Production.Machine machine)
         {
             switch ((Holder)where)
             {
                 case Holder.Pack: return member.Pack.Items;
                 case Holder.Store: return company.Store;
                 case Holder.Stand: return company.Stand;
+                case Holder.MachineIn: return machine != null ? machine.Input : null;
+                case Holder.MachineOut: return machine != null ? machine.Output : null;
                 default: return null;
             }
         }
 
         /// <summary>The crate is only open to somebody standing at it.</summary>
-        static bool Allowed(RemoteAvatar avatar, int where)
+        static bool Allowed(RemoteAvatar avatar, int where, Core.Production.Machine machine)
         {
             if (where == (int)Holder.Pack) return true;
             if (avatar == null) return false;
+
+            if (where == (int)Holder.MachineIn || where == (int)Holder.MachineOut)
+                return machine != null && Reaches(avatar, machine.X, machine.Z);
 
             var all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
             for (int i = 0; i < all.Length; i++)

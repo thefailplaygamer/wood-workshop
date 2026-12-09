@@ -24,6 +24,12 @@ namespace WoodWorkshop.Core.Production
         /// <summary>What the machines drew in the last tick.</summary>
         public float PowerUse { get; private set; }
 
+        /// <summary>
+        /// Sets the draw without stepping anything. Only a guest does this, from what the host
+        /// sent, because a guest never runs the machines itself.
+        /// </summary>
+        public void SetUse(float kilowatts) => PowerUse = kilowatts;
+
         public int Count => _machines.Count;
         public Machine At(int index) => _machines[index];
         public IEnumerable<Machine> All => _machines;
@@ -78,6 +84,64 @@ namespace WoodWorkshop.Core.Production
             if (machine != null) _machines.Add(machine);
         }
 
+        /// <summary>
+        /// What a socket in a garage carries. Everything above that is bought.
+        /// </summary>
+        public const float BaseSupply = 3.5f;
+
+        /// <summary>
+        /// A free spot close to where it was meant to go. Searched in rings of half a metre and
+        /// in a fixed order, so the delivery lands in the same place on every computer. False
+        /// when even twelve rings out is full, which means the yard is the problem.
+        /// </summary>
+        public bool FreeSpotNear(ContentDatabase content, string kindId, float wishX, float wishZ,
+                                 float yaw, out float x, out float z)
+        {
+            x = wishX;
+            z = wishZ;
+
+            if (Free(content, kindId, wishX, wishZ, yaw, null)) return true;
+
+            for (int ring = 1; ring <= 12; ring++)
+            {
+                float step = ring * 0.5f;
+
+                for (int side = 0; side < 8; side++)
+                {
+                    float tryX = wishX + step * Sideways[side];
+                    float tryZ = wishZ + step * Forward[side];
+
+                    if (!Free(content, kindId, tryX, tryZ, yaw, null)) continue;
+
+                    x = tryX;
+                    z = tryZ;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        static readonly float[] Sideways = { 1f, -1f, 0f, 0f, 1f, 1f, -1f, -1f };
+        static readonly float[] Forward = { 0f, 0f, 1f, -1f, 1f, -1f, 1f, -1f };
+
+        /// <summary>
+        /// Cuts the list down to this many. A guest uses it to match the host exactly, nothing
+        /// in the game itself removes machines this way.
+        /// </summary>
+        public void Trim(int count)
+        {
+            if (count < 0) count = 0;
+            while (_machines.Count > count) _machines.RemoveAt(_machines.Count - 1);
+        }
+
+        /// <summary>Puts a different machine in a place that is already taken.</summary>
+        public void Replace(int index, Machine machine)
+        {
+            if (machine == null || index < 0 || index >= _machines.Count) return;
+            _machines[index] = machine;
+        }
+
         public Machine Nearest(float x, float z, float reach)
         {
             Machine found = null;
@@ -96,6 +160,29 @@ namespace WoodWorkshop.Core.Production
 
             return found;
         }
+
+        /// <summary>
+        /// A rectangle in the hall that a machine may not stand on: the workbench, the lathe,
+        /// the sales stand. They are not machines, they are furniture, and furniture does not
+        /// belong in the save. The world says where it stands every time it is built.
+        /// </summary>
+        public void Reserve(float x, float z, float width, float depth)
+        {
+            _taken.Add(new Spot { X = x, Z = z, Width = width, Depth = depth });
+        }
+
+        /// <summary>Forgets the furniture. The world is being built again.</summary>
+        public void ClearReserved() => _taken.Clear();
+
+        struct Spot
+        {
+            public float X;
+            public float Z;
+            public float Width;
+            public float Depth;
+        }
+
+        readonly List<Spot> _taken = new List<Spot>();
 
         /// <summary>
         /// Whether a footprint at this spot is clear of every machine but the one named, which
@@ -123,6 +210,16 @@ namespace WoodWorkshop.Core.Production
 
                 bool apartX = Away(x, other.X) >= (width + otherWidth) / 2f;
                 bool apartZ = Away(z, other.Z) >= (depth + otherDepth) / 2f;
+
+                if (!apartX && !apartZ) return false;
+            }
+
+            for (int i = 0; i < _taken.Count; i++)
+            {
+                var spot = _taken[i];
+
+                bool apartX = Away(x, spot.X) >= (width + spot.Width) / 2f;
+                bool apartZ = Away(z, spot.Z) >= (depth + spot.Depth) / 2f;
 
                 if (!apartX && !apartZ) return false;
             }
@@ -192,6 +289,19 @@ namespace WoodWorkshop.Core.Production
                     continue;
                 }
 
+                // Having nothing to do is not the same as having nobody there. An empty
+                // machine says it wants wood, which is the answer that helps.
+                if (machine.Needed == 0)
+                {
+                    string ready;
+                    if (Pick(content, machine, def, out ready) == null)
+                    {
+                        machine.Stop = def.Recipes.Count == 0
+                                       ? MachineStop.NoRecipe : MachineStop.NoInput;
+                        continue;
+                    }
+                }
+
                 // A half automatic machine runs while somebody stands next to it and refills.
                 if (def.Level <= AutomationLevel.SemiAuto && !machine.Attended)
                 {
@@ -246,31 +356,51 @@ namespace WoodWorkshop.Core.Production
                 return false;
             }
 
+            string wood;
+            var recipe = Pick(content, machine, def, out wood);
+
+            if (recipe == null)
+            {
+                machine.Stop = MachineStop.NoInput;
+                return false;
+            }
+
+            for (int i = 0; i < recipe.Input.Count; i++)
+            {
+                var amount = recipe.Input[i];
+                var item = content.Item(amount.Item);
+                machine.Input.Remove(new ItemKey(amount.Item, item != null && item.HasWood ? wood : null),
+                                     amount.Count);
+            }
+
+            machine.RecipeId = recipe.Id;
+            machine.WoodId = wood;
+            machine.Progress = 0;
+            machine.Needed = Length(content, recipe, wood);
+            return true;
+        }
+
+        /// <summary>
+        /// The recipe this machine could start right now, and out of which wood. Touches
+        /// nothing, so the same question can be asked before the gates and again behind them.
+        /// </summary>
+        RecipeDef Pick(ContentDatabase content, Machine machine, MachineDef def, out string wood)
+        {
+            wood = null;
+
             for (int r = 0; r < def.Recipes.Count; r++)
             {
                 var recipe = content.Recipe(def.Recipes[r]);
                 if (recipe == null || recipe.MinLevel > def.Level) continue;
 
-                string wood;
-                if (!Holds(content, machine.Input, recipe, out wood)) continue;
+                string found;
+                if (!Holds(content, machine.Input, recipe, out found)) continue;
 
-                for (int i = 0; i < recipe.Input.Count; i++)
-                {
-                    var amount = recipe.Input[i];
-                    var item = content.Item(amount.Item);
-                    machine.Input.Remove(new ItemKey(amount.Item, item != null && item.HasWood ? wood : null),
-                                         amount.Count);
-                }
-
-                machine.RecipeId = recipe.Id;
-                machine.WoodId = wood;
-                machine.Progress = 0;
-                machine.Needed = Length(content, recipe, wood);
-                return true;
+                wood = found;
+                return recipe;
             }
 
-            machine.Stop = MachineStop.NoInput;
-            return false;
+            return null;
         }
 
         /// <summary>

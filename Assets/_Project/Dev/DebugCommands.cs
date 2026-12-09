@@ -607,6 +607,145 @@ namespace WoodWorkshop.Dev
                 console.Print("Teststand " + args[0] + ", Konto " + company.Wallet.Balance);
             });
 
+            CommandRegistry.Add("maschine",
+                "maschine [liste|<kennung>|fuellen|wartung|weg|strom <kw>]",
+                "Stellt Maschinen hin, fuellt sie und prueft Verschleiss",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    var factory = company.Factory;
+                    string what = args.Length > 1 ? args[1].ToLowerInvariant() : "liste";
+
+                    // Whatever is closest to the player is what the short commands mean.
+                    var player = Bootstrap.Player;
+                    var at = player != null ? player.transform.position : Vector3.zero;
+                    var near = factory.Nearest(at.x, at.z, 4f);
+
+                    switch (what)
+                    {
+                        case "liste":
+                            if (factory.Count == 0)
+                            {
+                                console.Print("Keine Maschine in der Werkstatt");
+                                console.Print("Zu haben: " + Kinds(runtime));
+                                return;
+                            }
+
+                            for (int i = 0; i < factory.Count; i++)
+                            {
+                                var machine = factory.At(i);
+                                var def = runtime.Content.Machine(machine.KindId);
+
+                                console.Print(i + "  " + machine.KindId +
+                                              "  bei " + machine.X.ToString("0.0") + " / " +
+                                              machine.Z.ToString("0.0") +
+                                              "  " + MachineThing.Says(machine, def) +
+                                              "  Verschleiss " +
+                                              (def != null ? (int)(machine.Wear(def) * 100f) : 0) + "%");
+                            }
+
+                            console.Print("Strom " + factory.PowerUse.ToString("0.0") + " von " +
+                                          factory.PowerSupply.ToString("0.0") + " kW");
+                            return;
+
+                        case "fuellen":
+                        {
+                            if (near == null)
+                            {
+                                console.Print("Keine Maschine in Reichweite");
+                                return;
+                            }
+
+                            var def = runtime.Content.Machine(near.KindId);
+                            int put = Feed(runtime, near, def);
+                            company.Cheated = true;
+                            console.Print(put + " Teile hineingelegt");
+                            return;
+                        }
+
+                        case "wartung":
+                            if (near == null)
+                            {
+                                console.Print("Keine Maschine in Reichweite");
+                                return;
+                            }
+
+                            near.Service();
+                            console.Print("Gewartet");
+                            return;
+
+                        case "weg":
+                        {
+                            if (near == null)
+                            {
+                                console.Print("Keine Maschine in Reichweite");
+                                return;
+                            }
+
+                            string note;
+                            console.Print(company.Scrap(near, out note) ? "Weggestellt" : note);
+                            return;
+                        }
+
+                        case "strom":
+                        {
+                            float kilowatts;
+                            if (args.Length < 3 || !float.TryParse(args[2], out kilowatts))
+                            {
+                                console.Print("maschine strom <kw>");
+                                return;
+                            }
+
+                            factory.PowerSupply = kilowatts;
+                            company.Cheated = true;
+                            console.Print("Anschluss " + kilowatts.ToString("0.0") + " kW, haelt bis zum Laden");
+                            return;
+                        }
+
+                        default:
+                        {
+                            var def = runtime.Content.Machine(args[1]);
+                            if (def == null)
+                            {
+                                console.Print("Unbekannt. Zu haben: " + Kinds(runtime));
+                                return;
+                            }
+
+                            // Free of charge and right in front of the player, that is the
+                            // point of the console.
+                            var head = player != null ? player.transform.forward : Vector3.forward;
+                            head.y = 0f;
+                            if (head.sqrMagnitude < 0.01f) head = Vector3.forward;
+                            head.Normalize();
+
+                            var spot = at + head * 2f;
+
+                            float x, z;
+                            if (!factory.FreeSpotNear(runtime.Content, def.Id, spot.x, spot.z, 0f, out x, out z))
+                            {
+                                console.Print("Kein Platz dafuer");
+                                return;
+                            }
+
+                            string note;
+                            var made = factory.Place(runtime.Content, def.Id, x, z, 0f, out note);
+                            if (made == null)
+                            {
+                                console.Print(note);
+                                return;
+                            }
+
+                            company.Cheated = true;
+                            console.Print(def.Name + " steht bei " + x.ToString("0.0") + " / " +
+                                          z.ToString("0.0"));
+                            return;
+                        }
+                    }
+                });
+
             CommandRegistry.Add("content", "content", "Laedt die JSON-Dateien neu", (args, console) =>
             {
                 var runtime = GameRuntime.Instance;
@@ -740,6 +879,51 @@ namespace WoodWorkshop.Dev
                 return null;
             }
             return runtime.Company;
+        }
+        /// <summary>Which machines the content knows, for the console's own help.</summary>
+        static string Kinds(GameRuntime runtime)
+        {
+            var text = new System.Text.StringBuilder();
+
+            foreach (var pair in runtime.Content.Machines)
+            {
+                if (text.Length > 0) text.Append(", ");
+                text.Append(pair.Key);
+            }
+
+            return text.ToString();
+        }
+
+        /// <summary>
+        /// Puts four cycles of every input into the machine, out of thin air. The wood is
+        /// spruce, because the console is for trying things and not for playing.
+        /// </summary>
+        static int Feed(GameRuntime runtime, Core.Production.Machine machine,
+                        Core.Content.MachineDef def)
+        {
+            if (def == null || machine.Input == null) return 0;
+
+            int put = 0;
+
+            for (int r = 0; r < def.Recipes.Count; r++)
+            {
+                var recipe = runtime.Content.Recipe(def.Recipes[r]);
+                if (recipe == null) continue;
+
+                for (int i = 0; i < recipe.Input.Count; i++)
+                {
+                    var amount = recipe.Input[i];
+                    var item = runtime.Content.Item(amount.Item);
+                    var key = new ItemKey(amount.Item, item != null && item.HasWood ? "spruce" : null);
+
+                    int wanted = amount.Count * 4;
+                    put += wanted - machine.Input.Add(key, wanted);
+                }
+
+                break;
+            }
+
+            return put;
         }
     }
 }

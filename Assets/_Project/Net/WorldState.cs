@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Economy;
+using WoodWorkshop.Core.Production;
 
 namespace WoodWorkshop.Net
 {
@@ -25,6 +26,8 @@ namespace WoodWorkshop.Net
 
             writer.Byte((byte)company.UnlockedUpgrades.Count);
             foreach (var id in company.UnlockedUpgrades) writer.Text(id);
+
+            WriteMachines(company, writer);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -59,6 +62,8 @@ namespace WoodWorkshop.Net
                 if (!string.IsNullOrEmpty(id)) company.UnlockedUpgrades.Add(id);
             }
 
+            ReadMachines(company, reader);
+
             int count = reader.Byte();
             var members = new List<CrewMember>();
             for (int i = 0; i < count; i++)
@@ -79,6 +84,97 @@ namespace WoodWorkshop.Net
             }
 
             company.Crew.Take(members);
+        }
+
+        /// <summary>
+        /// The machines, so a guest sees the same hall. Everything a guest needs is here: where
+        /// it stands, what is in it, how far the cycle got and why it is standing still. A
+        /// guest never steps the factory itself, which is why the host's numbers are enough.
+        /// </summary>
+        static void WriteMachines(CompanyState company, NetWriter writer)
+        {
+            var factory = company.Factory;
+            int count = factory.Count < 255 ? factory.Count : 255;
+
+            writer.Byte((byte)count);
+            writer.Float(factory.PowerSupply);
+            writer.Float(factory.PowerUse);
+
+            for (int i = 0; i < count; i++)
+            {
+                var machine = factory.At(i);
+
+                writer.Text(machine.KindId);
+                writer.Short((short)(machine.X * 100f));
+                writer.Short((short)(machine.Z * 100f));
+                writer.Byte((byte)(Factory.Quarter(machine.Yaw) / 90f));
+                writer.Byte((byte)machine.Stop);
+                writer.Text(machine.RecipeId);
+                writer.Text(machine.WoodId);
+                writer.Long(machine.Progress);
+                writer.Long(machine.Needed);
+                writer.Long(machine.TicksRun);
+
+                WriteInventory(machine.Input, writer);
+                WriteInventory(machine.Output, writer);
+            }
+        }
+
+        static void ReadMachines(CompanyState company, NetReader reader)
+        {
+            var factory = company.Factory;
+            var content = company.Content;
+
+            int count = reader.Byte();
+            factory.PowerSupply = reader.Float();
+            factory.SetUse(reader.Float());
+
+            for (int i = 0; i < count; i++)
+            {
+                string kind = reader.Text();
+                float x = reader.Short() / 100f;
+                float z = reader.Short() / 100f;
+                float yaw = reader.Byte() * 90f;
+                var stop = (MachineStop)reader.Byte();
+                string recipe = reader.Text();
+                string wood = reader.Text();
+                long progress = reader.Long();
+                long needed = reader.Long();
+                long run = reader.Long();
+
+                // The same machine keeps its row, so the body in the hall stays the same body.
+                var machine = i < factory.Count ? factory.At(i) : null;
+
+                if (machine == null || machine.KindId != kind)
+                {
+                    var def = content != null ? content.Machine(kind) : null;
+
+                    machine = new Machine
+                    {
+                        KindId = kind,
+                        Input = new Inventory(def != null ? def.InputSlots : 2, content),
+                        Output = new Inventory(def != null ? def.OutputSlots : 2, content)
+                    };
+
+                    if (i < factory.Count) factory.Replace(i, machine);
+                    else factory.Adopt(machine);
+                }
+
+                machine.X = x;
+                machine.Z = z;
+                machine.Yaw = yaw;
+                machine.Stop = stop;
+                machine.RecipeId = recipe;
+                machine.WoodId = wood;
+                machine.Progress = progress;
+                machine.Needed = needed;
+                machine.TicksRun = run;
+
+                ReadInventory(machine.Input, reader);
+                ReadInventory(machine.Output, reader);
+            }
+
+            factory.Trim(count);
         }
 
         static void WriteInventory(Inventory inventory, NetWriter writer)

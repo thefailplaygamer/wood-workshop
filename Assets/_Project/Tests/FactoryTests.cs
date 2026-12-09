@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Core.Production;
 
 namespace WoodWorkshop.Tests
@@ -59,6 +60,7 @@ namespace WoodWorkshop.Tests
                 InputSlots = 2,
                 OutputSlots = 4,
                 ServiceHours = 1f,
+                PriceCents = 20000,
                 Recipes = { "cut_blank" }
             });
 
@@ -161,6 +163,10 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(3, machine.Output.CountOf(new ItemKey("blank", "spruce")), "Die fertige Ladung ist weg");
         }
 
+        /// <summary>
+        /// A machine that stands around draws nothing. Only what actually runs is on the bill,
+        /// and when the connection is too small it is the one later in the list that stops.
+        /// </summary>
         [Test]
         public void StromReichtNichtFuerAlle()
         {
@@ -180,12 +186,16 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(MachineStop.NoPower, second.Stop);
             Assert.AreEqual(2f, factory.PowerUse, 0.001f, "Der Verbrauch stimmt nicht");
 
-            // A stronger connection and both run.
+            // A machine with nothing to do draws nothing, so the first one gets work again
+            // before the draw of two running machines can be counted.
             factory.PowerSupply = 5f;
+            first.Input.Add(new ItemKey("billet", "spruce"), 1);
             second.Output.Clear();
+
             factory.Step(content, 20);
+
             Assert.AreEqual(3, second.Output.CountOf(new ItemKey("blank", "spruce")), "Die zweite laeuft immer noch nicht");
-            Assert.AreEqual(4f, factory.PowerUse, 0.001f);
+            Assert.AreEqual(4f, factory.PowerUse, 0.001f, "Zwei laufende Maschinen ziehen nicht vier Kilowatt");
         }
 
         /// <summary>
@@ -264,6 +274,116 @@ namespace WoodWorkshop.Tests
             Assert.IsTrue(factory.Remove(machine));
             Assert.AreEqual(0, factory.Count);
             Assert.IsFalse(factory.Remove(machine), "Zweimal weggenommen");
+        }
+
+        /// <summary>
+        /// The workbench is not a machine, but a machine cannot stand in it either. The world
+        /// says where its furniture is every time it is built.
+        /// </summary>
+        [Test]
+        public void EinMoebelstueckBlockiertDenPlatz()
+        {
+            var content = Content();
+            var factory = new Factory();
+            string note;
+
+            factory.Reserve(0f, 0f, 2f, 1f);
+
+            Assert.IsNull(factory.Place(content, "jig_saw", 0f, 0f, 0f, out note), "Steht in der Werkbank");
+            Assert.IsNotNull(factory.Place(content, "jig_saw", 2f, 0f, 0f, out note), note);
+
+            factory.ClearReserved();
+            Assert.IsNotNull(factory.Place(content, "jig_saw", 0f, 0f, 0f, out note), note);
+        }
+
+        [Test]
+        public void DieLieferungSuchtSichEinenFreienFleck()
+        {
+            var content = Content();
+            var factory = new Factory();
+
+            Put(factory, content, "auto_saw", 0f, 0f);
+
+            float x, z;
+            Assert.IsTrue(factory.FreeSpotNear(content, "jig_saw", 0f, 0f, 0f, out x, out z),
+                          "Kein Platz im ganzen Hof");
+
+            Assert.IsTrue(factory.Free(content, "jig_saw", x, z, 0f, null), "Der Platz ist nicht frei");
+            Assert.IsTrue(x != 0f || z != 0f, "Die Lieferung landet in der anderen Maschine");
+
+            // The same wish gives the same spot, otherwise two computers disagree.
+            float againX, againZ;
+            factory.FreeSpotNear(content, "jig_saw", 0f, 0f, 0f, out againX, out againZ);
+            Assert.AreEqual(x, againX, 0.001f);
+            Assert.AreEqual(z, againZ, 0.001f);
+        }
+
+        [Test]
+        public void EineMaschineKostetGeldUndKommtInDenHof()
+        {
+            var content = Content();
+            var company = new CompanyState(content, new Money(19999));
+            string note;
+
+            Assert.IsNull(company.TryBuyMachine(content.Machine("auto_saw"), 0f, 0f, 0f, out note),
+                          "Gekauft ohne Geld");
+            Assert.AreEqual(19999L, company.Wallet.Balance.Cents, "Geld ist weg");
+            Assert.IsNotNull(note);
+
+            company.Wallet.Earn(new Money(20001));
+
+            var first = company.TryBuyMachine(content.Machine("auto_saw"), 0f, 0f, 0f, out note);
+            Assert.IsNotNull(first, note);
+            Assert.AreEqual(20000L, company.Wallet.Balance.Cents, "Der Preis stimmt nicht");
+            Assert.AreEqual(1, company.Factory.Count);
+
+            // The same machine twice, because a machine is a thing and not an unlock.
+            var second = company.TryBuyMachine(content.Machine("auto_saw"), 0f, 0f, 0f, out note);
+            Assert.IsNotNull(second, note);
+            Assert.AreEqual(2, company.Factory.Count);
+            Assert.IsTrue(second.X != first.X || second.Z != first.Z, "Beide stehen im selben Fleck");
+        }
+
+        [Test]
+        public void WegstellenGibtDieHaelfteZurueckUndNichtsGehtVerloren()
+        {
+            var content = Content();
+            var company = new CompanyState(content, new Money(20000));
+            string note;
+
+            var machine = company.TryBuyMachine(content.Machine("auto_saw"), 0f, 0f, 0f, out note);
+            Assert.IsNotNull(machine, note);
+
+            machine.Input.Add(new ItemKey("billet", "spruce"), 1);
+
+            Assert.IsFalse(company.Scrap(machine, out note), "Weggestellt mit Holz drin");
+            Assert.AreEqual(1, company.Factory.Count, "Die Maschine ist trotzdem weg");
+            Assert.IsNotNull(note);
+
+            machine.Input.Clear();
+
+            Assert.IsTrue(company.Scrap(machine, out note), note);
+            Assert.AreEqual(0, company.Factory.Count);
+            Assert.AreEqual(10000L, company.Wallet.Balance.Cents, "Die Haelfte kommt nicht zurueck");
+        }
+
+        [Test]
+        public void DerStromkastenGehoertZurFirmaUndNichtZurMaschine()
+        {
+            var content = Content();
+            content.Add(new UpgradeDef
+            {
+                Id = "power_box", Kind = "tool", Name = "Stromkasten",
+                PriceCents = 100, Effect = "power_kw", Value = 2f
+            });
+
+            var company = new CompanyState(content, new Money(100));
+
+            Assert.AreEqual(Factory.BaseSupply, company.PowerSupply, 0.001f);
+
+            Assert.IsTrue(company.TryBuyUpgrade(content.Upgrade("power_box")));
+            Assert.AreEqual(Factory.BaseSupply * 2f, company.PowerSupply, 0.001f,
+                            "Der Kasten bringt nichts");
         }
 
         [Test]

@@ -35,6 +35,46 @@ namespace WoodWorkshop.Game
             InputGate.Mode = InputGate.State.Play;
         }
 
+        /// <summary>
+        /// Marks a machine on the wire. The buy wish carries one name, and a machine is not an
+        /// upgrade, so it says so.
+        /// </summary>
+        public const string MachineMark = "m:";
+
+        /// <summary>
+        /// Buys a machine. It is put down in the yard beside the door, and from there somebody
+        /// pushes it to where it belongs. Delivered and not conjured onto the spot, because the
+        /// workshop has no building mode.
+        /// </summary>
+        public static bool BuyMachine(string kindId)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            var def = runtime.Content.Machine(kindId);
+            if (def == null) return false;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, MachineMark + kindId);
+                Notice = null;
+                return true;
+            }
+
+            string note;
+            var machine = runtime.Company.TryBuyMachine(def, Machines.Delivery.x, Machines.Delivery.y,
+                                                        0f, out note);
+
+            if (machine == null)
+            {
+                Notice = note ?? "Reicht nicht";
+                return false;
+            }
+
+            Notice = def.Name + " steht im Hof";
+            return true;
+        }
+
         public static bool Buy(string upgradeId)
         {
             var runtime = GameRuntime.Instance;

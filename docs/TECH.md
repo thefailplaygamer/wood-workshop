@@ -336,10 +336,29 @@ Strom ist eine Grenze und keine Kurve: reicht der Anschluss nicht, bleibt die Ma
 die in der Liste zu spät kommt. Verschleiß zählt Laufzeit und nicht Standzeit. Nach den
 Laufstunden aus den Inhaltsdaten will die Maschine Wartung und produziert bis dahin nichts mehr.
 
+Eine Maschine, die nichts zu tun hat, zieht keinen Strom und sagt auch nicht, dass ihr jemand
+fehlt. Sie sagt, dass sie Holz braucht. Die Reihenfolge der Prüfungen ist genau deshalb so
+gewählt: zuerst Verschleiß, dann ob überhaupt etwas zu tun ist, dann die Hand daneben, dann der
+Strom. Die Antwort, die der Spieler liest, soll die sein, die weiterhilft.
+
 Ein Gitter gibt es nicht. Eine Maschine kennt ihre Position und ihre Vierteldrehung, und ob sie
 irgendwo hinpasst, entscheidet sich über die Grundflächen aus den Inhaltsdaten. Beim Laden wird
 nichts geprüft: ein Spielstand ist eine Tatsache und kein Vorschlag, und eine Halle, die anders
 lädt als sie verlassen wurde, wäre schlimmer als eine, die eine später geschriebene Regel bricht.
+
+Möbel sind keine Maschinen. Werkbank, Sägebock, Drechselbank, Kiste und Verkaufsstand stehen
+nicht im Spielstand, sondern werden beim Bauen der Welt als belegte Flächen angemeldet. Darum
+landet eine gekaufte Maschine nie in der Werkbank, und darum muss die Liste beim Neubauen der
+Welt gelöscht werden.
+
+Wo eine Maschine stehen darf, also innerhalb der Mauern oder im Hof, entscheidet das Spiel und
+nicht der Kern. Der Kern weiß nichts über Wände, und wie groß die Halle ist, ist eine Frage an
+diese Welt und nicht an die Regeln der Produktion.
+
+Eine Maschine wird nicht hingezaubert. Gekauft wird sie in den Hof geliefert, von dort trägt sie
+jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie darf da stehen. Beim
+Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
+Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
 ## Oracle-Cloud-Server
 

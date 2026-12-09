@@ -56,6 +56,12 @@ namespace WoodWorkshop.UI
         /// As a guest the move only looks as if it happened here. The same move goes to the
         /// host, and its answer a tenth of a second later is the one that counts.
         /// </summary>
+        /// <summary>
+        /// Which thing the open window belongs to, for the holders that need a name. Two boxes
+        /// of the same kind look alike on the wire, so the machine says which one it is.
+        /// </summary>
+        public static string Named;
+
         static void Tell(int where, int slot, int count)
         {
             if (!Game.NetGame.IsGuest) return;
@@ -63,7 +69,7 @@ namespace WoodWorkshop.UI
 
             int move = ((_fromWhere & 0xF) << 24) | ((_fromSlot & 0xFF) << 16)
                      | ((where & 0xF) << 8) | (slot & 0xFF);
-            Game.NetGame.Ask(Net.IntentKind.Shift, null, move, count);
+            Game.NetGame.Ask(Net.IntentKind.Shift, Named, move, count);
         }
 
         /// <summary>

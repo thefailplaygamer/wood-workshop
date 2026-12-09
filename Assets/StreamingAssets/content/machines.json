@@ -1,7 +1,9 @@
 [
-  { "Id": "sawhorse",    "Name": "Sägebock",     "Stage": 2, "Level": "Hand", "PriceCents": 0,    "FootprintX": 1.2, "FootprintZ": 0.8, "Recipes": [ "saw_log_by_hand" ] },
-  { "Id": "workbench",   "Name": "Werkbank",      "Stage": 4, "Level": "Hand", "PriceCents": 0,    "FootprintX": 2.4, "FootprintZ": 0.8, "Recipes": [ "cut_blank_by_hand" ] },
-  { "Id": "lathe_hand",  "Name": "Drechselbank",  "Stage": 5, "Level": "Hand", "PriceCents": 0,    "FootprintX": 2.0, "FootprintZ": 1.0, "Recipes": [ "lathe_dowel" ] },
-  { "Id": "bandsaw",     "Name": "Bandsäge",     "Stage": 3, "Level": "Tool", "PriceCents": 4500, "PowerKw": 1.1, "FootprintX": 1.5, "FootprintZ": 1.0, "Recipes": [ "bandsaw_log" ] },
-  { "Id": "tablesaw",    "Name": "Kreissäge",    "Stage": 4, "Level": "Tool", "PriceCents": 7600, "PowerKw": 2.0, "FootprintX": 2.0, "FootprintZ": 1.5, "Recipes": [ "tablesaw_billet" ] }
+  { "Id": "sawhorse",     "Name": "Sägebock",      "Stage": 2, "Level": "Hand", "PriceCents": 0,     "FootprintX": 1.2, "FootprintZ": 0.8, "Recipes": [ "saw_log_by_hand" ] },
+  { "Id": "workbench",    "Name": "Werkbank",       "Stage": 4, "Level": "Hand", "PriceCents": 0,     "FootprintX": 2.4, "FootprintZ": 0.8, "Recipes": [ "cut_blank_by_hand" ] },
+  { "Id": "lathe_hand",   "Name": "Drechselbank",   "Stage": 5, "Level": "Hand", "PriceCents": 0,     "FootprintX": 2.0, "FootprintZ": 1.0, "Recipes": [ "lathe_dowel" ] },
+
+  { "Id": "bandsaw",      "Name": "Bandsäge",      "Stage": 3, "Level": "Tool",     "PriceCents": 4500,  "PowerKw": 1.1, "FootprintX": 1.5, "FootprintZ": 1.0, "InputSlots": 2, "OutputSlots": 3, "ServiceHours": 25, "Recipes": [ "bandsaw_log" ] },
+  { "Id": "tablesaw",     "Name": "Kreissäge",     "Stage": 4, "Level": "Tool",     "PriceCents": 7600,  "PowerKw": 2.0, "FootprintX": 2.0, "FootprintZ": 1.5, "InputSlots": 2, "OutputSlots": 3, "ServiceHours": 20, "Recipes": [ "tablesaw_billet" ] },
+  { "Id": "bandsaw_feed", "Name": "Bandsäge mit Vorschub", "Stage": 3, "Level": "FullAuto", "PriceCents": 14000, "PowerKw": 2.2, "FootprintX": 2.2, "FootprintZ": 1.2, "InputSlots": 4, "OutputSlots": 4, "ServiceHours": 15, "Recipes": [ "bandsaw_log" ] }
 ]
