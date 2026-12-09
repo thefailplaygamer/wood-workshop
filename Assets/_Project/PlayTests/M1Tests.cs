@@ -355,9 +355,10 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator StrokesAreFasterThanHoldingOn()
         {
-            var station = Station("sawhorse");
+            var station = Station("bench");
+            Assert.AreEqual(HandStation.Motion.Beat, station.Move);
 
-            Assert.AreEqual(0, Runtime.Company.PickUp(new ItemKey("log", "spruce"), 1));
+            Assert.AreEqual(0, Runtime.Company.PickUp(new ItemKey("billet", "spruce"), 1));
             Runtime.Company.Pack.SelectFilled();
 
             station.BeginHold(Player);
@@ -370,6 +371,46 @@ namespace WoodWorkshop.PlayTests
             station.StrokeForTest();
 
             Assert.Greater(station.Progress - before, lazy, "Ein Strich bringt nicht mehr als Warten");
+            station.EndHold(Player);
+            yield return null;
+        }
+
+        /// <summary>
+        /// The sawhorse wants both hands in turn. The same side twice is not a stroke, it is a
+        /// jammed blade, and that has to cost instead of count.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheSawWantsBothHandsInTurn()
+        {
+            var station = Station("sawhorse");
+            Assert.AreEqual(HandStation.Motion.Pull, station.Move, "Der Saegebock saegt nicht");
+
+            Assert.AreEqual(0, Runtime.Company.PickUp(new ItemKey("log", "spruce"), 1));
+            Runtime.Company.Pack.SelectFilled();
+
+            station.BeginHold(Player);
+
+            yield return new WaitForSeconds(0.3f);
+            float before = station.Progress;
+            station.PullForTest(-1);
+            float afterPull = station.Progress;
+            Assert.Greater(afterPull, before, "Der erste Zug bringt nichts");
+            Assert.Greater(station.LastStroke, 0f);
+            Assert.AreEqual(1, station.NextSide, "Nach dem Zug kommt nicht der Schub");
+
+            yield return new WaitForSeconds(0.3f);
+            station.PullForTest(1);
+            float afterPush = station.Progress;
+            Assert.Greater(afterPush, afterPull, "Der Schub bringt nichts");
+
+            // Same side again, that is a jam.
+            yield return new WaitForSeconds(0.3f);
+            station.PullForTest(1);
+
+            Assert.Less(station.Progress, afterPush, "Zweimal dieselbe Seite kostet nichts");
+            Assert.IsTrue(station.Stuck, "Die Saege verkantet nicht");
+            Assert.AreEqual(0f, station.LastStroke);
+
             station.EndHold(Player);
             yield return null;
         }

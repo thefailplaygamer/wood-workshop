@@ -144,10 +144,38 @@ namespace WoodWorkshop.Game
             _running = Match(actor);
         }
 
-        /// <summary>One stroke, for tests and the console. The mouse goes through the same door.</summary>
+        /// <summary>One stroke on the beat, for tests and the console.</summary>
         public void StrokeForTest()
         {
             if (_running != null) Stroke(Duration(null, _running));
+        }
+
+        /// <summary>
+        /// One saw stroke from the given side, -1 for pull and 1 for push. The mouse buttons go
+        /// through the same door.
+        /// </summary>
+        public void PullForTest(int side)
+        {
+            if (_running == null) return;
+
+            int was = _side;
+            float gap = Time.time - _lastStrokeAt;
+            float duration = Duration(null, _running);
+
+            if (side == was || gap < MinGap)
+            {
+                _progress = Mathf.Max(0f, _progress - 0.2f / duration);
+                _lockout = Time.time + MissLock;
+                _lastStrokeAt = Time.time;
+                LastStroke = 0f;
+                return;
+            }
+
+            float part = gap <= GoodGap ? 1f : Mathf.Max(0.25f, GoodGap / gap);
+            _side = side;
+            _lastStrokeAt = Time.time;
+            LastStroke = part;
+            _progress += StrokeWork * part / duration;
         }
 
         void Stroke(float duration)
