@@ -22,5 +22,10 @@
 
   { "Id": "quick_feet",   "Kind": "crew", "Name": "Quick feet",        "PriceCents": 1400, "Effect": "walk_speed",  "Value": 1.12, "Note": "Everybody walks a little faster" },
   { "Id": "strong_back",  "Kind": "crew", "Name": "Back training",       "PriceCents": 2600, "Effect": "carry_limit", "Value": 1.30, "Note": "Everybody carries more" },
-  { "Id": "steady_hand",  "Kind": "crew", "Name": "Steady hand",        "PriceCents": 3400, "Effect": "lathe_band",  "Value": 1.30, "Note": "The green band on the lathe gets wider" }
+  { "Id": "steady_hand",  "Kind": "crew", "Name": "Steady hand",        "PriceCents": 3400, "Effect": "lathe_band",  "Value": 1.30, "Note": "The green band on the lathe gets wider" },
+
+  { "Id": "fast_change",  "Kind": "perk", "Name": "Quick changeover",  "PriceCents": 9000,  "Effect": "setup_time", "Value": 0.60, "MinReputation": 10, "Note": "A changeover takes little more than half as long" },
+  { "Id": "careful_crew", "Kind": "perk", "Name": "A trained crew",     "PriceCents": 12000, "Effect": "mistake",    "Value": 0.50, "MinReputation": 16, "Note": "Your people spoil half as much" },
+  { "Id": "regulars",     "Kind": "perk", "Name": "Regular customers",  "PriceCents": 16000, "Effect": "order_pay",  "Value": 1.12, "MinReputation": 22, "Note": "Orders pay an eighth more" },
+  { "Id": "freight_deal", "Kind": "perk", "Name": "Freight deal",       "PriceCents": 20000, "Effect": "ramp_cut",   "Value": 1.08, "MinReputation": 30, "Note": "The ramp pays nearly what the counter does" }
 ]

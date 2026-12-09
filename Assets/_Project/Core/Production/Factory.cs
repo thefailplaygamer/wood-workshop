@@ -22,6 +22,12 @@ namespace WoodWorkshop.Core.Production
         /// </summary>
         public float PowerSupply = 3.5f;
 
+        /// <summary>
+        /// What a changeover costs, as a factor. Set from the company when something is bought,
+        /// the same way the extraction sets where the dust goes.
+        /// </summary>
+        public float SetupFactor = 1f;
+
         /// <summary>What the machines drew in the last tick.</summary>
         public float MachineUse { get; private set; }
 
@@ -449,7 +455,7 @@ namespace WoodWorkshop.Core.Production
             bool same = machine.SetRecipe == recipe.Id && machine.SetWood == wood
                         && machine.SetGrade == grade;
 
-            machine.Setup = same ? 0 : Ticks(def.SetupSeconds);
+            machine.Setup = same ? 0 : Ticks(def.SetupSeconds * SetupFactor);
             machine.SetRecipe = recipe.Id;
             machine.SetWood = wood;
             machine.SetGrade = grade;

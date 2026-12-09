@@ -362,6 +362,15 @@ namespace WoodWorkshop.Core.Content
         /// </summary>
         public string Kind = "tool";
         public bool IsCrew => Kind == "crew";
+
+        /// <summary>
+        /// "perk" is what the trade grants a name it knows: paid for in money like everything
+        /// else, but on the board only once the reputation is there.
+        /// </summary>
+        public bool IsPerk => Kind == "perk";
+
+        /// <summary>Not on the board before the firm has this much reputation.</summary>
+        public int MinReputation;
         /// <summary>One short line for the catalogue.</summary>
         public string Note;
 

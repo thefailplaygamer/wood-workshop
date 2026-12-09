@@ -360,6 +360,17 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Meisterbrief
+
+Ein Meisterbrief ist ein Eintrag in `upgrades.json` mit `"Kind": "perk"` und einem `MinReputation`.
+Gekauft wird er mit Geld wie alles andere, nur eben nicht vor dem Ruf, und die Sperre liegt in
+`TryBuyUpgrade`, nicht in der Oberfläche.
+
+Die Wirkung läuft über dieselben Multiplikatoren wie die Werkzeuge: `setup_time` beim Umrüsten,
+`mistake` bei den Leuten, `order_pay` beim Ausschreiben eines Auftrags, `ramp_cut` an der Rampe.
+Die Fabrik kennt die Firma nicht, deshalb setzt `Fitting()` ihr `SetupFactor`, so wie es ihr auch
+sagt, wohin die Späne gehen.
+
 ## Rampe
 
 Die Rampe ist ein Kauf, kein Gegenstand, und wird wie Regale und Scheune beim Kauf in die Welt

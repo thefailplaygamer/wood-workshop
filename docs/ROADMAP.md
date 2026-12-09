@@ -179,7 +179,10 @@ Steht: die Versandrampe im Hof. Ein Kauf, der in die Welt gebaut wird, nimmt all
 liegt, zahlt 86 Prozent vom Standpreis und verlädt auch nachts. Ein Band darf darauf enden.
 Spielstand Version 15.
 
-Offen in M6: Wegfindung, damit jemand quer durch die Halle läuft, Meisterbrief-Perks.
+Steht: Meisterbriefe. Vier Einträge, die Ruf brauchen und Geld kosten: schnelleres Umrüsten,
+angelernte Leute, Stammkunden, Frachtvertrag.
+
+Offen in M6: Wegfindung, damit jemand quer durch die Halle läuft.
 
 
 Lehrlinge mit Wegfindung, Lohn, Fertigkeitsniveau und Fehlern. Auftragstafel mit Fristen in

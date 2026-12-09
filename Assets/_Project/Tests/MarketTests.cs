@@ -169,5 +169,80 @@ namespace WoodWorkshop.Tests
             _company.Clock.AdvanceSeconds(120.0);
             Assert.AreEqual(1, Market.RoundOf(_company.Clock), "Die naechste Runde faengt nicht an");
         }
+
+        /// <summary>
+        /// What the trade grants a name it knows is bought with money like everything else, but
+        /// not before the name is there.
+        /// </summary>
+        [Test]
+        public void EinMeisterbriefBrauchtErstDenRuf()
+        {
+            var def = _content.Upgrade("regulars");
+            Assert.IsNotNull(def, "Es gibt keinen Meisterbrief");
+            Assert.IsTrue(def.IsPerk, "Er ist nicht als Meisterbrief eingetragen");
+
+            _company.Wallet.Earn(new Money(def.PriceCents * 2));
+            _company.Reputation = def.MinReputation - 1;
+
+            Assert.IsFalse(_company.TryBuyUpgrade(def), "Er wird ohne Ruf verkauft");
+            Assert.AreEqual(def.PriceCents * 2, _company.Wallet.Balance.Cents, "Das Geld ist weg");
+
+            _company.Reputation = def.MinReputation;
+            Assert.IsTrue(_company.TryBuyUpgrade(def), "Er wird mit Ruf nicht verkauft");
+            Assert.AreEqual(def.PriceCents, _company.Wallet.Balance.Cents, "Er war umsonst");
+        }
+
+        /// <summary>
+        /// Every perk really changes the number it talks about. A purchase that did nothing
+        /// would be the worst kind of content.
+        /// </summary>
+        [Test]
+        public void JederMeisterbriefAendertSeineZahl()
+        {
+            foreach (var pair in _content.Upgrades)
+            {
+                var def = pair.Value;
+                if (!def.IsPerk) continue;
+
+                var firm = new CompanyState(_content, Money.FromEuro(0));
+                float before = firm.Multiplier(def.Effect, _content);
+
+                firm.UnlockedUpgrades.Add(def.Id);
+                firm.Fitting();
+
+                Assert.AreNotEqual(before, firm.Multiplier(def.Effect, _content),
+                                   def.Id + " aendert nichts");
+                Assert.Greater(def.MinReputation, 0, def.Id + " braucht keinen Ruf");
+            }
+        }
+
+        /// <summary>The quick changeover really shortens a changeover, not just a number.</summary>
+        [Test]
+        public void SchnellerWechselKuerztDasUmruesten()
+        {
+            Assert.AreEqual(1f, _company.Factory.SetupFactor, "Es wird schon umgeruestet");
+
+            _company.UnlockedUpgrades.Add("fast_change");
+            _company.Fitting();
+
+            Assert.Less(_company.Factory.SetupFactor, 1f, "Das Umruesten dauert gleich lang");
+        }
+
+        /// <summary>The freight deal lifts the ramp but never past the counter.</summary>
+        [Test]
+        public void DerFrachtvertragZahltNieMehrAlsDerStand()
+        {
+            _company.UnlockedUpgrades.Add(CompanyState.RampUpgrade);
+            _company.UnlockedUpgrades.Add("freight_deal");
+            _company.Fitting();
+
+            var key = new ItemKey("dowel_8x40", "spruce");
+
+            var counter = _company.Market.Value(key, _content, _company.Clock, 100);
+            var ramp = Shipping.Pay(_company, _content, key, 100);
+
+            Assert.Greater(ramp.Cents, (long)(counter.Cents * 0.86f), "Der Vertrag bringt nichts");
+            Assert.LessOrEqual(ramp.Cents, counter.Cents, "Die Rampe zahlt mehr als der Stand");
+        }
     }
 }

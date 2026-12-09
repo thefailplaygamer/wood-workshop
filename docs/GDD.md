@@ -358,6 +358,13 @@ zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei Stunden
 Holz kaufen statt holen wird in Akt III freigeschaltet, bleibt aber immer teurer als selbst
 fällen. Es ist eine Bequemlichkeit für Spieler, die lieber in der Halle bleiben, keine Abkürzung.
 
+## Der Meisterbrief
+
+Ruf ist nicht nur die Tür zu besseren Aufträgen. Ab einer gewissen Höhe lässt der Handel mit sich
+reden, und dann kann man kaufen, was vorher nicht zu kaufen war: schnelleres Umrüsten, angelernte
+Leute, die weniger verschneiden, Stammkunden, die besser zahlen, einen Frachtvertrag, der die
+Rampe fast auf Standpreis bringt. Geld allein reicht dafür nie.
+
 ## Die Rampe
 
 Der Stand ist Handarbeit: hinlegen, Knopf drücken, Geld nehmen. Irgendwann ist das die letzte

@@ -212,6 +212,9 @@ namespace WoodWorkshop.Core
             foreach (var need in def.Requires)
                 if (!HasBought(need)) return false;
 
+            // What the trade grants a name it knows cannot be bought before there is a name.
+            if (def.MinReputation > Reputation) return false;
+
             if (!Wallet.TrySpend(new Money(def.PriceCents))) return false;
 
             if (def.IsItem)
@@ -395,6 +398,7 @@ namespace WoodWorkshop.Core
             Store.Grow((int)(BaseStoreSlots * Multiplier("store_slots", _content)));
 
             Factory.Dust = IsUnlocked(Extraction) ? Store : null;
+            Factory.SetupFactor = Multiplier("setup_time", _content);
 
             // A right over a piece of forest is also the permission to work its woods, so the
             // list of known woods comes out of the rights and is never kept by hand.

@@ -158,7 +158,7 @@ namespace WoodWorkshop.Core.Economy
                 WoodId = item.HasWood ? woodId : null,
                 Grade = kind.Quality,
                 Count = count,
-                PayCents = (long)(worth.Cents * kind.PayFactor),
+                PayCents = (long)(worth.Cents * kind.PayFactor * company.Multiplier("order_pay", content)),
                 Reputation = kind.Reputation,
                 Offered = now,
                 Due = now + (long)(kind.Hours * 3600.0 * SimClock.TicksPerSecond)

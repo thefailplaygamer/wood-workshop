@@ -147,7 +147,8 @@ namespace WoodWorkshop.Core
                 while (hand.SinceWage >= hour)
                 {
                     hand.SinceWage -= hour;
-                    if (company.Wallet.TrySpend(new Money(def.WageCentsPerHour))) continue;
+                    long wage = (long)(def.WageCentsPerHour * company.Multiplier("wage", content));
+                    if (company.Wallet.TrySpend(new Money(wage))) continue;
 
                     _hands.RemoveAt(i);
                     company.Unpaid++;
@@ -237,7 +238,7 @@ namespace WoodWorkshop.Core
 
                     if (!company.Store.Remove(key, fetch)) continue;
 
-                    int spoiled = Spoil(def, hand, fetch);
+                    int spoiled = Spoil(def, hand, fetch, company.Multiplier("mistake", content));
                     int left = fetch - spoiled;
 
                     if (left > 0) machine.Input.Add(key, left);
@@ -270,11 +271,12 @@ namespace WoodWorkshop.Core
         /// How many pieces of this handful go wrong. Counted out of what the hand has handled
         /// and spoiled so far and nothing else, so the same run spoils the same pieces.
         /// </summary>
-        static int Spoil(CrewDef def, Apprentice hand, int pieces)
+        static int Spoil(CrewDef def, Apprentice hand, int pieces, float care)
         {
-            if (def.Mistake <= 0f || pieces <= 0) return 0;
+            float mistake = def.Mistake * care;
+            if (mistake <= 0f || pieces <= 0) return 0;
 
-            int every = (int)(1f / def.Mistake);
+            int every = (int)(1f / mistake);
             if (every < 1) return pieces;
 
             hand.Handled += pieces;

@@ -56,8 +56,9 @@ namespace WoodWorkshop.UI
             y = BeltRows(runtime, inside.width, y);
             y = WoodRows(runtime, inside.width, y);
             y = HandRows(runtime, inside.width, y);
-            y = Section(runtime, inside.width, y, false, Lang.T("shop.tools"), Lang.T("shop.tools.note"));
-            Section(runtime, inside.width, y, true, Lang.T("shop.crew"), Lang.T("shop.crew.note"));
+            y = Section(runtime, inside.width, y, "tool", Lang.T("shop.tools"), Lang.T("shop.tools.note"));
+            y = Section(runtime, inside.width, y, "crew", Lang.T("shop.crew"), Lang.T("shop.crew.note"));
+            Section(runtime, inside.width, y, "perk", Lang.T("shop.perks"), Lang.T("shop.perks.note"));
 
             GUI.EndScrollView();
 
@@ -304,8 +305,11 @@ namespace WoodWorkshop.UI
             return text;
         }
 
-        /// <summary>One block of the board. Tools above, what the crew learns below.</summary>
-        float Section(GameRuntime runtime, float width, float y, bool crew, string title, string note)
+        /// <summary>
+        /// One block of the board: tools, what the crew learns, and what the trade grants a name
+        /// it knows. Same rows, because they are all bought with money.
+        /// </summary>
+        float Section(GameRuntime runtime, float width, float y, string kind, string title, string note)
         {
             GUI.Label(new Rect(16f, y, 300f, 24f), title, _line);
             GUI.Label(new Rect(140f, y + 2f, 440f, 22f), note, _small);
@@ -314,7 +318,7 @@ namespace WoodWorkshop.UI
             foreach (var pair in runtime.Content.Upgrades)
             {
                 var def = pair.Value;
-                if (def.IsCrew != crew) continue;
+                if (def.Kind != kind) continue;
 
                 var row = new Rect(12f, y, width - 24f, 54f);
                 Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
@@ -330,6 +334,11 @@ namespace WoodWorkshop.UI
                 if (owned)
                 {
                     GUI.Label(new Rect(button.x, button.y + 6f, 140f, 22f), Where(runtime, def), _small);
+                }
+                else if (def.MinReputation > runtime.Company.Reputation)
+                {
+                    GUI.Label(new Rect(button.x - 60f, button.y + 6f, 200f, 22f),
+                              Lang.T("shop.needs.name", def.MinReputation), _small);
                 }
                 else if (missing != null)
                 {

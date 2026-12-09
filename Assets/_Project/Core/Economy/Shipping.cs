@@ -68,8 +68,10 @@ namespace WoodWorkshop.Core.Economy
             if (company == null || count <= 0) return Money.Zero;
 
             var full = company.Market.Value(key, content, company.Clock, count);
+            float share = Cut * company.Multiplier("ramp_cut", content);
+            if (share > 1f) share = 1f;
 
-            return new Money((long)System.Math.Round(full.Cents * Cut));
+            return new Money((long)System.Math.Round(full.Cents * share));
         }
 
         /// <summary>What lies on the ramp right now, at what the ramp pays for it.</summary>
