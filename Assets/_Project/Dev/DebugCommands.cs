@@ -40,7 +40,7 @@ namespace WoodWorkshop.Dev
             CommandRegistry.Add("clear", "clear", "Leert die Ausgabe", (args, console) => console.Clear());
 
             CommandRegistry.Add("menu",
-                "menu <titel|pause|einstellungen|hosten|anheuern|zu>",
+                "menu <titel|pause|einstellungen|hosten|anheuern|neu|zu>",
                 "Oeffnet eine Seite des Hauptmenues",
                 (args, console) =>
                 {
@@ -54,7 +54,7 @@ namespace WoodWorkshop.Dev
                     string page = args.Length > 1 ? args[1].ToLowerInvariant() : "titel";
                     if (!open(page))
                     {
-                        console.Print("Seiten: titel, pause, einstellungen, hosten, anheuern, zu");
+                        console.Print("Seiten: titel, pause, einstellungen, hosten, anheuern, neu, zu");
                         return;
                     }
 

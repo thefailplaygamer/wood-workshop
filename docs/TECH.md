@@ -260,6 +260,18 @@ Spielstand. Der Spielstand gehört der Firma und wandert zwischen Spielern, die 
 dem Rechner. Töne sind in Werkzeuge und Hinweise geteilt, weil die Säge das ist, was ein
 Gespräch übertönt, und die Kasse nicht.
 
+Ein neues Spiel ersetzt erst die Firma und baut danach die Welt neu, in dieser Reihenfolge,
+damit der neue Spieler die neue Belegschaft bekommt. Abgerissen wird mit `DestroyImmediate`:
+zwei Werkstätten in einem Bild wären zwei Spieler, zwei von jeder Station und eine Kamera, die
+niemandem gehört. Statische Verweise auf Fenster und Werkbank werden davor geleert, Unity
+räumt nur die Verweise auf zerstörte Objekte selbst auf, nicht die Flaggen daneben.
+
+Der alte Stand wird vor dem Zurücksetzen nach `company_01.save.vorher` kopiert. Die rotierenden
+Sicherungen `.bak1` bis `.bak3` sind nach drei Autospeichern aufgebraucht, diese Datei nicht.
+
+Die Knöpfe heißen, was sie tun. Der Witz steht in den Zeilen darunter, nie auf dem Knopf, weil
+niemand raten soll, was "Gesellen rufen" mit Hosten zu tun hat.
+
 ## Oracle-Cloud-Server
 
 Für das Spiel selbst nicht nötig, Steam und der direkte Beitritt erledigen das Netzwerk.

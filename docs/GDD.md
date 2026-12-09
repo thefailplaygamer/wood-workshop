@@ -369,10 +369,11 @@ der Gehörschutz seine Funktion.
 ### Ton der Texte
 
 Das Spiel nimmt sich nicht ganz ernst, es albert aber auch nicht herum. Der Witz liegt in den
-Rändern: der Zeile unter dem Titel, dem Namen eines Knopfes, der Bemerkung am Rand einer
-Einstellung. Was jemand anklicken muss, bleibt eindeutig. Ein Knopf heißt "Werkstatt
-aufsperren" und nicht "Los geht's", und ein Schieber sagt, dass bei voller Mausgeschwindigkeit
-ein Kaffee zu viel im Spiel war, nachdem er gesagt hat, wie schnell sie steht.
+Rändern: der Zeile unter dem Titel, der Bemerkung neben einer Einstellung, dem Satz über einer
+Seite. Nicht auf den Knöpfen. Ein Knopf heißt "Spiel hosten", weil jeder sofort weiß, was dann
+passiert, und darunter darf dann stehen, dass du rechnest und die anderen sägen. Ein Schieber
+sagt erst, wie schnell die Maus steht, und dann, dass bei Vollgas ein Kaffee zu viel im Spiel
+war.
 
 Der Humor kommt aus der Werkstatt selbst: Dübel, Toleranzen, Sicherheitsschuhe, die niemand
 trägt, Kunden mit Meinungen. Nichts davon zwinkert dem Spieler zu.

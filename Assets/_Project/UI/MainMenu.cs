@@ -14,7 +14,7 @@ namespace WoodWorkshop.UI
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
     {
-        public enum Page { None, Title, Pause, Options, Host, Join }
+        public enum Page { None, Title, Pause, Options, Host, Join, Fresh }
 
         public static Page Where { get; private set; }
 
@@ -50,6 +50,9 @@ namespace WoodWorkshop.UI
         Page _back = Page.Title;
         string _note;
 
+        /// <summary>Whether there is a save to carry on with. Checked when a page opens.</summary>
+        bool _again;
+
         Transform _camera;
         Transform _cameraHome;
         float _drift;
@@ -82,6 +85,7 @@ namespace WoodWorkshop.UI
                 case "einstellungen": Show(Page.Options); return true;
                 case "hosten": Show(Page.Host); return true;
                 case "anheuern": Show(Page.Join); return true;
+                case "neu": Show(Page.Fresh); return true;
                 case "zu": Begin(); return true;
                 default: return false;
             }
@@ -118,6 +122,9 @@ namespace WoodWorkshop.UI
 
             Where = page;
             InputGate.Mode = InputGate.State.Menu;
+
+            var runtime = GameRuntime.Instance;
+            _again = runtime != null && runtime.HasSave;
 
             if (string.IsNullOrEmpty(_saying))
                 _saying = Sayings[Random.Range(0, Sayings.Length)];
@@ -196,6 +203,7 @@ namespace WoodWorkshop.UI
                 case Page.Options: Options(w, h); break;
                 case Page.Host: Host(w, h); break;
                 case Page.Join: Join(w, h); break;
+                case Page.Fresh: Fresh(w, h); break;
             }
         }
 
@@ -212,15 +220,17 @@ namespace WoodWorkshop.UI
             GUI.color = Color.white;
 
             float y = h * 0.16f + 150f;
-            if (Button(new Rect(x, y, 360f, 52f), "Werkstatt aufsperren")) Begin();
+            if (Button(new Rect(x, y, 360f, 52f), _again ? "Weiterspielen" : "Spiel starten")) Begin();
             y += 60f;
-            if (Button(new Rect(x, y, 360f, 52f), "Gesellen rufen")) Show(Page.Host);
+            if (Button(new Rect(x, y, 360f, 52f), "Neues Spiel")) Show(Page.Fresh);
             y += 60f;
-            if (Button(new Rect(x, y, 360f, 52f), "Anheuern gehen")) Show(Page.Join);
+            if (Button(new Rect(x, y, 360f, 52f), "Spiel hosten")) Show(Page.Host);
+            y += 60f;
+            if (Button(new Rect(x, y, 360f, 52f), "Spiel beitreten")) Show(Page.Join);
             y += 60f;
             if (Button(new Rect(x, y, 360f, 52f), "Einstellungen")) Show(Page.Options);
             y += 60f;
-            if (Button(new Rect(x, y, 360f, 52f), "Feierabend")) Quit();
+            if (Button(new Rect(x, y, 360f, 52f), "Spiel beenden")) Quit();
 
             GUI.color = Quiet;
             GUI.Label(new Rect(x, h - 56f, 560f, 24f), "Meilenstein 2. Handarbeit, noch ohne Fließband.", _small);
@@ -229,21 +239,21 @@ namespace WoodWorkshop.UI
 
         void Pause(float w, float h)
         {
-            var card = Card(w, h, 420f, 400f, "Kurze Pause", "Die Säge läuft weiter. Gäste warten nicht.");
+            var card = Card(w, h, 420f, 400f, "Pause", "Die Säge läuft weiter. Gäste warten nicht.");
 
             float y = card.y + 92f;
-            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Weiterarbeiten")) Hide();
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Zurück zum Spiel")) Hide();
             y += 58f;
             if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Einstellungen")) Show(Page.Options);
             y += 58f;
             bool guest = NetGame.Online && !NetGame.IsHost;
-            string crew = !NetGame.Online ? "Gesellen rufen" : guest ? "Werkstatt und Weg hinaus" : "Netz und Gäste";
+            string crew = !NetGame.Online ? "Spiel hosten" : guest ? "Verbindung" : "Mitspieler und Code";
             if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), crew))
                 Show(guest ? Page.Join : Page.Host);
             y += 58f;
             if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Hauptmenü")) ToTitle();
             y += 58f;
-            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Feierabend")) Quit();
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Spiel beenden")) Quit();
         }
 
         void Options(float w, float h)
@@ -279,7 +289,7 @@ namespace WoodWorkshop.UI
 
         void Host(float w, float h)
         {
-            var card = Card(w, h, 560f, 470f, "Gesellen rufen",
+            var card = Card(w, h, 560f, 470f, "Spiel hosten",
                             "Du rechnest, die anderen sägen. Dein Spielstand, deine Firma.");
 
             float x = card.x + 34f;
@@ -308,7 +318,7 @@ namespace WoodWorkshop.UI
                     GUI.color = Color.white;
                     y += 46f;
 
-                    if (Button(new Rect(x, y, 220f, 42f), "Code merken"))
+                    if (Button(new Rect(x, y, 220f, 42f), "Code kopieren"))
                     {
                         GUIUtility.systemCopyBuffer = net.Code;
                         _note = "Code liegt in der Zwischenablage";
@@ -321,14 +331,14 @@ namespace WoodWorkshop.UI
                 GUI.color = Color.white;
                 y += 30f;
 
-                if (Button(new Rect(x, y, 240f, 46f), "Zu den Dübeln")) Begin();
-                if (Button(new Rect(x + 252f, y, 160f, 46f), "Zumachen")) net.Close();
+                if (Button(new Rect(x, y, 240f, 46f), "Zurück zum Spiel")) Begin();
+                if (Button(new Rect(x + 252f, y, 170f, 46f), "Hosten beenden")) net.Close();
             }
             else
             {
-                if (Button(new Rect(x, y, 260f, 46f), "Im Netz aufsperren")) OpenShop(false);
+                if (Button(new Rect(x, y, 280f, 46f), "Im lokalen Netz hosten")) OpenShop(false);
                 y += 54f;
-                if (Button(new Rect(x, y, 260f, 46f), "Über Steam aufsperren")) OpenShop(true);
+                if (Button(new Rect(x, y, 280f, 46f), "Über Steam hosten")) OpenShop(true);
                 y += 54f;
 
                 GUI.color = Quiet;
@@ -344,7 +354,7 @@ namespace WoodWorkshop.UI
 
         void Join(float w, float h)
         {
-            var card = Card(w, h, 560f, 450f, "Anheuern gehen",
+            var card = Card(w, h, 560f, 450f, "Spiel beitreten",
                             "Du arbeitest in einer fremden Werkstatt. Dein Rucksack kommt mit.");
 
             float x = card.x + 34f;
@@ -367,11 +377,11 @@ namespace WoodWorkshop.UI
 
             bool inside = NetGame.Online && !NetGame.IsHost;
 
-            if (Button(new Rect(x, y, 200f, 46f), inside ? "Umziehen" : "Anheuern")) Hire();
-            if (inside && Button(new Rect(x + 212f, y, 200f, 46f), "Zur Arbeit")) Begin();
+            if (Button(new Rect(x, y, 220f, 46f), inside ? "Neu verbinden" : "Beitreten")) Hire();
+            if (inside && Button(new Rect(x + 232f, y, 220f, 46f), "Zurück zum Spiel")) Begin();
             y += 54f;
 
-            if (inside && Button(new Rect(x, y, 240f, 46f), "Werkstatt verlassen"))
+            if (inside && Button(new Rect(x, y, 240f, 46f), "Spiel verlassen"))
             {
                 var leave = NetGame.Instance;
                 if (leave != null) leave.Close();
@@ -390,6 +400,58 @@ namespace WoodWorkshop.UI
 
             Note(x, y, width);
             if (Button(new Rect(card.xMax - 194f, card.yMax - 60f, 160f, 46f), "Zurück")) Show(_back);
+        }
+
+        /// <summary>
+        /// The question before the workshop is emptied. It says what goes and where the old
+        /// save ends up, because this is the one button in the menu that cannot be taken back.
+        /// </summary>
+        void Fresh(float w, float h)
+        {
+            var card = Card(w, h, 580f, 430f, "Neues Spiel", "Neue Firma, leeres Lager, dieselbe Werkstatt.");
+
+            float x = card.x + 34f;
+            float width = card.width - 68f;
+
+            string text = "Kontostand, Lager, Verkaufsstand, Rucksack und gekaufte Werkzeuge " +
+                          "sind danach weg. Die Bäume stehen wieder, die Halle bleibt wie sie ist.\n\n";
+
+            text += _again
+                ? "Der bisherige Stand wird vorher nach company_01.save.vorher kopiert. " +
+                  "Die automatischen Sicherungen überschreiben diese Datei nicht."
+                : "Es gibt noch keinen Spielstand, es geht also nichts verloren.";
+
+            if (NetGame.Online)
+                text += "\n\nDie laufende Verbindung wird dabei beendet.";
+
+            GUI.color = Cream;
+            GUI.Label(new Rect(x, card.y + 104f, width, 200f), text, _small);
+            GUI.color = Color.white;
+
+            float y = card.yMax - 70f;
+            if (Button(new Rect(x, y, 260f, 46f), "Neues Spiel starten")) StartOver();
+            if (Button(new Rect(x + 272f, y, 200f, 46f), "Abbrechen")) Show(_back);
+        }
+
+        /// <summary>
+        /// Everything down and up again. The company is replaced before the world is rebuilt,
+        /// so the player is handed the new crew instead of the old one.
+        /// </summary>
+        public void StartOver()
+        {
+            var net = NetGame.Instance;
+            if (net != null) net.Close();
+
+            // The camera has to be back on the old head before that head is destroyed.
+            Release();
+
+            var runtime = GameRuntime.Instance;
+            if (runtime != null) runtime.StartFresh();
+
+            Bootstrap.Rebuild();
+            Settings.Apply();
+
+            Begin();
         }
 
         void OpenShop(bool steam)

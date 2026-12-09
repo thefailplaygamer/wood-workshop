@@ -2,6 +2,8 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Game;
 using WoodWorkshop.UI;
 
@@ -93,6 +95,53 @@ namespace WoodWorkshop.PlayTests
             Assert.IsFalse(MainMenu.AtTitle, "Die Pause haelt sich fuer den Titel");
             Assert.IsTrue(GameFlow.Started, "Die Pause wirft einen aus dem Spiel");
             Assert.AreSame(home, Camera.main.transform.parent, "Die Pause nimmt die Kamera mit");
+        }
+
+        /// <summary>
+        /// A new game empties the company and puts a whole workshop back up. The player has to
+        /// come out of it attached to the new company, otherwise the first log picked up lands
+        /// in a backpack that nobody owns any more.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EinNeuesSpielRaeumtDieWerkstattAus()
+        {
+            GameFlow.Begin();
+            yield return null;
+
+            var runtime = GameRuntime.Instance;
+            runtime.Persistence = false;
+
+            runtime.Company.Wallet.Earn(Money.FromEuro(42.0));
+            runtime.Company.Pack.Items.AddAt(0, new ItemKey("log", "spruce"), 1);
+            runtime.Company.DowelsMade = 7;
+            runtime.Company.UnlockedUpgrades.Add("sharp_axe");
+
+            var before = Bootstrap.Player;
+            var company = runtime.Company;
+
+            Menu.StartOver();
+            yield return null;
+
+            Assert.AreNotSame(company, runtime.Company, "Die alte Firma rechnet weiter");
+            Assert.AreEqual(0L, runtime.Company.Wallet.Balance.Cents, "Das Geld ist noch da");
+            Assert.AreEqual(0, runtime.Company.Pack.Items.TotalItems, "Der Rucksack ist noch voll");
+            Assert.AreEqual(0, runtime.Company.Store.TotalItems, "Das Lager ist noch voll");
+            Assert.AreEqual(0, runtime.Company.DowelsMade, "Die Statistik laeuft weiter");
+            Assert.AreEqual(0, runtime.Company.UnlockedUpgrades.Count, "Die Axt ist noch gekauft");
+
+            Assert.AreNotSame(before, Bootstrap.Player, "Der alte Spieler steht noch da");
+            Assert.AreSame(runtime.Company.Crew.Me, Bootstrap.Player.Carry.Member,
+                           "Der Spieler traegt fuer die alte Firma");
+
+            Assert.Greater(Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None).Length, 0,
+                           "Kein Baum im neuen Wald");
+            Assert.IsNotNull(Object.FindFirstObjectByType<Lathe>(), "Keine Drechselbank");
+
+            Assert.IsNotNull(Camera.main, "Die Kamera ist mit abgerissen");
+            Assert.IsNotNull(Camera.main.transform.parent, "Die Kamera liegt auf dem Boden");
+
+            Assert.IsFalse(MainMenu.Blocking, "Das Menue steht noch im Weg");
+            Assert.AreEqual(InputGate.State.Play, InputGate.Mode, "Der Spieler kann nicht los");
         }
 
         [Test]

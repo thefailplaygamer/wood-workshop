@@ -34,9 +34,13 @@ F3          Konsole
 F11         Overlay
 ```
 
-Das Spiel startet mit einem Hauptmenü. Von dort geht es in die Werkstatt, zu den Einstellungen,
-ins eigene Netz oder in das von jemand anderem. Escape öffnet dieselben Seiten mitten in der
-Arbeit. Die Konsole braucht dafür niemand mehr.
+Das Spiel startet mit einem Hauptmenü: weiterspielen, neues Spiel, hosten, beitreten,
+Einstellungen, beenden. Escape öffnet dieselben Seiten mitten in der Arbeit. Die Konsole braucht
+dafür niemand mehr.
+
+Ein neues Spiel setzt die Firma zurück und baut die Werkstatt neu auf. Vorher wird der alte
+Stand nach `company_01.save.vorher` kopiert, und diese Datei fassen die automatischen
+Sicherungen nicht an.
 
 Du hast neun Fächer und ein Traggewicht. Was eine Station fertigt, landet bei dir, und was nicht
 mehr passt, bleibt in ihrer Ablage liegen. Je schwerer du trägst, desto langsamer gehst du.

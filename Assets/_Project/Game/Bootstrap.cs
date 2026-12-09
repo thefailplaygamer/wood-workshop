@@ -33,6 +33,40 @@ namespace WoodWorkshop.Game
             runtime.Note("[Start] Werkstatt gebaut, Spieler steht in der Garage");
         }
 
+        /// <summary>
+        /// Tears the workshop down and puts a fresh one up, for a new game. The company is
+        /// replaced first by whoever calls this, so the player is handed the new crew.
+        ///
+        /// Destroyed immediately and not at the end of the frame, because two workshops in one
+        /// frame means two players, two of every station and a camera that belongs to nobody.
+        /// </summary>
+        public static void Rebuild()
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return;
+
+            // Windows and stations hold on to things in statics.
+            if (Crate.Open != null) Crate.Open.Close();
+            if (SalesStand.Open != null) SalesStand.Open.Close();
+            if (Shop.Open != null) Shop.Open.Close();
+            Lathe.Forget();
+            NetThings.Forget();
+
+            if (Player != null) Object.DestroyImmediate(Player.gameObject);
+            if (WorldRoot != null) Object.DestroyImmediate(WorldRoot.gameObject);
+
+            var root = runtime.transform;
+            WorldRoot = new GameObject("Welt").transform;
+            WorldRoot.SetParent(root, false);
+            var spawn = WorldBuilder.Build(WorldRoot);
+
+            EnsureSun();
+            Player = CreatePlayer(root, spawn);
+            NetThings.Forget();
+
+            runtime.Note("[Start] Werkstatt neu gebaut, Spieler steht in der Garage");
+        }
+
         static void EnsureSun()
         {
             foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))

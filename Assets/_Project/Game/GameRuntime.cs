@@ -97,6 +97,44 @@ namespace WoodWorkshop.Game
             }
         }
 
+        /// <summary>Whether there is anything to carry on with.</summary>
+        public bool HasSave => File.Exists(SavePath);
+
+        /// <summary>
+        /// A new company in the same workshop. The old save is copied aside first, under a name
+        /// that the rotating backups never touch, and the empty state is written at once so a
+        /// crash cannot bring the old company back.
+        ///
+        /// The world itself is rebuilt by the bootstrap, this only deals with the numbers.
+        /// </summary>
+        public string StartFresh()
+        {
+            string kept = null;
+
+            if (Persistence && HasSave)
+            {
+                try
+                {
+                    kept = SavePath + ".vorher";
+                    File.Copy(SavePath, kept, true);
+                    Note("[Save] alter Stand liegt in " + Path.GetFileName(kept));
+                }
+                catch (System.Exception e)
+                {
+                    kept = null;
+                    UnityEngine.Debug.LogError("[Save] Sicherung fehlgeschlagen: " + e.Message);
+                }
+            }
+
+            Company = new CompanyState(Content, Money.FromEuro(0));
+            _sinceSave = 0f;
+
+            if (Persistence) SaveNow();
+            Note("[Start] Neue Firma, Kontostand " + Company.Wallet.Balance);
+
+            return kept;
+        }
+
         public bool TryLoad()
         {
             try

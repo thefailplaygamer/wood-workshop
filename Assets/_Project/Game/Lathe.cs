@@ -515,5 +515,17 @@ namespace WoodWorkshop.Game
 
         /// <summary>A verdict that came in over the wire, about our own piece.</summary>
         public static void Tell(string text) => Say(text);
+
+        /// <summary>
+        /// The bench went down with the world. Unity nulls the reference by itself, the flag
+        /// and the verdict it does not.
+        /// </summary>
+        public static void Forget()
+        {
+            Active = null;
+            Busy = false;
+            Verdict = null;
+            VerdictTime = 0f;
+        }
     }
 }

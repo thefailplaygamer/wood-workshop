@@ -15,6 +15,7 @@ namespace WoodWorkshop.Game
         public static Vector3 Build(Transform root)
         {
             Random.InitState(1);
+            _treeNumber = 0;
 
             Ground(root);
             Hall(root);
@@ -163,6 +164,10 @@ namespace WoodWorkshop.Game
 
         /// <summary>Turns a grown tree into one that can be felled.</summary>
         /// <summary>Counts up for the whole run, so two trees never share a name.</summary>
+        /// <summary>
+        /// Counts the trees for their network names. Reset for every world, so a second
+        /// workshop in the same session does not continue at baum17.
+        /// </summary>
         static int _treeNumber;
 
         public static FellableTree MakeFellable(Transform tree)

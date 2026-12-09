@@ -56,10 +56,11 @@ Der Steam-Transport ist geschrieben und liegt hinter `WW_STEAM`. Er wird erst sc
 Facepunch.Steamworks im Projekt liegt, und ist bis dahin ungetestet.
 
 Dazu steht das Hauptmenü: Titel mit Blick in die Werkstatt, Einstellungen für Lautstärke und
-Maus, Hosten und Anheuern ohne Konsole, und dieselben Seiten als Pause auf Escape.
+Maus, Hosten und Beitreten ohne Konsole, ein neues Spiel mit Rückfrage, und dieselben Seiten als
+Pause auf Escape.
 
 Offen: Steam wirklich einmal laufen lassen, zu zweit tragen, Markiersystem, Spielstand über den
-Host beim Beitritt, ein neues Spiel aus dem Menü heraus statt nur weiterspielen.
+Host beim Beitritt, mehrere Spielstände statt eines einzigen.
 
 Getestet wird mit AppID 480, der Spacewar-Test-App von Valve. Eine eigene Steam-AppID und die
 hundert Dollar dafür kommen erst in M8.
