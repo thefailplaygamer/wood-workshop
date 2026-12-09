@@ -1,7 +1,7 @@
 {
     "name": "WoodWorkshop.Tests",
     "rootNamespace": "WoodWorkshop.Tests",
-    "references": [ "WoodWorkshop.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner" ],
+    "references": [ "WoodWorkshop.Core", "WoodWorkshop.Net", "UnityEngine.TestRunner", "UnityEditor.TestRunner" ],
     "includePlatforms": [ "Editor" ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

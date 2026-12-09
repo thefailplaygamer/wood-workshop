@@ -12,8 +12,11 @@ namespace WoodWorkshop.Game
     ///
     /// Named FellableTree because UnityEngine already has a Tree.
     /// </summary>
-    public sealed class FellableTree : MonoBehaviour, IInteractable
+    public sealed class FellableTree : MonoBehaviour, IInteractable, INetThing
     {
+        /// <summary>Set when the tree is built, so a guest can name the one it is chopping.</summary>
+        public string NetId { get; set; } = "baum";
+
         public string WoodId = "spruce";
         public float Health = 140f;
         public int LogCount = 2;

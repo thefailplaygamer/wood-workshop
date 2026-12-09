@@ -162,12 +162,16 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>Turns a grown tree into one that can be felled.</summary>
+        /// <summary>Counts up for the whole run, so two trees never share a name.</summary>
+        static int _treeNumber;
+
         public static FellableTree MakeFellable(Transform tree)
         {
             var shape = tree.GetComponent<TreeShape>();
             float height = shape != null ? shape.Height : 6f;
 
             var fellable = tree.gameObject.AddComponent<FellableTree>();
+            fellable.NetId = "baum" + (++_treeNumber);
             fellable.WoodId = shape != null ? shape.WoodId : "spruce";
             fellable.TrunkHeight = height;
             fellable.Health = 110f + height * 9f;

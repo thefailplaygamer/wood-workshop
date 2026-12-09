@@ -368,7 +368,7 @@ namespace WoodWorkshop.PlayTests
             // One stroke is worth more than the whole second of holding before it.
             while (!station.Bar.InBand) station.Hold(Player, 0.02f);
             float before = station.Progress;
-            station.StrokeForTest();
+            station.Beat();
 
             Assert.Greater(station.Progress - before, lazy, "Ein Strich bringt nicht mehr als Warten");
             station.EndHold(Player);
@@ -448,20 +448,20 @@ namespace WoodWorkshop.PlayTests
 
             yield return new WaitForSeconds(0.3f);
             float before = station.Progress;
-            station.PullForTest(-1);
+            station.PullSide(-1);
             float afterPull = station.Progress;
             Assert.Greater(afterPull, before, "Der erste Zug bringt nichts");
             Assert.Greater(station.LastStroke, 0f);
             Assert.AreEqual(1, station.NextSide, "Nach dem Zug kommt nicht der Schub");
 
             yield return new WaitForSeconds(0.3f);
-            station.PullForTest(1);
+            station.PullSide(1);
             float afterPush = station.Progress;
             Assert.Greater(afterPush, afterPull, "Der Schub bringt nichts");
 
             // Same side again, that is a jam.
             yield return new WaitForSeconds(0.3f);
-            station.PullForTest(1);
+            station.PullSide(1);
 
             Assert.Less(station.Progress, afterPush, "Zweimal dieselbe Seite kostet nichts");
             Assert.IsTrue(station.Stuck, "Die Saege verkantet nicht");

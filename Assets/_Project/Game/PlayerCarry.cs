@@ -13,6 +13,13 @@ namespace WoodWorkshop.Game
         public Transform HoldPoint;
         public FirstPersonController Controller;
 
+        /// <summary>
+        /// Whose hands these are. The local player holds the crew member sitting here, a remote
+        /// body on the host holds the one it belongs to, which is how a guest's work lands in a
+        /// guest's pack.
+        /// </summary>
+        public CrewMember Member;
+
         CarryableItem _shown;
         ItemKey _shownKey;
         int _shownSlot = -1;
@@ -26,6 +33,7 @@ namespace WoodWorkshop.Game
         {
             get
             {
+                if (Member != null) return Member.Pack;
                 var runtime = GameRuntime.Instance;
                 return runtime != null && runtime.Company != null ? runtime.Company.Pack : null;
             }
@@ -41,7 +49,7 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (item == null || runtime == null) return false;
 
-            int left = runtime.Company.PickUp(item.Key, 1);
+            int left = runtime.Company.PickUp(Member, item.Key, 1);
             if (left > 0)
             {
                 runtime.Note("[Rucksack] zu schwer");
@@ -61,7 +69,7 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime == null) return count;
 
-            int left = runtime.Company.PickUp(key, count);
+            int left = runtime.Company.PickUp(Member, key, count);
             Pack.SelectFilled();
             Refresh(true);
             return left;

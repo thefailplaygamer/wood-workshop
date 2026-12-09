@@ -13,8 +13,10 @@ namespace WoodWorkshop.Game
     ///
     /// The rules live in LatheJob. This only turns mouse movement into cuts.
     /// </summary>
-    public sealed class Lathe : MonoBehaviour, IInteractable
+    public sealed class Lathe : MonoBehaviour, IInteractable, INetThing
     {
+        public string NetId => "lathe";
+
         /// <summary>How far one unit of mouse travel moves the chisel along the blank.</summary>
         public float CursorSpeed = 0.028f;
         /// <summary>How much wood one unit of mouse travel takes off.</summary>
@@ -54,8 +56,8 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (actor == null || runtime == null) return false;
 
-            var pack = runtime.Company.Pack;
-            return pack.HasSelection && pack.SelectedKey.ItemId == "blank";
+            var pack = actor.Pack ?? runtime.Company.Pack;
+            return pack != null && pack.HasSelection && pack.SelectedKey.ItemId == "blank";
         }
 
         PlayerActor _user;
@@ -63,6 +65,14 @@ namespace WoodWorkshop.Game
         public void Begin(PlayerActor actor)
         {
             if (!Holding(actor)) return;
+
+            // The lathe is a window with a mouse in it. Until a guest can drive one, it stays
+            // with whoever is sitting here.
+            if (actor != null && !actor.IsLocal)
+            {
+                GameRuntime.Instance.Note("[Netz] Die Drechselbank geht im Netz noch nicht");
+                return;
+            }
 
             _user = actor;
             WoodId = GameRuntime.Instance.Company.Pack.SelectedKey.WoodId;

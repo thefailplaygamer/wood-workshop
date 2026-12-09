@@ -8,8 +8,10 @@ namespace WoodWorkshop.Game
     /// The store. It opens as a grid of slots, and things move in and out by dragging, so you
     /// decide what goes where instead of a key deciding for you.
     /// </summary>
-    public sealed class Crate : MonoBehaviour, IInteractable
+    public sealed class Crate : MonoBehaviour, IInteractable, INetThing
     {
+        public string NetId => "crate";
+
         public string Label = "Kiste";
 
         public static Crate Open { get; private set; }
@@ -32,6 +34,13 @@ namespace WoodWorkshop.Game
         public void Interact(PlayerActor actor)
         {
             if (GameRuntime.Instance == null) return;
+
+            // A window only ever opens on the screen of the person who pressed the key.
+            if (actor != null && !actor.IsLocal)
+            {
+                GameRuntime.Instance.Note("[Netz] Kiste und Stand gehen im Netz noch nicht");
+                return;
+            }
 
             Open = this;
             Notice = null;
@@ -96,8 +105,10 @@ namespace WoodWorkshop.Game
     /// The stand out front. It sells what lies on it and nothing else. Putting goods out is the
     /// player's job until a shipping ramp takes it over.
     /// </summary>
-    public sealed class SalesStand : MonoBehaviour, IInteractable
+    public sealed class SalesStand : MonoBehaviour, IInteractable, INetThing
     {
+        public string NetId => "stand";
+
         public static SalesStand Open { get; private set; }
         public static string Notice { get; private set; }
 
@@ -118,6 +129,13 @@ namespace WoodWorkshop.Game
         public void Interact(PlayerActor actor)
         {
             if (GameRuntime.Instance == null) return;
+
+            // A window only ever opens on the screen of the person who pressed the key.
+            if (actor != null && !actor.IsLocal)
+            {
+                GameRuntime.Instance.Note("[Netz] Kiste und Stand gehen im Netz noch nicht");
+                return;
+            }
 
             Open = this;
             Notice = null;

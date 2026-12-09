@@ -26,6 +26,10 @@ namespace WoodWorkshop.Game
             EnsureSun();
             Player = CreatePlayer(root, spawn);
 
+            // The lobby rides along from the start. Alone it costs nothing and does nothing.
+            root.gameObject.AddComponent<NetGame>();
+            NetThings.Forget();
+
             runtime.Note("[Start] Werkstatt gebaut, Spieler steht in der Garage");
         }
 
@@ -95,6 +99,10 @@ namespace WoodWorkshop.Game
             var carry = go.AddComponent<PlayerCarry>();
             carry.HoldPoint = hold;
             carry.Controller = controller;
+
+            // These hands belong to whoever sits here, and that is a crew member like any other.
+            var runtime = GameRuntime.Instance;
+            if (runtime != null && runtime.Company != null) carry.Member = runtime.Company.Crew.Me;
 
             var actor = go.AddComponent<PlayerActor>();
             actor.Controller = controller;

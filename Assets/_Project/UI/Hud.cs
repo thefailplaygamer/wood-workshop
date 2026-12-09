@@ -56,6 +56,7 @@ namespace WoodWorkshop.UI
                 Draw.Shadowed(new Rect(16f, 12f, 420f, 24f), runtime.Company.Wallet.Balance.ToString(), _line);
                 Draw.Shadowed(new Rect(16f, 34f, 420f, 24f),
                     "Lager: " + GameText.Pieces(runtime.Company.Store.TotalItems), _line);
+                Lobby(runtime, w);
             }
 
             if (Lathe.Active == null && Shop.Open == null && Crate.Open == null && SalesStand.Open == null)
@@ -71,6 +72,33 @@ namespace WoodWorkshop.UI
             Draw.Shadowed(new Rect(16f, h - 30f, 760f, 24f),
                 "[E] benutzen   [Maus] im Takt arbeiten   [1-9] Fach wählen   [G] ablegen   [F3] Konsole",
                 _line);
+        }
+
+        /// <summary>
+        /// Who else is in the workshop, top right. Nothing at all when playing alone, because
+        /// an empty crew list is noise.
+        /// </summary>
+        void Lobby(GameRuntime runtime, float w)
+        {
+            if (!NetGame.Online) return;
+
+            var crew = runtime.Company.Crew;
+            string head = NetGame.IsHost ? "Host" : "Gast";
+            Draw.Shadowed(new Rect(w - 316f, 12f, 300f, 22f),
+                          head + ", " + crew.Online + " in der Werkstatt", _line);
+
+            float y = 34f;
+            var members = crew.Members;
+            for (int i = 0; i < members.Count; i++)
+            {
+                if (!members[i].Here) continue;
+
+                bool me = ReferenceEquals(members[i], crew.Me);
+                GUI.color = me ? new Color(1f, 0.92f, 0.6f) : new Color(0.85f, 0.85f, 0.85f);
+                Draw.Shadowed(new Rect(w - 316f, y, 300f, 20f), members[i].Name, _line);
+                GUI.color = Color.white;
+                y += 19f;
+            }
         }
 
         void Prompt(float w, float h)

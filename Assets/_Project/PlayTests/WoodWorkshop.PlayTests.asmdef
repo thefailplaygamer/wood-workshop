@@ -2,7 +2,7 @@
     "name": "WoodWorkshop.PlayTests",
     "rootNamespace": "WoodWorkshop.PlayTests",
     "references": [
-        "WoodWorkshop.Core",
+        "WoodWorkshop.Core", "WoodWorkshop.Net",
         "WoodWorkshop.Game",
         "WoodWorkshop.Dev",
         "UnityEngine.TestRunner",

@@ -15,8 +15,11 @@ namespace WoodWorkshop.Game
     /// script. What the pack cannot take stays in the station's tray instead of falling on the
     /// floor or vanishing into the store. Tapping the key with nothing in hand takes it back.
     /// </summary>
-    public sealed class HandStation : MonoBehaviour, IHoldInteractable
+    public sealed class HandStation : MonoBehaviour, IHoldInteractable, INetThing
     {
+        /// <summary>The name a guest uses for this station. The station id is already unique.</summary>
+        public string NetId => StationId;
+
         public string StationId = "bench";
         public string Label = "Werkbank";
         public string SpeedEffect = "";
@@ -118,7 +121,11 @@ namespace WoodWorkshop.Game
 
             var runtime = GameRuntime.Instance;
             if (_running != null && _chips == null && runtime != null)
-                _chips = Chips.Build(transform.parent, Where(), runtime.Company.Pack.SelectedKey.WoodId);
+            {
+                var pack = actor.Pack ?? runtime.Company.Pack;
+                _chips = Chips.Build(transform.parent, Where(),
+                                     pack != null ? pack.SelectedKey.WoodId : null);
+            }
         }
 
         public void Hold(PlayerActor actor, float deltaTime)
@@ -130,11 +137,14 @@ namespace WoodWorkshop.Game
             // Just holding on creeps along, so nobody is stuck if they cannot keep the rhythm.
             _progress += deltaTime / (duration * 5f);
 
-            if (Move == Motion.Pull) Pull(duration);
-            else
+            // A guest's strokes arrive as messages. Reading the mouse here would be the host's
+            // mouse, working somebody else's saw. The beat runs for both, the work does not.
+            if (Move != Motion.Pull) Bar.Advance(deltaTime);
+
+            if (actor.IsLocal)
             {
-                Bar.Advance(deltaTime);
-                if (Input.GetMouseButtonDown(0) && !Stuck) Stroke(duration);
+                if (Move == Motion.Pull) Pull(duration);
+                else if (Input.GetMouseButtonDown(0) && !Stuck) Stroke(duration);
             }
 
             if (_progress < 1f) return;
@@ -144,8 +154,8 @@ namespace WoodWorkshop.Game
             _running = Match(actor);
         }
 
-        /// <summary>One stroke on the beat, for tests and the console.</summary>
-        public void StrokeForTest()
+        /// <summary>One stroke on the beat. The mouse, a guest and a test all come through here.</summary>
+        public void Beat()
         {
             if (_running != null) Stroke(Duration(null, _running));
         }
@@ -154,7 +164,7 @@ namespace WoodWorkshop.Game
         /// One saw stroke from the given side, -1 for pull and 1 for push. The mouse buttons go
         /// through the same door.
         /// </summary>
-        public void PullForTest(int side)
+        public void PullSide(int side)
         {
             if (_running == null) return;
 
@@ -251,8 +261,8 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime == null || actor == null) return null;
 
-            var pack = runtime.Company.Pack;
-            if (!pack.HasSelection) return null;
+            var pack = actor.Pack ?? runtime.Company.Pack;
+            if (pack == null || !pack.HasSelection) return null;
 
             string carried = pack.SelectedKey.ItemId;
             foreach (var pair in runtime.Content.Recipes)
@@ -285,7 +295,8 @@ namespace WoodWorkshop.Game
 
             if (runtime != null)
             {
-                var wood = runtime.Content.Wood(runtime.Company.Pack.SelectedKey.WoodId);
+                var pack = actor != null ? actor.Pack : runtime.Company.Pack;
+                var wood = runtime.Content.Wood(pack != null ? pack.SelectedKey.WoodId : null);
                 if (wood != null) hardness = wood.Hardness;
                 if (!string.IsNullOrEmpty(SpeedEffect))
                     tool = runtime.Company.Power(SpeedEffect, runtime.Content);
@@ -299,7 +310,8 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime == null) return;
 
-            string woodId = runtime.Company.Pack.SelectedKey.WoodId;
+            var carried = actor.Pack ?? runtime.Company.Pack;
+            string woodId = carried != null ? carried.SelectedKey.WoodId : null;
             actor.Carry.Consume();
 
             int spare = 0;

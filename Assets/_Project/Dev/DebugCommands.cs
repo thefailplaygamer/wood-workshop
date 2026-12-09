@@ -13,6 +13,22 @@ namespace WoodWorkshop.Dev
     /// </summary>
     public static class DebugCommands
     {
+        /// <summary>A number from the command line, dot or comma, never a crash.</summary>
+        static double Number(string text)
+        {
+            double value;
+            if (string.IsNullOrEmpty(text)) return 0.0;
+            text = text.Replace(',', '.');
+            return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+                ? value : 0.0;
+        }
+
+        static string Fingerprint()
+        {
+            var runtime = GameRuntime.Instance;
+            return runtime != null && runtime.Content != null ? runtime.Content.Fingerprint : "leer";
+        }
+
         public static void RegisterAll()
         {
             CommandRegistry.Add("help", "help", "Listet alle Befehle", (args, console) =>
@@ -22,6 +38,71 @@ namespace WoodWorkshop.Dev
             });
 
             CommandRegistry.Add("clear", "clear", "Leert die Ausgabe", (args, console) => console.Clear());
+
+            CommandRegistry.Add("net",
+                "net <host|join <adresse>|leave|status|lag <ms> [verlust]|fakeclients <n>>",
+                "Werkstatt aufmachen, beitreten oder die Leitung aergern", (args, console) =>
+            {
+                var net = NetGame.Instance;
+                if (net == null)
+                {
+                    console.Print("Das Netz steht noch nicht");
+                    return;
+                }
+
+                if (args.Length == 0)
+                {
+                    console.Print(net.Status());
+                    return;
+                }
+
+                switch (args[0])
+                {
+                    case "host":
+                        net.StartHosting(args.Length > 1 ? args[1] : "Meister");
+                        console.Print(net.Status());
+                        return;
+
+                    case "join":
+                        if (args.Length < 2)
+                        {
+                            console.Print("net join 192.168.1.20 oder net join 192.168.1.20:27815");
+                            return;
+                        }
+                        net.JoinAt(args[1], args.Length > 2 ? args[2] : "Geselle");
+                        console.Print(net.Status());
+                        return;
+
+                    case "leave":
+                        net.Close();
+                        console.Print("Allein in der Werkstatt");
+                        return;
+
+                    case "status":
+                        console.Print(net.Status());
+                        console.Print("Inhalt: " + Fingerprint());
+                        console.Print("Benannte Dinge: " + NetThings.Count);
+                        return;
+
+                    case "lag":
+                    {
+                        double ms = args.Length > 1 ? Number(args[1]) : 0.0;
+                        double loss = args.Length > 2 ? Number(args[2]) / 100.0 : 0.0;
+                        net.SetLag(ms / 1000.0, loss);
+                        return;
+                    }
+
+                    case "fakeclients":
+                    {
+                        int count = args.Length > 1 ? (int)Number(args[1]) : 1;
+                        net.AddFakes(Mathf.Clamp(count, 1, 9));
+                        console.Print(net.Status());
+                        return;
+                    }
+                }
+
+                console.Print("net host, net join <adresse>, net leave, net status, net lag <ms>, net fakeclients <n>");
+            });
 
             CommandRegistry.Add("open", "open <kiste|stand|tafel>", "Oeffnet ein Fenster von hier aus", (args, console) =>
             {

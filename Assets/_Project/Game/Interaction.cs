@@ -1,4 +1,6 @@
 using UnityEngine;
+using WoodWorkshop.Core;
+using WoodWorkshop.Net;
 
 namespace WoodWorkshop.Game
 {
@@ -26,6 +28,18 @@ namespace WoodWorkshop.Game
         public FirstPersonController Controller;
         public PlayerCarry Carry;
         public Transform Head;
+
+        /// <summary>
+        /// This person's pack. Stations ask the actor and not the company, because the person
+        /// at a station is not always the person at this computer.
+        /// </summary>
+        public PlayerPack Pack => Carry != null ? Carry.Pack : null;
+
+        /// <summary>
+        /// True for the person sitting at this computer. A station asks before it opens a window
+        /// or reads the mouse, because a guest's hands are somebody else's hands.
+        /// </summary>
+        public bool IsLocal => ReferenceEquals(Bootstrap.Player, this);
     }
 
     public sealed class Interactor : MonoBehaviour
@@ -47,6 +61,12 @@ namespace WoodWorkshop.Game
             if (InputGate.Blocked)
             {
                 StopHold();
+                return;
+            }
+
+            if (NetGame.IsGuest)
+            {
+                AsGuest();
                 return;
             }
 
@@ -77,11 +97,57 @@ namespace WoodWorkshop.Game
                 Actor.Carry.Drop();
         }
 
+        /// <summary>
+        /// As a guest nothing happens here. Every key turns into a wish, the host does the work
+        /// and the answer comes back with the next snapshot. That is the whole reason a guest
+        /// cannot cheat itself rich.
+        /// </summary>
+        void AsGuest()
+        {
+            var holdable = Target as IHoldInteractable;
+            string id = NetThings.IdOf(Target);
+
+            if (holdable != null && Ready && Input.GetKey(KeyCode.E))
+            {
+                if (!ReferenceEquals(_holding, holdable))
+                {
+                    if (_holding != null) NetGame.Ask(IntentKind.HoldEnd);
+                    _holding = holdable;
+                    NetGame.Ask(IntentKind.HoldBegin, id);
+                }
+
+                // The bar belongs to the host, so it is the host's number that is shown.
+                HoldProgress = NetGame.ProgressOf(id);
+
+                var station = holdable as HandStation;
+                if (station != null)
+                {
+                    if (Input.GetMouseButtonDown(0)) NetGame.Ask(IntentKind.Stroke, id, -1);
+                    if (Input.GetMouseButtonDown(1)) NetGame.Ask(IntentKind.Stroke, id, 1);
+                }
+            }
+            else
+            {
+                if (_holding != null)
+                {
+                    NetGame.Ask(IntentKind.HoldEnd);
+                    _holding = null;
+                }
+                HoldProgress = 0f;
+
+                if (Input.GetKeyDown(KeyCode.E) && Target != null)
+                    NetGame.Ask(IntentKind.Use, id);
+            }
+
+            if (Input.GetKeyDown(KeyCode.G)) NetGame.Ask(IntentKind.Drop);
+        }
+
         void StopHold()
         {
             if (_holding != null)
             {
-                _holding.EndHold(Actor);
+                if (NetGame.IsGuest) NetGame.Ask(IntentKind.HoldEnd);
+                else _holding.EndHold(Actor);
                 _holding = null;
             }
             HoldProgress = 0f;

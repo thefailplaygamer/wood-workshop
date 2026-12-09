@@ -54,7 +54,14 @@ namespace WoodWorkshop.Core
             (member ?? Crew.Me).Pack.BaseLimit * Multiplier("carry_limit", _content);
 
         /// <summary>Puts something in the pack and returns what did not fit.</summary>
-        public int PickUp(ItemKey key, int count) => Pack.Add(key, count, CarryLimit);
+        public int PickUp(ItemKey key, int count) => PickUp(Crew.Me, key, count);
+
+        /// <summary>Into one person's pack. A guest's work never lands in the host's.</summary>
+        public int PickUp(CrewMember member, ItemKey key, int count)
+        {
+            var who = member ?? Crew.Me;
+            return who.Pack.Add(key, count, LimitFor(who));
+        }
 
         public bool IsUnlocked(string upgradeId) => UnlockedUpgrades.Contains(upgradeId);
 
