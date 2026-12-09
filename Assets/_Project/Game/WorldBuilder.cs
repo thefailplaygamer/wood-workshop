@@ -101,6 +101,7 @@ namespace WoodWorkshop.Game
             board.AddComponent<Shop>();
 
             Grinder(root);
+            Board(root);
 
             var crate = Box(root, "Crate", new Vector3(2.3f, 0.35f, 0f), new Vector3(0.9f, 0.7f, 0.7f), Materials.Wood);
             crate.AddComponent<Crate>();
@@ -270,6 +271,21 @@ namespace WoodWorkshop.Game
         /// Finished pieces need a spot that lies inside the room. Taking it from the station's
         /// own facing put them in the north wall, where nobody could reach them.
         /// </summary>
+        /// <summary>
+        /// The board beside the door, on the inside of the south wall. Flat against the wall,
+        /// so it takes no floor and nothing has to be reserved for it.
+        /// </summary>
+        static void Board(Transform root)
+        {
+            var board = Box(root, "Noticeboard", new Vector3(-2.0f, 1.5f, -2.98f),
+                            new Vector3(1.4f, 0.9f, 0.06f), Materials.DarkWood);
+
+            Box(board.transform, "Paper", new Vector3(0f, 0f, -0.05f), new Vector3(0.82f, 0.74f, 0.02f),
+                Materials.Cloth);
+
+            board.AddComponent<Noticeboard>();
+        }
+
         /// <summary>
         /// The grindstone beside the door. A wheel on a stand, and the only thing in the hall
         /// that puts an edge back on a tool.

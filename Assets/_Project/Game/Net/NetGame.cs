@@ -420,6 +420,24 @@ namespace WoodWorkshop.Game
             {
                 case IntentKind.Use:
                 {
+                    // The board is not a thing you press, it is a window with buttons, so its
+                    // two answers come over the same key with a mark in front.
+                    if (intent.Target != null && intent.Target.StartsWith(Noticeboard.TakeMark))
+                    {
+                        Company.Orders.Take(intent.Target.Substring(Noticeboard.TakeMark.Length),
+                                            Company.Clock);
+                        _dirty = true;
+                        break;
+                    }
+
+                    if (intent.Target != null && intent.Target.StartsWith(Noticeboard.HandMark))
+                    {
+                        Company.Orders.Hand(intent.Target.Substring(Noticeboard.HandMark.Length),
+                                            Company);
+                        _dirty = true;
+                        break;
+                    }
+
                     var thing = NetThings.Find(intent.Target) ?? LookingAt(avatar);
                     if (thing != null && thing.CanInteract(actor)) thing.Interact(actor);
                     _dirty = true;

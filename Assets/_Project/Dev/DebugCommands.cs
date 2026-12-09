@@ -1014,6 +1014,56 @@ namespace WoodWorkshop.Dev
                     console.Print(id + " bei " + (int)(company.Edge(id) * 100f) + " Prozent");
                 });
 
+            CommandRegistry.Add("auftrag",
+                "auftrag [liste|nehmen <id>|liefern <id>|ruf <zahl>]",
+                "Zeigt die Tafel, nimmt an, liefert ab",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    string what = args.Length > 1 ? args[1] : "liste";
+
+                    if (what == "nehmen" && args.Length > 2)
+                    {
+                        console.Print(Noticeboard.Take(args[2]) ? "angenommen" : "geht nicht");
+                        return;
+                    }
+
+                    if (what == "liefern" && args.Length > 2)
+                    {
+                        console.Print(Noticeboard.Hand(args[2]) ? "abgeliefert" : "geht nicht");
+                        return;
+                    }
+
+                    if (what == "ruf" && args.Length > 2)
+                    {
+                        int ruf;
+                        if (!int.TryParse(args[2], out ruf))
+                        {
+                            console.Print("Das ist keine Zahl: " + args[2]);
+                            return;
+                        }
+
+                        company.Reputation = ruf;
+                        company.Cheated = true;
+                        console.Print("Ruf " + company.Reputation);
+                        return;
+                    }
+
+                    console.Print("Ruf " + company.Reputation);
+
+                    foreach (var order in company.Orders.All)
+                        console.Print("  " + order.Id.PadRight(10) +
+                                      (order.Taken ? "angenommen  " : "angeboten   ") +
+                                      Noticeboard.Name(runtime, order) +
+                                      ", " + new Core.Economy.Money(order.PayCents) +
+                                      ", " + order.HoursLeft(company.Clock).ToString("0.0") + " h");
+
+                    if (company.Orders.All.Count == 0) console.Print("  nichts");
+                });
+
             CommandRegistry.Add("schicht",
                 "schicht [<minuten>]",
                 "Laesst die Werkstatt so lange allein weiterlaufen",

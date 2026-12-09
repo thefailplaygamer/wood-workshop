@@ -1,0 +1,9 @@
+[
+  { "Id": "small_batch",  "Name": "Small batch",      "Item": "dowel_8x40", "Count": 60,  "Spread": 60,  "Hours": 4.0,  "PayFactor": 1.25, "Reputation": 1 },
+  { "Id": "sanded_lot",   "Name": "Sanded lot",       "Item": "dowel_8x40", "Grade": "Sanded", "Count": 80, "Spread": 80, "Hours": 6.0, "PayFactor": 1.40, "Reputation": 2, "MinReputation": 3 },
+  { "Id": "fluted_lot",   "Name": "Fluted lot",       "Item": "dowel_8x40", "Grade": "Fluted", "Count": 100, "Spread": 100, "Hours": 8.0, "PayFactor": 1.50, "Reputation": 3, "MinReputation": 8 },
+  { "Id": "waxed_lot",    "Name": "Waxed lot",        "Item": "dowel_8x40", "Grade": "Waxed", "Count": 120, "Spread": 120, "Hours": 10.0, "PayFactor": 1.60, "Reputation": 4, "MinReputation": 16 },
+  { "Id": "bundle_order", "Name": "Bundles, wholesale", "Item": "bundle",   "Count": 4,   "Spread": 8,   "Hours": 8.0,  "PayFactor": 1.45, "Reputation": 3, "MinReputation": 6 },
+  { "Id": "firewood_load","Name": "Load of firewood", "Item": "firewood",   "Count": 20,  "Spread": 20,  "Hours": 5.0,  "PayFactor": 1.20, "Reputation": 1 },
+  { "Id": "briquette_lot","Name": "Pallet of briquettes", "Item": "briquette", "Count": 30, "Spread": 30, "Hours": 7.0, "PayFactor": 1.35, "Reputation": 2, "MinReputation": 4 }
+]

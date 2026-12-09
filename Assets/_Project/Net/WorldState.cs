@@ -30,6 +30,7 @@ namespace WoodWorkshop.Net
             WriteMachines(company, writer);
             WriteBelts(company, writer);
             WriteEdges(company, writer);
+            WriteOrders(company, writer);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -69,6 +70,7 @@ namespace WoodWorkshop.Net
             ReadMachines(company, reader);
             ReadBelts(company, reader);
             ReadEdges(company, reader);
+            ReadOrders(company, reader);
 
             int count = reader.Byte();
             var members = new List<CrewMember>();
@@ -283,6 +285,60 @@ namespace WoodWorkshop.Net
             }
 
             belts.Trim(count);
+        }
+
+        /// <summary>
+        /// The board by the door, as the host has it. A guest may take an order on and hand one
+        /// over, so a guest has to see the same deadlines.
+        /// </summary>
+        static void WriteOrders(CompanyState company, NetWriter writer)
+        {
+            writer.Short((short)company.Reputation);
+
+            var orders = company.Orders.All;
+            int count = orders.Count < 40 ? orders.Count : 40;
+            writer.Byte((byte)count);
+
+            for (int i = 0; i < count; i++)
+            {
+                var order = orders[i];
+
+                writer.Text(order.Id);
+                writer.Text(order.Item);
+                writer.Text(order.WoodId);
+                writer.Byte((byte)order.Grade);
+                writer.Short((short)order.Count);
+                writer.Long(order.PayCents);
+                writer.Byte((byte)order.Reputation);
+                writer.Long(order.Due);
+                writer.Byte(order.Taken ? (byte)1 : (byte)0);
+            }
+        }
+
+        static void ReadOrders(CompanyState company, NetReader reader)
+        {
+            company.Reputation = reader.Short();
+
+            int count = reader.Byte();
+            company.Orders.Clear();
+
+            for (int i = 0; i < count; i++)
+            {
+                var order = new Order
+                {
+                    Id = reader.Text(),
+                    Item = reader.Text(),
+                    WoodId = reader.Text(),
+                    Grade = (Quality)reader.Byte(),
+                    Count = reader.Short(),
+                    PayCents = reader.Long(),
+                    Reputation = reader.Byte(),
+                    Due = reader.Long()
+                };
+
+                order.Taken = reader.Byte() != 0;
+                company.Orders.Adopt(order);
+            }
         }
 
         /// <summary>

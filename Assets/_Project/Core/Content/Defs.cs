@@ -92,6 +92,56 @@ namespace WoodWorkshop.Core.Content
     }
 
     /// <summary>
+    /// A kind of order the board can put up. The numbers are a frame, not a fixed order: the
+    /// board draws the wood and the exact count inside it.
+    /// </summary>
+    public sealed class OrderDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("order." + Id, Name);
+
+        public string Item;
+
+        /// <summary>The grade asked for, written out. Left out means the plain thing.</summary>
+        public string Grade;
+
+        public Quality Quality
+        {
+            get
+            {
+                switch (Grade)
+                {
+                    case "Scrap": return Content.Quality.Scrap;
+                    case "Raw": return Content.Quality.Raw;
+                    case "Sanded": return Content.Quality.Sanded;
+                    case "Fluted": return Content.Quality.Fluted;
+                    case "Waxed": return Content.Quality.Waxed;
+                    default: return Content.Quality.None;
+                }
+            }
+        }
+
+        /// <summary>The smallest order of this kind, and how much more it can ask for.</summary>
+        public int Count = 50;
+        public int Spread = 50;
+
+        /// <summary>Hours of game time until it is due.</summary>
+        public float Hours = 6f;
+
+        /// <summary>What it pays, as a factor on what the goods are worth at the stand.</summary>
+        public float PayFactor = 1.3f;
+
+        /// <summary>Reputation for delivering, and the same number lost for missing it.</summary>
+        public int Reputation = 1;
+
+        /// <summary>Not offered before the firm has this much reputation.</summary>
+        public int MinReputation;
+    }
+
+    /// <summary>
     /// A piece of forest. Rings around the yard, from the nearest to the farthest, each with
     /// its own woods and its own right. Without the right the trees stand there and stay
     /// standing: somebody else owns them.

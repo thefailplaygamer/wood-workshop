@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 11;
+        public const int CurrentSchemaVersion = 12;
 
         public static void Save(string path, SaveData data)
         {
@@ -232,6 +232,18 @@ namespace WoodWorkshop.Core.Saves
                 11, root =>
                 {
                     if (root["WrittenAt"] == null) root["WrittenAt"] = 0;
+                }
+            },
+
+            // Version 12 brought the board by the door. An empty board and no reputation is
+            // where every workshop starts, and the first offer goes up right away.
+            {
+                12, root =>
+                {
+                    if (root["Reputation"] == null) root["Reputation"] = 0;
+                    if (root["LastOffer"] == null) root["LastOffer"] = 0;
+                    if (root["OrdersWritten"] == null) root["OrdersWritten"] = 0;
+                    if (root["Orders"] == null) root["Orders"] = new JArray();
                 }
             },
 

@@ -27,6 +27,25 @@ namespace WoodWorkshop.Core.Saves
             WriteMachines(data, company);
             WriteBelts(data, company);
 
+            data.Reputation = company.Reputation;
+            data.LastOffer = company.Orders.LastOffer;
+            data.OrdersWritten = company.Orders.Written;
+
+            foreach (var order in company.Orders.All)
+                data.Orders.Add(new SavedOrder
+                {
+                    Id = order.Id,
+                    Item = order.Item,
+                    Wood = order.WoodId,
+                    Grade = (int)order.Grade,
+                    Count = order.Count,
+                    PayCents = order.PayCents,
+                    Reputation = order.Reputation,
+                    Offered = order.Offered,
+                    Due = order.Due,
+                    Taken = order.Taken
+                });
+
             data.WrittenAt = (long)(System.DateTime.UtcNow -
                                     new System.DateTime(1970, 1, 1, 0, 0, 0, System.DateTimeKind.Utc))
                              .TotalSeconds;
@@ -230,6 +249,27 @@ namespace WoodWorkshop.Core.Saves
             if (data.Edges != null)
                 foreach (var edge in data.Edges)
                     company.SetEdge(edge.Item, edge.Edge);
+
+            company.Reputation = data.Reputation;
+            company.Orders.Clear();
+            company.Orders.LastOffer = data.LastOffer;
+            company.Orders.Written = data.OrdersWritten;
+
+            if (data.Orders != null)
+                foreach (var order in data.Orders)
+                    company.Orders.Adopt(new Economy.Order
+                    {
+                        Id = order.Id,
+                        Item = order.Item,
+                        WoodId = order.Wood,
+                        Grade = (Quality)order.Grade,
+                        Count = order.Count,
+                        PayCents = order.PayCents,
+                        Reputation = order.Reputation,
+                        Offered = order.Offered,
+                        Due = order.Due,
+                        Taken = order.Taken
+                    });
             Read(company.Stand, data.Stand);
 
             if (data.Crew != null && data.Crew.Count > 0)

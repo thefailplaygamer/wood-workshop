@@ -16,6 +16,15 @@ namespace WoodWorkshop.Core
         public Inventory Store;
 
         /// <summary>
+        /// What the trade thinks of the workshop. Delivered orders push it up, missed deadlines
+        /// pull it down, and the better offers only come up once it is high enough.
+        /// </summary>
+        public int Reputation;
+
+        /// <summary>The board by the door. Only the host writes on it.</summary>
+        public readonly Economy.OrderBoard Orders = new Economy.OrderBoard();
+
+        /// <summary>
         /// Every machine standing in the workshop. Belongs to the firm and not to the scene, so
         /// it is saved, it is sent to guests and it runs without Unity.
         /// </summary>

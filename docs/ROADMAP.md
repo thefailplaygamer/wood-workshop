@@ -162,6 +162,14 @@ Steht: Schichtbetrieb. Der Spielstand weiß, wann er geschrieben wurde, und beim
 Werkstatt die Zeit nach, gekappt bei acht Stunden. Vollautomaten und Transport laufen, Handarbeit
 steht. Spielstand Version 11.
 
+Steht: die Auftragstafel neben der Tür. Angebote kommen von allein, mit Frist in Spielzeit und
+Zuschlag auf den Standpreis, angenommen wird am Brett, abgeliefert aus der Kiste. Ruf steigt mit
+jeder Lieferung und fällt mit jeder versäumten Frist, und die besseren Arten kommen erst mit Ruf.
+Spielstand Version 12.
+
+Offen in M6: Lehrlinge mit Wegfindung, Lohn und Fehlern, Marktpreise, Versandrampe,
+Meisterbrief-Perks.
+
 
 Lehrlinge mit Wegfindung, Lohn, Fertigkeitsniveau und Fehlern. Auftragstafel mit Fristen in
 Spielzeit, Ruf, Marktpreise, Versandrampe für den Großhandel. Schichtbetrieb für die Zeit, in der

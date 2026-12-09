@@ -95,6 +95,21 @@ namespace WoodWorkshop.Core.Saves
         public float Edge = 1f;
     }
 
+    /// <summary>One order, written out, so it stays what it was when it was offered.</summary>
+    public sealed class SavedOrder
+    {
+        public string Id;
+        public string Item;
+        public string Wood;
+        public int Grade;
+        public int Count;
+        public long PayCents;
+        public int Reputation;
+        public long Offered;
+        public long Due;
+        public bool Taken;
+    }
+
     public sealed class SaveData
     {
         public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
@@ -120,6 +135,11 @@ namespace WoodWorkshop.Core.Saves
         public List<SavedMachine> Machines = new List<SavedMachine>();
         public List<SavedBelt> Belts = new List<SavedBelt>();
         public List<SavedEdge> Edges = new List<SavedEdge>();
+
+        public int Reputation;
+        public long LastOffer;
+        public int OrdersWritten;
+        public List<SavedOrder> Orders = new List<SavedOrder>();
         public List<SavedCrewMember> Crew = new List<SavedCrewMember>();
 
         /// <summary>

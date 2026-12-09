@@ -353,5 +353,37 @@ namespace WoodWorkshop.PlayTests
                             "Es stehen noch Leute herum");
             Assert.AreEqual(1, Runtime.Company.Crew.Online, "Die Mannschaft ist nicht gegangen");
         }
+
+        /// <summary>
+        /// The board hangs beside the door, it fills itself while the game runs, and an order
+        /// the box can cover really turns into money.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DieTafelNimmtEinenAuftragAnUndZahltIhnAus()
+        {
+            var board = Object.FindAnyObjectByType<Noticeboard>();
+            Assert.IsNotNull(board, "Keine Tafel in der Halle");
+
+            // A quarter hour of game time is one offer, and the runtime is what puts it up.
+            Runtime.Company.Clock.AdvanceSeconds(15 * 60);
+            Runtime.Advance(1);
+            yield return null;
+
+            Assert.Greater(Runtime.Company.Orders.All.Count, 0, "Die Tafel bleibt leer");
+            StringAssert.Contains("[E]", board.Prompt(Bootstrap.Player));
+
+            var order = Runtime.Company.Orders.All[0];
+            Assert.IsTrue(Noticeboard.Take(order.Id), "Der Auftrag wurde nicht angenommen");
+
+            Runtime.Company.Store.Add(order.Key, order.Count);
+            long purse = Runtime.Company.Wallet.Balance.Cents;
+
+            Assert.IsTrue(Noticeboard.Hand(order.Id), "Der fertige Auftrag ging nicht durch");
+            Assert.AreEqual(purse + order.PayCents, Runtime.Company.Wallet.Balance.Cents,
+                            "Es gab kein Geld");
+            Assert.Greater(Runtime.Company.Reputation, 0, "Der Ruf ist nicht gestiegen");
+
+            yield return null;
+        }
     }
 }

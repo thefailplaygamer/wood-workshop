@@ -360,6 +360,25 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Aufträge
+
+Die Tafel hängt neben der Tür. Welche Arten von Auftrag es gibt, steht in `orders.json`: Ware,
+Güte, kleinste Menge und Spanne, Frist in Spielstunden, Zuschlag auf den Standpreis, Ruf, und ab
+welchem Ruf die Art überhaupt angeboten wird. Ein Angebot auf der Tafel ist dann ausgeschrieben
+und keine Verweisung auf die Art, denn ein angenommener Auftrag muss bleiben, was er war, auch
+wenn die Inhaltsdaten sich ändern.
+
+Gezogen wird aus einer Zahl, die aus dem Takt kommt, nicht aus dem Zufall der Maschine. Host und
+Spielstand müssen dieselbe Tafel schreiben, sonst wäre Laden ein neuer Würfelwurf. Gefragt wird
+nur nach Holz, das die Firma verarbeiten darf, also nie nach Teak ohne Forstrecht.
+
+Eine versäumte Frist kostet den Ruf, den der Auftrag gebracht hätte. Ein Angebot, das niemand
+genommen hat, kostet nichts: es war kein Versprechen. Abgeliefert wird vollständig aus der Kiste,
+halb ist keine Lieferung.
+
+Die Tafel gehört dem Host. Ein Gast sieht sie im Bild und schickt zwei Absichten, mit Marke
+davor: annehmen und abliefern. Spielstand Version 12.
+
 ## Schicht
 
 Beim Laden steht im Spielstand, wann er geschrieben wurde, in Sekunden seit 1970 in UTC.
