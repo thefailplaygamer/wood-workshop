@@ -12,7 +12,7 @@ namespace WoodWorkshop.Game
     {
         public string NetId => "crate";
 
-        public string Label = "Kiste";
+        public string Label = "station.crate";
 
         public static Crate Open { get; private set; }
         public static string Notice { get; private set; }
@@ -25,8 +25,9 @@ namespace WoodWorkshop.Game
             if (runtime == null) return Label;
 
             int total = runtime.Company.Store.TotalItems;
-            if (total == 0) return "[E] " + Label + " öffnen, leer";
-            return "[E] " + Label + " öffnen, " + GameText.Pieces(total) + " drin";
+            string name = Lang.T(Label);
+            if (total == 0) return Lang.T("prompt.crate.empty", name);
+            return Lang.T("prompt.crate", name, GameText.Pieces(total));
         }
 
         public bool CanInteract(PlayerActor actor) => Open == null;
@@ -67,7 +68,7 @@ namespace WoodWorkshop.Game
 
             int moved = count - left;
             runtime.Company.Pack.Items.Remove(key, moved);
-            runtime.Note("[Lager] " + moved + "x " + runtime.Content.DisplayName(key) + " eingelagert");
+            runtime.Note(Lang.T("note.store.in", moved, runtime.Content.DisplayName(key)));
         }
 
         /// <summary>Takes one piece out of the store into the pack.</summary>
@@ -81,18 +82,18 @@ namespace WoodWorkshop.Game
 
             if (!runtime.Company.Store.Remove(key, 1))
             {
-                Notice = "Nicht mehr da";
+                Notice = Lang.T("hand.gone");
                 return false;
             }
 
             if (player.Carry.Add(key, 1) > 0)
             {
                 runtime.Company.Store.Add(key, 1);
-                Notice = "Zu schwer, du trägst schon genug";
+                Notice = Lang.T("hand.heavy.much");
                 return false;
             }
 
-            runtime.Note("[Lager] " + runtime.Content.DisplayName(key) + " entnommen");
+            runtime.Note(Lang.T("note.store.out", runtime.Content.DisplayName(key)));
             return true;
         }
     }
@@ -113,11 +114,11 @@ namespace WoodWorkshop.Game
             if (Open == this) return null;
 
             var runtime = GameRuntime.Instance;
-            if (runtime == null) return "Verkaufsstand";
+            if (runtime == null) return Lang.T("ui.stand.title");
 
             var value = Value(runtime);
-            if (value.Cents <= 0) return "[E] Stand öffnen, nichts ausgelegt";
-            return "[E] Stand öffnen, " + value + " ausgelegt";
+            if (value.Cents <= 0) return Lang.T("prompt.stand.empty");
+            return Lang.T("prompt.stand", value);
         }
 
         public bool CanInteract(PlayerActor actor) => Open == null;
@@ -158,7 +159,7 @@ namespace WoodWorkshop.Game
 
             int moved = count - left;
             pack.Items.Remove(key, moved);
-            runtime.Note("[Stand] " + moved + "x " + runtime.Content.DisplayName(key) + " ausgelegt");
+            runtime.Note(Lang.T("note.stand.out", moved, runtime.Content.DisplayName(key)));
         }
 
         /// <summary>Back off the counter into the pack, one piece at a time.</summary>
@@ -174,7 +175,7 @@ namespace WoodWorkshop.Game
             if (player.Carry.Add(key, 1) > 0)
             {
                 runtime.Company.Stand.Add(key, 1);
-                Notice = "Zu schwer";
+                Notice = Lang.T("hand.heavy");
                 return false;
             }
 
@@ -209,8 +210,8 @@ namespace WoodWorkshop.Game
             company.Stand.Clear();
             company.Wallet.Earn(total);
             Sounds.Play(Sounds.Coin, Camera.main != null ? Camera.main.transform.position : Vector3.zero, 0.8f);
-            runtime.Note("[Verkauf] " + GameText.Pieces(sold) + " für " + total);
-            Notice = GameText.Pieces(sold) + " verkauft";
+            runtime.Note(Lang.T("note.sold", GameText.Pieces(sold), total));
+            Notice = Lang.T("sold.notice", GameText.Pieces(sold));
             return total;
         }
     }

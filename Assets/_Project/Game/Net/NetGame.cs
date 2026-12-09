@@ -88,8 +88,8 @@ namespace WoodWorkshop.Game
             Code = LobbyCode.ForAddress(TcpTransport.Address(), TcpTransport.DefaultPort);
             Trouble = transport.State == LobbyState.Failed ? "Port belegt" : null;
             Note(Trouble == null
-                ? "[Netz] Werkstatt offen für " + Where + ", Code " + Code
-                : "[Netz] " + Trouble);
+                ? Lang.T("note.net.open", Where, Code)
+                : Lang.T("note.net", Trouble));
         }
 
         /// <summary>
@@ -103,7 +103,7 @@ namespace WoodWorkshop.Game
             {
                 steam.Dispose();
                 Trouble = SteamTransport.Missing;
-                Note("[Netz] " + Trouble);
+                Note(Lang.T("note.net", Trouble));
                 return;
             }
 
@@ -124,7 +124,7 @@ namespace WoodWorkshop.Game
             _steam = steam;
             Where = "Steam";
             Code = null;
-            Note("[Netz] Steam-Lobby wird geöffnet");
+            Note(Lang.T("note.net.steam"));
         }
 
         SteamTransport _steam;
@@ -148,7 +148,7 @@ namespace WoodWorkshop.Game
                 {
                     steam.Dispose();
                     Trouble = SteamTransport.Missing;
-                    Note("[Netz] " + Trouble);
+                    Note(Lang.T("note.net", Trouble));
                     return;
                 }
 
@@ -157,7 +157,7 @@ namespace WoodWorkshop.Game
                 _wire = steam;
                 _steam = steam;
                 Where = "Steam " + where;
-                Note("[Netz] Suche die Lobby " + where);
+                Note(Lang.T("note.net.looking", where));
                 return;
             }
 
@@ -169,7 +169,7 @@ namespace WoodWorkshop.Game
                 if (!LobbyCode.ToAddress(clean, out found, out port))
                 {
                     Trouble = "Der Code ergibt keine Adresse";
-                    Note("[Netz] " + Trouble);
+                    Note(Lang.T("note.net", Trouble));
                     return;
                 }
                 address = found + ":" + port;
@@ -180,7 +180,7 @@ namespace WoodWorkshop.Game
             _guest.Start(transport, this, _name, address);
             _wire = transport;
             Where = address;
-            Note("[Netz] Klopfe an bei " + address);
+            Note(Lang.T("note.net.knocking", address));
         }
 
         /// <summary>
@@ -228,7 +228,7 @@ namespace WoodWorkshop.Game
                 _fakeWorlds.Add(world);
             }
 
-            Note("[Netz] " + _fakes.Count + " Strohmänner in der Werkstatt");
+            Note("[Net] " + _fakes.Count + " dummies in the workshop");
         }
 
         public void SetLag(double seconds, double loss)
@@ -239,7 +239,7 @@ namespace WoodWorkshop.Game
                 _fakeHost.Loss = loss;
             }
 
-            Note("[Netz] Verzögerung " + (seconds * 1000.0) + " ms, Verlust " + (loss * 100.0) + " Prozent");
+            Note("[Net] delay " + (seconds * 1000.0) + " ms, loss " + (loss * 100.0) + " percent");
         }
 
         public void Close()
@@ -313,7 +313,7 @@ namespace WoodWorkshop.Game
                 if (!_guest.Running && _guest.Trouble != null)
                 {
                     Trouble = _guest.Trouble;
-                    Note("[Netz] " + Trouble);
+                    Note(Lang.T("note.net", Trouble));
                     _guest = null;
                 }
             }
@@ -369,7 +369,7 @@ namespace WoodWorkshop.Game
             get
             {
                 var runtime = GameRuntime.Instance;
-                return runtime != null && runtime.Content != null ? runtime.Content.Fingerprint : "leer";
+                return runtime != null && runtime.Content != null ? runtime.Content.Fingerprint : Lang.T("belt.empty");
             }
         }
 

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using WoodWorkshop.Core;
 using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Core.Saves;
 
@@ -166,7 +167,7 @@ namespace WoodWorkshop.Game
         /// </summary>
         public static string Clean(string wish)
         {
-            if (string.IsNullOrEmpty(wish)) return "Werkstatt";
+            if (string.IsNullOrEmpty(wish)) return Lang.T("save.default");
 
             var text = new StringBuilder(wish.Length);
             foreach (char c in wish.Trim())
@@ -176,7 +177,7 @@ namespace WoodWorkshop.Game
             }
 
             string clean = text.ToString().Trim();
-            return clean.Length == 0 ? "Werkstatt" : clean;
+            return clean.Length == 0 ? Lang.T("save.default") : clean;
         }
     }
 }

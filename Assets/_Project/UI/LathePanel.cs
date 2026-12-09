@@ -1,4 +1,5 @@
 using UnityEngine;
+using WoodWorkshop.Core;
 using WoodWorkshop.Core.Minigames;
 using WoodWorkshop.Game;
 
@@ -74,17 +75,17 @@ namespace WoodWorkshop.UI
             }
 
             Draw.Shadowed(new Rect(panel.x + 30f, panel.y + 18f, 500f, 24f),
-                          "Spantiefe " + Mathf.RoundToInt((job.Start - job.Depth) / 0.05f), _line);
+                          Lang.T("lathe.depth") + Mathf.RoundToInt((job.Start - job.Depth) / 0.05f), _line);
             Draw.Shadowed(new Rect(panel.x + 150f, panel.y + 18f, 300f, 24f),
-                          "gleichmäßig: " + Mathf.RoundToInt(job.Evenness * 100f) + " %" +
-                          (job.Torn > 0 ? ", ausgerissen" : ""), _line);
+                          Lang.T("lathe.even") + Mathf.RoundToInt(job.Evenness * 100f) + " %" +
+                          (job.Torn > 0 ? Lang.T("lathe.torn.short") : ""), _line);
             Draw.Bar(new Rect(panel.x + panel.width - 290f, panel.y + 22f, 260f, 14f),
                      job.Completion, new Color(0.8f, 0.65f, 0.3f));
 
             Draw.Shadowed(new Rect(panel.x, panel.yMax - 30f, panel.width, 24f),
                           tooDeep
-                              ? "Zu tiefer Span, Mausrad zurückdrehen"
-                              : "Maus waagerecht führt den Beitel, Mausrad stellt die Spantiefe. [Esc] abbrechen",
+                              ? Lang.T("lathe.deep.warn")
+                              : Lang.T("lathe.hint"),
                           _center);
         }
 
@@ -106,9 +107,9 @@ namespace WoodWorkshop.UI
             Draw.Frame(box, new Color(1f, 1f, 1f, 0.2f));
 
             Draw.Shadowed(new Rect(box.x + 14f, box.y + 8f, box.width - 28f, 22f),
-                          "Mausrad   eine Spanstufe tiefer", _line);
+                          Lang.T("lathe.hint.wheel"), _line);
             Draw.Shadowed(new Rect(box.x + 14f, box.y + 30f, box.width - 28f, 22f),
-                          "Maus       Beitel über die Länge ziehen", _line);
+                          Lang.T("lathe.hint.mouse"), _line);
 
             // The one thing that ruins a dowel, in the colour it deserves.
             bool blink = Mathf.Repeat(Time.time, 0.7f) < 0.42f;
@@ -118,10 +119,10 @@ namespace WoodWorkshop.UI
 
             Draw.Shadowed(new Rect(box.x + 14f, box.y + 58f, box.width - 28f, 24f),
                           tearing
-                              ? "Holz ist ausgerissen, das wird kein sauberer Dübel"
+                              ? Lang.T("lathe.torn")
                               : (tooDeep
-                                  ? "Zu tief auf einmal, so reißt das Holz aus"
-                                  : "Höchstens zwei Stufen auf einmal, sonst reißt das Holz aus"),
+                                  ? Lang.T("lathe.deep.once")
+                                  : Lang.T("lathe.steps")),
                           _line);
             GUI.color = Color.white;
         }

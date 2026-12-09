@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using WoodWorkshop.Core;
 using WoodWorkshop.Game;
 using WoodWorkshop.Net;
 
@@ -37,14 +38,8 @@ namespace WoodWorkshop.UI
         /// </summary>
         static readonly string[] Sayings =
         {
-            "Dübel seit 1987. Vorher Zahnstocher.",
-            "Zwölf Millimeter. Alles andere ist Geschmackssache.",
-            "Krumme Dübel nehmen wir zurück. Zum halben Preis.",
-            "Hier riecht es nach Fichte und Überstunden.",
-            "Der Kunde will rund. Der Kunde bekommt rund.",
-            "Sicherheitsschuhe stehen rechts. Trägt sowieso keiner.",
-            "Zwei Dinge gehen hier schnell kaputt: Holz und Zeitpläne.",
-            "Heute schon einen Span abgenommen?"
+            "tagline.1", "tagline.2", "tagline.3", "tagline.4",
+            "tagline.5", "tagline.6", "tagline.7", "tagline.8"
         };
 
         string _saying;
@@ -61,7 +56,7 @@ namespace WoodWorkshop.UI
         List<SlotInfo> _slots = new List<SlotInfo>();
 
         /// <summary>The name typed in for a new game.</summary>
-        string _newName = "Werkstatt";
+        string _newName = Lang.T("save.default");
 
         /// <summary>Which save has been asked about before it goes into the bin.</summary>
         string _askDiscard;
@@ -239,9 +234,9 @@ namespace WoodWorkshop.UI
 
             float x = 72f;
             GUI.color = Cream;
-            GUI.Label(new Rect(x, h * 0.16f, 620f, 90f), "HOLZWERKSTATT", _title);
+            GUI.Label(new Rect(x, h * 0.16f, 620f, 90f), Lang.T("menu.title"), _title);
             GUI.color = Accent;
-            GUI.Label(new Rect(x + 4f, h * 0.16f + 84f, 560f, 30f), _saying, _sub);
+            GUI.Label(new Rect(x + 4f, h * 0.16f + 84f, 560f, 30f), Lang.T(_saying), _sub);
             GUI.color = Color.white;
 
             float y = h * 0.16f + 130f;
@@ -250,74 +245,81 @@ namespace WoodWorkshop.UI
             {
                 GUI.color = Quiet;
                 GUI.Label(new Rect(x + 2f, y, 520f, 22f),
-                          _current.Company + ", " + _current.Played + ", " + _current.Date, _small);
+                          Lang.T("menu.slot.summary", _current.Company, _current.Played,
+                                 _current.Date), _small);
                 GUI.color = Color.white;
             }
 
             y += 26f;
-            if (Button(new Rect(x, y, 360f, 46f), _again ? "Weiterspielen" : "Spiel starten")) Begin();
+            if (Button(new Rect(x, y, 360f, 46f), _again ? Lang.T("menu.resume") : Lang.T("menu.start"))) Begin();
             y += 54f;
-            if (Button(new Rect(x, y, 360f, 46f), "Neues Spiel")) Show(Page.Fresh);
+            if (Button(new Rect(x, y, 360f, 46f), Lang.T("menu.new"))) Show(Page.Fresh);
             y += 54f;
-            if (Button(new Rect(x, y, 360f, 46f), "Spielstände")) Show(Page.Slots);
+            if (Button(new Rect(x, y, 360f, 46f), Lang.T("menu.slots"))) Show(Page.Slots);
             y += 54f;
-            if (Button(new Rect(x, y, 360f, 46f), "Spiel hosten")) Show(Page.Host);
+            if (Button(new Rect(x, y, 360f, 46f), Lang.T("menu.host"))) Show(Page.Host);
             y += 54f;
-            if (Button(new Rect(x, y, 360f, 46f), "Spiel beitreten")) Show(Page.Join);
+            if (Button(new Rect(x, y, 360f, 46f), Lang.T("menu.join"))) Show(Page.Join);
             y += 54f;
-            if (Button(new Rect(x, y, 360f, 46f), "Einstellungen")) Show(Page.Options);
+            if (Button(new Rect(x, y, 360f, 46f), Lang.T("menu.options"))) Show(Page.Options);
             y += 54f;
-            if (Button(new Rect(x, y, 360f, 46f), "Spiel beenden")) Quit();
+            if (Button(new Rect(x, y, 360f, 46f), Lang.T("menu.quit"))) Quit();
 
             GUI.color = Quiet;
-            GUI.Label(new Rect(x, h - 56f, 560f, 24f), "Meilenstein 2. Handarbeit, noch ohne Fließband.", _small);
+            GUI.Label(new Rect(x, h - 56f, 560f, 24f), Lang.T("menu.milestone"), _small);
             GUI.color = Color.white;
         }
 
         void Pause(float w, float h)
         {
-            var card = Card(w, h, 420f, 400f, "Pause", "Die Säge läuft weiter. Gäste warten nicht.");
+            var card = Card(w, h, 420f, 400f, Lang.T("menu.pause"), Lang.T("menu.pause.note"));
 
             float y = card.y + 92f;
-            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Zurück zum Spiel")) Hide();
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), Lang.T("menu.back.game"))) Hide();
             y += 58f;
-            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Einstellungen")) Show(Page.Options);
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), Lang.T("menu.options"))) Show(Page.Options);
             y += 58f;
             bool guest = NetGame.Online && !NetGame.IsHost;
-            string crew = !NetGame.Online ? "Spiel hosten" : guest ? "Verbindung" : "Mitspieler und Code";
+            string crew = !NetGame.Online ? Lang.T("menu.host")
+                          : guest ? Lang.T("menu.connection") : Lang.T("menu.lobby");
             if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), crew))
                 Show(guest ? Page.Join : Page.Host);
             y += 58f;
-            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Hauptmenü")) ToTitle();
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), Lang.T("menu.mainmenu"))) ToTitle();
             y += 58f;
-            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Spiel beenden")) Quit();
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), Lang.T("menu.quit"))) Quit();
         }
 
         void Options(float w, float h)
         {
-            var card = Card(w, h, 560f, 540f, "Einstellungen", "Gilt für diesen Rechner, nicht für die Firma.");
+            var card = Card(w, h, 560f, 540f, Lang.T("menu.options"), Lang.T("menu.options.note"));
 
             float x = card.x + 34f;
             float width = card.width - 68f;
             float y = card.y + 96f;
 
-            Settings.Volume = Row(x, ref y, width, "Gesamt", Settings.Volume, 0f, 1f,
-                                  Settings.Volume <= 0.001f ? "Gehörschutz auf" : Percent(Settings.Volume));
-            Settings.Tools = Row(x, ref y, width, "Werkzeuge", Settings.Tools, 0f, 1f, Percent(Settings.Tools));
-            Settings.Signals = Row(x, ref y, width, "Hinweistöne", Settings.Signals, 0f, 1f, Percent(Settings.Signals));
-            Settings.MouseSpeed = Row(x, ref y, width, "Maus", Settings.MouseSpeed, 0.4f, 8f,
-                                      Settings.MouseSpeed > 6.5f ? "Ein Kaffee zu viel" : Settings.MouseSpeed.ToString("0.0"));
+            Settings.Volume = Row(x, ref y, width, Lang.T("menu.volume"), Settings.Volume, 0f, 1f,
+                                  Settings.Volume <= 0.001f ? Lang.T("menu.volume.off")
+                                                            : Percent(Settings.Volume));
+            Settings.Tools = Row(x, ref y, width, Lang.T("menu.tools"), Settings.Tools, 0f, 1f, Percent(Settings.Tools));
+            Settings.Signals = Row(x, ref y, width, Lang.T("menu.signals"), Settings.Signals, 0f, 1f, Percent(Settings.Signals));
+            Settings.MouseSpeed = Row(x, ref y, width, Lang.T("menu.mouse"), Settings.MouseSpeed, 0.4f, 8f,
+                                      Settings.MouseSpeed > 6.5f ? Lang.T("menu.mouse.fast")
+                                                                 : Settings.MouseSpeed.ToString("0.0"));
 
             y += 8f;
             GUI.color = Quiet;
-            GUI.Label(new Rect(x, y, width, 22f), "Dein Name über dem Kopf", _small);
+            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.name.over"), _small);
             GUI.color = Color.white;
             y += 24f;
-            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f), Settings.PlayerName ?? "", 16, _field);
+            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f),
+                                                Settings.CleanName(Settings.PlayerName), 16, _field);
             y += 52f;
 
-            if (Button(new Rect(x, y, 200f, 46f), "Übernehmen")) Keep();
-            if (Button(new Rect(x + 212f, y, 160f, 46f), "Zurück"))
+            y = Tongue(x, y, width);
+
+            if (Button(new Rect(x, y, 200f, 46f), Lang.T("menu.keep"))) Keep();
+            if (Button(new Rect(x + 212f, y, 160f, 46f), Lang.T("ui.back")))
             {
                 Keep();
                 Show(_back);
@@ -326,15 +328,15 @@ namespace WoodWorkshop.UI
 
         void Host(float w, float h)
         {
-            var card = Card(w, h, 560f, 470f, "Spiel hosten",
-                            "Du rechnest, die anderen sägen. Dein Spielstand, deine Firma.");
+            var card = Card(w, h, 560f, 470f, Lang.T("menu.host"),
+                            Lang.T("menu.host.note"));
 
             float x = card.x + 34f;
             float width = card.width - 68f;
             float y = card.y + 100f;
 
             GUI.color = Quiet;
-            GUI.Label(new Rect(x, y, width, 22f), "Dein Name", _small);
+            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.name"), _small);
             GUI.color = Color.white;
             y += 24f;
             Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f), Settings.PlayerName ?? "", 16, _field);
@@ -345,7 +347,7 @@ namespace WoodWorkshop.UI
             if (net != null && NetGame.Online && NetGame.IsHost)
             {
                 GUI.color = Cream;
-                GUI.Label(new Rect(x, y, width, 26f), "Offen für " + net.Where, _label);
+                GUI.Label(new Rect(x, y, width, 26f), Lang.T("menu.open.for", net.Where), _label);
                 y += 30f;
 
                 if (!string.IsNullOrEmpty(net.Code))
@@ -355,10 +357,10 @@ namespace WoodWorkshop.UI
                     GUI.color = Color.white;
                     y += 46f;
 
-                    if (Button(new Rect(x, y, 220f, 42f), "Code kopieren"))
+                    if (Button(new Rect(x, y, 220f, 42f), Lang.T("menu.copy")))
                     {
                         GUIUtility.systemCopyBuffer = net.Code;
-                        _note = "Code liegt in der Zwischenablage";
+                        _note = Lang.T("menu.copied");
                     }
                     y += 50f;
                 }
@@ -368,45 +370,45 @@ namespace WoodWorkshop.UI
                 GUI.color = Color.white;
                 y += 30f;
 
-                if (Button(new Rect(x, y, 240f, 46f), "Zurück zum Spiel")) Begin();
-                if (Button(new Rect(x + 252f, y, 170f, 46f), "Hosten beenden")) net.Close();
+                if (Button(new Rect(x, y, 240f, 46f), Lang.T("menu.back.game"))) Begin();
+                if (Button(new Rect(x + 252f, y, 170f, 46f), Lang.T("menu.host.stop"))) net.Close();
             }
             else
             {
-                if (Button(new Rect(x, y, 280f, 46f), "Im lokalen Netz hosten")) OpenShop(false);
+                if (Button(new Rect(x, y, 280f, 46f), Lang.T("menu.host.local"))) OpenShop(false);
                 y += 54f;
-                if (Button(new Rect(x, y, 280f, 46f), "Über Steam hosten")) OpenShop(true);
+                if (Button(new Rect(x, y, 280f, 46f), Lang.T("menu.host.steam"))) OpenShop(true);
                 y += 54f;
 
                 GUI.color = Quiet;
                 GUI.Label(new Rect(x, y, width, 40f),
-                          "Im Netz heißt gleiches WLAN. Steam geht überall hin, braucht aber Steam.", _small);
+                          Lang.T("menu.host.hint"), _small);
                 GUI.color = Color.white;
                 y += 48f;
             }
 
             Note(x, y, width);
-            if (Button(new Rect(card.xMax - 194f, card.yMax - 60f, 160f, 46f), "Zurück")) Show(_back);
+            if (Button(new Rect(card.xMax - 194f, card.yMax - 60f, 160f, 46f), Lang.T("ui.back"))) Show(_back);
         }
 
         void Join(float w, float h)
         {
-            var card = Card(w, h, 560f, 450f, "Spiel beitreten",
-                            "Du arbeitest in einer fremden Werkstatt. Dein Rucksack kommt mit.");
+            var card = Card(w, h, 560f, 450f, Lang.T("menu.join"),
+                            Lang.T("menu.join.note"));
 
             float x = card.x + 34f;
             float width = card.width - 68f;
             float y = card.y + 100f;
 
             GUI.color = Quiet;
-            GUI.Label(new Rect(x, y, width, 22f), "Dein Name", _small);
+            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.name"), _small);
             GUI.color = Color.white;
             y += 24f;
             Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f), Settings.PlayerName ?? "", 16, _field);
             y += 48f;
 
             GUI.color = Quiet;
-            GUI.Label(new Rect(x, y, width, 22f), "Code oder Adresse", _small);
+            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.code"), _small);
             GUI.color = Color.white;
             y += 24f;
             Settings.LastCode = GUI.TextField(new Rect(x, y, 320f, 34f), Settings.LastCode ?? "", 32, _field);
@@ -414,15 +416,15 @@ namespace WoodWorkshop.UI
 
             bool inside = NetGame.Online && !NetGame.IsHost;
 
-            if (Button(new Rect(x, y, 220f, 46f), inside ? "Neu verbinden" : "Beitreten")) Hire();
-            if (inside && Button(new Rect(x + 232f, y, 220f, 46f), "Zurück zum Spiel")) Begin();
+            if (Button(new Rect(x, y, 220f, 46f), inside ? Lang.T("menu.reconnect") : Lang.T("menu.join.do"))) Hire();
+            if (inside && Button(new Rect(x + 232f, y, 220f, 46f), Lang.T("menu.back.game"))) Begin();
             y += 54f;
 
-            if (inside && Button(new Rect(x, y, 240f, 46f), "Spiel verlassen"))
+            if (inside && Button(new Rect(x, y, 240f, 46f), Lang.T("menu.leave")))
             {
                 var leave = NetGame.Instance;
                 if (leave != null) leave.Close();
-                _note = "Wieder in der eigenen Garage";
+                _note = Lang.T("menu.left");
             }
             if (inside) y += 54f;
 
@@ -436,7 +438,7 @@ namespace WoodWorkshop.UI
             }
 
             Note(x, y, width);
-            if (Button(new Rect(card.xMax - 194f, card.yMax - 60f, 160f, 46f), "Zurück")) Show(_back);
+            if (Button(new Rect(card.xMax - 194f, card.yMax - 60f, 160f, 46f), Lang.T("ui.back"))) Show(_back);
         }
 
         /// <summary>
@@ -445,36 +447,35 @@ namespace WoodWorkshop.UI
         /// </summary>
         void Fresh(float w, float h)
         {
-            var card = Card(w, h, 580f, 430f, "Neues Spiel", "Neue Firma, leeres Lager, dieselbe Werkstatt.");
+            var card = Card(w, h, 580f, 430f, Lang.T("menu.new"), Lang.T("menu.fresh.note"));
 
             float x = card.x + 34f;
             float width = card.width - 68f;
             float y = card.y + 104f;
 
             GUI.color = Quiet;
-            GUI.Label(new Rect(x, y, width, 22f), "Name des Spielstands", _small);
+            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.slot.name"), _small);
             GUI.color = Color.white;
             y += 24f;
             _newName = GUI.TextField(new Rect(x, y, 320f, 34f), _newName ?? "", 24, _field);
             y += 46f;
 
             string free = SaveSlots.FreeName(_newName);
-            string text = "Der neue Stand bekommt seine eigene Datei. Vorhandene Spielstände bleiben, " +
-                          "wie sie sind.";
+            string text = Lang.T("menu.fresh.text");
 
             if (free != SaveSlots.Clean(_newName))
-                text += "\n\nDen Namen gibt es schon, der neue heißt dann " + free + ".";
+                text += "\n\n" + Lang.T("menu.fresh.taken", free);
 
             if (NetGame.Online)
-                text += "\n\nDie laufende Verbindung wird dabei beendet.";
+                text += "\n\n" + Lang.T("menu.fresh.cuts");
 
             GUI.color = Cream;
             GUI.Label(new Rect(x, y, width, 120f), text, _small);
             GUI.color = Color.white;
 
             y = card.yMax - 70f;
-            if (Button(new Rect(x, y, 260f, 46f), "Neues Spiel starten")) StartOver();
-            if (Button(new Rect(x + 272f, y, 200f, 46f), "Abbrechen")) Show(_back);
+            if (Button(new Rect(x, y, 260f, 46f), Lang.T("menu.fresh.start"))) StartOver();
+            if (Button(new Rect(x + 272f, y, 200f, 46f), Lang.T("menu.cancel"))) Show(_back);
         }
 
         /// <summary>
@@ -484,8 +485,8 @@ namespace WoodWorkshop.UI
         /// </summary>
         void Slots(float w, float h)
         {
-            var card = Card(w, h, 740f, 560f, "Spielstände",
-                            "Ein Stand ist eine Datei. Gelöschtes liegt im Papierkorb daneben.");
+            var card = Card(w, h, 740f, 560f, Lang.T("menu.slots"),
+                            Lang.T("menu.slots.note"));
 
             float x = card.x + 34f;
             float width = card.width - 68f;
@@ -496,7 +497,7 @@ namespace WoodWorkshop.UI
             if (_slots.Count == 0)
             {
                 GUI.color = Quiet;
-                GUI.Label(new Rect(x, y, width, 40f), "Noch kein Spielstand da.", _small);
+                GUI.Label(new Rect(x, y, width, 40f), Lang.T("menu.slots.none"), _small);
                 GUI.color = Color.white;
             }
 
@@ -514,34 +515,34 @@ namespace WoodWorkshop.UI
                 GUI.color = Quiet;
                 GUI.Label(new Rect(x + 14f, y + 30f, 420f, 22f),
                           slot.Readable
-                              ? slot.Money + ", " + slot.Dowels + " Dübel verkauft, " + slot.Played +
-                                ", " + slot.Date
-                              : "Datei nicht lesbar, " + slot.Date,
+                              ? Lang.T("menu.slot.line", slot.Money, slot.Dowels, slot.Played,
+                                       slot.Date)
+                              : Lang.T("menu.slot.broken", slot.Date),
                           _small);
                 GUI.color = Color.white;
 
                 if (_askDiscard == slot.Name)
                 {
                     GUI.color = Accent;
-                    GUI.Label(new Rect(x + 430f, y + 18f, 120f, 24f), "Wirklich?", _label);
+                    GUI.Label(new Rect(x + 430f, y + 18f, 120f, 24f), Lang.T("menu.sure"), _label);
                     GUI.color = Color.white;
 
-                    if (Button(new Rect(x + width - 196f, y + 9f, 90f, 42f), "Ja")) Discard(slot.Name);
-                    if (Button(new Rect(x + width - 100f, y + 9f, 90f, 42f), "Nein")) _askDiscard = null;
+                    if (Button(new Rect(x + width - 196f, y + 9f, 90f, 42f), Lang.T("menu.yes"))) Discard(slot.Name);
+                    if (Button(new Rect(x + width - 100f, y + 9f, 90f, 42f), Lang.T("menu.no"))) _askDiscard = null;
                 }
                 else
                 {
                     if (slot.Readable && !here &&
-                        Button(new Rect(x + width - 196f, y + 9f, 90f, 42f), "Laden")) Open(slot.Name);
+                        Button(new Rect(x + width - 196f, y + 9f, 90f, 42f), Lang.T("menu.load"))) Open(slot.Name);
 
                     if (here)
                     {
                         GUI.color = Accent;
-                        GUI.Label(new Rect(x + width - 190f, y + 18f, 90f, 24f), "offen", _label);
+                        GUI.Label(new Rect(x + width - 190f, y + 18f, 90f, 24f), Lang.T("menu.slot.open"), _label);
                         GUI.color = Color.white;
                     }
 
-                    if (Button(new Rect(x + width - 100f, y + 9f, 90f, 42f), "Löschen"))
+                    if (Button(new Rect(x + width - 100f, y + 9f, 90f, 42f), Lang.T("menu.delete")))
                         _askDiscard = slot.Name;
                 }
 
@@ -550,8 +551,8 @@ namespace WoodWorkshop.UI
 
             Note(x, card.yMax - 118f, width);
 
-            if (Button(new Rect(x, card.yMax - 62f, 220f, 46f), "Neues Spiel")) Show(Page.Fresh);
-            if (Button(new Rect(card.xMax - 194f, card.yMax - 62f, 160f, 46f), "Zurück")) Show(_back);
+            if (Button(new Rect(x, card.yMax - 62f, 220f, 46f), Lang.T("menu.new"))) Show(Page.Fresh);
+            if (Button(new Rect(card.xMax - 194f, card.yMax - 62f, 160f, 46f), Lang.T("ui.back"))) Show(_back);
         }
 
         /// <summary>Another save into the game, world and all.</summary>
@@ -567,7 +568,7 @@ namespace WoodWorkshop.UI
 
             if (!runtime.LoadSlot(name))
             {
-                _note = "Der Stand " + name + " ist nicht lesbar";
+                _note = Lang.T("menu.slot.unreadable", name);
                 if (!GameFlow.Started) Park();
                 return;
             }
@@ -583,8 +584,8 @@ namespace WoodWorkshop.UI
 
             string gone = SaveSlots.Discard(name);
             _note = gone == null
-                ? "Da war keine Datei"
-                : name + " liegt jetzt im Papierkorb";
+                ? Lang.T("menu.slot.gone")
+                : Lang.T("menu.slot.binned", name);
 
             _slots = SaveSlots.List();
 
@@ -620,7 +621,7 @@ namespace WoodWorkshop.UI
             var net = NetGame.Instance;
             if (net == null)
             {
-                _note = "Kein Netz im Spiel, das sollte nicht passieren";
+                _note = Lang.T("menu.net.missing");
                 return;
             }
 
@@ -640,7 +641,7 @@ namespace WoodWorkshop.UI
             string code = Settings.LastCode;
             if (string.IsNullOrEmpty(code) || code.Trim().Length == 0)
             {
-                _note = "Ohne Code ist es nur Zuschauen";
+                _note = Lang.T("menu.join.nocode");
                 return;
             }
 
@@ -736,7 +737,43 @@ namespace WoodWorkshop.UI
             return GUI.Button(rect, label, _button);
         }
 
-        static string Percent(float value) => Mathf.RoundToInt(Mathf.Clamp01(value) * 100f) + " Prozent";
+        /// <summary>
+        /// One button per language that lies in the content folder. Switching reloads the
+        /// tables right away, because a menu that keeps the old words would be a riddle.
+        /// </summary>
+        float Tongue(float x, float y, float width)
+        {
+            var runtime = GameRuntime.Instance;
+            var codes = runtime != null ? runtime.Tongues : null;
+            if (codes == null || codes.Count < 2) return y;
+
+            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.language"), _small);
+            y += 26f;
+
+            float left = x;
+            for (int i = 0; i < codes.Count; i++)
+            {
+                string code = codes[i];
+                bool on = code == Lang.Current;
+                var box = new Rect(left, y, 110f, 38f);
+
+                if (on) Draw.Fill(box, new Color(1f, 1f, 1f, 0.12f));
+
+                if (Button(box, Lang.T("language." + code)) && !on)
+                {
+                    Settings.Language = code;
+                    Settings.Save();
+                    runtime.Speak(code);
+                }
+
+                left += 118f;
+            }
+
+            return y + 50f;
+        }
+
+        static string Percent(float value) =>
+            Lang.T("menu.percent", Mathf.RoundToInt(Mathf.Clamp01(value) * 100f));
 
         GUIStyle _title2, _label2, _right;
 

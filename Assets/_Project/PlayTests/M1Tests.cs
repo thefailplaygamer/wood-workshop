@@ -666,7 +666,7 @@ namespace WoodWorkshop.PlayTests
             InputGate.Mode = InputGate.State.Play;
 
             Assert.IsNotNull(prompt, "Der Saegebock meldet sich nicht");
-            StringAssert.Contains("Stamm", prompt, "Er sagt nicht, was er braucht");
+            StringAssert.Contains("Log", prompt, "Er sagt nicht, was er braucht");
         }
     }
 }

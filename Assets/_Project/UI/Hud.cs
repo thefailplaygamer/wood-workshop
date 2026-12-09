@@ -1,4 +1,5 @@
 using UnityEngine;
+using WoodWorkshop.Core;
 using WoodWorkshop.Game;
 
 namespace WoodWorkshop.UI
@@ -60,7 +61,7 @@ namespace WoodWorkshop.UI
             {
                 Draw.Shadowed(new Rect(16f, 12f, 420f, 24f), runtime.Company.Wallet.Balance.ToString(), _line);
                 Draw.Shadowed(new Rect(16f, 34f, 420f, 24f),
-                    "Lager: " + GameText.Pieces(runtime.Company.Store.TotalItems), _line);
+                    Lang.T("hud.store", GameText.Pieces(runtime.Company.Store.TotalItems)), _line);
                 Lobby(runtime, w);
             }
 
@@ -75,7 +76,7 @@ namespace WoodWorkshop.UI
             Verdict(w, h);
 
             Draw.Shadowed(new Rect(16f, h - 30f, 760f, 24f),
-                "[E] benutzen   [Maus] im Takt arbeiten   [1-9] Fach wählen   [G] ablegen   [F3] Konsole",
+                Lang.T("hud.keys"),
                 _line);
         }
 
@@ -88,9 +89,9 @@ namespace WoodWorkshop.UI
             if (!NetGame.Online) return;
 
             var crew = runtime.Company.Crew;
-            string head = NetGame.IsHost ? "Host" : "Gast";
+            string head = NetGame.IsHost ? Lang.T("hud.host") : Lang.T("hud.guest");
             Draw.Shadowed(new Rect(w - 316f, 12f, 300f, 22f),
-                          head + ", " + crew.Online + " in der Werkstatt", _line);
+                          Lang.T("hud.crew", head, crew.Online), _line);
 
             float y = 34f;
             var members = crew.Members;
@@ -135,7 +136,7 @@ namespace WoodWorkshop.UI
 
             if (Time.time - FellableTree.LastHitTime < 0.3f)
                 Draw.Shadowed(new Rect(w / 2f - 150f, bar.y - 30f, 300f, 24f),
-                              FellableTree.LastHitWasSweet ? "Voll getroffen" : "Daneben, Axt klemmt",
+                              FellableTree.LastHitWasSweet ? Lang.T("hud.axe.sweet") : Lang.T("hud.axe.miss"),
                               _center);
         }
 
@@ -172,12 +173,12 @@ namespace WoodWorkshop.UI
                 : new Color(0.35f, 0.75f, 0.35f, 0.85f));
             Draw.Frame(bar, new Color(1f, 1f, 1f, 0.35f));
 
-            Draw.Shadowed(new Rect(bar.x, bar.y - 2f, bar.width / 2f, 20f), "  Zug", _line);
-            Draw.Shadowed(new Rect(bar.center.x, bar.y - 2f, bar.width / 2f, 20f), "  Schub", _line);
+            Draw.Shadowed(new Rect(bar.x, bar.y - 2f, bar.width / 2f, 20f), Lang.T("hud.saw.pull"), _line);
+            Draw.Shadowed(new Rect(bar.center.x, bar.y - 2f, bar.width / 2f, 20f), Lang.T("hud.saw.push"), _line);
             Draw.Shadowed(new Rect(bar.x, bar.yMax + 4f, bar.width, 22f),
-                          station.Stuck ? "Säge verkantet" : (pull
-                              ? "linke Maustaste"
-                              : "rechte Maustaste"), _center);
+                          station.Stuck ? Lang.T("hud.saw.stuck") : (pull
+                              ? Lang.T("hud.mouse.left")
+                              : Lang.T("hud.mouse.right")), _center);
 
             Draw.Bar(new Rect(bar.x, bar.yMax + 28f, bar.width, 6f), station.LastStroke,
                      new Color(0.8f, 0.7f, 0.35f));
@@ -199,7 +200,7 @@ namespace WoodWorkshop.UI
 
             if (rhythm.Level > 0)
                 Draw.Shadowed(new Rect(bar.xMax + 10f, bar.y - 3f, 120f, 22f),
-                              "Takt " + rhythm.Level, _line);
+                              Lang.T("hud.rhythm", rhythm.Level), _line);
         }
 
         /// <summary>

@@ -102,7 +102,7 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             bool axe = runtime != null &&
                        runtime.Company.ToolBonus("fell_speed", runtime.Content) > 1f;
-            return axe ? "[E] fällen" : "[E] fällen, ohne Axt mit der Faust";
+            return axe ? Lang.T("prompt.fell.axe") : Lang.T("prompt.fell.fist");
         }
 
         public bool CanInteract(PlayerActor actor) => !_falling;
@@ -180,7 +180,7 @@ namespace WoodWorkshop.Game
             // The spot does not stay bare. A sapling takes over and grows back to full size.
             if (Grove.Instance != null) Grove.Instance.Plant(pivot, TrunkHeight, WoodId);
 
-            if (runtime != null) runtime.Note("[Wald] Baum gefällt, " + LogCount + " Stämme");
+            if (runtime != null) runtime.Note(Lang.T("note.felled", LogCount));
             Destroy(gameObject);
         }
     }

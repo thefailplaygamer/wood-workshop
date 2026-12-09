@@ -360,6 +360,30 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Sprachen
+
+Englisch ist die Grundlage. Jeder Schlüssel steht auf Englisch in `content/lang/en.json`, jede
+weitere Sprache ist eine Tabelle darüber, und ein fehlendes Wort zeigt den englischen Text. Ein
+Schlüssel, den es nirgends gibt, zeigt sich selbst, denn ein Knopf mit der Aufschrift
+`menu.start` ist ein Fehler, den man sieht.
+
+Im Code steht kein Satz für den Spieler. `Lang.T("menu.start")` holt das Wort,
+`Lang.T("hud.store", teile)` füllt die Lücken, und die Lücken sind numeriert, damit eine
+Übersetzung sie umstellen kann. Deutsch klebt Holz und Gegenstand zusammen, Englisch setzt ein
+Leerzeichen dazwischen: auch das ist ein Wort in der Tabelle und keine Regel im Code.
+
+Inhaltsdaten bringen ihren englischen Namen mit. Die Tabelle gewinnt, wenn sie einen hat,
+sonst steht der Name aus der JSON-Datei da. Darum braucht eine neue Maschine keinen Eintrag in
+zwei Dateien, um sichtbar zu sein, aber einen, um deutsch zu heißen.
+
+Drei Tests halten das zusammen: jede Sprache kennt jedes Wort, die Lücken passen zusammen, und
+jeder Inhalt mit Namen hat auch ein deutsches Wort. In der Konsole listet `language keys`, was
+in der laufenden Sprache fehlt.
+
+Die Sprache gehört zum Rechner und nicht zur Firma. Sie steht in den Einstellungen neben
+Lautstärke und Mausgeschwindigkeit, nicht im Spielstand, denn ein Spielstand wandert zwischen
+Mitspielern.
+
 ## Transport
 
 Ein Förderband ist dieselbe Art Ding wie eine Maschine: ein Eintrag in einer Liste, getaktet in

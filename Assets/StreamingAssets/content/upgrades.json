@@ -1,13 +1,13 @@
 [
-  { "Id": "sharp_axe",    "Kind": "tool", "Item": "axe",     "Name": "Axt",                "PriceCents": 1000, "Effect": "fell_speed",  "Value": 1.35, "Note": "In der Hand nimmt jeder Hieb mehr mit" },
-  { "Id": "sharp_chisel", "Kind": "tool", "Item": "chisel",  "Name": "Beitel",             "PriceCents": 1700, "Effect": "lathe_speed", "Value": 1.25, "Note": "Im Rucksack, dann geht mehr Holz pro Zug ab" },
-  { "Id": "second_lathe", "Kind": "tool", "Name": "Zweite Drechselbank",  "PriceCents": 2400, "Effect": "lathe_bench", "Value": 2.00, "Note": "Steht an der Westwand, ab drei Leuten wartet sonst immer einer" },
-  { "Id": "hand_saw_good","Kind": "tool", "Item": "handsaw", "Name": "Fuchsschwanz",       "PriceCents": 2900, "Effect": "saw_speed",   "Value": 1.30, "Note": "Im Rucksack, dann gehen Sägebock und Werkbank schneller" },
-  { "Id": "quick_chuck",  "Kind": "tool", "Name": "Schnellspannfutter", "PriceCents": 4900, "Effect": "lathe_speed", "Value": 1.30, "Note": "Gehört zur Bank, weniger Umspannen", "Requires": [ "sharp_chisel" ] },
-  { "Id": "power_box",    "Kind": "tool", "Name": "Stromkasten",        "PriceCents": 6500, "Effect": "power_kw",    "Value": 2.00, "Note": "Mehr als die eine Garagensteckdose, dann laufen zwei Maschinen zugleich" },
-  { "Id": "handcart",     "Kind": "tool", "Name": "Handwagen",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Doppelt so viel auf einmal" },
+  { "Id": "sharp_axe",    "Kind": "tool", "Item": "axe",     "Name": "Axe",                "PriceCents": 1000, "Effect": "fell_speed",  "Value": 1.35, "Note": "In your hand every swing takes more" },
+  { "Id": "sharp_chisel", "Kind": "tool", "Item": "chisel",  "Name": "Chisel",             "PriceCents": 1700, "Effect": "lathe_speed", "Value": 1.25, "Note": "In your backpack, then more wood comes off per pull" },
+  { "Id": "second_lathe", "Kind": "tool", "Name": "Second lathe",  "PriceCents": 2400, "Effect": "lathe_bench", "Value": 2.00, "Note": "Stands at the west wall, from three people on somebody always waits" },
+  { "Id": "hand_saw_good","Kind": "tool", "Item": "handsaw", "Name": "Hand saw",       "PriceCents": 2900, "Effect": "saw_speed",   "Value": 1.30, "Note": "In your backpack, then sawhorse and workbench go faster" },
+  { "Id": "quick_chuck",  "Kind": "tool", "Name": "Quick change chuck", "PriceCents": 4900, "Effect": "lathe_speed", "Value": 1.30, "Note": "Belongs to the bench, less re-clamping", "Requires": [ "sharp_chisel" ] },
+  { "Id": "power_box",    "Kind": "tool", "Name": "Fuse box",        "PriceCents": 6500, "Effect": "power_kw",    "Value": 2.00, "Note": "More than the one garage socket, then two machines run at once" },
+  { "Id": "handcart",     "Kind": "tool", "Name": "Handcart",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Twice as much in one go" },
 
-  { "Id": "quick_feet",   "Kind": "crew", "Name": "Flinke Füße",        "PriceCents": 1400, "Effect": "walk_speed",  "Value": 1.12, "Note": "Alle gehen etwas schneller" },
-  { "Id": "strong_back",  "Kind": "crew", "Name": "Rückenschule",       "PriceCents": 2600, "Effect": "carry_limit", "Value": 1.30, "Note": "Alle tragen mehr" },
-  { "Id": "steady_hand",  "Kind": "crew", "Name": "Ruhige Hand",        "PriceCents": 3400, "Effect": "lathe_band",  "Value": 1.30, "Note": "Das grüne Band an der Drechselbank wird breiter" }
+  { "Id": "quick_feet",   "Kind": "crew", "Name": "Quick feet",        "PriceCents": 1400, "Effect": "walk_speed",  "Value": 1.12, "Note": "Everybody walks a little faster" },
+  { "Id": "strong_back",  "Kind": "crew", "Name": "Back training",       "PriceCents": 2600, "Effect": "carry_limit", "Value": 1.30, "Note": "Everybody carries more" },
+  { "Id": "steady_hand",  "Kind": "crew", "Name": "Steady hand",        "PriceCents": 3400, "Effect": "lathe_band",  "Value": 1.30, "Note": "The green band on the lathe gets wider" }
 ]

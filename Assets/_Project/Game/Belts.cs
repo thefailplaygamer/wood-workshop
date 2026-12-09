@@ -42,15 +42,15 @@ namespace WoodWorkshop.Game
             if (Belts.Held != null) return null;
 
             var def = Def;
-            string name = def != null ? def.Name : Data.KindId;
+            string name = def != null ? def.Display : Data.KindId;
 
             string what = actor != null && actor.Carry != null && actor.Carry.IsCarrying
-                          ? "auflegen"
-                          : Data.Load.Count > 0 ? "abnehmen" : "nichts drauf";
+                          ? Lang.T("belt.put")
+                          : Data.Load.Count > 0 ? Lang.T("belt.take") : Lang.T("belt.nothing");
 
-            if (def != null && def.NeedsCrank) what = "kurbeln, kurz drücken legt auf";
+            if (def != null && def.NeedsCrank) what = Lang.T("belt.crank");
 
-            return "[E] " + name + ", " + what + "   [F] schieben   " + Says(Data);
+            return Lang.T("prompt.belt", name, what, Says(Data));
         }
 
         public static string Says(Belt belt)
@@ -59,13 +59,13 @@ namespace WoodWorkshop.Game
 
             switch (belt.Stop)
             {
-                case BeltStop.Runs: return "läuft";
-                case BeltStop.Empty: return "leer";
-                case BeltStop.Blocked: return "steht, vorne ist zu";
-                case BeltStop.NoCrank: return "wartet auf die Kurbel";
-                case BeltStop.NoSlope: return "kein Gefälle";
-                case BeltStop.NoPower: return "kein Strom";
-                default: return "unbekannt";
+                case BeltStop.Runs: return Lang.T("belt.runs");
+                case BeltStop.Empty: return Lang.T("belt.empty");
+                case BeltStop.Blocked: return Lang.T("belt.blocked");
+                case BeltStop.NoCrank: return Lang.T("belt.nocrank");
+                case BeltStop.NoSlope: return Lang.T("belt.noslope");
+                case BeltStop.NoPower: return Lang.T("stop.nopower");
+                default: return Lang.T("belt.unknown");
             }
         }
 
@@ -289,8 +289,8 @@ namespace WoodWorkshop.Game
                 if (Held == null) return null;
                 if (_notice != null) return _notice;
 
-                return (_fits ? "[E] hinlegen" : "Hier passt er nicht hin")
-                       + "   [R] drehen   [T] höher   [Z] tiefer   [Q] zurück";
+                return (_fits ? Lang.T("haul.belt.put") : Lang.T("haul.belt.no"))
+                       + Lang.T("haul.belt.keys");
             }
         }
 
@@ -337,7 +337,7 @@ namespace WoodWorkshop.Game
 
                 if (_yard == null)
                 {
-                    _yard = new GameObject("Transport").transform;
+                    _yard = new GameObject(Lang.T("shop.transport")).transform;
                     _yard.SetParent(Bootstrap.WorldRoot, false);
                 }
 
@@ -402,8 +402,10 @@ namespace WoodWorkshop.Game
             if (InputGate.Mode == InputGate.State.Menu) { Give(); return; }
 
             if (Input.GetKeyDown(Keys.Turn)) _heldYaw = Factory.Quarter(_heldYaw + 90f);
-            if (Input.GetKeyDown(Keys.Up)) _heldHeight = Mathf.Min(_heldHeight + 0.2f, 2.2f);
-            if (Input.GetKeyDown(Keys.Down)) _heldHeight = Mathf.Max(_heldHeight - 0.2f, 0.1f);
+
+            float wheel = Input.GetAxis("Mouse ScrollWheel");
+            if (wheel > 0.01f) _heldHeight = Mathf.Min(_heldHeight + 0.2f, 2.2f);
+            if (wheel < -0.01f) _heldHeight = Mathf.Max(_heldHeight - 0.2f, 0.1f);
 
             var head = player.Head != null ? player.Head : player.transform;
             var ahead = head.forward;
@@ -444,7 +446,7 @@ namespace WoodWorkshop.Game
 
             if (!_fits)
             {
-                _notice = "Da passt er nicht hin";
+                _notice = Lang.T("haul.belt.notice");
                 return;
             }
 

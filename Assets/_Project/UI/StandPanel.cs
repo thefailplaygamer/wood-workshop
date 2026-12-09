@@ -45,20 +45,20 @@ namespace WoodWorkshop.UI
             Draw.Fill(panel, new Color(0.07f, 0.07f, 0.08f, 0.94f));
             Draw.Frame(panel, new Color(1f, 1f, 1f, 0.25f));
 
-            GUI.Label(new Rect(panel.x + 24f, panel.y + 14f, 300f, 26f), "Verkaufsstand", _head);
+            GUI.Label(new Rect(panel.x + 24f, panel.y + 14f, 300f, 26f), Lang.T("ui.stand.title"), _head);
 
             var counter = new Rect(panel.x + 24f, panel.y + 52f, Columns * (Cell + 4f), 2f * (Cell + 4f));
             Slots.Grid(counter, runtime.Company.Stand, Columns, Cell, runtime.Content, where: (int)Holder.Stand);
 
             var total = SalesStand.Value(runtime);
-            GUI.Label(new Rect(counter.xMax + 20f, counter.y + 4f, 220f, 24f), "Auslage", _line);
+            GUI.Label(new Rect(counter.xMax + 20f, counter.y + 4f, 220f, 24f), Lang.T("ui.stand.counter"), _line);
             GUI.Label(new Rect(counter.xMax + 20f, counter.y + 30f, 220f, 24f), total.ToString(), _head);
 
             if (runtime.Company.Stand.TotalItems == 0)
                 GUI.Label(new Rect(panel.x + 24f, counter.yMax + 10f, 520f, 22f),
-                          "Nichts ausgelegt. Zieh etwas aus dem Rucksack auf die Auslage.", _small);
+                          Lang.T("ui.stand.empty"), _small);
 
-            GUI.Label(new Rect(panel.x + 24f, counter.yMax + 36f, 300f, 22f), "Rucksack", _line);
+            GUI.Label(new Rect(panel.x + 24f, counter.yMax + 36f, 300f, 22f), Lang.T("ui.pack"), _line);
 
             var pack = runtime.Company.Pack;
             var mine = new Rect(panel.x + 24f, counter.yMax + 62f, 9f * (Cell + 4f), Cell);
@@ -66,7 +66,7 @@ namespace WoodWorkshop.UI
                        runtime.Company.CarryLimit, pack, pack.Selected, (int)Holder.Pack);
 
             GUI.enabled = total.Cents > 0 && !Slots.Dragging;
-            if (GUI.Button(new Rect(panel.x + 24f, mine.yMax + 22f, 320f, 36f), "Verkaufen für " + total))
+            if (GUI.Button(new Rect(panel.x + 24f, mine.yMax + 22f, 320f, 36f), Lang.T("ui.stand.sell", total)))
             {
                 // The money belongs to the company, so the host counts it.
                 if (NetGame.IsGuest) NetGame.Ask(Net.IntentKind.Sell);
@@ -77,7 +77,7 @@ namespace WoodWorkshop.UI
             if (SalesStand.Notice != null)
                 GUI.Label(new Rect(panel.x + 360f, mine.yMax + 30f, 240f, 22f), SalesStand.Notice, _small);
 
-            if (GUI.Button(new Rect(panel.xMax - 134f, panel.yMax - 46f, 110f, 30f), "Schließen"))
+            if (GUI.Button(new Rect(panel.xMax - 134f, panel.yMax - 46f, 110f, 30f), Lang.T("ui.close")))
             {
                 Slots.PutBack();
                 stand.Close();

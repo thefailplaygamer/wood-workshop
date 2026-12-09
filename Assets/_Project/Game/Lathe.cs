@@ -60,8 +60,8 @@ namespace WoodWorkshop.Game
         public string Prompt(PlayerActor actor)
         {
             if (Active == this) return null;
-            if (Holding(actor)) return "[E] drechseln";
-            return "Drechselbank, braucht einen Rohling";
+            if (Holding(actor)) return Lang.T("prompt.lathe");
+            return Lang.T("prompt.lathe.needs");
         }
 
         public bool CanInteract(PlayerActor actor) => Job == null && Active == null && Holding(actor);
@@ -388,7 +388,7 @@ namespace WoodWorkshop.Game
             if (mine)
             {
                 Hand(user, new ItemKey("blank", wood), 1);
-                Report(seat, "Abgebrochen");
+                Report(seat, Lang.T("lathe.stopped"));
             }
         }
 
@@ -402,7 +402,7 @@ namespace WoodWorkshop.Game
             {
                 NetGame.Verdict(seat, text);
                 var runtime = GameRuntime.Instance;
-                if (runtime != null) runtime.Note("[Drechselbank] " + text);
+                if (runtime != null) runtime.Note(Lang.T("note.lathe", text));
                 return;
             }
 
@@ -475,15 +475,15 @@ namespace WoodWorkshop.Game
             if (quality == Quality.Scrap)
             {
                 Report(seat, broken
-                    ? "Gebrochen, Ausschuss für " + worth
-                    : "Krumm geworden, Ausschuss für " + worth);
+                    ? Lang.T("lathe.broken", worth)
+                    : Lang.T("lathe.crooked", worth));
             }
             else
             {
                 runtime.Company.DowelsMade++;
                 Report(seat, quality == Quality.Sanded
-                    ? "Sauber, kein Schleifen nötig, " + worth
-                    : "Dübel fertig, " + worth);
+                    ? Lang.T("lathe.clean", worth)
+                    : Lang.T("lathe.done", worth));
             }
         }
 
@@ -523,7 +523,7 @@ namespace WoodWorkshop.Game
             Verdict = text;
             VerdictTime = Time.time;
             var runtime = GameRuntime.Instance;
-            if (runtime != null) runtime.Note("[Drechselbank] " + text);
+            if (runtime != null) runtime.Note(Lang.T("note.lathe", text));
         }
 
         /// <summary>A verdict that came in over the wire, about our own piece.</summary>

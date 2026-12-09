@@ -1,13 +1,13 @@
 [
-  { "Id": "log",       "Name": "Stamm",        "Category": "Raw",          "StackSize": 1,   "Heavy": true,  "Weight": 10.0, "BaseValueCents": 25 },
-  { "Id": "billet",    "Name": "Kantholz",     "Category": "Intermediate", "StackSize": 8,   "Weight": 3.0,  "BaseValueCents": 10 },
-  { "Id": "blank",     "Name": "Rohling",      "Category": "Intermediate", "StackSize": 24,  "Weight": 1.0,  "BaseValueCents": 3 },
-  { "Id": "dowel_8x40","Name": "Dübel 8x40",  "Category": "Product",      "StackSize": 200, "Weight": 0.05, "BaseValueCents": 8 },
-  { "Id": "offcut",    "Name": "Schwarte",     "Category": "Byproduct",    "StackSize": 20,  "Weight": 1.5,  "BaseValueCents": 4 },
-  { "Id": "firewood",  "Name": "Brennholz",    "Category": "Product",      "StackSize": 40,  "Weight": 0.8,  "BaseValueCents": 8 },
-  { "Id": "sawdust",   "Name": "Sägemehl",    "Category": "Byproduct",    "StackSize": 100, "Weight": 0.2,  "BaseValueCents": 2, "HasWood": false },
+  { "Id": "log",       "Name": "Log",        "Category": "Raw",          "StackSize": 1,   "Heavy": true,  "Weight": 10.0, "BaseValueCents": 25 },
+  { "Id": "billet",    "Name": "Squared timber",     "Category": "Intermediate", "StackSize": 8,   "Weight": 3.0,  "BaseValueCents": 10 },
+  { "Id": "blank",     "Name": "Blank",      "Category": "Intermediate", "StackSize": 24,  "Weight": 1.0,  "BaseValueCents": 3 },
+  { "Id": "dowel_8x40","Name": "Dowel 8x40",  "Category": "Product",      "StackSize": 200, "Weight": 0.05, "BaseValueCents": 8 },
+  { "Id": "offcut",    "Name": "Slab offcut",     "Category": "Byproduct",    "StackSize": 20,  "Weight": 1.5,  "BaseValueCents": 4 },
+  { "Id": "firewood",  "Name": "Firewood",    "Category": "Product",      "StackSize": 40,  "Weight": 0.8,  "BaseValueCents": 8 },
+  { "Id": "sawdust",   "Name": "Sawdust",    "Category": "Byproduct",    "StackSize": 100, "Weight": 0.2,  "BaseValueCents": 2, "HasWood": false },
 
-  { "Id": "axe",     "Name": "Axt",          "Category": "Tool", "StackSize": 1, "Weight": 2.4, "BaseValueCents": 600,  "HasWood": false, "Tool": "fell_speed",  "ToolValue": 1.35, "ToolInHand": true },
-  { "Id": "chisel",  "Name": "Beitel",       "Category": "Tool", "StackSize": 1, "Weight": 0.6, "BaseValueCents": 1000, "HasWood": false, "Tool": "lathe_speed", "ToolValue": 1.25 },
-  { "Id": "handsaw", "Name": "Fuchsschwanz", "Category": "Tool", "StackSize": 1, "Weight": 1.3, "BaseValueCents": 1700, "HasWood": false, "Tool": "saw_speed",   "ToolValue": 1.30 }
+  { "Id": "axe",     "Name": "Axe",          "Category": "Tool", "StackSize": 1, "Weight": 2.4, "BaseValueCents": 600,  "HasWood": false, "Tool": "fell_speed",  "ToolValue": 1.35, "ToolInHand": true },
+  { "Id": "chisel",  "Name": "Chisel",       "Category": "Tool", "StackSize": 1, "Weight": 0.6, "BaseValueCents": 1000, "HasWood": false, "Tool": "lathe_speed", "ToolValue": 1.25 },
+  { "Id": "handsaw", "Name": "Hand saw", "Category": "Tool", "StackSize": 1, "Weight": 1.3, "BaseValueCents": 1700, "HasWood": false, "Tool": "saw_speed",   "ToolValue": 1.30 }
 ]

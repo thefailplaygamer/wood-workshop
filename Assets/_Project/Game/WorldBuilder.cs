@@ -87,10 +87,10 @@ namespace WoodWorkshop.Game
         static void Interior(Transform root)
         {
             var bench = Box(root, "Werkbank", new Vector3(0f, 0.45f, 2.4f), new Vector3(2.4f, 0.9f, 0.8f), Materials.DarkWood);
-            Station(bench, "bench", "Werkbank", root, new Vector3(0f, 0.5f, 1.5f));
+            Station(bench, "bench", "station.bench", root, new Vector3(0f, 0.5f, 1.5f));
 
             var horse = Box(root, "Saegebock", new Vector3(2.3f, 0.5f, 2.2f), new Vector3(1.2f, 1.0f, 0.9f), Materials.Wood);
-            Station(horse, "sawhorse", "Sägebock", root, new Vector3(1.6f, 0.5f, 1.4f))
+            Station(horse, "sawhorse", "station.sawhorse", root, new Vector3(1.6f, 0.5f, 1.4f))
                 .Move = HandStation.Motion.Pull;
 
             Bank(root, "lathe", "Drechselbank", new Vector3(-2.2f, 0.4f, 0f));
@@ -98,7 +98,7 @@ namespace WoodWorkshop.Game
             var board = Box(root, "Werkzeugkatalog", new Vector3(-2.85f, 1.6f, 2.2f), new Vector3(0.1f, 0.9f, 1.4f), Materials.Wood);
             board.AddComponent<Shop>();
 
-            var crate = Box(root, "Kiste", new Vector3(2.3f, 0.35f, 0f), new Vector3(0.9f, 0.7f, 0.7f), Materials.Wood);
+            var crate = Box(root, "Crate", new Vector3(2.3f, 0.35f, 0f), new Vector3(0.9f, 0.7f, 0.7f), Materials.Wood);
             crate.AddComponent<Crate>();
 
             // Something to pick up on the first run.
@@ -152,7 +152,7 @@ namespace WoodWorkshop.Game
 
         static void Yard(Transform root)
         {
-            var stand = Box(root, "Verkaufsstand", new Vector3(0f, 0.5f, -5.6f), new Vector3(2.4f, 1.0f, 0.8f), Materials.Wood);
+            var stand = Box(root, "Sales stand", new Vector3(0f, 0.5f, -5.6f), new Vector3(2.4f, 1.0f, 0.8f), Materials.Wood);
             stand.AddComponent<SalesStand>();
 
             Box(root, "Standdach", new Vector3(0f, 2.3f, -5.6f), new Vector3(2.8f, 0.1f, 1.4f), Materials.Cloth);
@@ -175,7 +175,7 @@ namespace WoodWorkshop.Game
             station.StationId = stationId;
             station.Label = label;
             station.SpeedEffect = "saw_speed";
-            station.OutputPoint = Marker(root, label + " Ablage", outputAt);
+            station.OutputPoint = Marker(root, stationId + " tray", outputAt);
             return station;
         }
 

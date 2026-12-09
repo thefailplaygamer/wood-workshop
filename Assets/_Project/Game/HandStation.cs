@@ -21,7 +21,7 @@ namespace WoodWorkshop.Game
         public string NetId => StationId;
 
         public string StationId = "bench";
-        public string Label = "Werkbank";
+        public string Label = "station.bench";
         public string SpeedEffect = "";
         public Transform OutputPoint;
 
@@ -88,13 +88,14 @@ namespace WoodWorkshop.Game
         {
             if (Match(actor) != null)
                 return Move == Motion.Pull
-                    ? "[E] halten, links und rechts abwechselnd ziehen: " + Label
-                    : "[E] halten, Maustaste auf die Marke: " + Label;
-            if (InTray > 0) return "[E] " + Label + " abräumen, " + GameText.Pieces(InTray) + " fertig";
+                    ? Lang.T("prompt.hand.pull", Lang.T(Label))
+                    : Lang.T("prompt.hand.mark", Lang.T(Label));
+            if (InTray > 0)
+                return Lang.T("prompt.hand.tray", Lang.T(Label), GameText.Pieces(InTray));
 
             var runtime = GameRuntime.Instance;
             string needs = runtime != null ? NeedsText(runtime) : null;
-            return needs == null ? Label : Label + ", braucht " + needs;
+            return needs == null ? Lang.T(Label) : Lang.T("prompt.hand.needs", Lang.T(Label), needs);
         }
 
         public bool CanInteract(PlayerActor actor) => Match(actor) != null;
@@ -282,7 +283,7 @@ namespace WoodWorkshop.Game
                 var recipe = pair.Value;
                 if (recipe.Station != StationId || recipe.Input.Count == 0) continue;
                 var item = runtime.Content.Item(recipe.Input[0].Item);
-                if (item != null) return item.Name;
+                if (item != null) return item.Display;
             }
             return null;
         }
@@ -330,8 +331,8 @@ namespace WoodWorkshop.Game
             }
 
             runtime.Note(spare > 0
-                ? "[" + Label + "] fertig, " + GameText.Pieces(spare) + " liegen bereit"
-                : "[" + Label + "] fertig");
+                ? Lang.T("note.hand.done.spare", Lang.T(Label), GameText.Pieces(spare))
+                : Lang.T("note.hand.done", Lang.T(Label)));
         }
     }
 }

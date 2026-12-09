@@ -81,7 +81,7 @@ namespace WoodWorkshop.UI
             var load = new Rect(x + total + 14f, y + SlotSize - 18f, 120f, 12f);
             Draw.Bar(load, pack.Load(limit), Loaded(pack.Load(limit)));
             GUI.Label(new Rect(load.x, load.y - 18f, 160f, 18f),
-                      "Last " + Mathf.RoundToInt(pack.Weight) + " von " + Mathf.RoundToInt(limit), _index);
+                      Lang.T("ui.pack.load", Mathf.RoundToInt(pack.Weight), Mathf.RoundToInt(limit)), _index);
         }
 
         static Color Loaded(float load) =>

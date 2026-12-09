@@ -50,7 +50,7 @@ namespace WoodWorkshop.UI
             Draw.Frame(panel, new Color(1f, 1f, 1f, 0.25f));
 
             GUI.Label(new Rect(panel.x + 24f, panel.y + 14f, 340f, 26f),
-                      def != null ? def.Name : machine.KindId, _head);
+                      def != null ? def.Display : machine.KindId, _head);
 
             GUI.Label(new Rect(panel.x + 24f, panel.y + 44f, 500f, 22f),
                       MachineThing.Says(machine, def), _line);
@@ -61,11 +61,11 @@ namespace WoodWorkshop.UI
             // Input on the left, output on the right, the way the piece travels.
             float column = 4f * (Cell + 4f);
 
-            GUI.Label(new Rect(panel.x + 24f, panel.y + 76f, 200f, 22f), "Hinein", _small);
+            GUI.Label(new Rect(panel.x + 24f, panel.y + 76f, 200f, 22f), Lang.T("machine.in"), _small);
             var inside = new Rect(panel.x + 24f, panel.y + 100f, column, 2f * (Cell + 4f));
             Slots.Grid(inside, machine.Input, 4, Cell, runtime.Content, where: (int)Holder.MachineIn);
 
-            GUI.Label(new Rect(panel.xMax - 24f - column, panel.y + 76f, 200f, 22f), "Heraus", _small);
+            GUI.Label(new Rect(panel.xMax - 24f - column, panel.y + 76f, 200f, 22f), Lang.T("machine.out"), _small);
             var outside = new Rect(panel.xMax - 24f - column, panel.y + 100f, column, 2f * (Cell + 4f));
             Slots.Grid(outside, machine.Output, 4, Cell, runtime.Content, where: (int)Holder.MachineOut);
 
@@ -74,7 +74,7 @@ namespace WoodWorkshop.UI
             GUI.Label(new Rect(panel.x + 24f, y, 520f, 22f), Numbers(runtime, machine, def), _small);
             y += 28f;
 
-            GUI.Label(new Rect(panel.x + 24f, y, 300f, 22f), "Rucksack", _line);
+            GUI.Label(new Rect(panel.x + 24f, y, 300f, 22f), Lang.T("ui.pack"), _line);
             y += 26f;
 
             var pack = runtime.Company.Pack;
@@ -85,18 +85,18 @@ namespace WoodWorkshop.UI
             y = mine.yMax + 10f;
 
             GUI.Label(new Rect(panel.x + 24f, y, 480f, 22f),
-                      MachineThing.Notice ?? "Ziehen legt um, Rechtsklick nimmt ein Stück", _small);
+                      MachineThing.Notice ?? Lang.T("ui.drag.hint"), _small);
 
             // Service is only worth a button once it is worth doing.
             bool worn = def != null && machine.Wear(def) > 0.5f;
 
-            if (worn && GUI.Button(new Rect(panel.x + 24f, panel.yMax - 46f, 110f, 30f), "Warten"))
+            if (worn && GUI.Button(new Rect(panel.x + 24f, panel.yMax - 46f, 110f, 30f), Lang.T("machine.service")))
                 Service(thing);
 
-            if (GUI.Button(new Rect(panel.x + 142f, panel.yMax - 46f, 130f, 30f), "Wegstellen"))
+            if (GUI.Button(new Rect(panel.x + 142f, panel.yMax - 46f, 130f, 30f), Lang.T("machine.remove")))
                 Scrap(thing);
 
-            if (GUI.Button(new Rect(panel.xMax - 134f, panel.yMax - 46f, 110f, 30f), "Schließen"))
+            if (GUI.Button(new Rect(panel.xMax - 134f, panel.yMax - 46f, 110f, 30f), Lang.T("ui.close")))
             {
                 Slots.PutBack();
                 thing.Close();
@@ -110,18 +110,19 @@ namespace WoodWorkshop.UI
         {
             if (def == null) return "";
 
-            string text = "Verschleiß " + (int)(machine.Wear(def) * 100f) + " Prozent";
+            string text = Lang.T("machine.wear", (int)(machine.Wear(def) * 100f));
 
             if (def.PowerKw > 0f)
             {
                 var factory = runtime.Company.Factory;
-                text += ", braucht " + def.PowerKw.ToString("0.0") + " kW von "
-                      + factory.PowerSupply.ToString("0.0") + ", in Betrieb "
-                      + factory.PowerUse.ToString("0.0");
+                text += ", " + Lang.T("machine.power.needs",
+                                      def.PowerKw.ToString("0.0"),
+                                      factory.PowerSupply.ToString("0.0"),
+                                      factory.PowerUse.ToString("0.0"));
             }
             else
             {
-                text += ", braucht keinen Strom";
+                text += ", " + Lang.T("machine.power.none");
             }
 
             return text;
@@ -132,12 +133,12 @@ namespace WoodWorkshop.UI
             if (NetGame.IsGuest)
             {
                 NetGame.Ask(IntentKind.Service, thing.NetId);
-                MachineThing.Say("Gewartet wird, sobald der Gastgeber es hört");
+                MachineThing.Say(Lang.T("machine.serviced.guest"));
                 return;
             }
 
             thing.Data.Service();
-            MachineThing.Say("Gewartet, sie läuft wieder");
+            MachineThing.Say(Lang.T("machine.serviced"));
         }
 
         static void Scrap(MachineThing thing)

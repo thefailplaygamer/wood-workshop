@@ -29,6 +29,16 @@ namespace WoodWorkshop.Core.Content
         public string ColorHex = "#C8A268";
         /// <summary>Prefix used in item names, for example "Buchen" in "Buchenstamm".</summary>
         public string NamePrefix;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("wood." + Id, Name);
+
+        /// <summary>
+        /// What goes in front of an item name. German glues it on, English puts a space in
+        /// between, and which of the two happens is a word in the table and not a rule here.
+        /// </summary>
+        public string Prefix => Lang.Of("wood." + Id + ".prefix",
+                                        string.IsNullOrEmpty(NamePrefix) ? Name : NamePrefix);
         /// <summary>
         /// Game seconds from a felled stump to a full grown tree. Hard wood takes longer, so
         /// clearing the good stuff first costs you later.
@@ -40,6 +50,9 @@ namespace WoodWorkshop.Core.Content
     {
         public string Id;
         public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("item." + Id, Name);
         public ItemCategory Category = ItemCategory.Intermediate;
         public int StackSize = 1;
         /// <summary>Carried on the shoulder: slows the player down, blocks jumping.</summary>
@@ -86,6 +99,9 @@ namespace WoodWorkshop.Core.Content
     {
         public string Id;
         public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("machine." + Id, Name);
         public int Stage = 1;
         public AutomationLevel Level = AutomationLevel.Tool;
         public long PriceCents;
@@ -113,7 +129,13 @@ namespace WoodWorkshop.Core.Content
     {
         public string Id;
         public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("belt." + Id, Name);
         public string Note = "";
+
+        /// <summary>The note in the language that is on.</summary>
+        public string Says => Lang.Of("belt." + Id + ".note", Note);
         public int Stage = 1;
         public AutomationLevel Level = AutomationLevel.Tool;
         public long PriceCents;
@@ -143,6 +165,9 @@ namespace WoodWorkshop.Core.Content
     {
         public string Id;
         public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("upgrade." + Id, Name);
         /// <summary>
         /// The item this purchase hands over, if any. A thing you carry can be put down, given
         /// away or lost, and then the catalogue sells it again. Without an item the purchase is
@@ -159,6 +184,9 @@ namespace WoodWorkshop.Core.Content
         public bool IsCrew => Kind == "crew";
         /// <summary>One short line for the catalogue.</summary>
         public string Note;
+
+        /// <summary>The note in the language that is on.</summary>
+        public string Says => Lang.Of("upgrade." + Id + ".note", Note);
         public long PriceCents;
         public string Effect;
         public float Value;

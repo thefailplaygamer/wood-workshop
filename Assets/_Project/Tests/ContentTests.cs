@@ -83,13 +83,31 @@ namespace WoodWorkshop.Tests
         public void NamesCombineWoodAndQuality()
         {
             var db = new ContentDatabase();
-            db.Add(new ItemDef { Id = "dowel", Name = "Duebel" });
-            db.Add(new WoodDef { Id = "beech", Name = "Buche", NamePrefix = "Buchen" });
+            db.Add(new ItemDef { Id = "dowel", Name = "Dowel" });
+            db.Add(new WoodDef { Id = "beech", Name = "Beech", NamePrefix = "Beech" });
+
+            Lang.Clear();
+
+            Assert.AreEqual("Beech dowel", db.DisplayName(new ItemKey("dowel", "beech")));
+            Assert.AreEqual("Beech dowel, sanded",
+                db.DisplayName(new ItemKey("dowel", "beech", Quality.Sanded)));
+            Assert.AreEqual("Dowel", db.DisplayName(new ItemKey("dowel")));
+
+            // German glues the two words together, and that is a word in the table and not a
+            // rule in the code.
+            Lang.Use("de", new System.Collections.Generic.Dictionary<string, string>
+            {
+                { ContentDatabase.WoodenKey, "{0}{1}" },
+                { "item.dowel", "Duebel" },
+                { "wood.beech.prefix", "Buchen" },
+                { "quality.sanded", ", geschliffen" }
+            });
 
             Assert.AreEqual("Buchenduebel", db.DisplayName(new ItemKey("dowel", "beech")));
             Assert.AreEqual("Buchenduebel, geschliffen",
                 db.DisplayName(new ItemKey("dowel", "beech", Quality.Sanded)));
-            Assert.AreEqual("Duebel", db.DisplayName(new ItemKey("dowel")));
+
+            Lang.Clear();
         }
     }
 }

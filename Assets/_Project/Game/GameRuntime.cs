@@ -37,10 +37,13 @@ namespace WoodWorkshop.Game
         void Awake()
         {
             Instance = this;
+
+            // The settings first: they say which language the content is read in.
+            Settings.Load();
+
             ReloadContent();
             Company = new CompanyState(Content, Money.FromEuro(0));
 
-            Settings.Load();
             Slot = Chosen();
             TryLoad();
         }
@@ -99,10 +102,25 @@ namespace WoodWorkshop.Game
             }
         }
 
+        /// <summary>Which languages lie in the content folder.</summary>
+        public List<string> Tongues { get; private set; } = new List<string>();
+
+        /// <summary>
+        /// Switches the language without touching anything else. The numbers stay as they are,
+        /// only the words change.
+        /// </summary>
+        public void Speak(string code)
+        {
+            ContentLoader.LoadWords(ContentPath, code, LoadResult);
+        }
+
         public void ReloadContent()
         {
             LoadResult = ContentLoader.LoadDirectory(ContentPath);
             Content = LoadResult.Database;
+
+            Tongues = ContentLoader.Languages(ContentPath);
+            ContentLoader.LoadWords(ContentPath, Settings.Language, LoadResult);
 
             foreach (var issue in LoadResult.Issues)
             {
@@ -110,9 +128,10 @@ namespace WoodWorkshop.Game
                 else UnityEngine.Debug.LogWarning("[Content] " + issue);
             }
 
-            Note($"[Content] {Content.Woods.Count} Holzarten, {Content.Items.Count} Items, " +
-                 $"{Content.Recipes.Count} Rezepte, {Content.Machines.Count} Maschinen, " +
-                 $"{Content.Upgrades.Count} Upgrades, {LoadResult.Issues.Count} Hinweise");
+            Note($"[Content] {Content.Woods.Count} woods, {Content.Items.Count} items, " +
+                 $"{Content.Recipes.Count} recipes, {Content.Machines.Count} machines, " +
+                 $"{Content.Belts.Count} belts, {Lang.Count} words, " +
+                 $"{LoadResult.Issues.Count} notes");
         }
 
         public void SaveNow()
@@ -120,7 +139,7 @@ namespace WoodWorkshop.Game
             try
             {
                 SaveSystem.Save(SavePath, SaveMapper.ToSave(Company));
-                Note("[Save] geschrieben: " + SavePath);
+                Note(Lang.T("note.save.written", SavePath));
             }
             catch (System.Exception e)
             {
@@ -152,7 +171,7 @@ namespace WoodWorkshop.Game
 
             if (TryLoad()) return true;
 
-            Note("[Save] " + Slot + " nicht lesbar, Firma bleibt wie sie ist");
+            Note(Lang.T("note.save.unreadable", Slot));
             return false;
         }
 
@@ -182,7 +201,7 @@ namespace WoodWorkshop.Game
             _sinceSave = 0f;
 
             if (Persistence) SaveNow();
-            Note("[Start] Neue Firma in " + Slot + ", Kontostand " + Company.Wallet.Balance);
+            Note(Lang.T("note.start", Slot, Company.Wallet.Balance));
 
             return Slot;
         }
@@ -197,7 +216,7 @@ namespace WoodWorkshop.Game
 
                 Company = SaveMapper.FromSave(data, Content);
                 foreach (var n in notes) Note("[Save] " + n);
-                Note("[Save] geladen, Kontostand " + Company.Wallet.Balance);
+                Note(Lang.T("note.save.loaded", Company.Wallet.Balance));
                 return true;
             }
             catch (System.Exception e)

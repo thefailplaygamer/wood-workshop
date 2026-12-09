@@ -166,8 +166,12 @@ namespace WoodWorkshop.PlayTests
         [Test]
         public void EinNameBleibtEinName()
         {
-            Assert.AreEqual("Meister", Settings.CleanName(null));
-            Assert.AreEqual("Meister", Settings.CleanName("   "));
+            // The name without a name comes out of the table, so it is a name in every language.
+            string plain = WoodWorkshop.Core.Lang.T("settings.name.default");
+
+            Assert.AreEqual(plain, Settings.CleanName(null));
+            Assert.AreEqual(plain, Settings.CleanName("   "));
+            Assert.AreNotEqual("settings.name.default", plain, "Das Wort fehlt in der Tabelle");
             Assert.AreEqual("Jonas", Settings.CleanName(" Jonas "));
             Assert.AreEqual(16, Settings.CleanName(new string('a', 40)).Length,
                             "Ein Namensschild ist nicht beliebig breit");

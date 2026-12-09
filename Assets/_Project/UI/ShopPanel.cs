@@ -1,4 +1,5 @@
 using UnityEngine;
+using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
 using WoodWorkshop.Game;
 
@@ -40,7 +41,7 @@ namespace WoodWorkshop.UI
             Draw.Fill(panel, new Color(0.07f, 0.07f, 0.08f, 0.94f));
             Draw.Frame(panel, new Color(1f, 1f, 1f, 0.25f));
 
-            GUI.Label(new Rect(panel.x + 20f, panel.y + 14f, 300f, 26f), "Werkzeugtafel", _head);
+            GUI.Label(new Rect(panel.x + 20f, panel.y + 14f, 300f, 26f), Lang.T("shop.board"), _head);
             GUI.Label(new Rect(panel.xMax - 220f, panel.y + 18f, 200f, 24f),
                       runtime.Company.Wallet.Balance.ToString(), _line);
 
@@ -53,15 +54,15 @@ namespace WoodWorkshop.UI
             float y = 0f;
             y = MachineRows(runtime, inside.width, y);
             y = BeltRows(runtime, inside.width, y);
-            y = Section(runtime, inside.width, y, false, "Werkzeug", "Hängt an der Wand und wird benutzt");
-            Section(runtime, inside.width, y, true, "Mannschaft", "Gilt für alle in der Lobby");
+            y = Section(runtime, inside.width, y, false, Lang.T("shop.tools"), Lang.T("shop.tools.note"));
+            Section(runtime, inside.width, y, true, Lang.T("shop.crew"), Lang.T("shop.crew.note"));
 
             GUI.EndScrollView();
 
             if (Shop.Notice != null)
                 GUI.Label(new Rect(panel.x + 20f, panel.yMax - 62f, 460f, 22f), Shop.Notice, _small);
 
-            if (GUI.Button(new Rect(panel.xMax - 130f, panel.yMax - 46f, 110f, 30f), "Schließen"))
+            if (GUI.Button(new Rect(panel.xMax - 130f, panel.yMax - 46f, 110f, 30f), Lang.T("ui.close")))
                 shop.Close();
         }
 
@@ -88,9 +89,9 @@ namespace WoodWorkshop.UI
         /// </summary>
         float MachineRows(GameRuntime runtime, float width, float y)
         {
-            GUI.Label(new Rect(16f, y, 300f, 24f), "Maschinen", _line);
+            GUI.Label(new Rect(16f, y, 300f, 24f), Lang.T("shop.machines"), _line);
             GUI.Label(new Rect(140f, y + 2f, 440f, 22f),
-                      "Werden in den Hof geliefert, mit F schiebst du sie hin", _small);
+                      Lang.T("shop.machines.note"), _small);
             y += 28f;
 
             foreach (var pair in runtime.Content.Machines)
@@ -101,13 +102,13 @@ namespace WoodWorkshop.UI
                 var row = new Rect(12f, y, width - 24f, 54f);
                 Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
 
-                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 360f, 22f), def.Name, _line);
+                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 360f, 22f), def.Display, _line);
                 GUI.Label(new Rect(row.x + 10f, row.y + 26f, 400f, 20f), Says(def), _small);
 
                 int standing = Standing(runtime, def.Id);
                 if (standing > 0)
                     GUI.Label(new Rect(row.xMax - 290f, row.y + 16f, 130f, 22f),
-                              standing == 1 ? "eine steht da" : standing + " stehen da", _small);
+                              standing == 1 ? Lang.T("shop.standing.one") : Lang.T("shop.standing.many", standing), _small);
 
                 var button = new Rect(row.xMax - 150f, row.y + 11f, 140f, 32f);
                 var price = new Core.Economy.Money(def.PriceCents);
@@ -128,9 +129,9 @@ namespace WoodWorkshop.UI
         /// </summary>
         float BeltRows(GameRuntime runtime, float width, float y)
         {
-            GUI.Label(new Rect(16f, y, 300f, 24f), "Transport", _line);
+            GUI.Label(new Rect(16f, y, 300f, 24f), Lang.T("shop.transport"), _line);
             GUI.Label(new Rect(140f, y + 2f, 460f, 22f),
-                      "Abschnitt für Abschnitt, mit T und Z höher und tiefer", _small);
+                      Lang.T("shop.transport.note"), _small);
             y += 28f;
 
             foreach (var pair in runtime.Content.Belts)
@@ -141,8 +142,8 @@ namespace WoodWorkshop.UI
                 var row = new Rect(12f, y, width - 24f, 54f);
                 Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
 
-                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 360f, 22f), def.Name, _line);
-                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 420f, 20f), def.Note, _small);
+                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 360f, 22f), def.Display, _line);
+                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 420f, 20f), def.Says, _small);
 
                 int lying = 0;
                 foreach (var belt in runtime.Company.Conveyors.All)
@@ -150,7 +151,7 @@ namespace WoodWorkshop.UI
 
                 if (lying > 0)
                     GUI.Label(new Rect(row.xMax - 290f, row.y + 16f, 130f, 22f),
-                              lying == 1 ? "einer liegt" : lying + " liegen", _small);
+                              lying == 1 ? Lang.T("shop.lying.one") : Lang.T("shop.lying.many", lying), _small);
 
                 var button = new Rect(row.xMax - 150f, row.y + 11f, 140f, 32f);
                 var price = new Core.Economy.Money(def.PriceCents);
@@ -177,11 +178,11 @@ namespace WoodWorkshop.UI
         static string Says(MachineDef def)
         {
             string text = def.Level >= AutomationLevel.FullAuto
-                          ? "Läuft allein, solange Holz und Strom da sind"
-                          : "Läuft, solange jemand daneben steht";
+                          ? Lang.T("shop.says.auto")
+                          : Lang.T("shop.says.attend");
 
-            if (def.PowerKw > 0f) text += ", " + def.PowerKw.ToString("0.0") + " kW";
-            if (def.ServiceHours > 0f) text += ", Wartung nach " + (int)def.ServiceHours + " Stunden";
+            if (def.PowerKw > 0f) text += ", " + Lang.T("shop.says.power", def.PowerKw.ToString("0.0"));
+            if (def.ServiceHours > 0f) text += ", " + Lang.T("shop.says.service", (int)def.ServiceHours);
 
             return text;
         }
@@ -201,8 +202,8 @@ namespace WoodWorkshop.UI
                 var row = new Rect(12f, y, width - 24f, 54f);
                 Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
 
-                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 330f, 22f), def.Name, _line);
-                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 400f, 20f), def.Note, _small);
+                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 330f, 22f), def.Display, _line);
+                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 400f, 20f), def.Says, _small);
 
                 bool owned = def.IsItem ? runtime.Company.Owns(def.Item)
                                         : runtime.Company.IsUnlocked(def.Id);
@@ -215,7 +216,7 @@ namespace WoodWorkshop.UI
                 }
                 else if (missing != null)
                 {
-                    GUI.Label(new Rect(button.x - 40f, button.y + 6f, 180f, 22f), "braucht " + missing, _small);
+                    GUI.Label(new Rect(button.x - 40f, button.y + 6f, 180f, 22f), Lang.T("shop.needs", missing), _small);
                 }
                 else
                 {
@@ -234,15 +235,15 @@ namespace WoodWorkshop.UI
         /// <summary>Where a bought tool is, because that decides whether it is doing anything.</summary>
         static string Where(GameRuntime runtime, UpgradeDef def)
         {
-            if (!def.IsItem) return "gekauft";
+            if (!def.IsItem) return Lang.T("shop.bought");
 
             var pack = runtime.Company.Pack;
-            if (pack.SelectedKey.ItemId == def.Item) return "in der Hand";
+            if (pack.SelectedKey.ItemId == def.Item) return Lang.T("shop.inhand");
 
             foreach (var slot in pack.Items.Used())
-                if (slot.Key.ItemId == def.Item) return "im Rucksack";
+                if (slot.Key.ItemId == def.Item) return Lang.T("shop.inpack");
 
-            return "im Lager";
+            return Lang.T("shop.instore");
         }
 
         static string Missing(GameRuntime runtime, UpgradeDef def)

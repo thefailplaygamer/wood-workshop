@@ -21,6 +21,14 @@ ohne Unity laufen.
 Im Katalog steht als früher Kauf eine zweite Drechselbank. Sie ist keine Zahl, sondern eine
 Maschine: nach dem Kauf steht sie an der Westwand und zwei Leute drechseln nebeneinander.
 
+## Sprache
+
+Das Spiel ist auf Englisch, Deutsch liegt daneben. Umgeschaltet wird in den Einstellungen oder
+in der Konsole mit `language de`. Die Texte liegen als JSON in
+`Assets/StreamingAssets/content/lang/`, eine Datei je Sprache, Schlüssel gleich in allen. Wer
+eine Sprache dazulegen will, kopiert `en.json` und übersetzt die rechte Seite. Ein Schlüssel
+ohne Wort zeigt den englischen Text, und `language keys` in der Konsole listet die Lücken.
+
 ## Steuerung
 
 ```
@@ -33,7 +41,7 @@ Maustasten  arbeiten, an jeder Station anders
 Mausrad     an der Drechselbank die Spantiefe
 F           Maschine oder Bandabschnitt tragen
 R           beim Tragen drehen
-T und Z     einen Bandabschnitt höher und tiefer legen
+Mausrad     einen Bandabschnitt höher und tiefer legen
 Q           beim Tragen zurück an den alten Platz
 G           ablegen
 Escape      Pause, und von dort ins Menü

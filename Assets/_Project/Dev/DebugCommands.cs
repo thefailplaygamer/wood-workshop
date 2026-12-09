@@ -892,6 +892,53 @@ namespace WoodWorkshop.Dev
                     }
                 });
 
+            CommandRegistry.Add("language",
+                "language [<code>|keys]",
+                "Switches the language or lists the keys nobody translated",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null) return;
+
+                    if (args.Length < 2)
+                    {
+                        console.Print("Now: " + Lang.Current + ", " + Lang.Count + " words");
+                        console.Print("There: " + string.Join(", ", runtime.Tongues.ToArray()));
+                        return;
+                    }
+
+                    if (args[1].ToLowerInvariant() == "keys")
+                    {
+                        // Keys without a word in the chosen language. On English this is empty
+                        // by definition, which is the point of English being the ground.
+                        var table = ContentLoader.LoadLanguage(runtime.ContentPath, Lang.Current);
+                        int open = 0;
+
+                        foreach (string key in Lang.Keys)
+                        {
+                            if (table.ContainsKey(key)) continue;
+                            console.Print("  " + key);
+                            open++;
+                        }
+
+                        console.Print(open == 0 ? "Nothing open" : open + " without a word");
+                        return;
+                    }
+
+                    string code = args[1].ToLowerInvariant();
+                    if (!runtime.Tongues.Contains(code))
+                    {
+                        console.Print("No file for " + code + ". There: " +
+                                      string.Join(", ", runtime.Tongues.ToArray()));
+                        return;
+                    }
+
+                    Settings.Language = code;
+                    Settings.Save();
+                    runtime.Speak(code);
+                    console.Print("Now: " + Lang.Current + ", " + Lang.Count + " words");
+                });
+
             CommandRegistry.Add("content", "content", "Laedt die JSON-Dateien neu", (args, console) =>
             {
                 var runtime = GameRuntime.Instance;

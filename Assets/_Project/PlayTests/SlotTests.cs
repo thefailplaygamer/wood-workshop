@@ -69,8 +69,12 @@ namespace WoodWorkshop.PlayTests
         [Test]
         public void EinNameWirdZumDateinamen()
         {
-            Assert.AreEqual("Werkstatt", SaveSlots.Clean(null));
-            Assert.AreEqual("Werkstatt", SaveSlots.Clean("   "));
+            // A save without a name gets the one from the table.
+            string plain = WoodWorkshop.Core.Lang.T("save.default");
+
+            Assert.AreEqual(plain, SaveSlots.Clean(null));
+            Assert.AreEqual(plain, SaveSlots.Clean("   "));
+            Assert.AreNotEqual("save.default", plain, "Das Wort fehlt in der Tabelle");
             Assert.AreEqual("Hobelbank 2", SaveSlots.Clean(" Hobelbank 2 "));
 
             // Nothing that could point at another folder survives.

@@ -30,7 +30,9 @@ Das Spielstandformat wird nur zusammen mit einem Migrationsschritt geändert.
 
 Szenen und Prefabs werden aus Code erzeugt, damit Änderungen im Diff sichtbar bleiben.
 
-Spiel- und UI-Texte auf Deutsch, Code und Kommentare auf Englisch.
+Alle Texte im Spiel kommen aus `StreamingAssets/content/lang/`. Englisch ist die Grundlage und
+der Standard, Deutsch ist eine Tabelle darüber. Kein Satz für den Spieler steht im Code, auch
+kein Hinweis und kein Name. Code und Kommentare auf Englisch.
 
 Kein Namensraum heißt `Debug`, das verdeckt `UnityEngine.Debug`. Entwicklerwerkzeuge liegen in
 `WoodWorkshop.Dev`.

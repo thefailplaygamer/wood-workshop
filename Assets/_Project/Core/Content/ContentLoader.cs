@@ -50,6 +50,71 @@ namespace WoodWorkshop.Core.Content
         public const string UpgradesFile = "upgrades.json";
         public const string BeltsFile = "belts.json";
 
+        /// <summary>The folder with one file per language, inside the content folder.</summary>
+        public const string LanguageFolder = "lang";
+
+        /// <summary>Which languages lie there, by their short code.</summary>
+        public static List<string> Languages(string directory)
+        {
+            var found = new List<string>();
+            string folder = Path.Combine(directory, LanguageFolder);
+
+            if (!Directory.Exists(folder)) return found;
+
+            foreach (string file in Directory.GetFiles(folder, "*.json"))
+                found.Add(Path.GetFileNameWithoutExtension(file));
+
+            found.Sort();
+            return found;
+        }
+
+        /// <summary>
+        /// Reads one language table. A missing file is not an error worth stopping for: the
+        /// game then speaks English, which is what every key is written in.
+        /// </summary>
+        public static Dictionary<string, string> LoadLanguage(string directory, string code,
+                                                              ContentLoadResult into = null)
+        {
+            var words = new Dictionary<string, string>();
+            if (string.IsNullOrEmpty(code)) return words;
+
+            string path = Path.Combine(directory, LanguageFolder, code + ".json");
+
+            if (!File.Exists(path))
+            {
+                if (into != null) into.Warn(code + ".json", "Sprachdatei fehlt");
+                return words;
+            }
+
+            try
+            {
+                var read = JsonConvert.DeserializeObject<Dictionary<string, string>>(
+                    File.ReadAllText(path));
+
+                if (read != null)
+                    foreach (var pair in read)
+                        if (!string.IsNullOrEmpty(pair.Key)) words[pair.Key] = pair.Value;
+            }
+            catch (Exception e)
+            {
+                if (into != null) into.Error(code + ".json", "JSON ist kaputt: " + e.Message);
+            }
+
+            return words;
+        }
+
+        /// <summary>
+        /// Lays down English and switches to the wanted language in one go. Everything that
+        /// loads content does this, so no screen is ever half translated.
+        /// </summary>
+        public static void LoadWords(string directory, string code, ContentLoadResult into = null)
+        {
+            Lang.Lay(LoadLanguage(directory, Lang.Base, into));
+
+            if (string.IsNullOrEmpty(code) || code == Lang.Base) Lang.Use(Lang.Base, null);
+            else Lang.Use(code, LoadLanguage(directory, code, into));
+        }
+
         public static ContentLoadResult LoadDirectory(string directory)
         {
             var result = new ContentLoadResult();

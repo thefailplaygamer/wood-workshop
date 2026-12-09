@@ -100,7 +100,7 @@ namespace WoodWorkshop.PlayTests
             Assert.IsNotNull(body, "Keine Maschine zu sehen");
             Assert.AreEqual(machine.X, body.transform.position.x, 0.01f);
             Assert.AreEqual(machine.Z, body.transform.position.z, 0.01f);
-            Assert.AreEqual("[E] Bandsäge, wartet auf Holz   [F] schieben", body.Prompt(Player),
+            Assert.AreEqual("[E] Band saw, waiting for wood   [F] push", body.Prompt(Player),
                             "Eine leere Maschine soll nach Holz fragen und nicht nach Leuten");
         }
 

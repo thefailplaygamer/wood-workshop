@@ -51,7 +51,7 @@ namespace WoodWorkshop.UI
             var store = new Rect(panel.x + 24f, panel.y + 52f, Columns * (Cell + 4f), 6f * (Cell + 4f));
             Slots.Grid(store, runtime.Company.Store, Columns, Cell, runtime.Content, where: (int)Holder.Store);
 
-            GUI.Label(new Rect(panel.x + 24f, store.yMax + 10f, 300f, 22f), "Rucksack", _line);
+            GUI.Label(new Rect(panel.x + 24f, store.yMax + 10f, 300f, 22f), Lang.T("ui.pack"), _line);
 
             var pack = runtime.Company.Pack;
             var mine = new Rect(panel.x + 24f, store.yMax + 36f, 9f * (Cell + 4f), Cell);
@@ -59,12 +59,12 @@ namespace WoodWorkshop.UI
                        runtime.Company.CarryLimit, pack, pack.Selected, (int)Holder.Pack);
 
             GUI.Label(new Rect(panel.x + 24f, mine.yMax + 8f, 460f, 22f),
-                      "Ziehen legt um, Rechtsklick nimmt ein Stück", _small);
+                      Lang.T("ui.drag.hint"), _small);
 
             if (Crate.Notice != null)
                 GUI.Label(new Rect(panel.x + 24f, mine.yMax + 30f, 420f, 22f), Crate.Notice, _small);
 
-            if (GUI.Button(new Rect(panel.xMax - 134f, panel.yMax - 46f, 110f, 30f), "Schließen"))
+            if (GUI.Button(new Rect(panel.xMax - 134f, panel.yMax - 46f, 110f, 30f), Lang.T("ui.close")))
             {
                 Slots.PutBack();
                 crate.Close();

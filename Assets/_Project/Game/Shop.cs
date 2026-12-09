@@ -1,4 +1,5 @@
 using UnityEngine;
+using WoodWorkshop.Core;
 using WoodWorkshop.Net;
 
 namespace WoodWorkshop.Game
@@ -14,7 +15,7 @@ namespace WoodWorkshop.Game
         public static Shop Open { get; private set; }
         public static string Notice { get; private set; }
 
-        public string Prompt(PlayerActor actor) => Open == this ? null : "[E] Werkzeugkatalog";
+        public string Prompt(PlayerActor actor) => Open == this ? null : Lang.T("prompt.board");
 
         public bool CanInteract(PlayerActor actor) => Open == null;
 
@@ -67,11 +68,11 @@ namespace WoodWorkshop.Game
 
             if (machine == null)
             {
-                Notice = note ?? "Reicht nicht";
+                Notice = note ?? Lang.T("shop.short");
                 return false;
             }
 
-            Notice = def.Name + " steht im Hof";
+            Notice = Lang.T("shop.inyard.machine", def.Display);
             return true;
         }
 
@@ -103,11 +104,11 @@ namespace WoodWorkshop.Game
 
             if (belt == null)
             {
-                Notice = note ?? "Reicht nicht";
+                Notice = note ?? Lang.T("shop.short");
                 return false;
             }
 
-            Notice = def.Name + " liegt im Hof";
+            Notice = Lang.T("shop.inyard.belt", def.Display);
             return true;
         }
 
@@ -129,12 +130,13 @@ namespace WoodWorkshop.Game
 
             if (!runtime.Company.TryBuyUpgrade(def))
             {
-                Notice = "Reicht nicht";
+                Notice = Lang.T("shop.short");
                 return false;
             }
 
-            Notice = def.Name + " gekauft";
-            runtime.Note("[Katalog] " + def.Name + " gekauft");
+            string what = def.Display;
+            Notice = Lang.T("shop.done", what);
+            runtime.Note(Lang.T("note.shop", what));
 
             // Some purchases are not a number but a thing standing in the hall.
             WorldBuilder.Fit(runtime);

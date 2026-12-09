@@ -64,16 +64,24 @@ namespace WoodWorkshop.Core.Content
             return def == null ? 1 : (def.StackSize < 1 ? 1 : def.StackSize);
         }
 
+        /// <summary>
+        /// How a wood and an item become one name. German glues them together, English puts a
+        /// space between them, so the join is a word in the table.
+        /// </summary>
+        public const string WoodenKey = "name.wooden";
+
         public string DisplayName(ItemKey key)
         {
             var item = Item(key.ItemId);
-            string itemName = item != null ? item.Name : key.ItemId;
+            string itemName = item != null ? item.Display : key.ItemId;
             var wood = Wood(key.WoodId);
+
             if (wood != null)
             {
-                string prefix = string.IsNullOrEmpty(wood.NamePrefix) ? wood.Name : wood.NamePrefix;
-                itemName = prefix + itemName.ToLowerInvariant();
+                string pattern = Lang.Knows(WoodenKey) ? Lang.T(WoodenKey) : "{0} {1}";
+                itemName = string.Format(pattern, wood.Prefix, itemName.ToLowerInvariant());
             }
+
             return itemName + QualitySuffix(key.Quality);
         }
 
@@ -81,13 +89,19 @@ namespace WoodWorkshop.Core.Content
         {
             switch (quality)
             {
-                case Quality.Scrap: return ", Ausschuss";
-                case Quality.Sanded: return ", geschliffen";
-                case Quality.Fluted: return ", geriffelt";
-                case Quality.Waxed: return ", gewachst";
+                case Quality.Scrap: return Grade("quality.scrap", ", scrap");
+                case Quality.Sanded: return Grade("quality.sanded", ", sanded");
+                case Quality.Fluted: return Grade("quality.fluted", ", fluted");
+                case Quality.Waxed: return Grade("quality.waxed", ", waxed");
                 default: return string.Empty;
             }
         }
+
+        /// <summary>
+        /// A grade in the language that is on, and the English one when no table was loaded,
+        /// which is what a test without content gets.
+        /// </summary>
+        static string Grade(string key, string plain) => Lang.Knows(key) ? Lang.T(key) : plain;
 
         public int Count => _woods.Count + _items.Count + _recipes.Count + _machines.Count
                             + _upgrades.Count + _belts.Count;

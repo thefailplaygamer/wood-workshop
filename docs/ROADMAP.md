@@ -140,8 +140,12 @@ Dauer: Monate.
 
 Charaktereditor mit Presets, Kosmetik über Firmenmeilensteine, Arbeitskleidung. Audio-Design, in
 dem jede Maschine ihren eigenen Takt hat. Licht, Staub, Haptik. Einführung ins Spiel, Optionen,
-Tastenbelegung, Deutsch und Englisch. Spielstandmigration getestet, Verhalten bei Abstürzen
-geprüft, Balancing-Durchlauf mit dem balance-runner.
+Tastenbelegung. Spielstandmigration getestet, Verhalten bei Abstürzen geprüft, Balancing-Durchlauf
+mit dem balance-runner.
+
+Vorgezogen: Deutsch und Englisch. Jeder Text liegt als Schlüssel in `content/lang/`, Englisch ist
+der Standard, Deutsch die zweite Tabelle. Das stand hier, weil Politur am Ende kommt, ging aber
+vor, weil jeder Satz, der später dazukommt, sonst zweimal geschrieben werden müsste.
 
 Dauer: Monate.
 

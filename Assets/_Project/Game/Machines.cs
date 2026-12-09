@@ -42,12 +42,12 @@ namespace WoodWorkshop.Game
             if (ReferenceEquals(Open, this)) return null;
 
             var def = Def;
-            string name = def != null ? def.Name : Data.KindId;
+            string name = def != null ? def.Display : Data.KindId;
 
             if (Machines.Held != null)
                 return ReferenceEquals(Machines.Held, this) ? null : name;
 
-            return "[E] " + name + ", " + Says(Data, def) + "   [F] schieben";
+            return Lang.T("prompt.machine", name, Says(Data, def));
         }
 
         /// <summary>What the machine would answer if you asked it why it stands still.</summary>
@@ -57,13 +57,13 @@ namespace WoodWorkshop.Game
 
             switch (machine.Stop)
             {
-                case MachineStop.Runs: return "läuft, " + (int)(machine.Share * 100f) + " Prozent";
-                case MachineStop.NoInput: return "wartet auf Holz";
-                case MachineStop.OutputFull: return "Kiste voll";
-                case MachineStop.NoHand: return "braucht jemanden daneben";
-                case MachineStop.NoPower: return "kein Strom";
-                case MachineStop.Worn: return "muss gewartet werden";
-                default: return "kein Rezept";
+                case MachineStop.Runs: return Lang.T("stop.runs", (int)(machine.Share * 100f));
+                case MachineStop.NoInput: return Lang.T("stop.noinput");
+                case MachineStop.OutputFull: return Lang.T("stop.outputfull");
+                case MachineStop.NoHand: return Lang.T("stop.nohand");
+                case MachineStop.NoPower: return Lang.T("stop.nopower");
+                case MachineStop.Worn: return Lang.T("stop.worn");
+                default: return Lang.T("stop.norecipe");
             }
         }
 
@@ -198,8 +198,8 @@ namespace WoodWorkshop.Game
                 if (_notice != null) return _notice;
 
                 return _fits
-                       ? "[E] hinstellen   [R] drehen   [Q] zurück"
-                       : "Hier passt sie nicht hin   [R] drehen   [Q] zurück";
+                       ? Lang.T("haul.machine.put")
+                       : Lang.T("haul.machine.no");
             }
         }
 
@@ -257,7 +257,7 @@ namespace WoodWorkshop.Game
 
                 if (_yard == null)
                 {
-                    _yard = new GameObject("Maschinen").transform;
+                    _yard = new GameObject("Machines").transform;
                     _yard.SetParent(Bootstrap.WorldRoot, false);
                 }
 
@@ -411,7 +411,7 @@ namespace WoodWorkshop.Game
 
             if (!_fits)
             {
-                _notice = "Da passt sie nicht hin";
+                _notice = Lang.T("haul.machine.notice");
                 return;
             }
 

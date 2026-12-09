@@ -1,8 +1,9 @@
 namespace WoodWorkshop.Game
 {
-    /// <summary>Small bits of German that would otherwise read wrong in the singular.</summary>
+    /// <summary>Small bits of text that would otherwise read wrong in the singular.</summary>
     public static class GameText
     {
-        public static string Pieces(int count) => count == 1 ? "1 Teil" : count + " Teile";
+        public static string Pieces(int count) =>
+            count == 1 ? Core.Lang.T("count.one") : Core.Lang.T("count.many", count);
     }
 }

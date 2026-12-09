@@ -168,7 +168,7 @@ namespace WoodWorkshop.PlayTests
             InputGate.Mode = InputGate.State.Play;
 
             Assert.IsNotNull(prompt, "Die Kiste meldet sich nicht, obwohl man sie ansieht");
-            StringAssert.Contains("Kiste", prompt);
+            StringAssert.Contains("crate", prompt);
         }
 
         [Test]
