@@ -1,6 +1,7 @@
 [
   { "Id": "sharp_axe",    "Kind": "tool", "Item": "axe",     "Name": "Axt",                "PriceCents": 1000, "Effect": "fell_speed",  "Value": 1.35, "Note": "In der Hand nimmt jeder Hieb mehr mit" },
   { "Id": "sharp_chisel", "Kind": "tool", "Item": "chisel",  "Name": "Beitel",             "PriceCents": 1700, "Effect": "lathe_speed", "Value": 1.25, "Note": "Im Rucksack, dann geht mehr Holz pro Zug ab" },
+  { "Id": "second_lathe", "Kind": "tool", "Name": "Zweite Drechselbank",  "PriceCents": 2400, "Effect": "lathe_bench", "Value": 2.00, "Note": "Steht an der Westwand, ab drei Leuten wartet sonst immer einer" },
   { "Id": "hand_saw_good","Kind": "tool", "Item": "handsaw", "Name": "Fuchsschwanz",       "PriceCents": 2900, "Effect": "saw_speed",   "Value": 1.30, "Note": "Im Rucksack, dann gehen Sägebock und Werkbank schneller" },
   { "Id": "quick_chuck",  "Kind": "tool", "Name": "Schnellspannfutter", "PriceCents": 4900, "Effect": "lathe_speed", "Value": 1.30, "Note": "Gehört zur Bank, weniger Umspannen", "Requires": [ "sharp_chisel" ] },
   { "Id": "handcart",     "Kind": "tool", "Name": "Handwagen",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Doppelt so viel auf einmal" },

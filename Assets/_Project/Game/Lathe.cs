@@ -16,7 +16,11 @@ namespace WoodWorkshop.Game
     /// </summary>
     public sealed class Lathe : MonoBehaviour, IInteractable, INetThing
     {
-        public string NetId => "lathe";
+        /// <summary>
+        /// Set when the world is built. The first bench keeps the plain name, a second one gets
+        /// its own, and intents from a guest find the right bench by it.
+        /// </summary>
+        public string NetId { get; set; } = "lathe";
 
         /// <summary>How far one unit of mouse travel moves the chisel along the blank.</summary>
         public float CursorSpeed = 0.028f;
@@ -34,7 +38,16 @@ namespace WoodWorkshop.Game
         public static Lathe Active { get; private set; }
 
         /// <summary>True while any piece is on any lathe, so the host knows to keep sending.</summary>
-        public static bool Busy { get; private set; }
+        /// <summary>True while anybody anywhere has a piece in a bench.</summary>
+        public static bool Busy => _busy > 0;
+
+        static int _busy;
+
+        /// <summary>
+        /// Counted per bench and not as one flag, because with two benches one of them
+        /// finishing would otherwise declare the other one free.
+        /// </summary>
+        bool _counted;
         public static string Verdict { get; private set; }
         public static float VerdictTime { get; private set; }
 
@@ -91,7 +104,7 @@ namespace WoodWorkshop.Game
             // A steady hand widens the band that counts as finished.
             float band = 0.07f * runtime.Company.Multiplier("lathe_band", runtime.Content);
             Job = new LatheJob(24, 1f, 0.45f, band);
-            Busy = true;
+            Wake();
             Since = Time.time;
             Cursor = 0.5f;
 
@@ -120,7 +133,7 @@ namespace WoodWorkshop.Game
             WoodId = woodId;
             Seat = seat;
             Job = new LatheJob(24, 1f, 0.45f, band);
-            Busy = true;
+            Wake();
             Since = Time.time;
             Cursor = 0.5f;
 
@@ -491,7 +504,7 @@ namespace WoodWorkshop.Game
         {
             ClearBlank();
             Job = null;
-            Busy = false;
+            Sleep();
             Seat = -1;
             _user = null;
             _mirror = false;
@@ -523,9 +536,26 @@ namespace WoodWorkshop.Game
         public static void Forget()
         {
             Active = null;
-            Busy = false;
+            _busy = 0;
             Verdict = null;
             VerdictTime = 0f;
         }
+
+        void Wake()
+        {
+            if (_counted) return;
+            _counted = true;
+            _busy++;
+        }
+
+        void Sleep()
+        {
+            if (!_counted) return;
+            _counted = false;
+            _busy--;
+            if (_busy < 0) _busy = 0;
+        }
+
+        void OnDestroy() => Sleep();
     }
 }

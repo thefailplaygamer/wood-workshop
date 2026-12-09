@@ -184,7 +184,13 @@ namespace WoodWorkshop.UI
         {
             if (_camera == null) return;
 
-            _camera.SetParent(_cameraHome, false);
+            // The head the camera came from can be gone, when the world was rebuilt while the
+            // menu held the view. Then it goes to whoever is the player now.
+            var home = _cameraHome != null
+                ? _cameraHome
+                : Bootstrap.Player != null ? Bootstrap.Player.Head : null;
+
+            _camera.SetParent(home, false);
             _camera.localPosition = Vector3.zero;
             _camera.localRotation = Quaternion.identity;
             _camera = null;

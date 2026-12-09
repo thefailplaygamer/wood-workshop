@@ -258,6 +258,73 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual(1, guest.Member.Pack.Items.TotalItems, "Der Rohling kam nicht zurueck");
         }
 
+        static Lathe Bench(string netId)
+        {
+            foreach (var bench in Object.FindObjectsByType<Lathe>(FindObjectsSortMode.None))
+                if (bench.NetId == netId) return bench;
+
+            return null;
+        }
+
+        /// <summary>
+        /// The point of the second bench: two people turning at the same time, each on their
+        /// own piece, and neither of them freeing the other one's bench.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ZweiLeuteDrechselnNebeneinander()
+        {
+            Net.HostInHere("Meister");
+
+            Runtime.Company.Wallet.Earn(Money.FromEuro(40.0));
+            Assert.IsTrue(Shop.Buy("second_lathe"), "Der Kauf geht nicht durch");
+            yield return null;
+
+            var first = Bench("lathe");
+            var second = Bench("lathe2");
+            Assert.IsNotNull(second, "Keine zweite Bank");
+
+            var guest = Guest(second.transform.position + new Vector3(0f, 0f, 1.2f));
+            yield return null;
+
+            guest.Member.Pack.Items.AddAt(0, new ItemKey("blank", "spruce"), 1);
+            guest.Member.Pack.Selected = 0;
+
+            Runtime.Company.Pack.Items.AddAt(0, new ItemKey("blank", "spruce"), 1);
+            Runtime.Company.Pack.Selected = 0;
+            Bootstrap.Player.transform.position = first.transform.position + new Vector3(0f, 0f, 1.2f);
+
+            var world = (IHostWorld)Net;
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Use, "lathe2"));
+            first.Begin(Bootstrap.Player);
+            yield return null;
+
+            Assert.IsNotNull(first.Job, "Die erste Bank ist leer");
+            Assert.IsNotNull(second.Job, "Die zweite Bank ist leer");
+            Assert.AreEqual(0, first.Seat, "Die erste Bank gehoert dem Falschen");
+            Assert.AreEqual(guest.Seat, second.Seat, "Die zweite Bank gehoert dem Falschen");
+
+            // The guest drives its own bench and leaves the other one alone.
+            float before = first.Job.Radius[12];
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Wheel, "lathe2", 1));
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Guide, "lathe2", 500, 400));
+
+            Assert.Less(second.Job.Radius[12], 1f, "Der Gast nimmt nichts ab");
+            Assert.AreEqual(before, first.Job.Radius[12], "Der Gast drechselt am fremden Stueck");
+
+            // One bench going free must not declare the workshop idle.
+            world.Apply(guest.Seat, new NetIntent(IntentKind.HoldEnd, "lathe2"));
+            Assert.IsNull(second.Job, "Die zweite Bank bleibt belegt");
+            Assert.IsTrue(Lathe.Busy, "Die erste Bank zaehlt nicht mehr als Arbeit");
+
+            first.Give();
+            Assert.IsNull(first.Job, "Die erste Bank bleibt belegt");
+            Assert.IsFalse(Lathe.Busy, "Die Werkstatt steht und meldet Arbeit");
+
+            Runtime.Company.UnlockedUpgrades.Clear();
+            Bootstrap.Rebuild();
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator EverySawhorseAndTreeHasAName()
         {

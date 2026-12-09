@@ -177,6 +177,17 @@ schickt die Radien aller vierundzwanzig Abschnitte als je ein Byte zurück, fein
 das über sauber oder krumm entscheidet. Wer am Ende welchen Dübel bekommt, steht beim Host, und
 das Urteil geht als Zeile an genau diesen einen Gast.
 
+Im Bild der Welt steht nicht eine Bank, sondern jede Bank mit einem Werkstück darin, so wie bei
+den Bäumen: ein Eintrag je Bank mit ihrem Namen, nichts für eine leere. Ein Gast zeichnet nur
+die Bank, an der er selbst steht, liest die Einträge der anderen aber zu Ende, weil die Bytes
+des nächsten dahinter liegen. Dass irgendwo gearbeitet wird, zählt das Spiel pro Bank und nicht
+als eine Flagge, sonst würde eine fertige Bank die andere für frei erklären.
+
+Maschinen, die man kauft, stehen nicht im Spielstand, sondern folgen aus ihm. Nach dem Kauf,
+beim Bauen der Welt und wenn ein Gast die Upgrades des Hosts hört, läuft dieselbe Prüfung:
+besitzt die Firma die zweite Bank und steht sie noch nicht da, dann stell sie hin. Drei Wege,
+ein Ergebnis.
+
 ## Töne
 
 Jeder Ton wird im Code als Samplefolge geschrieben, damit das Spiel ohne Binärdateien im

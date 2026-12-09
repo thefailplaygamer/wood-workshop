@@ -38,7 +38,8 @@ Dauer: Wochen.
 
 Vor M2 steht eine Rechnung, die schon gemacht ist: ab drei Spielern ist die eine Drechselbank
 die Engstelle, weil sie sechsunddreißig von fünfundsechzig Arbeitssekunden pro Stamm hält. Eine
-zweite Drechselbank gehört deshalb früh und billig ins Spiel, vor jedem anderen Ausbau.
+zweite Drechselbank gehört deshalb früh und billig ins Spiel, vor jedem anderen Ausbau. Sie
+steht: vierundzwanzig Euro im Katalog, nach dem Kauf an der Westwand, mit eigenem Namen im Netz.
 
 ## M2 Coop, angefangen
 

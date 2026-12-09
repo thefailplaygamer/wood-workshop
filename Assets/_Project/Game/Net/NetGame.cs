@@ -255,6 +255,7 @@ namespace WoodWorkshop.Game
             _host = null;
             _wire = null;
             _steam = null;
+            _watching = null;
             Code = null;
 
             foreach (var avatar in _avatars.Values) if (avatar != null) Destroy(avatar.gameObject);
@@ -501,7 +502,9 @@ namespace WoodWorkshop.Game
                     var runtime = GameRuntime.Instance;
                     if (company == null || runtime == null) break;
                     var def = runtime.Content.Upgrade(intent.Target);
-                    if (def != null) company.TryBuyUpgrade(def, company.Crew.At(player));
+                    if (def != null && company.TryBuyUpgrade(def, company.Crew.At(player)))
+                        WorldBuilder.Fit(runtime);
+
                     _dirty = true;
                     break;
                 }
@@ -732,60 +735,90 @@ namespace WoodWorkshop.Game
         /// The piece on the lathe, segment by segment. One byte per segment is finer than the
         /// band that decides whether a dowel is clean, so nobody loses a dowel to rounding.
         /// </summary>
+        /// <summary>
+        /// Every bench with a piece in it, the way the trees go: one entry each, nothing for an
+        /// empty bench. A workshop has two benches once the second one is bought, and a guest
+        /// has to be told which one it is looking at.
+        /// </summary>
         void WriteLathe(NetWriter writer)
         {
-            var lathe = NetThings.Find("lathe") as Lathe;
-            var job = lathe != null ? lathe.Job : null;
+            var benches = Object.FindObjectsByType<Lathe>(FindObjectsSortMode.None);
 
-            writer.Bool(job != null);
-            if (job == null) return;
+            int count = 0;
+            for (int i = 0; i < benches.Length; i++) if (benches[i].Job != null) count++;
 
-            writer.Short((short)lathe.Seat);
-            writer.Text(lathe.WoodId);
-            writer.Float(job.Tolerance);
-            writer.Float(job.Depth);
-            writer.Short((short)job.Torn);
+            writer.Byte((byte)Mathf.Min(count, 255));
 
-            writer.Byte((byte)job.Radius.Length);
-            for (int i = 0; i < job.Radius.Length; i++)
-                writer.Byte((byte)Mathf.Clamp(Mathf.RoundToInt(job.Radius[i] * 255f), 0, 255));
+            int sent = 0;
+            for (int i = 0; i < benches.Length && sent < 255; i++)
+            {
+                var job = benches[i].Job;
+                if (job == null) continue;
+                sent++;
+
+                writer.Text(benches[i].NetId);
+                writer.Short((short)benches[i].Seat);
+                writer.Text(benches[i].WoodId);
+                writer.Float(job.Tolerance);
+                writer.Float(job.Depth);
+                writer.Short((short)job.Torn);
+
+                writer.Byte((byte)job.Radius.Length);
+                for (int k = 0; k < job.Radius.Length; k++)
+                    writer.Byte((byte)Mathf.Clamp(Mathf.RoundToInt(job.Radius[k] * 255f), 0, 255));
+            }
         }
 
         readonly float[] _radius = new float[64];
 
+        /// <summary>The bench this guest is drawing, which is the one it works at.</summary>
+        Lathe _watching;
+
         void ReadLathe(NetReader reader)
         {
-            var lathe = NetThings.Find("lathe") as Lathe;
-            bool busy = reader.Bool();
-
-            if (!busy)
-            {
-                // The host took the piece off, so this bench is free here too.
-                if (lathe != null && lathe.Mirrored && lathe.Job != null) lathe.Give();
-                return;
-            }
-
-            int seat = reader.Short();
-            string wood = reader.Text();
-            float band = reader.Float();
-            float depth = reader.Float();
-            int torn = reader.Short();
-
-            int count = reader.Byte();
-            for (int i = 0; i < count; i++)
-            {
-                float value = reader.Byte() / 255f;
-                if (i < _radius.Length) _radius[i] = value;
-            }
-
-            if (lathe == null) return;
-
             var company = Company;
             int me = company != null ? company.Crew.Me.Seat : -1;
-            if (seat != me) return;
 
-            if (lathe.Job == null) lathe.Watch(wood, band, seat);
-            lathe.Mirror(depth, _radius, torn, true);
+            int count = reader.Byte();
+            bool mineIsIn = false;
+
+            for (int n = 0; n < count; n++)
+            {
+                string id = reader.Text();
+                int seat = reader.Short();
+                string wood = reader.Text();
+                float band = reader.Float();
+                float depth = reader.Float();
+                int torn = reader.Short();
+
+                // Read to the end even when this bench is none of our business, the bytes of
+                // the next entry sit behind them.
+                int segments = reader.Byte();
+                for (int i = 0; i < segments; i++)
+                {
+                    float value = reader.Byte() / 255f;
+                    if (i < _radius.Length) _radius[i] = value;
+                }
+
+                if (_watching != null && _watching.NetId == id) mineIsIn = true;
+                if (seat != me) continue;
+
+                var bench = NetThings.Find(id) as Lathe;
+                if (bench == null) continue;
+
+                if (bench.Job == null) bench.Watch(wood, band, seat);
+                bench.Mirror(depth, _radius, torn, true);
+
+                _watching = bench;
+                mineIsIn = true;
+            }
+
+            // The host took the piece off, so the bench is free here too.
+            if (_watching != null && !mineIsIn)
+            {
+                if (_watching.Mirrored && _watching.Job != null) _watching.Give();
+                _watching = null;
+            }
         }
 
         // ---------------------------------------------------------------- guest side
@@ -806,6 +839,9 @@ namespace WoodWorkshop.Game
             if (reader.Byte() == 0 || company == null) return;
 
             WorldState.Read(company, reader);
+
+            // The host may have bought something that stands in the hall.
+            WorldBuilder.Fit(GameRuntime.Instance);
 
             int stations = reader.Byte();
             _progress.Clear();

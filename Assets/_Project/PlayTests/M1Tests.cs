@@ -58,6 +58,55 @@ namespace WoodWorkshop.PlayTests
             return found;
         }
 
+        static Lathe Bench(string netId)
+        {
+            foreach (var bench in Object.FindObjectsByType<Lathe>(FindObjectsSortMode.None))
+                if (bench.NetId == netId) return bench;
+
+            return null;
+        }
+
+        /// <summary>
+        /// From three people on, one bench holds half the work. The second one is a purchase
+        /// that does not change a number but puts a machine in the hall.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DieZweiteBankStehtNachDemKauf()
+        {
+            Assert.IsNotNull(Bench("lathe"), "Die erste Bank fehlt");
+            Assert.IsNull(Bench("lathe2"), "Die zweite Bank steht ungekauft da");
+
+            Runtime.Company.Wallet.Earn(Money.FromEuro(40.0));
+            Assert.IsTrue(Shop.Buy("second_lathe"), "Der Kauf geht nicht durch");
+            yield return null;
+
+            var second = Bench("lathe2");
+            Assert.IsNotNull(second, "Nach dem Kauf steht keine zweite Bank");
+            Assert.IsNotNull(Bench("lathe"), "Die erste Bank ist verschwunden");
+            Assert.IsNotNull(second.OutputPoint, "Die zweite Bank hat keine Ablage");
+            Assert.AreNotEqual(Bench("lathe").transform.position, second.transform.position,
+                               "Beide Baenke stehen aufeinander");
+
+            // A second purchase must not stack a third bench on top of it.
+            Shop.Buy("second_lathe");
+            yield return null;
+
+            int benches = 0;
+            foreach (var bench in Object.FindObjectsByType<Lathe>(FindObjectsSortMode.None))
+                if (bench.NetId == "lathe2") benches++;
+            Assert.AreEqual(1, benches, "Die Bank steht doppelt");
+
+            // The world is built again from what the firm owns, so a loaded save gets it too.
+            Bootstrap.Rebuild();
+            yield return null;
+            Assert.IsNotNull(Bench("lathe2"), "Nach dem Neubau fehlt die gekaufte Bank");
+
+            Runtime.Company.UnlockedUpgrades.Clear();
+            Bootstrap.Rebuild();
+            yield return null;
+            Assert.IsNull(Bench("lathe2"), "Die Bank bleibt ohne Kauf stehen");
+        }
+
         static HandStation Station(string id)
         {
             foreach (var station in Object.FindObjectsByType<HandStation>(FindObjectsSortMode.None))

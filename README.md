@@ -18,6 +18,9 @@ Werkbank Rohlinge sägen, an der Drechselbank einen Dübel drehen, am Stand verk
 Werkzeug kaufen. Dazu Simulationskern, Spielstand mit Migration, Debug-Konsole und Tests, die
 ohne Unity laufen.
 
+Im Katalog steht als früher Kauf eine zweite Drechselbank. Sie ist keine Zahl, sondern eine
+Maschine: nach dem Kauf steht sie an der Westwand und zwei Leute drechseln nebeneinander.
+
 ## Steuerung
 
 ```

@@ -140,6 +140,11 @@ mehr braucht. Grobe geben einen rauen. Ruckartige brechen das Holz.
 Die Regeln liegen in `LatheJob` im Spielkern und werden ohne Unity simuliert, damit sich am
 Minispiel schrauben lässt, ohne es hundertmal von Hand zu spielen.
 
+Die zweite Bank kommt vor allem anderen. Eine Bank hält sechsunddreißig von fünfundsechzig
+Arbeitssekunden pro Stamm, und ab drei Leuten steht deshalb immer einer daneben und wartet. Sie
+ist billig, sie steht an der Westwand, und sie ist die erste Anschaffung, die sich im Coop sofort
+bemerkbar macht.
+
 Fortschritt heißt hier: Schablone (grünes Band wird breiter), Schnellspannfutter (Wechselzeit
 sinkt), Mehrfachspanner (vier Rohlinge gleichzeitig), Halbautomat (Taste halten statt bewegen),
 CNC (gar nichts mehr tun).

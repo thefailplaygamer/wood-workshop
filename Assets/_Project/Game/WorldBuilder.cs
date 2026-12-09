@@ -20,6 +20,7 @@ namespace WoodWorkshop.Game
             Ground(root);
             Hall(root);
             Interior(root);
+            FitInto(root, GameRuntime.Instance);
             Yard(root);
             Forest(root);
 
@@ -69,11 +70,7 @@ namespace WoodWorkshop.Game
             Station(horse, "sawhorse", "Sägebock", root, new Vector3(1.6f, 0.5f, 1.4f))
                 .Move = HandStation.Motion.Pull;
 
-            var lathe = Box(root, "Drechselbank", new Vector3(-2.2f, 0.4f, 0f), new Vector3(0.6f, 0.8f, 1.9f), Materials.Metal);
-            var turning = lathe.AddComponent<Lathe>();
-            turning.OutputPoint = Marker(root, "Drechselbank Ablage", new Vector3(-1.3f, 0.5f, 0.3f));
-            var spindle = Cylinder(root, "Spindel", new Vector3(-2.2f, 0.95f, 0f), new Vector3(0.12f, 0.8f, 0.12f), Materials.Metal);
-            spindle.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            Bank(root, "lathe", "Drechselbank", new Vector3(-2.2f, 0.4f, 0f));
 
             var board = Box(root, "Werkzeugkatalog", new Vector3(-2.85f, 1.6f, 2.2f), new Vector3(0.1f, 0.9f, 1.4f), Materials.Wood);
             board.AddComponent<Shop>();
@@ -83,6 +80,51 @@ namespace WoodWorkshop.Game
 
             // Something to pick up on the first run.
             ItemFactory.SpawnOnGround(new ItemKey("log", "spruce"), new Vector3(1.4f, 0.4f, -1.8f), root);
+        }
+
+        /// <summary>
+        /// One lathe. The second one is the same bench with its own name, because from three
+        /// people on, one bench holds half of the work time and everybody queues.
+        /// </summary>
+        public static Lathe Bank(Transform root, string netId, string name, Vector3 at)
+        {
+            var lathe = Box(root, name, at, new Vector3(0.6f, 0.8f, 1.9f), Materials.Metal);
+
+            var turning = lathe.AddComponent<Lathe>();
+            turning.NetId = netId;
+            turning.OutputPoint = Marker(root, name + " Ablage", at + new Vector3(0.9f, 0.1f, 0.3f));
+
+            var spindle = Cylinder(root, "Spindel", at + new Vector3(0f, 0.55f, 0f),
+                                   new Vector3(0.12f, 0.8f, 0.12f), Materials.Metal);
+            spindle.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+            return turning;
+        }
+
+        /// <summary>The name of the purchase that puts the second bench into the hall.</summary>
+        public const string SecondBench = "second_lathe";
+
+        /// <summary>
+        /// Makes the workshop match what the firm owns. Called when the world is built, after a
+        /// purchase and when a guest hears about the host's upgrades, so all three ways end up
+        /// with the same hall instead of three places that each build a bench.
+        /// </summary>
+        public static void Fit(GameRuntime runtime) => FitInto(Bootstrap.WorldRoot, runtime);
+
+        static void FitInto(Transform root, GameRuntime runtime)
+        {
+            if (root == null || runtime == null || runtime.Company == null) return;
+
+            if (runtime.Company.IsUnlocked(SecondBench) && Find("lathe2") == null)
+                Bank(root, "lathe2", "Zweite Drechselbank", new Vector3(-2.2f, 0.4f, -2.0f));
+        }
+
+        static Lathe Find(string netId)
+        {
+            foreach (var bench in Object.FindObjectsByType<Lathe>(FindObjectsSortMode.None))
+                if (bench.NetId == netId) return bench;
+
+            return null;
         }
 
         static void Yard(Transform root)

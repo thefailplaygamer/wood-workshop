@@ -59,6 +59,9 @@ namespace WoodWorkshop.Game
 
             Notice = def.Name + " gekauft";
             runtime.Note("[Katalog] " + def.Name + " gekauft");
+
+            // Some purchases are not a number but a thing standing in the hall.
+            WorldBuilder.Fit(runtime);
             return true;
         }
     }
