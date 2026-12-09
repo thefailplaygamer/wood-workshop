@@ -48,11 +48,15 @@ Steam-Lobby mit Code und Freundeseinladung.
 Steht: Protokoll und Sitzungen ohne Unity, TCP-Transport über Adresse und Port, Loopback mit
 Verzögerung und Verlust, host-autoritative Werkstatt, Schnappschüsse nur bei Änderung, Beitritt
 im laufenden Spiel, Belegschaft mit eigenen Rucksäcken im Spielstand, Mitspieler als Körper mit
-Namensschild und sichtbarer Last, Prüfung der Inhaltsdateien beim Beitritt, `net host`,
-`net join`, `net lag`, `net fakeclients`.
+Namensschild und sichtbarer Last, Prüfung der Inhaltsdateien beim Beitritt, Lobbycodes statt
+Adressen, alle Stationen für Gäste samt Drechselbank, Kiste, Stand und Tafel, Reichweitenprüfung
+auf dem Host, `net host`, `net join`, `net code`, `net lag`, `net fakeclients`.
 
-Offen: Drechselbank, Kiste, Stand und Werkzeugtafel für Gäste, der Takt am Baum für Gäste,
-Steam-Lobby mit Code, zu zweit tragen, Markiersystem, Spielstand über den Host beim Beitritt.
+Der Steam-Transport ist geschrieben und liegt hinter `WW_STEAM`. Er wird erst scharf, wenn
+Facepunch.Steamworks im Projekt liegt, und ist bis dahin ungetestet.
+
+Offen: Steam wirklich einmal laufen lassen, zu zweit tragen, Markiersystem, Spielstand über den
+Host beim Beitritt, Menü statt Konsole.
 
 Getestet wird mit AppID 480, der Spacewar-Test-App von Valve. Eine eigene Steam-AppID und die
 hundert Dollar dafür kommen erst in M8.

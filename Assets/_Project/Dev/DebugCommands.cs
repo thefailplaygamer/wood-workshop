@@ -40,7 +40,7 @@ namespace WoodWorkshop.Dev
             CommandRegistry.Add("clear", "clear", "Leert die Ausgabe", (args, console) => console.Clear());
 
             CommandRegistry.Add("net",
-                "net <host|join <adresse>|leave|status|lag <ms> [verlust]|fakeclients <n>>",
+                "net <host [steam]|join <adresse|code>|code|leave|status|lag <ms>|fakeclients <n>>",
                 "Werkstatt aufmachen, beitreten oder die Leitung aergern", (args, console) =>
             {
                 var net = NetGame.Instance;
@@ -59,14 +59,23 @@ namespace WoodWorkshop.Dev
                 switch (args[0])
                 {
                     case "host":
-                        net.StartHosting(args.Length > 1 ? args[1] : "Meister");
+                        if (args.Length > 1 && args[1] == "steam")
+                            net.StartHostingOnSteam(args.Length > 2 ? args[2] : "Meister");
+                        else
+                            net.StartHosting(args.Length > 1 ? args[1] : "Meister");
                         console.Print(net.Status());
+                        return;
+
+                    case "code":
+                        console.Print(string.IsNullOrEmpty(net.Code)
+                            ? "Kein Code, erst hosten"
+                            : "Code: " + net.Code);
                         return;
 
                     case "join":
                         if (args.Length < 2)
                         {
-                            console.Print("net join 192.168.1.20 oder net join 192.168.1.20:27815");
+                            console.Print("net join 192.168.1.20, net join ABCDE-FGHJK oder net join <Steam-Code>");
                             return;
                         }
                         net.JoinAt(args[1], args.Length > 2 ? args[2] : "Geselle");
@@ -101,7 +110,7 @@ namespace WoodWorkshop.Dev
                     }
                 }
 
-                console.Print("net host, net join <adresse>, net leave, net status, net lag <ms>, net fakeclients <n>");
+                console.Print("net host, net host steam, net join <adresse oder code>, net code, net leave, net status, net lag <ms>, net fakeclients <n>");
             });
 
             CommandRegistry.Add("open", "open <kiste|stand|tafel>", "Oeffnet ein Fenster von hier aus", (args, console) =>

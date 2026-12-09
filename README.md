@@ -49,20 +49,29 @@ der Hand. Ohne Axt fällst du mit der Faust, und das dauert.
 Noch ohne Menü, über die Konsole mit F3:
 
 ```
-net host                  Werkstatt aufmachen, zeigt die Adresse
-net join 192.168.1.20     dort mitarbeiten
+net host                  Werkstatt aufmachen, zeigt Adresse und Code
+net code                  den Code noch einmal zeigen
+net join ABCDE-FGHJK      mit dem Code mitarbeiten
+net join 192.168.1.20     oder gleich mit der Adresse
+net host steam            Lobby über Steam, braucht die Steam-Bibliothek
 net status                wer da ist und woran es sonst hängt
 net leave                 wieder allein
 net fakeclients 4         vier Strohmänner, um zu sehen was vier Leute kosten
 net lag 120 5             120 ms Verzögerung und fünf Prozent Verlust, für die Nerven
 ```
 
+Der Code ist zehn Zeichen lang und enthält die Adresse, der Steam-Code acht. Beide lassen die
+Zeichen weg, die man sich am Telefon verliest, also keine Null neben einem O und keine Eins
+neben einem I.
+
 Der Host rechnet alles. Gäste laufen selbst, alles andere fragen sie an, und darum kann ein
 Gast sich nicht reich schummeln. Jeder hat seinen eigenen Rucksack, und was jemand trägt, bleibt
-ihm auch über den nächsten Start hinaus erhalten.
+ihm auch über den nächsten Start hinaus erhalten. Auch die Axt: wer eine will, kauft seine
+eigene.
 
-Fertig sind Laufen, Tragen, Bäume, Sägebock und Werkbank. Drechselbank, Kiste, Stand und
-Werkzeugtafel gehören noch dem, der hostet, und sagen das auch.
+Alles geht zu mehreren: fällen, sägen, drechseln, einlagern, auslegen, verkaufen und kaufen.
+Fenster öffnen immer auf dem eigenen Bildschirm, und was darin bewegt wird, entscheidet der
+Host.
 
 An der Drechselbank zieht die waagerechte Mausbewegung den Meißel. Ruhig und gleichmäßig gibt
 einen sauberen Dübel, grob gibt einen rauen, zu grob bricht der Rohling.

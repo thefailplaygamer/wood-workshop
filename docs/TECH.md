@@ -161,6 +161,20 @@ Fenster und Maus gehören dem, der davor sitzt. Eine Station fragt `actor.IsLoca
 ein Fenster öffnet oder `Input` liest, sonst würde ein Gast am Sägebock die Maus des Hosts
 benutzen.
 
+Kiste, Stand und Tafel sind `ILocalWindow`. Ein Gast öffnet sie auf dem eigenen Schirm und
+bewegt darin nichts selbst, sondern schickt je Zug eine Bitte: aus welchem Behälter, aus welchem
+Fach, in welchen Behälter, in welches Fach. Der Host prüft, ob der Gast überhaupt an der Kiste
+steht, und führt den Zug mit denselben Regeln aus wie eine Hand vor Ort, `Transfers.Move` im
+Kern. Auf dem Schirm des Gastes passiert der Zug sofort, und das nächste Bild vom Host setzt
+ihn gerade, falls er nicht durchging.
+
+Die Drechselbank ist der Sonderfall, weil sie Maus und Bild braucht. Der Host hält das
+Werkstück, der Gast schickt zehnmal die Sekunde, wie weit er den Beitel gezogen hat und wie oft
+das Rad geklickt hat, und schneidet dieselbe Bewegung sofort in seine eigene Ansicht. Der Host
+schickt die Radien aller vierundzwanzig Abschnitte als je ein Byte zurück, feiner als das Band,
+das über sauber oder krumm entscheidet. Wer am Ende welchen Dübel bekommt, steht beim Host, und
+das Urteil geht als Zeile an genau diesen einen Gast.
+
 ## Töne
 
 Jeder Ton wird im Code als Samplefolge geschrieben, damit das Spiel ohne Binärdateien im
@@ -210,6 +224,19 @@ wenn Store-Seite, Erfolge und Workshop dazukommen. Bis dahin entstehen keine Kos
 kein Steam benutzen will, nimmt den direkten Beitritt über Adresse und Port.
 
 Facepunch.Steamworks deckt Lobby, P2P, Freundesliste und später Erfolge und Cloud ab.
+
+Der Transport dafür steht in `SteamTransport.cs` und ist der einzige Ort im Projekt mit
+Steam-Typen. Ohne das Symbol `WW_STEAM` kompiliert dieselbe Datei eine Fassung, die nur sagt,
+dass Steam fehlt. Scharf wird sie so:
+
+1. Facepunch.Steamworks nach `Assets/Plugins/` legen, dazu `steam_api64.dll`
+2. `steam_appid.txt` mit `480` neben die Unity-Exe oder ins Projektverzeichnis
+3. In den Projekteinstellungen `WW_STEAM` zu den Scripting Define Symbols
+
+Danach geht `net host steam` und gibt einen achtstelligen Code aus, den der Gast mit
+`net join <code>` eingibt. Beitreten sucht die Lobby über `LobbyList.WithKeyValue`, die Pakete
+laufen über `SteamNetworking`. Valve nennt diese P2P-Schnittstelle veraltet zugunsten von
+`SteamNetworkingSockets`. Wenn das eines Tages bricht, bricht es in dieser einen Datei.
 
 ## Oracle-Cloud-Server
 

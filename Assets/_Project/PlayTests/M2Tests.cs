@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using WoodWorkshop.Core;
+using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Game;
 using WoodWorkshop.Net;
 
@@ -132,6 +133,125 @@ namespace WoodWorkshop.PlayTests
 
             Assert.IsNull(Crate.Open, "Die Kiste des Hosts ist aufgegangen");
             Assert.AreEqual(InputGate.State.Play, InputGate.Mode, "Der Host sitzt im Menue fest");
+        }
+
+        /// <summary>
+        /// A guest without a fake behind it, standing exactly where the test wants it. The
+        /// wandering straw men are no good for this, they walk out of reach mid-test.
+        /// </summary>
+        RemoteAvatar Guest(Vector3 at, int seat = 5)
+        {
+            var world = (IHostWorld)Net;
+            world.Accept(seat, "Jonas");
+            world.Place(seat, new PlayerFrame { Id = seat, X = at.x, Y = at.y, Z = at.z });
+
+            var all = Object.FindObjectsByType<RemoteAvatar>(FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i].Seat == seat)
+                {
+                    all[i].transform.position = at;
+                    return all[i];
+                }
+
+            return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AGuestPutsThingsInTheCrateByAsking()
+        {
+            Net.HostInHere("Meister");
+            var crate = Object.FindFirstObjectByType<Crate>();
+            var guest = Guest(crate.transform.position + new Vector3(0f, 0f, 1.2f));
+            yield return null;
+
+            guest.Member.Pack.Items.AddAt(0, new ItemKey("log", "spruce"), 1);
+            int store = Runtime.Company.Store.TotalItems;
+
+            // Out of slot zero of the pack, into slot three of the crate.
+            int move = ((int)Holder.Pack << 24) | (0 << 16) | ((int)Holder.Store << 8) | 3;
+            ((IHostWorld)Net).Apply(guest.Seat, new NetIntent(IntentKind.Shift, null, move, 0));
+
+            Assert.AreEqual(store + 1, Runtime.Company.Store.TotalItems, "Der Stamm kam nicht an");
+            Assert.AreEqual(1, Runtime.Company.Store.Slot(3).Count, "Er liegt im falschen Fach");
+            Assert.AreEqual(0, guest.Member.Pack.Items.TotalItems, "Der Gast hat ihn noch");
+        }
+
+        /// <summary>A message costs nothing to send, so reach is checked where it matters.</summary>
+        [UnityTest]
+        public IEnumerator NobodyFillsTheCrateFromAcrossTheForest()
+        {
+            Net.HostInHere("Meister");
+            var guest = Guest(new Vector3(0f, 0f, 40f));
+            yield return null;
+
+            guest.Member.Pack.Items.AddAt(0, new ItemKey("log", "spruce"), 1);
+            int store = Runtime.Company.Store.TotalItems;
+
+            int move = ((int)Holder.Pack << 24) | (0 << 16) | ((int)Holder.Store << 8) | 3;
+            ((IHostWorld)Net).Apply(guest.Seat, new NetIntent(IntentKind.Shift, null, move, 0));
+
+            Assert.AreEqual(store, Runtime.Company.Store.TotalItems, "Aus vierzig Metern eingelagert");
+            Assert.AreEqual(1, guest.Member.Pack.Items.TotalItems, "Dem Gast fehlt sein Stamm");
+        }
+
+        [UnityTest]
+        public IEnumerator AGuestBuysItsOwnAxe()
+        {
+            Net.HostInHere("Meister");
+            var guest = Guest(Vector3.zero);
+            yield return null;
+
+            Runtime.Company.UnlockedUpgrades.Clear();
+            Runtime.Company.Wallet.Earn(Money.FromEuro(50.0));
+            int mine = Runtime.Company.Pack.Items.TotalItems;
+
+            ((IHostWorld)Net).Apply(guest.Seat, new NetIntent(IntentKind.Buy, "sharp_axe"));
+
+            Assert.AreEqual(1, guest.Member.Pack.Items.TotalItems, "Der Gast hat keine Axt");
+            Assert.AreEqual("axe", guest.Member.Pack.Items.Slot(0).Key.ItemId);
+            Assert.AreEqual(mine, Runtime.Company.Pack.Items.TotalItems,
+                            "Die Axt liegt im Rucksack des Hosts");
+        }
+
+        /// <summary>
+        /// The whole point of the lathe over the wire: a guest turns, the host cuts, and the
+        /// host's own screen never notices.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AGuestTurnsAtTheHostsLathe()
+        {
+            Net.HostInHere("Meister");
+            var lathe = Object.FindFirstObjectByType<Lathe>();
+            var guest = Guest(lathe.transform.position + new Vector3(0f, 0f, 1.2f));
+            yield return null;
+
+            guest.Member.Pack.Items.AddAt(0, new ItemKey("blank", "spruce"), 1);
+            guest.Member.Pack.Selected = 0;
+
+            var world = (IHostWorld)Net;
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Use, "lathe"));
+
+            Assert.IsNotNull(lathe.Job, "Der Rohling liegt nicht auf der Bank");
+            Assert.AreEqual(guest.Seat, lathe.Seat, "Die Bank gehoert dem Falschen");
+            Assert.IsNull(Lathe.Active, "Das Minispiel ist beim Host aufgegangen");
+            Assert.AreEqual(InputGate.State.Play, InputGate.Mode, "Der Host sitzt im Minispiel fest");
+            Assert.AreEqual(0, guest.Member.Pack.Items.TotalItems, "Der Rohling ist noch im Rucksack");
+
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Wheel, "lathe", 1));
+            Assert.Less(lathe.Job.Depth, lathe.Job.Start, "Das Mausrad des Gastes tut nichts");
+
+            float before = lathe.Job.Radius[12];
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Guide, "lathe", 500, 400));
+            Assert.Less(lathe.Job.Radius[12], before, "Der Gast nimmt kein Holz ab");
+
+            // Nobody else may drive this piece.
+            float mid = lathe.Job.Radius[12];
+            world.Apply(9, new NetIntent(IntentKind.Guide, "lathe", 500, 400));
+            Assert.AreEqual(mid, lathe.Job.Radius[12], "Ein Fremder drechselt mit");
+
+            world.Apply(guest.Seat, new NetIntent(IntentKind.HoldEnd, "lathe"));
+            Assert.IsNull(lathe.Job, "Die Bank bleibt belegt");
+            Assert.AreEqual(1, guest.Member.Pack.Items.TotalItems, "Der Rohling kam nicht zurueck");
         }
 
         [UnityTest]

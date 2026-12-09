@@ -41,6 +41,9 @@ namespace WoodWorkshop.Game
         public string Trouble { get; private set; }
         public string Where { get; private set; }
 
+        /// <summary>The code to read out, for a direct join or for a Steam lobby.</summary>
+        public string Code { get; private set; }
+
         /// <summary>What the host says this guest's work has got to. Shown instead of the local bar.</summary>
         public static float ProgressOf(string stationId)
         {
@@ -82,14 +85,95 @@ namespace WoodWorkshop.Game
             _wire = transport;
 
             Where = transport.JoinInfo;
+            Code = LobbyCode.ForAddress(TcpTransport.Address(), TcpTransport.DefaultPort);
             Trouble = transport.State == LobbyState.Failed ? "Port belegt" : null;
-            Note(Trouble == null ? "[Netz] Werkstatt offen für " + Where : "[Netz] " + Trouble);
+            Note(Trouble == null
+                ? "[Netz] Werkstatt offen für " + Where + ", Code " + Code
+                : "[Netz] " + Trouble);
         }
 
-        public void JoinAt(string address, string name)
+        /// <summary>
+        /// A lobby over Steam. Needs a running Steam client and the library, and says so when
+        /// either is missing instead of taking the game down with it.
+        /// </summary>
+        public void StartHostingOnSteam(string name)
+        {
+            var steam = new SteamTransport();
+            if (!steam.IsAvailable)
+            {
+                steam.Dispose();
+                Trouble = SteamTransport.Missing;
+                Note("[Netz] " + Trouble);
+                return;
+            }
+
+            Close();
+            _name = string.IsNullOrEmpty(name) ? "Meister" : name;
+
+            var company = Company;
+            if (company != null)
+            {
+                company.Crew.Me.Name = _name;
+                company.Crew.ClearAll();
+                company.Crew.Me.Seat = 0;
+            }
+
+            _host = new NetHost();
+            _host.Start(steam, this);
+            _wire = steam;
+            _steam = steam;
+            Where = "Steam";
+            Code = null;
+            Note("[Netz] Steam-Lobby wird geöffnet");
+        }
+
+        SteamTransport _steam;
+
+        /// <summary>
+        /// Address, address with port, a ten letter code for a direct join or an eight letter
+        /// one for a Steam lobby. The length says which, so nobody has to pick a menu entry.
+        /// </summary>
+        public void JoinAt(string where, string name)
         {
             Close();
             _name = string.IsNullOrEmpty(name) ? "Geselle" : name;
+
+            string clean = LobbyCode.Clean(where);
+            bool code = LobbyCode.LooksLikeCode(where);
+
+            if (code && clean.Length == 8)
+            {
+                var steam = new SteamTransport();
+                if (!steam.IsAvailable)
+                {
+                    steam.Dispose();
+                    Trouble = SteamTransport.Missing;
+                    Note("[Netz] " + Trouble);
+                    return;
+                }
+
+                _guest = new NetClient();
+                _guest.Start(steam, this, _name, clean);
+                _wire = steam;
+                _steam = steam;
+                Where = "Steam " + where;
+                Note("[Netz] Suche die Lobby " + where);
+                return;
+            }
+
+            string address = where;
+            if (code)
+            {
+                int port;
+                string found;
+                if (!LobbyCode.ToAddress(clean, out found, out port))
+                {
+                    Trouble = "Der Code ergibt keine Adresse";
+                    Note("[Netz] " + Trouble);
+                    return;
+                }
+                address = found + ":" + port;
+            }
 
             var transport = new TcpTransport();
             _guest = new NetClient();
@@ -170,6 +254,8 @@ namespace WoodWorkshop.Game
             _guest = null;
             _host = null;
             _wire = null;
+            _steam = null;
+            Code = null;
 
             foreach (var avatar in _avatars.Values) if (avatar != null) Destroy(avatar.gameObject);
             _avatars.Clear();
@@ -187,7 +273,12 @@ namespace WoodWorkshop.Game
         {
             if (IsHost)
             {
-                string line = "Host auf " + Where + ", " + _host.CrewCount + " in der Werkstatt";
+                // A Steam lobby only hands out its code once Steam has made it.
+                if (_steam != null && !string.IsNullOrEmpty(_steam.JoinInfo)) Code = _steam.JoinInfo;
+
+                string line = "Host auf " + Where;
+                if (!string.IsNullOrEmpty(Code)) line += ", Code " + Code;
+                line += ", " + _host.CrewCount + " in der Werkstatt";
                 if (_fakes.Count > 0) line += ", davon " + _fakes.Count + " Strohmänner";
                 return line;
             }
