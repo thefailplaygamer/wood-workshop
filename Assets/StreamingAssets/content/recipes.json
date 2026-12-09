@@ -28,5 +28,40 @@
     "Id": "press_briquette", "Station": "press", "Seconds": 9.0, "MinLevel": "SemiAuto",
     "Input":  [ { "Item": "sawdust", "Count": 20 } ],
     "Output": [ { "Item": "briquette", "Count": 1 } ]
+  },
+  {
+    "Id": "press_scrap", "Station": "press", "Seconds": 11.0, "MinLevel": "SemiAuto",
+    "Input":  [ { "Item": "dowel_8x40", "Count": 8, "Grade": "Scrap" } ],
+    "Output": [ { "Item": "briquette", "Count": 1 } ]
+  },
+  {
+    "Id": "split_firewood", "Station": "sawhorse", "Seconds": 7.0, "MinLevel": "Hand",
+    "Input":  [ { "Item": "offcut", "Count": 1 } ],
+    "Output": [ { "Item": "firewood", "Count": 2 } ]
+  },
+  {
+    "Id": "sand_by_hand", "Station": "bench", "Seconds": 5.0, "MinLevel": "Hand",
+    "Input":  [ { "Item": "dowel_8x40", "Count": 1 } ],
+    "Output": [ { "Item": "dowel_8x40", "Count": 1, "Grade": "Sanded" }, { "Item": "sawdust", "Count": 1 } ]
+  },
+  {
+    "Id": "sand_dowel", "Station": "sander", "Seconds": 6.0, "MinLevel": "Tool",
+    "Input":  [ { "Item": "dowel_8x40", "Count": 4 } ],
+    "Output": [ { "Item": "dowel_8x40", "Count": 4, "Grade": "Sanded" }, { "Item": "sawdust", "Count": 2 } ]
+  },
+  {
+    "Id": "flute_dowel", "Station": "flute", "Seconds": 5.0, "MinLevel": "Tool",
+    "Input":  [ { "Item": "dowel_8x40", "Count": 4, "Grade": "Sanded" } ],
+    "Output": [ { "Item": "dowel_8x40", "Count": 4, "Grade": "Fluted" } ]
+  },
+  {
+    "Id": "wax_dowel", "Station": "wax", "Seconds": 8.0, "MinLevel": "SemiAuto",
+    "Input":  [ { "Item": "dowel_8x40", "Count": 10, "Grade": "Fluted" } ],
+    "Output": [ { "Item": "dowel_8x40", "Count": 10, "Grade": "Waxed" } ]
+  },
+  {
+    "Id": "bundle_dowels", "Station": "bundler", "Seconds": 12.0, "MinLevel": "SemiAuto",
+    "Input":  [ { "Item": "dowel_8x40", "Count": 50, "Grade": "Any" } ],
+    "Output": [ { "Item": "bundle", "Count": 1, "Grade": "Keep" } ]
   }
 ]

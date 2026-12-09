@@ -249,6 +249,11 @@ Präzision verlangen. Stufe 3 ist der Halbautomat, der läuft, solange jemand da
 nachlegt. Stufe 4 ist der Vollautomat mit Eingangs- und Ausgangskiste, Taktzeit, Stromverbrauch
 und Wartungsbedarf.
 
+Die Güte eines Dübels ist der Weg durch die zweite Hälfte der Kette: roh, geschliffen, geriffelt,
+gewachst. Jede Stufe hat ihre Maschine, jede bringt mehr Geld, und wer fünfzig gleiche Dübel
+bündelt, verkauft ein Bündel, das die Güte behält. Ausschuss von der Drechselbank ist kein
+Verlust, sondern geht in die Brikettpresse.
+
 Späne fallen bei jedem Schnitt an und sind zuerst nur im Weg: sie belegen ein Fach in der
 Maschine, und eine volle Maschine steht. Die Absauganlage zieht sie heraus in die Kiste, die
 Brikettpresse macht aus zwanzig Spänen ein Brikett, und damit ist der Abfall die zweite

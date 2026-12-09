@@ -70,6 +70,7 @@ namespace WoodWorkshop.Core.Saves
                     Yaw = machine.Yaw,
                     Recipe = machine.RecipeId,
                     Wood = machine.WoodId,
+                    Grade = (int)machine.Grade,
                     Progress = machine.Progress,
                     Needed = machine.Needed,
                     TicksRun = machine.TicksRun
@@ -170,6 +171,7 @@ namespace WoodWorkshop.Core.Saves
                     Yaw = saved.Yaw,
                     RecipeId = saved.Recipe,
                     WoodId = saved.Wood,
+                    Grade = (Quality)saved.Grade,
                     Progress = saved.Progress,
                     Needed = saved.Needed,
                     TicksRun = saved.TicksRun,

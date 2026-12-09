@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 8;
+        public const int CurrentSchemaVersion = 9;
 
         public static void Save(string path, SaveData data)
         {
@@ -191,6 +191,19 @@ namespace WoodWorkshop.Core.Saves
                 8, root =>
                 {
                     if (root["Edges"] == null) root["Edges"] = new JArray();
+                }
+            },
+
+            // Version 9 lets a cycle carry a grade. No machine of the old kind had one, and
+            // zero is no grade.
+            {
+                9, root =>
+                {
+                    var machines = root["Machines"] as JArray;
+                    if (machines == null) return;
+
+                    foreach (var machine in machines)
+                        if (machine["Grade"] == null) machine["Grade"] = 0;
                 }
             },
         };

@@ -265,13 +265,20 @@ namespace WoodWorkshop.Game
             var pack = actor.Pack ?? runtime.Company.Pack;
             if (pack == null || !pack.HasSelection) return null;
 
-            string carried = pack.SelectedKey.ItemId;
+            var held = pack.SelectedKey;
             foreach (var pair in runtime.Content.Recipes)
             {
                 var recipe = pair.Value;
                 if (recipe.Station != StationId) continue;
                 if (recipe.Input.Count != 1 || recipe.Input[0].Count != 1) continue;
-                if (recipe.Input[0].Item == carried) return recipe;
+                if (recipe.Input[0].Item != held.ItemId) continue;
+
+                // A grade in the recipe is a demand. Sanding a dowel that is already waxed is
+                // not work, it is damage.
+                var wants = recipe.Input[0];
+                if (!wants.TakesAnyGrade && wants.Quality != held.Quality) continue;
+
+                return recipe;
             }
             return null;
         }
@@ -313,6 +320,7 @@ namespace WoodWorkshop.Game
 
             var carried = actor.Pack ?? runtime.Company.Pack;
             string woodId = carried != null ? carried.SelectedKey.WoodId : null;
+            var grade = carried != null ? carried.SelectedKey.Quality : Quality.None;
 
             // One piece of work, one bite out of the edge, harder wood a bigger one.
             if (!string.IsNullOrEmpty(SpeedEffect))
@@ -329,7 +337,8 @@ namespace WoodWorkshop.Game
             {
                 var amount = recipe.Output[o];
                 var item = runtime.Content.Item(amount.Item);
-                var key = new ItemKey(amount.Item, item != null && item.HasWood ? woodId : null);
+                var key = new ItemKey(amount.Item, item != null && item.HasWood ? woodId : null,
+                                      amount.KeepsGrade ? grade : amount.Quality);
 
                 int left = actor.Carry.Add(key, amount.Count);
                 if (left <= 0) continue;

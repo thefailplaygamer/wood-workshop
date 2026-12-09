@@ -328,7 +328,8 @@ namespace WoodWorkshop.Core.Production
                 if (machine.Needed == 0)
                 {
                     string ready;
-                    if (Pick(content, machine, def, out ready) == null)
+                    Quality grade;
+                    if (Pick(content, machine, def, out ready, out grade) == null)
                     {
                         machine.Stop = def.Recipes.Count == 0
                                        ? MachineStop.NoRecipe : MachineStop.NoInput;
@@ -361,6 +362,19 @@ namespace WoodWorkshop.Core.Production
             MachineUse = used;
         }
 
+        /// <summary>
+        /// The key a part of a recipe means, with the wood and the grade of the running cycle
+        /// filled in. Everything that reads a recipe goes through here, so the question before
+        /// the cycle and the handover after it cannot answer differently.
+        /// </summary>
+        static ItemKey KeyOf(ContentDatabase content, ItemAmount amount, string wood, Quality grade)
+        {
+            var item = content.Item(amount.Item);
+            var quality = amount.TakesAnyGrade || amount.KeepsGrade ? grade : amount.Quality;
+
+            return new ItemKey(amount.Item, item != null && item.HasWood ? wood : null, quality);
+        }
+
         void Work(ContentDatabase content, Machine machine, MachineDef def)
         {
             // A cycle that is waiting to be unloaded blocks the machine, nothing is lost.
@@ -391,7 +405,8 @@ namespace WoodWorkshop.Core.Production
             }
 
             string wood;
-            var recipe = Pick(content, machine, def, out wood);
+            Quality grade;
+            var recipe = Pick(content, machine, def, out wood, out grade);
 
             if (recipe == null)
             {
@@ -400,15 +415,11 @@ namespace WoodWorkshop.Core.Production
             }
 
             for (int i = 0; i < recipe.Input.Count; i++)
-            {
-                var amount = recipe.Input[i];
-                var item = content.Item(amount.Item);
-                machine.Input.Remove(new ItemKey(amount.Item, item != null && item.HasWood ? wood : null),
-                                     amount.Count);
-            }
+                machine.Input.Remove(KeyOf(content, recipe.Input[i], wood, grade), recipe.Input[i].Count);
 
             machine.RecipeId = recipe.Id;
             machine.WoodId = wood;
+            machine.Grade = grade;
             machine.Progress = 0;
             machine.Needed = Length(content, recipe, wood);
             return true;
@@ -418,9 +429,11 @@ namespace WoodWorkshop.Core.Production
         /// The recipe this machine could start right now, and out of which wood. Touches
         /// nothing, so the same question can be asked before the gates and again behind them.
         /// </summary>
-        RecipeDef Pick(ContentDatabase content, Machine machine, MachineDef def, out string wood)
+        RecipeDef Pick(ContentDatabase content, Machine machine, MachineDef def, out string wood,
+                       out Quality grade)
         {
             wood = null;
+            grade = Quality.None;
 
             for (int r = 0; r < def.Recipes.Count; r++)
             {
@@ -428,9 +441,11 @@ namespace WoodWorkshop.Core.Production
                 if (recipe == null || recipe.MinLevel > def.Level) continue;
 
                 string found;
-                if (!Holds(content, machine.Input, recipe, out found)) continue;
+                Quality held;
+                if (!Holds(content, machine.Input, recipe, out found, out held)) continue;
 
                 wood = found;
+                grade = held;
                 return recipe;
             }
 
@@ -441,9 +456,11 @@ namespace WoodWorkshop.Core.Production
         /// Whether the input holds everything for one cycle, all of it out of the same wood.
         /// Mixing two woods in one dowel is not a thing.
         /// </summary>
-        static bool Holds(ContentDatabase content, Inventory input, RecipeDef recipe, out string wood)
+        static bool Holds(ContentDatabase content, Inventory input, RecipeDef recipe, out string wood,
+                          out Quality grade)
         {
             wood = null;
+            grade = Quality.None;
 
             // The wood comes from the first part that has one.
             for (int i = 0; i < recipe.Input.Count; i++)
@@ -461,11 +478,35 @@ namespace WoodWorkshop.Core.Production
                 if (wood != null) break;
             }
 
+            // A part that takes any grade decides the grade of the cycle: the first stack of it
+            // that holds enough for one cycle. Scrap counts too, and whoever wrote the recipe
+            // that way asked for it.
             for (int i = 0; i < recipe.Input.Count; i++)
             {
                 var amount = recipe.Input[i];
+                if (!amount.TakesAnyGrade) continue;
+
                 var item = content.Item(amount.Item);
-                var key = new ItemKey(amount.Item, item != null && item.HasWood ? wood : null);
+                bool found = false;
+
+                foreach (var slot in input.Used())
+                {
+                    if (slot.Key.ItemId != amount.Item) continue;
+                    if (item != null && item.HasWood && slot.Key.WoodId != wood) continue;
+                    if (!input.Has(slot.Key, amount.Count)) continue;
+
+                    grade = slot.Key.Quality;
+                    found = true;
+                    break;
+                }
+
+                if (found) break;
+            }
+
+            for (int i = 0; i < recipe.Input.Count; i++)
+            {
+                var amount = recipe.Input[i];
+                var key = KeyOf(content, amount, wood, grade);
 
                 if (!input.Has(key, amount.Count)) return false;
             }
@@ -497,7 +538,7 @@ namespace WoodWorkshop.Core.Production
             {
                 var amount = recipe.Output[i];
                 var item = content.Item(amount.Item);
-                var key = new ItemKey(amount.Item, item != null && item.HasWood ? machine.WoodId : null);
+                var key = KeyOf(content, amount, machine.WoodId, machine.Grade);
 
                 int left = amount.Count;
                 if (Sucked(item)) left = Dust.Add(key, left);
@@ -527,7 +568,7 @@ namespace WoodWorkshop.Core.Production
             {
                 var amount = recipe.Output[i];
                 var item = content.Item(amount.Item);
-                var key = new ItemKey(amount.Item, item != null && item.HasWood ? machine.WoodId : null);
+                var key = KeyOf(content, amount, machine.WoodId, machine.Grade);
 
                 int room = 0;
                 int stack = item != null && item.StackSize > 0 ? item.StackSize : 1;

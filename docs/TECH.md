@@ -360,6 +360,28 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Güteklassen in Rezepten
+
+Ein Teil eines Rezepts kann eine Güte tragen, ausgeschrieben: "Sanded", "Fluted", "Waxed",
+"Scrap". Weggelassen heißt es das schlichte Ding, und das ist ein Rundling oder ein Rohling
+immer. Am Eingang ist die Güte eine Forderung: der Schleifer nimmt den rohen Dübel und lässt den
+gewachsten liegen, denn einen gewachsten Dübel zu schleifen ist Beschädigung.
+
+Zwei Wörter bedeuten etwas anderes. "Any" am Eingang nimmt, welche Güte dort liegt, und die
+Maschine merkt sie sich für den Durchgang. "Keep" am Ausgang gibt genau diese Güte zurück. So
+behält ein Bündel aus gewachsten Dübeln seine Güte, ohne dass es für jede Güte ein eigenes
+Rezept braucht, und dieselbe Bündelmaschine macht aus einer Kiste ein rohes und ein gewachstes
+Bündel.
+
+`Factory.KeyOf` ist die einzige Stelle, die aus einem Rezeptteil einen Schlüssel macht. Die Frage
+vor dem Durchgang und die Übergabe danach gehen beide dort durch und können deshalb nicht
+verschieden antworten. Der Durchgang merkt sich seine Güte in `Machine.Grade`, neben dem Holz,
+und das steht im Spielstand, Version 9.
+
+Die Prüfung der Inhaltsdaten rechnet die Güte mit. Ausschuss ist ein Drittel wert, gewachst
+doppelt, und ein Schritt, der Ausschuss nimmt und etwas Ganzes zurückgibt, ist genau der
+Schritt, den es geben soll.
+
 ## Späne und Platz
 
 Die Absauganlage ist ein Ziel und keine Regel: `Factory.Dust` zeigt auf eine Kiste oder auf

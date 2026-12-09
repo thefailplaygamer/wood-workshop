@@ -111,10 +111,27 @@ namespace WoodWorkshop.Game
             WorldBuilder.Box(transform, "Tisch", new Vector3(0f, 0.88f, 0f),
                              new Vector3(width + 0.08f, 0.08f, depth + 0.08f), Materials.DarkWood);
 
-            // The blade stands across the table, that is enough to tell a saw from a bench.
-            var blade = WorldBuilder.Cylinder(transform, "Blatt", new Vector3(0f, 1.06f, 0f),
-                                              new Vector3(0.5f, 0.02f, 0.5f), Materials.Metal);
-            blade.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            // One part on top says what kind of machine this is. A saw gets the blade across
+            // the table, a turning or sanding machine a drum along it, and everything after
+            // that a closed lid, because a wax bath with a saw blade in it is a lie.
+            if (def.Stage <= 4)
+            {
+                var blade = WorldBuilder.Cylinder(transform, "Blatt", new Vector3(0f, 1.06f, 0f),
+                                                  new Vector3(0.5f, 0.02f, 0.5f), Materials.Metal);
+                blade.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+            else if (def.Stage <= 7)
+            {
+                var drum = WorldBuilder.Cylinder(transform, "Walze", new Vector3(0f, 1.04f, 0f),
+                                                 new Vector3(0.22f, width / 2.4f, 0.22f),
+                                                 Materials.DarkWood);
+                drum.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+            else
+            {
+                WorldBuilder.Box(transform, "Deckel", new Vector3(0f, 1.0f, 0f),
+                                 new Vector3(width * 0.7f, 0.16f, depth * 0.7f), Materials.Metal);
+            }
 
             var lamp = WorldBuilder.Box(transform, "Lampe", new Vector3(width / 2f - 0.12f, 1.0f, -depth / 2f),
                                         new Vector3(0.12f, 0.12f, 0.12f), Materials.Flat("lampe_aus", Color.gray));

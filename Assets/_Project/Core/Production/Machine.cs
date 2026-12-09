@@ -42,6 +42,12 @@ namespace WoodWorkshop.Core.Production
         /// <summary>The wood of the piece in the machine, so the dowel comes out of the same tree.</summary>
         public string WoodId;
 
+        /// <summary>
+        /// The grade of the running cycle, for a recipe that takes any grade and gives it back.
+        /// None for everything else, which is almost everything.
+        /// </summary>
+        public Content.Quality Grade;
+
         /// <summary>Ticks into the running cycle.</summary>
         public long Progress;
 

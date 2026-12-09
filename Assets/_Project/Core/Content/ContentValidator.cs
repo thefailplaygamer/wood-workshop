@@ -64,7 +64,9 @@ namespace WoodWorkshop.Core.Content
         /// <summary>
         /// A step that is worth less at the end than at the start turns the whole game upside
         /// down: the player sells the raw material and never builds a factory. The wood factor
-        /// applies to both sides, so comparing base values is enough.
+        /// applies to both sides, so comparing base values is enough. The grade does not: scrap
+        /// is worth a third, waxed twice as much, and a step that takes scrap and gives back
+        /// something whole is exactly the step that should exist.
         /// </summary>
         static void CheckValueAdded(ContentLoadResult result, RecipeDef recipe, ContentDatabase db)
         {
@@ -85,7 +87,11 @@ namespace WoodWorkshop.Core.Content
             {
                 if (a == null || string.IsNullOrEmpty(a.Item)) continue;
                 var def = db.Item(a.Item);
-                if (def != null) sum += def.BaseValueCents * a.Count;
+                if (def == null) continue;
+
+                // Keep and Any carry no grade of their own, and the factor for those is one.
+                sum += (long)(def.BaseValueCents * a.Count *
+                              Economy.Pricing.QualityFactor(a.Quality));
             }
             return sum;
         }

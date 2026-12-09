@@ -1,0 +1,144 @@
+using NUnit.Framework;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Economy;
+using WoodWorkshop.Core.Production;
+
+namespace WoodWorkshop.Tests
+{
+    /// <summary>
+    /// The second half of the chain: sanding, fluting, waxing, bundling. All four work on the
+    /// same dowel and tell it apart by its grade, so these run against the real content files.
+    /// A recipe that demands the wrong grade would let a waxed dowel back into the sander.
+    /// </summary>
+    public sealed class GradeTests
+    {
+        ContentDatabase _content;
+        Factory _factory;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var result = ContentLoader.LoadDirectory(
+                System.IO.Path.Combine(TestPaths.ProjectRoot, "Assets", "StreamingAssets", "content"));
+
+            Assert.IsFalse(result.HasErrors, string.Join(" | ", result.Issues));
+            _content = result.Database;
+
+            _factory = new Factory { PowerSupply = 40f };
+        }
+
+        Machine Put(string kind, float x)
+        {
+            string note;
+            var machine = _factory.Place(_content, kind, x, 0f, 0f, out note);
+            Assert.IsNotNull(machine, "Nicht hingestellt: " + note);
+
+            // Half automatic machines run while somebody stands there, and in a test nobody
+            // walks, so the standing is said outright.
+            machine.Attended = true;
+            return machine;
+        }
+
+        static ItemKey Dowel(Quality grade) => new ItemKey("dowel_8x40", "spruce", grade);
+
+        [Test]
+        public void SchleifenRiffelnWachsen()
+        {
+            var sander = Put("belt_sander", 0f);
+            sander.Input.Add(Dowel(Quality.None), 4);
+            _factory.Step(_content, 120);
+
+            Assert.AreEqual(4, sander.Output.CountOf(Dowel(Quality.Sanded)), "Geschliffen wird nicht");
+            Assert.AreEqual(0, sander.Output.CountOf(Dowel(Quality.None)), "Rohe Duebel kommen zurueck");
+            Assert.Greater(sander.Output.CountOf(new ItemKey("sawdust")), 0, "Schleifen macht keinen Staub");
+
+            var press = Put("flute_press", 4f);
+            press.Input.Add(Dowel(Quality.Sanded), 4);
+            _factory.Step(_content, 120);
+
+            Assert.AreEqual(4, press.Output.CountOf(Dowel(Quality.Fluted)), "Geriffelt wird nicht");
+
+            var bath = Put("wax_bath", 8f);
+            bath.Input.Add(Dowel(Quality.Fluted), 10);
+            _factory.Step(_content, 200);
+
+            Assert.AreEqual(10, bath.Output.CountOf(Dowel(Quality.Waxed)), "Gewachst wird nicht");
+        }
+
+        /// <summary>
+        /// A grade in a recipe is a demand and not a wish. The sander takes the plain dowel and
+        /// leaves the waxed one alone, because sanding a waxed dowel is damage.
+        /// </summary>
+        [Test]
+        public void DerSchleiferNimmtKeinenGewachstenDuebel()
+        {
+            var sander = Put("belt_sander", 0f);
+            sander.Input.Add(Dowel(Quality.Waxed), 8);
+
+            _factory.Step(_content, 120);
+
+            Assert.AreEqual(8, sander.Input.CountOf(Dowel(Quality.Waxed)), "Der Gewachste wurde angefasst");
+            Assert.AreEqual(0, sander.Output.CountOf(Dowel(Quality.Sanded)));
+            Assert.AreEqual(MachineStop.NoInput, sander.Stop, "Die Maschine sagt nicht, dass ihr Holz fehlt");
+        }
+
+        /// <summary>
+        /// The bundling machine takes any grade and the bundle keeps it, which is the whole
+        /// point of Any and Keep: one recipe instead of one per grade.
+        /// </summary>
+        [Test]
+        public void DasBuendelBehaeltSeineGuete()
+        {
+            var bundler = Put("bundler", 0f);
+            bundler.Input.Add(Dowel(Quality.Waxed), 50);
+
+            _factory.Step(_content, 200);
+
+            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle", "spruce", Quality.Waxed)),
+                            "Das Buendel ist nicht gewachst");
+            Assert.AreEqual(0, bundler.Output.CountOf(new ItemKey("bundle", "spruce")),
+                            "Das Buendel hat seine Guete verloren");
+
+            // And the grade is in the money, otherwise the whole chain would be decoration.
+            var waxed = Pricing.ValueOf(new ItemKey("bundle", "spruce", Quality.Waxed), _content);
+            var plain = Pricing.ValueOf(new ItemKey("bundle", "spruce"), _content);
+
+            Assert.Greater(waxed.Cents, plain.Cents, "Gewachst bringt nicht mehr");
+        }
+
+        /// <summary>
+        /// A second line through the same machine: one plain bundle and one waxed bundle out of
+        /// one box, because every cycle asks again which grade lies there.
+        /// </summary>
+        [Test]
+        public void ZweiGueteklassenAusEinerKiste()
+        {
+            var bundler = Put("bundler", 0f);
+            bundler.Input.Add(Dowel(Quality.None), 50);
+            bundler.Input.Add(Dowel(Quality.Waxed), 50);
+
+            _factory.Step(_content, 400);
+
+            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle", "spruce")),
+                            "Kein rohes Buendel");
+            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle", "spruce", Quality.Waxed)),
+                            "Kein gewachstes Buendel");
+        }
+
+        /// <summary>
+        /// Scrap is not rubbish. Eight broken dowels become a briquette, which is what keeps a
+        /// bad run at the lathe from being a total loss.
+        /// </summary>
+        [Test]
+        public void AusschussWirdZumBrikett()
+        {
+            var press = Put("briquette_press", 0f);
+            press.Input.Add(Dowel(Quality.Scrap), 8);
+
+            _factory.Step(_content, 200);
+
+            Assert.AreEqual(1, press.Output.CountOf(new ItemKey("briquette")), "Der Ausschuss bleibt liegen");
+        }
+    }
+}

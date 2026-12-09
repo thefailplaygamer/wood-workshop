@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Core.Production;
 using WoodWorkshop.Game;
@@ -303,6 +304,39 @@ namespace WoodWorkshop.PlayTests
             Assert.IsTrue(Shop.Buy("extraction"), "Der Kauf geht nicht durch");
             Assert.AreSame(Runtime.Company.Store, Runtime.Company.Factory.Dust,
                            "Die Absaugung hängt an nichts");
+        }
+
+        /// <summary>
+        /// Sanding by hand is the first of the four steps at the workbench, and the bench only
+        /// takes the dowel that still needs it. A waxed one it leaves alone.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SchleifenVonHandGehtNurMitRohemDuebel()
+        {
+            var bench = Bench();
+            Assert.IsNotNull(bench, "Keine Werkbank in der Halle");
+
+            var pack = Player.Carry.Pack;
+            pack.Items.Clear();
+            pack.Items.Add(new ItemKey("dowel_8x40", "spruce", Quality.Waxed), 1);
+            pack.Items.Add(new ItemKey("dowel_8x40", "spruce"), 1);
+            yield return null;
+
+            pack.Selected = 0;
+            Assert.IsFalse(bench.CanInteract(Player), "Der gewachste Duebel darf auf die Werkbank");
+
+            pack.Selected = 1;
+            Assert.IsTrue(bench.CanInteract(Player), "Der rohe Duebel darf nicht auf die Werkbank");
+
+            yield return null;
+        }
+
+        static HandStation Bench()
+        {
+            foreach (var station in Object.FindObjectsByType<HandStation>(FindObjectsSortMode.None))
+                if (station.StationId == "bench") return station;
+
+            return null;
         }
     }
 }

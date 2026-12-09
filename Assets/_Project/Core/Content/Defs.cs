@@ -95,6 +95,39 @@ namespace WoodWorkshop.Core.Content
     {
         public string Item;
         public int Count = 1;
+
+        /// <summary>
+        /// The grade this part has, written out: "Sanded", "Fluted", "Waxed", "Scrap". Left out
+        /// it means the plain thing, which is what a billet or a blank always is.
+        ///
+        /// Two words mean something else. On the way in, "Any" takes whatever grade lies there
+        /// and the machine remembers it for the rest of the cycle. On the way out, "Keep" gives
+        /// back that same grade, which is how a bundle of waxed dowels stays waxed without a
+        /// recipe for every grade.
+        /// </summary>
+        public string Grade;
+
+        public bool TakesAnyGrade => Grade == "Any";
+        public bool KeepsGrade => Grade == "Keep";
+
+        /// <summary>The written grade as a number. Any and Keep are not grades, so both are None.</summary>
+        public Quality Quality
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(Grade) || TakesAnyGrade || KeepsGrade) return Quality.None;
+
+                switch (Grade)
+                {
+                    case "Scrap": return Quality.Scrap;
+                    case "Raw": return Quality.Raw;
+                    case "Sanded": return Quality.Sanded;
+                    case "Fluted": return Quality.Fluted;
+                    case "Waxed": return Quality.Waxed;
+                    default: return Quality.None;
+                }
+            }
+        }
     }
 
     public sealed class RecipeDef

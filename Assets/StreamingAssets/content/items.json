@@ -7,6 +7,7 @@
   { "Id": "firewood",  "Name": "Firewood",    "Category": "Product",      "StackSize": 40,  "Weight": 0.8,  "BaseValueCents": 8 },
   { "Id": "sawdust",   "Name": "Sawdust",    "Category": "Byproduct",    "StackSize": 100, "Weight": 0.2,  "BaseValueCents": 2, "HasWood": false, "Extracted": true },
   { "Id": "briquette", "Name": "Briquette",      "Category": "Product",      "StackSize": 50,  "Weight": 0.7,  "BaseValueCents": 45, "HasWood": false },
+  { "Id": "bundle",    "Name": "Bundle of fifty",  "Category": "Product",      "StackSize": 20,  "Weight": 2.6,  "BaseValueCents": 450 },
 
   { "Id": "axe",     "Name": "Axe",          "Category": "Tool", "StackSize": 1, "Weight": 2.4, "BaseValueCents": 600,  "HasWood": false, "Tool": "fell_speed",  "ToolValue": 1.35, "BluntPerUse": 0.012, "ToolInHand": true },
   { "Id": "chisel",  "Name": "Chisel",       "Category": "Tool", "StackSize": 1, "Weight": 0.6, "BaseValueCents": 1000, "HasWood": false, "Tool": "lathe_speed", "ToolValue": 1.25, "BluntPerUse": 0.09 },

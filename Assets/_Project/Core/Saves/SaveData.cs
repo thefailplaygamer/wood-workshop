@@ -39,6 +39,9 @@ namespace WoodWorkshop.Core.Saves
 
         public string Recipe;
         public string Wood;
+
+        /// <summary>The grade of the running cycle, for a recipe that passes one through.</summary>
+        public int Grade;
         public long Progress;
         public long Needed;
         public long TicksRun;

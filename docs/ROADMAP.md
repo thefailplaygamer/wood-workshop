@@ -123,7 +123,12 @@ Steht: Lagerregale, Absauganlage, Brikettpresse. Die Späne gehen mit der Absaug
 Maschine in die Kiste, die Regale geben der Kiste die Hälfte mehr Platz, und die Presse macht
 aus zwanzig Spänen ein Brikett, das mehr bringt als die Späne wert waren.
 
-Offen in M4: Qualitätsstufen im Verkauf, Umrüstzeiten, Vollautomaten für die restlichen Stufen.
+Steht: die zweite Hälfte der Kette. Schleifen von Hand und mit Bandschleifer oder
+Durchlaufschleifer, Riffeln mit Presse oder Automat, Wachsbad, Bündelmaschine. Alle vier
+arbeiten am selben Dübel und unterscheiden ihn an der Güte. Ausschuss geht in die Brikettpresse,
+Schwarten werden am Sägebock zu Brennholz. Spielstand Version 9.
+
+Offen in M4: Umrüstzeiten.
 
 Fertig, wenn eine Linie vom Rohling bis zur Palette ohne Spieler durchläuft.
 
