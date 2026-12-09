@@ -323,6 +323,60 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(1, there.Pack.Items.Slot(4).Count, "Der Stamm liegt im falschen Fach");
         }
 
+        /// <summary>
+        /// The same lobby over a real socket. Everything else here runs on a loopback queue, so
+        /// without this nothing would prove that two computers ever talk.
+        /// </summary>
+        [Test]
+        public void TwoProcessesFindEachOtherOverTheSocket()
+        {
+            var listening = new TcpTransport();
+            listening.Host(Protocol.MaxPlayers);
+
+            if (listening.State != LobbyState.Hosting)
+            {
+                listening.Dispose();
+                Assert.Ignore("Der Port ist belegt, das sagt nichts ueber den Code");
+                return;
+            }
+
+            var server = new NetHost();
+            server.Start(listening, _host);
+
+            var dialing = new TcpTransport();
+            var client = new NetClient();
+            client.Start(dialing, _guest, "Lucas", "127.0.0.1:" + TcpTransport.DefaultPort);
+
+            // Connecting runs on its own thread, so this waits the way the game waits: by
+            // pumping and looking again.
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (clock.Elapsed.TotalSeconds < 6.0 && !client.Seated)
+            {
+                server.Update(Protocol.SendInterval);
+                client.Update(Protocol.SendInterval);
+                System.Threading.Thread.Sleep(20);
+            }
+
+            Assert.IsTrue(client.Seated, "Ueber die Leitung kam niemand herein");
+            Assert.AreEqual(5000, _guest.Company.Wallet.Balance.Cents, "Die Werkstatt kam nicht an");
+
+            client.Want(IntentKind.Buy, "handcart");
+            clock.Restart();
+            while (clock.Elapsed.TotalSeconds < 4.0 && _host.Heard.Count == 0)
+            {
+                client.Update(Protocol.SendInterval);
+                server.Update(Protocol.SendInterval);
+                System.Threading.Thread.Sleep(20);
+            }
+
+            Assert.AreEqual(1, _host.Heard.Count, "Der Wunsch kam nicht an");
+
+            client.Stop();
+            server.Stop();
+            listening.Dispose();
+            dialing.Dispose();
+        }
+
         [Test]
         public void EveryFieldComesBackOutTheSame()
         {
