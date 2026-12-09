@@ -15,6 +15,7 @@
 
   { "Id": "extraction",   "Kind": "tool", "Name": "Dust extraction",   "PriceCents": 6700, "Effect": "dust",        "Value": 1.00, "Note": "Pulls the sawdust out of the machines into the box" },
   { "Id": "shelves",      "Kind": "tool", "Name": "Storage shelves",   "PriceCents": 5200, "Effect": "store_slots", "Value": 1.50, "Note": "Half as many stacks again fit in the box" },
+  { "Id": "shipping_ramp", "Kind": "tool", "Name": "Loading ramp",     "PriceCents": 14500, "Effect": "ramp",        "Value": 1.00, "Note": "Takes whatever is laid on it and pays for it" },
   { "Id": "barn",         "Kind": "tool", "Name": "The barn",           "PriceCents": 18000, "Effect": "room",        "Value": 1.00, "Note": "Opens the north wall, five metres more hall behind it" },
 
   { "Id": "grind_wheel",  "Kind": "tool", "Name": "Grinding wheel",     "PriceCents": 2200, "Effect": "grind_speed", "Value": 2.00, "Note": "A real wheel with a crank, sharpening goes twice as fast" },

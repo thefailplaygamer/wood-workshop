@@ -784,6 +784,7 @@ namespace WoodWorkshop.Game
                 case Holder.Pack: return member.Pack.Items;
                 case Holder.Store: return company.Store;
                 case Holder.Stand: return company.Stand;
+                case Holder.Ramp: return company.Ramp;
                 case Holder.MachineIn: return machine != null ? machine.Input : null;
                 case Holder.MachineOut: return machine != null ? machine.Output : null;
                 default: return null;
@@ -802,7 +803,12 @@ namespace WoodWorkshop.Game
             var all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
             for (int i = 0; i < all.Length; i++)
             {
-                bool right = where == (int)Holder.Store ? all[i] is Crate : all[i] is SalesStand;
+                bool right;
+
+                if (where == (int)Holder.Store) right = all[i] is Crate;
+                else if (where == (int)Holder.Ramp) right = all[i] is ShippingRamp;
+                else right = all[i] is SalesStand;
+
                 if (!right) continue;
                 if ((all[i].transform.position - avatar.transform.position).sqrMagnitude < 16f) return true;
             }

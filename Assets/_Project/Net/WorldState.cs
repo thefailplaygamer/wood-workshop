@@ -33,6 +33,9 @@ namespace WoodWorkshop.Net
             WriteOrders(company, writer);
             WriteHands(company, writer);
             WriteMarket(company, writer);
+            WriteInventory(company.Ramp, writer);
+            writer.Int(company.Shipped);
+            writer.Long(company.ShippedCents);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -75,6 +78,9 @@ namespace WoodWorkshop.Net
             ReadOrders(company, reader);
             ReadHands(company, reader);
             ReadMarket(company, reader);
+            ReadInventory(company.Ramp, reader);
+            company.Shipped = reader.Int();
+            company.ShippedCents = reader.Long();
 
             int count = reader.Byte();
             var members = new List<CrewMember>();

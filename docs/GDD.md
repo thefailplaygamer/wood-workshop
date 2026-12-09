@@ -358,6 +358,16 @@ zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei Stunden
 Holz kaufen statt holen wird in Akt III freigeschaltet, bleibt aber immer teurer als selbst
 fällen. Es ist eine Bequemlichkeit für Spieler, die lieber in der Halle bleiben, keine Abkürzung.
 
+## Die Rampe
+
+Der Stand ist Handarbeit: hinlegen, Knopf drücken, Geld nehmen. Irgendwann ist das die letzte
+Handarbeit, die übrig ist, und dann kauft man die Rampe im Hof. Was darauf liegt, wird abgeholt
+und bezahlt, ohne dass jemand etwas drückt, auch nachts.
+
+Sie zahlt 86 Prozent von dem, was der Stand zahlt. Damit ist die Entscheidung echt: wer Zeit hat,
+geht zum Stand, wer eine Linie hat, lässt sie auf die Rampe laufen. Ein Band darf dort enden,
+und damit läuft der Betrieb zum ersten Mal von der Säge bis zum Geld ohne eine Hand.
+
 ## Was der Handel heute zahlt
 
 Der Preis steht nicht fest. Jede Ware hat eine Laune, die alle zwei Stunden neu ist, zwischen

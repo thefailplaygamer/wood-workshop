@@ -160,6 +160,11 @@ namespace WoodWorkshop.Core.Saves
         public int OrdersWritten;
         public List<SavedOrder> Orders = new List<SavedOrder>();
 
+        public List<SavedStack> Ramp = new List<SavedStack>();
+        public long RampTicks;
+        public int Shipped;
+        public long ShippedCents;
+
         public long MarketRound;
         public List<SavedGlut> Market = new List<SavedGlut>();
 

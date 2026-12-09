@@ -98,6 +98,7 @@ namespace WoodWorkshop.Game
             for (int i = 0; i < ticks; i++)
             {
                 Company.Hands.Step(Company, Content, 1);
+                Core.Economy.Shipping.Step(Company, Content, 1);
                 Company.Factory.Step(Content, 1);
                 Company.Conveyors.Step(Content, Company.Factory, Belts.Ends, 1);
             }

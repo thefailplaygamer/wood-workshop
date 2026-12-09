@@ -360,6 +360,20 @@ jemand mit F hin, dreht sie mit R und stellt sie mit E ab. Grün heißt, sie dar
 Gast läuft dasselbe lokal, der Wunsch geht aber als Absicht an den Gastgeber, und der prüft den
 Abstand und die Fläche noch einmal, bevor er sie wirklich verschiebt.
 
+## Rampe
+
+Die Rampe ist ein Kauf, kein Gegenstand, und wird wie Regale und Scheune beim Kauf in die Welt
+gebaut. Ihr Platz ist eine eigene Inventarliste, kein Lager: was darauf liegt, ist verkauft und
+innerhalb von Sekunden weg. Ein Stück alle drei Takte, damit eine Linie, die mehr schafft, sich
+sichtbar auf der Rampe stapelt.
+
+Bezahlt wird mit 86 Prozent des Marktpreises. Weniger als der Stand, und das ist der ganze Punkt:
+der Stand lohnt die Zeit, die Rampe lohnt die Linie. Was über die Rampe geht, drückt den Preis
+genauso wie ein Verkauf am Stand.
+
+Ein Band darf auf der Rampe enden, `WorldEnds` kennt sie neben Kiste und Stand. In der Nacht
+verlädt die Schicht weiter. Spielstand Version 15.
+
 ## Preise
 
 Der Preis einer Ware ist der Grundwert mal Holz mal Güte, und darüber liegt der Markt. Der Markt

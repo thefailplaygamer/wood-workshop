@@ -601,6 +601,7 @@ namespace WoodWorkshop.Game
         {
             Crate _crate;
             SalesStand _stand;
+            ShippingRamp _ramp;
 
             public Inventory Taking(float x, float z, float height)
             {
@@ -610,8 +611,11 @@ namespace WoodWorkshop.Game
                 if (_crate == null) _crate = Object.FindAnyObjectByType<Crate>();
                 if (_stand == null) _stand = Object.FindAnyObjectByType<SalesStand>();
 
+                if (_ramp == null) _ramp = Object.FindAnyObjectByType<ShippingRamp>();
+
                 if (Near(_crate, x, z)) return runtime.Company.Store;
                 if (Near(_stand, x, z)) return runtime.Company.Stand;
+                if (Near(_ramp, x, z)) return runtime.Company.Ramp;
 
                 return null;
             }

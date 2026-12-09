@@ -52,6 +52,7 @@ namespace WoodWorkshop.Core.Simulation
             for (long i = 0; i < ticks; i++)
             {
                 company.Hands.Step(company, content, 1);
+                Economy.Shipping.Step(company, content, 1);
                 company.Factory.Step(content, 1);
                 company.Conveyors.Step(content, company.Factory, ends, 1);
             }

@@ -385,5 +385,33 @@ namespace WoodWorkshop.PlayTests
 
             yield return null;
         }
+
+        /// <summary>
+        /// The ramp is built the moment it is bought, it stands in the yard, and what is laid
+        /// on it leaves while the game runs.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DieRampeStehtImHofUndVerladet()
+        {
+            Assert.IsNull(Object.FindAnyObjectByType<ShippingRamp>(), "Die Rampe steht ungekauft da");
+
+            Runtime.Company.UnlockedUpgrades.Add(Core.CompanyState.RampUpgrade);
+            Runtime.Company.Fitting();
+            WorldBuilder.Fit(Runtime);
+            yield return null;
+
+            var ramp = Object.FindAnyObjectByType<ShippingRamp>();
+            Assert.IsNotNull(ramp, "Die Rampe wurde nicht gebaut");
+            Assert.Greater(ramp.transform.position.x, 2f, "Sie steht nicht im Hof");
+
+            Runtime.Company.Ramp.Add(new ItemKey("dowel_8x40", "spruce"), 5);
+            StringAssert.Contains("[E]", ramp.Prompt(Bootstrap.Player));
+
+            Runtime.Advance(5 * Core.Economy.Shipping.TicksPerPiece);
+            yield return null;
+
+            Assert.AreEqual(0, Runtime.Company.Ramp.TotalItems, "Es liegt noch etwas auf der Rampe");
+            Assert.Greater(Runtime.Company.Wallet.Balance.Cents, 0, "Die Rampe hat nichts gebracht");
+        }
     }
 }

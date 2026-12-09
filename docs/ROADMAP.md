@@ -175,8 +175,11 @@ verschneidet jedes zwölfte Stück, der Geselle kaum etwas. Spielstand Version 1
 Steht: Marktpreise. Jede Ware hat eine Laune, die alle zwei Stunden neu gezogen wird, und wer
 alles auf einmal abgibt, drückt den Preis dieser Ware selbst. Spielstand Version 14.
 
-Offen in M6: Wegfindung, damit jemand quer durch die Halle läuft, Versandrampe,
-Meisterbrief-Perks.
+Steht: die Versandrampe im Hof. Ein Kauf, der in die Welt gebaut wird, nimmt alles ab, was darauf
+liegt, zahlt 86 Prozent vom Standpreis und verlädt auch nachts. Ein Band darf darauf enden.
+Spielstand Version 15.
+
+Offen in M6: Wegfindung, damit jemand quer durch die Halle läuft, Meisterbrief-Perks.
 
 
 Lehrlinge mit Wegfindung, Lohn, Fertigkeitsniveau und Fehlern. Auftragstafel mit Fristen in

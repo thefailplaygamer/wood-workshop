@@ -1014,6 +1014,43 @@ namespace WoodWorkshop.Dev
                     console.Print(id + " bei " + (int)(company.Edge(id) * 100f) + " Prozent");
                 });
 
+            CommandRegistry.Add("rampe",
+                "rampe [<ware> <menge>]",
+                "Baut die Rampe und legt etwas darauf",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    company.Cheated = true;
+
+                    if (!company.HasRamp)
+                    {
+                        company.UnlockedUpgrades.Add(CompanyState.RampUpgrade);
+                        company.Fitting();
+                        console.Print("Rampe steht im Hof");
+                    }
+
+                    if (args.Length > 2)
+                    {
+                        int pieces;
+                        if (!int.TryParse(args[2], out pieces))
+                        {
+                            console.Print("Das ist keine Menge: " + args[2]);
+                            return;
+                        }
+
+                        var key = new ItemKey(args[1], "spruce");
+                        int left = company.Ramp.Add(key, pieces);
+                        console.Print((pieces - left) + " draufgelegt");
+                    }
+
+                    console.Print(company.Ramp.TotalItems + " liegen bereit, " +
+                                  company.Shipped + " raus fuer " +
+                                  new Core.Economy.Money(company.ShippedCents));
+                });
+
             CommandRegistry.Add("markt",
                 "markt [liste|runde|abnehmen <ware> <menge>]",
                 "Zeigt die Preise und laesst den Handel abnehmen",

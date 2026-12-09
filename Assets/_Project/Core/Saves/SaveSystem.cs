@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 14;
+        public const int CurrentSchemaVersion = 15;
 
         public static void Save(string path, SaveData data)
         {
@@ -264,6 +264,18 @@ namespace WoodWorkshop.Core.Saves
                 {
                     if (root["MarketRound"] == null) root["MarketRound"] = 0;
                     if (root["Market"] == null) root["Market"] = new JArray();
+                }
+            },
+
+            // Version 15 brought the ramp in the yard. A workshop from before has none, and an
+            // empty ramp is the same thing as no ramp.
+            {
+                15, root =>
+                {
+                    if (root["Ramp"] == null) root["Ramp"] = new JArray();
+                    if (root["RampTicks"] == null) root["RampTicks"] = 0;
+                    if (root["Shipped"] == null) root["Shipped"] = 0;
+                    if (root["ShippedCents"] == null) root["ShippedCents"] = 0;
                 }
             },
 

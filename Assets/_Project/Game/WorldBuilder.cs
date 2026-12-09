@@ -160,6 +160,9 @@ namespace WoodWorkshop.Game
 
             if (runtime.Company.IsUnlocked(Shelves) && Named(root, "Shelves") == null)
                 Racks(root);
+
+            if (runtime.Company.HasRamp && Named(root, "Ramp") == null)
+                Ramp(root);
         }
 
         /// <summary>A child of the world by name, so a part is built only once.</summary>
@@ -271,6 +274,36 @@ namespace WoodWorkshop.Game
         /// Finished pieces need a spot that lies inside the room. Taking it from the station's
         /// own facing put them in the north wall, where nobody could reach them.
         /// </summary>
+        /// <summary>
+        /// The loading ramp, out in the yard east of the door, where a lorry could actually
+        /// pull up. Low enough to walk onto, so a belt can end on it.
+        /// </summary>
+        static void Ramp(Transform root)
+        {
+            var ramp = new GameObject("Ramp").transform;
+            ramp.SetParent(root, false);
+
+            Box(ramp, "Bed", new Vector3(4.6f, 0.45f, -4.2f), new Vector3(2.4f, 0.9f, 1.8f),
+                Materials.Concrete);
+
+            Box(ramp, "Edge", new Vector3(4.6f, 0.94f, -5.05f), new Vector3(2.4f, 0.08f, 0.12f),
+                Materials.Metal);
+
+            Box(ramp, "Post left", new Vector3(3.5f, 1.4f, -4.2f), new Vector3(0.12f, 1.0f, 0.12f),
+                Materials.Metal);
+
+            Box(ramp, "Post right", new Vector3(5.7f, 1.4f, -4.2f), new Vector3(0.12f, 1.0f, 0.12f),
+                Materials.Metal);
+
+            Box(ramp, "Roof", new Vector3(4.6f, 1.95f, -4.2f), new Vector3(2.6f, 0.08f, 2.0f),
+                Materials.Metal);
+
+            var spot = Box(ramp, "Spot", new Vector3(4.6f, 1.0f, -4.2f), new Vector3(2.2f, 0.12f, 1.6f),
+                           Materials.DarkWood);
+
+            spot.AddComponent<ShippingRamp>();
+        }
+
         /// <summary>
         /// The board beside the door, on the inside of the south wall. Flat against the wall,
         /// so it takes no floor and nothing has to be reserved for it.

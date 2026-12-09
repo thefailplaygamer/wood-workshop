@@ -46,6 +46,11 @@ namespace WoodWorkshop.Core.Saves
                     Taken = order.Taken
                 });
 
+            Write(data.Ramp, company.Ramp);
+            data.RampTicks = company.RampTicks;
+            data.Shipped = company.Shipped;
+            data.ShippedCents = company.ShippedCents;
+
             data.MarketRound = company.Market.Round;
 
             foreach (var pair in company.Market.Sold)
@@ -269,6 +274,11 @@ namespace WoodWorkshop.Core.Saves
             if (data.Edges != null)
                 foreach (var edge in data.Edges)
                     company.SetEdge(edge.Item, edge.Edge);
+
+            Read(company.Ramp, data.Ramp);
+            company.RampTicks = data.RampTicks;
+            company.Shipped = data.Shipped;
+            company.ShippedCents = data.ShippedCents;
 
             company.Market.Clear();
             company.Market.Round = data.MarketRound;

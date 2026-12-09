@@ -24,6 +24,25 @@ namespace WoodWorkshop.Core
         /// <summary>The board by the door. Only the host writes on it.</summary>
         public readonly Economy.OrderBoard Orders = new Economy.OrderBoard();
 
+        /// <summary>The purchase that puts the ramp in the yard.</summary>
+        public const string RampUpgrade = "shipping_ramp";
+
+        /// <summary>Whether the yard has a ramp at all.</summary>
+        public bool HasRamp => IsUnlocked(RampUpgrade);
+
+        /// <summary>
+        /// What lies on the ramp, waiting to be taken away. Not a store: anything put here is
+        /// sold, and it is gone within seconds.
+        /// </summary>
+        public Inventory Ramp;
+
+        /// <summary>Ticks saved up towards the next piece leaving.</summary>
+        public long RampTicks;
+
+        /// <summary>How much has gone out over the ramp, and what it brought in.</summary>
+        public int Shipped;
+        public long ShippedCents;
+
         /// <summary>What the trade pays today, and what it has had enough of.</summary>
         public readonly Economy.Market Market = new Economy.Market();
 
@@ -80,6 +99,7 @@ namespace WoodWorkshop.Core
             Store = new Inventory(48, content);
             Crew = new Crew(content);
             Stand = new Inventory(12, content);
+            Ramp = new Inventory(12, content);
             UnlockedWoods.Add("spruce");
             Fitting();
         }

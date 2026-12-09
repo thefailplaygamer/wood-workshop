@@ -21,6 +21,7 @@ namespace WoodWorkshop.UI
             go.AddComponent<MachinePanel>();
             go.AddComponent<StandPanel>();
             go.AddComponent<OrderPanel>();
+            go.AddComponent<RampPanel>();
             go.AddComponent<Hotbar>();
             go.AddComponent<MainMenu>();
             Object.DontDestroyOnLoad(go);
