@@ -418,8 +418,21 @@ mehr als fünfunddreißig Zentimeter auseinander liegen, stören sich nicht: ein
 ein Band hinweggehen. Getragen wird wie eine Maschine, mit F, gedreht mit R, höher mit T und
 tiefer mit Z, abgelegt mit E.
 
-Transport steht im Spielstand, Version 6, mit Position, Höhe, dem angesammelten Rest des Takts
-und allen Paketen samt Fach. Eine Rutsche, die flach zurückkommt, hätte aufgehört zu laufen.
+Wo Linien zusammenkommen, entscheidet die Art des Abschnitts. Ein gewöhnlicher gibt an den
+ersten weiter, der Platz hat. Eine Weiche gibt abwechselnd, und zwar ab dem, der nach dem
+letzten kommt, damit ein Stau auf der einen Seite die andere nicht anhält. Eine
+Zusammenführung nimmt auf jedem freien Fach an, nicht nur hinten, damit drei Linien im selben
+Takt abgeben können. Ein Sortierer liest das Paket: was eingestellt ist, fährt gerade weiter
+und wartet notfalls darauf, der Rest geht zur Seite. Gerade weiter ist der Abschnitt mit
+derselben Vierteldrehung, zur Seite der andere.
+
+Ein Sortierer ohne Einstellung schickt alles zur Seite. Raten wäre schlimmer, und wer nichts
+eingestellt hat, hat auch nichts gemeint.
+
+Transport steht im Spielstand, Version 7, mit Position, Höhe, dem angesammelten Rest des Takts,
+der Reihe der Weiche, der Einstellung des Sortierers und allen Paketen samt Fach. Eine Rutsche,
+die flach zurückkommt, hätte aufgehört zu laufen, und ein Sortierer, der seine Einstellung
+vergisst, sortiert nach dem Laden falsch.
 
 ## Oracle-Cloud-Server
 

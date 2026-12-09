@@ -82,6 +82,27 @@ namespace WoodWorkshop.Tests
                 PriceCents = 100, Length = 1.5f, Slots = 6, SlotThousandths = 1000, NeedsSlope = true
             });
 
+            db.Add(new BeltDef
+            {
+                Id = "merger", Name = "Merger", Level = AutomationLevel.FullAuto,
+                PriceCents = 400, Length = 0.8f, Slots = 3, SlotThousandths = 1000,
+                Junction = Junction.Merge
+            });
+
+            db.Add(new BeltDef
+            {
+                Id = "splitter", Name = "Splitter", Level = AutomationLevel.FullAuto,
+                PriceCents = 400, Length = 0.8f, Slots = 3, SlotThousandths = 1000,
+                Junction = Junction.Split
+            });
+
+            db.Add(new BeltDef
+            {
+                Id = "sorter", Name = "Sorter", Level = AutomationLevel.FullAuto,
+                PriceCents = 400, Length = 0.8f, Slots = 3, SlotThousandths = 1000,
+                Junction = Junction.Sort
+            });
+
             return db;
         }
 
@@ -364,6 +385,190 @@ namespace WoodWorkshop.Tests
 
             Assert.AreEqual(a.Load[0].Slot, b.Load[0].Slot, "Vier Takte sind nicht viermal einer");
             Assert.AreEqual(a.Carry, b.Carry);
+        }
+
+        /// <summary>
+        /// A switch sends the pieces to both lines in turn. One line only would be a section
+        /// with an extra price tag.
+        /// </summary>
+        [Test]
+        public void DieWeicheSchicktAbwechselndNachLinksUndRechts()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+            var ends = new Ends();
+
+            // The switch carries north, one line goes on north, the other east.
+            var switcher = Lay(belts, content, factory, "splitter", 0f, 0f);
+            var ahead = Lay(belts, content, factory, "motor_belt", 0f, 1.4f);
+            var aside = Lay(belts, content, factory, "motor_belt", 1.2f, 0.65f, 90f);
+
+            int straight = 0;
+            int sideways = 0;
+
+            // Four pieces, one at a time, both lines kept clear so nothing jams.
+            for (int round = 0; round < 4; round++)
+            {
+                Assert.AreEqual(0, belts.PutOn(content, switcher, new ItemKey("blank", "spruce"), 1));
+                belts.Step(content, factory, ends, 4);
+
+                straight += ahead.Load.Count;
+                sideways += aside.Load.Count;
+
+                ahead.Load.Clear();
+                aside.Load.Clear();
+            }
+
+            Assert.AreEqual(2, straight, "Nicht die Hälfte nach vorne");
+            Assert.AreEqual(2, sideways, "Nicht die Hälfte zur Seite");
+        }
+
+        /// <summary>Two lines into one, and nothing of either is lost.</summary>
+        [Test]
+        public void DieZusammenfuehrungNimmtVonBeidenSeiten()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+            var ends = new Ends { Box = new Inventory(8, content), BoxX = 0f, BoxZ = 1.3f };
+
+            var merger = Lay(belts, content, factory, "merger", 0f, 0f);
+            var left = Lay(belts, content, factory, "motor_belt", -1.2f, -0.4f, 90f);
+            var right = Lay(belts, content, factory, "motor_belt", 0f, -1.4f);
+
+            belts.PutOn(content, left, new ItemKey("blank", "spruce"), 1);
+            belts.PutOn(content, right, new ItemKey("billet", "spruce"), 1);
+
+            belts.Step(content, factory, ends, 20);
+
+            Assert.AreEqual(1, ends.Box.CountOf(new ItemKey("blank", "spruce")),
+                            "Von links ist nichts angekommen");
+            Assert.AreEqual(1, ends.Box.CountOf(new ItemKey("billet", "spruce")),
+                            "Von rechts ist nichts angekommen");
+            Assert.AreEqual(0, ends.Fallen.Count, "Etwas ist heruntergefallen");
+        }
+
+        /// <summary>
+        /// Both feeds hand over in the same tick. A plain section only takes at its back, so
+        /// one of the two would have to wait, and that is the whole reason a merger exists.
+        /// </summary>
+        [Test]
+        public void ZweiLinienGebenImSelbenTaktAb()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+            var ends = new Ends();
+
+            var merger = Lay(belts, content, factory, "merger", 0f, 0f);
+            var left = Lay(belts, content, factory, "motor_belt", -1.2f, -0.4f, 90f);
+            var right = Lay(belts, content, factory, "motor_belt", 0f, -1.4f);
+
+            // Both pieces at the front of their section, so both hand over next tick.
+            left.Load.Add(new Ride { Key = new ItemKey("blank", "spruce"), Count = 1, Slot = 5 });
+            right.Load.Add(new Ride { Key = new ItemKey("billet", "spruce"), Count = 1, Slot = 5 });
+
+            belts.Step(content, factory, ends, 1);
+
+            Assert.AreEqual(2, merger.Load.Count, "Einer musste warten");
+            Assert.AreEqual(0, left.Load.Count);
+            Assert.AreEqual(0, right.Load.Count);
+        }
+
+        /// <summary>
+        /// The sorter reads what rides past: what is set goes straight on, the rest to the
+        /// side. Nothing is thrown away, and a full line makes a jam and not a loss.
+        /// </summary>
+        [Test]
+        public void DerSortiererSchicktDasEingestellteGeradeaus()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+            var ends = new Ends();
+
+            var sorter = Lay(belts, content, factory, "sorter", 0f, 0f);
+            var ahead = Lay(belts, content, factory, "motor_belt", 0f, 1.4f);
+            var aside = Lay(belts, content, factory, "motor_belt", 1.2f, 0.65f, 90f);
+
+            sorter.Wanted = "blank";
+
+            belts.PutOn(content, sorter, new ItemKey("blank", "spruce"), 1);
+            belts.Step(content, factory, ends, 3);
+
+            Assert.AreEqual(1, ahead.Load.Count, "Das Eingestellte fährt nicht gerade weiter");
+            Assert.AreEqual(0, aside.Load.Count);
+
+            ahead.Load.Clear();
+
+            belts.PutOn(content, sorter, new ItemKey("billet", "spruce"), 1);
+            belts.Step(content, factory, ends, 3);
+
+            Assert.AreEqual(0, ahead.Load.Count, "Der Rest fährt trotzdem gerade weiter");
+            Assert.AreEqual(1, aside.Load.Count, "Der Rest geht nicht zur Seite");
+        }
+
+        /// <summary>
+        /// A sorter with nobody telling it anything behaves like a section. Guessing would be
+        /// worse than carrying on.
+        /// </summary>
+        [Test]
+        public void EinSortiererOhneEinstellungSchicktAllesZurSeite()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+            var ends = new Ends();
+
+            var sorter = Lay(belts, content, factory, "sorter", 0f, 0f);
+            var aside = Lay(belts, content, factory, "motor_belt", 1.2f, 0.65f, 90f);
+
+            belts.PutOn(content, sorter, new ItemKey("blank", "spruce"), 1);
+            belts.Step(content, factory, ends, 3);
+
+            Assert.AreEqual(1, aside.Load.Count, "Ohne Einstellung bleibt alles liegen");
+            Assert.AreEqual(0, ends.Fallen.Count, "Ohne Einstellung geht etwas verloren");
+        }
+
+        /// <summary>
+        /// What is set waits for its own line. Sending it to the side would mean a sorter in
+        /// front of a jam quietly sorts wrong.
+        /// </summary>
+        [Test]
+        public void DasEingestellteWartetAufSeineLinie()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+            var ends = new Ends();
+
+            var sorter = Lay(belts, content, factory, "sorter", 0f, 0f);
+            var ahead = Lay(belts, content, factory, "motor_belt", 0f, 1.4f);
+            var aside = Lay(belts, content, factory, "motor_belt", 1.2f, 0.65f, 90f);
+
+            sorter.Wanted = "blank";
+
+            // A full crate at the end of the line ahead, and the line full to the back. Now it
+            // really stands still, instead of making room again next tick.
+            ends.Box = new Inventory(1, content);
+            ends.BoxX = 0f;
+            ends.BoxZ = 2.45f;
+            ends.Box.Add(new ItemKey("billet", "spruce"), 8);
+
+            for (int slot = 0; slot < 6; slot++)
+                ahead.Load.Add(new Ride
+                {
+                    Key = new ItemKey("blank", "spruce"), Count = 1, Slot = 5 - slot
+                });
+
+            belts.PutOn(content, sorter, new ItemKey("blank", "spruce"), 1);
+            belts.Step(content, factory, ends, 4);
+
+            Assert.AreEqual(6, ahead.Load.Count, "Die Linie davor ist doch nicht verstopft");
+            Assert.AreEqual(1, sorter.Load.Count, "Es ist trotzdem losgefahren");
+            Assert.AreEqual(0, aside.Load.Count, "Falsch sortiert, nur weil vorne etwas stand");
+            Assert.AreEqual(BeltStop.Blocked, sorter.Stop);
         }
     }
 }

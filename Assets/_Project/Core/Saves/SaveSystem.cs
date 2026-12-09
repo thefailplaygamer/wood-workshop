@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 6;
+        public const int CurrentSchemaVersion = 7;
 
         public static void Save(string path, SaveData data)
         {
@@ -165,6 +165,23 @@ namespace WoodWorkshop.Core.Saves
                 6, root =>
                 {
                     if (root["Belts"] == null) root["Belts"] = new JArray();
+                }
+            },
+
+            // Version 7 added the junctions. A section from before is a plain one: it waits for
+            // no turn and sorts nothing, which is exactly what those two numbers say when they
+            // are not there.
+            {
+                7, root =>
+                {
+                    var belts = root["Belts"] as JArray;
+                    if (belts == null) return;
+
+                    foreach (var belt in belts)
+                    {
+                        if (belt["Turn"] == null) belt["Turn"] = 0;
+                        if (belt["Wanted"] == null) belt["Wanted"] = "";
+                    }
                 }
             },
         };

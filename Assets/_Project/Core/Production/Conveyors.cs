@@ -40,6 +40,9 @@ namespace WoodWorkshop.Core.Production
 
         public float PowerUse { get; private set; }
 
+        /// <summary>Scratch list for the sections at one end. Kept so a tick allocates nothing.</summary>
+        readonly List<Belt> _reach = new List<Belt>();
+
         public int Count => _belts.Count;
         public Belt At(int index) => _belts[index];
         public IEnumerable<Belt> All => _belts;
@@ -388,14 +391,27 @@ namespace WoodWorkshop.Core.Production
             float x, z;
             Handover(belt, def, out x, out z);
 
-            var next = Next(content, belt, x, z);
-            if (next != null)
+            Nexts(content, belt, x, z, _reach);
+
+            if (_reach.Count > 0)
             {
+                var next = Pick(content, belt, def, ride, _reach);
+
+                // Everything at the end is full or wrong. Then it waits, because a parcel that
+                // cannot go on is a jam and not a loss.
+                if (next == null) return 0;
+
                 var nextDef = content.Belt(next.KindId);
                 if (nextDef == null) return 0;
-                if (next.Taken(0)) return 0;
 
-                next.Load.Add(new Ride { Key = ride.Key, Count = ride.Count, Slot = 0, Fresh = true });
+                int slot = Room(nextDef, next);
+                if (slot < 0) return 0;
+
+                next.Load.Add(new Ride
+                {
+                    Key = ride.Key, Count = ride.Count, Slot = slot, Fresh = true
+                });
+
                 Sort(next);
                 return ride.Count;
             }
@@ -448,6 +464,100 @@ namespace WoodWorkshop.Core.Production
         }
 
         /// <summary>The spot just past the end, where the next thing has to be.</summary>
+        /// <summary>
+        /// Which of the sections at the end gets this parcel. A plain section hands to the
+        /// first that has room, a switch takes turns, and a sorter reads the parcel.
+        /// </summary>
+        Belt Pick(ContentDatabase content, Belt belt, BeltDef def, Ride ride, List<Belt> ends)
+        {
+            if (ends.Count == 1) return Room(content, ends[0]) >= 0 ? ends[0] : null;
+
+            switch (def != null ? def.Junction : Junction.None)
+            {
+                case Junction.Split:
+                {
+                    // In turn, starting after the one that got the last parcel. A switch in
+                    // front of a jam does not stop the other side.
+                    for (int i = 0; i < ends.Count; i++)
+                    {
+                        int at = (belt.Turn + i) % ends.Count;
+                        if (Room(content, ends[at]) < 0) continue;
+
+                        belt.Turn = (at + 1) % ends.Count;
+                        return ends[at];
+                    }
+
+                    return null;
+                }
+
+                case Junction.Sort:
+                {
+                    bool match = !string.IsNullOrEmpty(belt.Wanted) && ride.Key.ItemId == belt.Wanted;
+
+                    // Straight on is the section that carries the same way as the sorter.
+                    var straight = Straight(content, belt, ends);
+                    var side = Other(ends, straight);
+
+                    var first = match ? straight : side;
+                    var second = match ? side : straight;
+
+                    // What matches goes straight on and waits for it. What does not goes to
+                    // the side, and if there is no side it stays put, or a sorter without a
+                    // second line would quietly throw the rest away.
+                    if (first != null && Room(content, first) >= 0) return first;
+                    if (!match && second != null && Room(content, second) >= 0) return second;
+
+                    return null;
+                }
+
+                default:
+                {
+                    for (int i = 0; i < ends.Count; i++)
+                        if (Room(content, ends[i]) >= 0) return ends[i];
+
+                    return null;
+                }
+            }
+        }
+
+        /// <summary>The section at the end that carries the same way as this one.</summary>
+        Belt Straight(ContentDatabase content, Belt belt, List<Belt> ends)
+        {
+            float quarter = Factory.Quarter(belt.Yaw);
+
+            for (int i = 0; i < ends.Count; i++)
+                if (Factory.Quarter(ends[i].Yaw) == quarter) return ends[i];
+
+            return null;
+        }
+
+        static Belt Other(List<Belt> ends, Belt not)
+        {
+            for (int i = 0; i < ends.Count; i++)
+                if (!ReferenceEquals(ends[i], not)) return ends[i];
+
+            return null;
+        }
+
+        /// <summary>
+        /// Which slot a parcel can land on. A plain section only takes at its back, a merger
+        /// takes anywhere there is room, so three lines can hand over in the same tick.
+        /// </summary>
+        static int Room(BeltDef def, Belt belt)
+        {
+            if (def == null || belt == null) return -1;
+
+            if (def.Junction != Junction.Merge) return belt.Taken(0) ? -1 : 0;
+
+            for (int slot = 0; slot < def.Slots; slot++)
+                if (!belt.Taken(slot)) return slot;
+
+            return -1;
+        }
+
+        int Room(ContentDatabase content, Belt belt) =>
+            Room(content.Belt(belt.KindId), belt);
+
         public static void Handover(Belt belt, BeltDef def, out float x, out float z)
         {
             belt.End(def, out x, out z);
@@ -491,6 +601,40 @@ namespace WoodWorkshop.Core.Production
             }
 
             return found;
+        }
+
+        /// <summary>
+        /// Every section whose start lies at this point, nearest first. A plain section only
+        /// ever uses the first one; a switch and a sorter need to see all of them.
+        /// </summary>
+        public void Nexts(ContentDatabase content, Belt belt, float x, float z, List<Belt> into)
+        {
+            if (into == null) return;
+            into.Clear();
+
+            float reach = Together * Together;
+
+            for (int i = 0; i < _belts.Count; i++)
+            {
+                var other = _belts[i];
+                if (ReferenceEquals(other, belt)) continue;
+
+                var def = content.Belt(other.KindId);
+                if (def == null) continue;
+                if (Away(other.Height, belt.Height) > 0.45f) continue;
+
+                float sx, sz;
+                other.Start(def, out sx, out sz);
+
+                float dx = sx - x;
+                float dz = sz - z;
+                if (dx * dx + dz * dz > reach) continue;
+
+                into.Add(other);
+            }
+
+            // The list order decides who gets the piece when two lie equally close, and the
+            // list is the same on every machine, so two computers agree without talking.
         }
     }
 }

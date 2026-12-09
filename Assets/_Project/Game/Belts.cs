@@ -44,6 +44,10 @@ namespace WoodWorkshop.Game
             var def = Def;
             string name = def != null ? def.Display : Data.KindId;
 
+            if (def != null && def.Junction == Junction.Sort)
+                return Lang.T("prompt.sorter", name, Filter(Data, GameRuntime.Instance),
+                              Says(Data));
+
             string what = actor != null && actor.Carry != null && actor.Carry.IsCarrying
                           ? Lang.T("belt.put")
                           : Data.Load.Count > 0 ? Lang.T("belt.take") : Lang.T("belt.nothing");
@@ -51,6 +55,17 @@ namespace WoodWorkshop.Game
             if (def != null && def.NeedsCrank) what = Lang.T("belt.crank");
 
             return Lang.T("prompt.belt", name, what, Says(Data));
+        }
+
+        /// <summary>What a sorter is set to, in words.</summary>
+        public static string Filter(Belt belt, GameRuntime runtime)
+        {
+            if (belt == null || string.IsNullOrEmpty(belt.Wanted))
+                return Lang.T("belt.sorter.open");
+
+            var item = runtime != null ? runtime.Content.Item(belt.Wanted) : null;
+
+            return Lang.T("belt.sorter.set", item != null ? item.Display : belt.Wanted);
         }
 
         public static string Says(Belt belt)
@@ -103,6 +118,13 @@ namespace WoodWorkshop.Game
             if (NetGame.IsGuest && actor.IsLocal)
             {
                 NetGame.Ask(IntentKind.Use, NetId);
+                return;
+            }
+
+            var def = Def;
+            if (def != null && def.Junction == Junction.Sort)
+            {
+                Data.Wanted = Belts.Next(runtime, Data.Wanted);
                 return;
             }
 
@@ -168,6 +190,23 @@ namespace WoodWorkshop.Game
                 if (collider != null) Object.Destroy(collider);
             }
 
+            // A junction gets a post on top, so you can tell the three of them apart from the
+            // other side of the hall.
+            if (def.Junction != Junction.None)
+            {
+                var post = WorldBuilder.Box(transform, "Post", new Vector3(0f, 0.22f, 0f),
+                                            new Vector3(0.1f, 0.44f, 0.1f), Materials.Metal);
+
+                var head = WorldBuilder.Box(post.transform, "Head", new Vector3(0f, 0.3f, 0f),
+                                            new Vector3(1.6f, 0.4f, 1.6f), Mark(def.Junction));
+
+                var hit = head.GetComponent<Collider>();
+                if (hit != null) Object.Destroy(hit);
+
+                hit = post.GetComponent<Collider>();
+                if (hit != null) Object.Destroy(hit);
+            }
+
             // A handle, so you can see which end is the crank end.
             if (def.NeedsCrank)
                 WorldBuilder.Cylinder(transform, "Kurbel", new Vector3(width / 2f + 0.08f, -0.2f, -length / 2f + 0.2f),
@@ -213,6 +252,22 @@ namespace WoodWorkshop.Game
 
                 var paint = parcel.GetComponent<Renderer>();
                 if (paint != null) paint.sharedMaterial = Paint(runtime, ride.Key);
+            }
+        }
+
+        /// <summary>One colour per junction, so the shape is not the only difference.</summary>
+        static Material Mark(Junction junction)
+        {
+            switch (junction)
+            {
+                case Junction.Merge:
+                    return Materials.Flat("knoten_zusammen", new Color(0.4f, 0.6f, 0.8f));
+                case Junction.Split:
+                    return Materials.Flat("knoten_weiche", new Color(0.85f, 0.7f, 0.3f));
+                case Junction.Sort:
+                    return Materials.Flat("knoten_sortierer", new Color(0.7f, 0.45f, 0.75f));
+                default:
+                    return Materials.Metal;
             }
         }
 
@@ -280,6 +335,36 @@ namespace WoodWorkshop.Game
 
             belt.Cranked = true;
             Cranking.Add(belt);
+        }
+
+        /// <summary>
+        /// The next thing a sorter can be set to, in the order the content data lists them,
+        /// with nothing at all as the last step. A list in one place beats a panel with twenty
+        /// buttons on a box the size of a crate.
+        /// </summary>
+        public static string Next(GameRuntime runtime, string wanted)
+        {
+            if (runtime == null) return "";
+
+            var ids = new List<string>();
+
+            foreach (var pair in runtime.Content.Items)
+            {
+                var def = pair.Value;
+
+                // Tools are carried, not sorted.
+                if (def.Category == ItemCategory.Tool) continue;
+
+                ids.Add(pair.Key);
+            }
+
+            if (ids.Count == 0) return "";
+
+            int at = ids.IndexOf(wanted ?? "");
+            if (at < 0) return ids[0];
+            if (at + 1 >= ids.Count) return "";
+
+            return ids[at + 1];
         }
 
         public static string Hint

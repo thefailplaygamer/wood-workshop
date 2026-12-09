@@ -70,6 +70,12 @@ namespace WoodWorkshop.Core.Saves
         public float Height;
         public int Carry;
 
+        /// <summary>Which output a switch used last.</summary>
+        public int Turn;
+
+        /// <summary>What a sorter sends straight on. Empty means nothing is set.</summary>
+        public string Wanted = "";
+
         public List<SavedRide> Load = new List<SavedRide>();
     }
 

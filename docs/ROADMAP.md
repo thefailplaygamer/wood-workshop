@@ -108,9 +108,14 @@ gibt an den nächsten Abschnitt, in eine Maschine, in die Kiste oder auf den Bod
 Katalog, geliefert in den Hof, getragen mit F, gedreht mit R, in der Höhe verstellt mit T und Z.
 Transport steht im Spielstand, Version 6, und geht als Momentaufnahme an die Gäste.
 
+Steht: die Knotenpunkte. Zusammenführung nimmt von mehreren Linien im selben Takt, Weiche gibt
+abwechselnd auf zwei Linien, Sortierer schickt das Eingestellte gerade weiter und den Rest zur
+Seite. Eingestellt wird am Sortierer selbst, ein Druck je Gegenstand. Spielstand Version 7.
+
 Damit läuft die erste Linie: Säge, Band, Kiste, und niemand steht dabei.
 
-Offen in M4: Weichen, Sortierer, Lagerregale, Absauganlage, Späne zu Briketts, Qualitätsstufen.
+Offen in M4: Lagerregale, Absauganlage, Späne zu Briketts, Qualitätsstufen, Umrüstzeiten,
+Vollautomaten für die restlichen Stufen.
 
 Fertig, wenn eine Linie vom Rohling bis zur Palette ohne Spieler durchläuft.
 

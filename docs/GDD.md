@@ -266,6 +266,10 @@ Daraus kommt die Stufenleiter des Transports:
 | 3 | Kurbelband | läuft nur solange jemand kurbelt, einer kurbelt, einer legt nach |
 | 4 | Motorband | läuft allein, braucht Strom, kann verstopfen und klemmen |
 
+Dazu die drei Knotenpunkte, kurze Stücke mit einem farbigen Pfosten obendrauf: Zusammenführung
+nimmt mehrere Linien auf, Weiche teilt eine Linie in zwei, Sortierer liest, was vorbeifährt.
+Eingestellt wird am Gerät, ein Druck je Gegenstand, und was eingestellt ist, steht im Hinweis.
+
 Das Ziehen ist der Kern und kommt von der Seilwinde her: ein beladener Karren hat Masse, zieht
 gegen dich, rollt an einer Steigung zurück und wird zu zweit deutlich leichter. Wer gemeinsam
 zieht, kommt schneller, und das ist der eigentliche Coop-Moment vor allem anderen.

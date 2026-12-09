@@ -125,6 +125,23 @@ namespace WoodWorkshop.Core.Content
     /// Ein Abschnitt Transport: Rutsche, Kurbelband, Motorband. Alle drei sind dasselbe Stück
     /// Code mit anderen Zahlen, und genau daran hängt die Stufenleiter des Transports.
     /// </summary>
+    /// <summary>
+    /// What a section does where several lines meet. A plain one carries, the three others are
+    /// the whole of logistics: one line into two, several into one, and the one that reads what
+    /// rides past.
+    /// </summary>
+    public enum Junction
+    {
+        /// <summary>Carries. Hands over to whatever lies at its end.</summary>
+        None = 0,
+        /// <summary>Takes from several sections at once, into any free slot.</summary>
+        Merge = 1,
+        /// <summary>Hands over to the sections at its end in turn.</summary>
+        Split = 2,
+        /// <summary>Sends what matches straight on and everything else to the side.</summary>
+        Sort = 3
+    }
+
     public sealed class BeltDef
     {
         public string Id;
@@ -157,6 +174,9 @@ namespace WoodWorkshop.Core.Content
 
         /// <summary>Läuft nur, solange jemand daneben kurbelt.</summary>
         public bool NeedsCrank;
+
+        /// <summary>What happens where lines meet. A plain section just carries.</summary>
+        public Junction Junction = Junction.None;
 
         public float Width = 0.5f;
     }

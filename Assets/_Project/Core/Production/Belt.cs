@@ -57,6 +57,18 @@ namespace WoodWorkshop.Core.Production
         /// <summary>Set by the game while somebody stands at the handle and turns it.</summary>
         public bool Cranked;
 
+        /// <summary>
+        /// Which output a switch used last. Kept on the section and not worked out from the
+        /// load, so a switch keeps alternating even when a line runs empty for a while.
+        /// </summary>
+        public int Turn;
+
+        /// <summary>
+        /// What a sorter lets go straight on. Empty means nothing is set yet, and then it
+        /// behaves like a plain section, which is what a sorter nobody told anything should do.
+        /// </summary>
+        public string Wanted = "";
+
         public BeltStop Stop = BeltStop.Empty;
         public bool Running => Stop == BeltStop.Runs;
 

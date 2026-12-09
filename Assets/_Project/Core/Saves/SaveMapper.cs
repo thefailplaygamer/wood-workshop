@@ -94,7 +94,9 @@ namespace WoodWorkshop.Core.Saves
                     Z = belt.Z,
                     Yaw = belt.Yaw,
                     Height = belt.Height,
-                    Carry = belt.Carry
+                    Carry = belt.Carry,
+                    Turn = belt.Turn,
+                    Wanted = belt.Wanted ?? ""
                 };
 
                 for (int i = 0; i < belt.Load.Count; i++)
@@ -130,7 +132,9 @@ namespace WoodWorkshop.Core.Saves
                     Z = saved.Z,
                     Yaw = saved.Yaw,
                     Height = saved.Height,
-                    Carry = saved.Carry
+                    Carry = saved.Carry,
+                    Turn = saved.Turn,
+                    Wanted = saved.Wanted ?? ""
                 };
 
                 if (saved.Load != null)

@@ -188,5 +188,71 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual(0, Runtime.Company.Conveyors.Count);
             Assert.IsNull(Body(belt), "Der Körper steht noch in der Halle");
         }
+
+        /// <summary>
+        /// A sorter is set by pressing it, one item at a time, and the last press sets it back
+        /// to nothing. Everything the player needs for it sits in the prompt.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EinSortiererWirdDurchDrueckenEingestellt()
+        {
+            var sorter = Lay("sorter", 0.9f, 0f, 90f);
+            yield return null;
+
+            var body = Body(sorter);
+            Assert.IsNotNull(body, "Kein Sortierer in der Welt");
+            Assert.AreEqual("", sorter.Wanted, "Ein neuer Sortierer ist schon eingestellt");
+
+            string open = body.Prompt(Player);
+            StringAssert.Contains("Sorter", open, "Er sagt nicht, was er ist");
+
+            body.Interact(Player);
+            Assert.IsNotEmpty(sorter.Wanted, "Drücken stellt nichts ein");
+
+            string first = sorter.Wanted;
+            StringAssert.Contains(Runtime.Content.Item(first).Display, body.Prompt(Player),
+                                  "Die Einstellung steht nicht im Hinweis");
+
+            // Round and round until it is back at nothing, which has to happen.
+            int presses = 0;
+            while (sorter.Wanted.Length > 0 && presses < 40)
+            {
+                body.Interact(Player);
+                presses++;
+            }
+
+            Assert.Less(presses, 40, "Die Liste hat kein Ende");
+            Assert.AreEqual("", sorter.Wanted);
+
+            body.Interact(Player);
+            Assert.AreEqual(first, sorter.Wanted, "Danach fängt die Liste nicht wieder vorne an");
+        }
+
+        /// <summary>
+        /// Two lines into one junction and one line out, in the hall, with the player standing
+        /// somewhere else. The numbers are tested without Unity, this is about the hall really
+        /// putting the pieces in the crate.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EineZusammenfuehrungBringtBeideLinienInDieKiste()
+        {
+            // The crate sits at 2.3 / 0, so the junction looks at it from the south.
+            var merger = Lay("merger", 2.3f, -1.3f);
+            var left = Lay("motor_belt", 1.1f, -1.7f, 90f);
+            var right = Lay("motor_belt", 2.3f, -2.7f);
+
+            Runtime.Company.Conveyors.PutOn(Runtime.Content, left, new ItemKey("blank", "spruce"), 1);
+            Runtime.Company.Conveyors.PutOn(Runtime.Content, right, new ItemKey("billet", "spruce"), 1);
+
+            yield return null;
+
+            Runtime.Advance(200);
+            yield return null;
+
+            Assert.AreEqual(1, Runtime.Company.Store.CountOf(new ItemKey("blank", "spruce")),
+                            "Von links kommt nichts an, " + BeltThing.Says(left));
+            Assert.AreEqual(1, Runtime.Company.Store.CountOf(new ItemKey("billet", "spruce")),
+                            "Von rechts kommt nichts an, " + BeltThing.Says(right));
+        }
     }
 }

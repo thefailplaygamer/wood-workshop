@@ -747,7 +747,7 @@ namespace WoodWorkshop.Dev
                 });
 
             CommandRegistry.Add("band",
-                "band [liste|<kennung>|auflegen|weg|kette]",
+                "band [liste|<kennung>|auflegen|sortieren <item>|weg|kette]",
                 "Legt Transportabschnitte hin und baut eine Linie zum Ausprobieren",
                 (args, console) =>
                 {
@@ -781,7 +781,9 @@ namespace WoodWorkshop.Dev
                                               belt.Z.ToString("0.0") +
                                               "  Hoehe " + belt.Height.ToString("0.00") +
                                               "  " + BeltThing.Says(belt) +
-                                              "  " + belt.Pieces + " Teile");
+                                              "  " + belt.Pieces + " Teile" +
+                                              (string.IsNullOrEmpty(belt.Wanted)
+                                               ? "" : "  -> " + belt.Wanted));
                             }
 
                             console.Print("Baender ziehen " + belts.PowerUse.ToString("0.0") + " kW");
@@ -799,6 +801,34 @@ namespace WoodWorkshop.Dev
                                                    new ItemKey("billet", "spruce"), 2);
                             company.Cheated = true;
                             console.Print(left == 0 ? "Liegt drauf" : "Kein Platz drauf");
+                            return;
+                        }
+
+                        case "sortieren":
+                        {
+                            if (near == null)
+                            {
+                                console.Print("Kein Abschnitt in Reichweite");
+                                return;
+                            }
+
+                            var kind = runtime.Content.Belt(near.KindId);
+                            if (kind == null || kind.Junction != Junction.Sort)
+                            {
+                                console.Print("Das ist kein Sortierer");
+                                return;
+                            }
+
+                            string wish = args.Length > 2 ? args[2] : "";
+
+                            if (wish.Length > 0 && runtime.Content.Item(wish) == null)
+                            {
+                                console.Print("Unbekannter Gegenstand: " + wish);
+                                return;
+                            }
+
+                            near.Wanted = wish;
+                            console.Print(BeltThing.Filter(near, runtime));
                             return;
                         }
 
