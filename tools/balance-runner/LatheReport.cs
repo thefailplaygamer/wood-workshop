@@ -21,7 +21,7 @@ namespace WoodWorkshop.Tools
             Console.WriteLine();
             Console.WriteLine("  Spanschritt  Schritt  Striche  Weg     Ergebnis   gleichmaessig");
 
-            foreach (float step in new[] { 0.04f, 0.07f, 0.09f, 0.12f, 0.2f, 0.4f })
+            foreach (float step in new[] { 0.05f, 0.1f, 0.15f, 0.2f, 0.4f })
                 Line(step, 3f, step.ToString("0.00"));
 
             Console.WriteLine();

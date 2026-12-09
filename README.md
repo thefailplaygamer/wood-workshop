@@ -26,6 +26,8 @@ Shift       rennen
 Maus        umsehen
 1 bis 9     Fach wählen, Mausrad geht auch
 E           benutzen, halten für Arbeit an einer Station
+Maustasten  arbeiten, an jeder Station anders
+Mausrad     an der Drechselbank die Spantiefe
 G           ablegen
 F3          Konsole
 F11         Overlay
@@ -33,6 +35,14 @@ F11         Overlay
 
 Du hast neun Fächer und ein Traggewicht. Was eine Station fertigt, landet bei dir, und was nicht
 mehr passt, bleibt in ihrer Ablage liegen. Je schwerer du trägst, desto langsamer gehst du.
+
+Gearbeitet wird nicht durch Warten. Am Baum triffst du mit der Maustaste das grüne Band, am
+Sägebock ziehst du links und rechts abwechselnd, an der Werkbank triffst du eine Marke, die
+jedes Mal springt, und an der Drechselbank stellst du mit dem Mausrad die Spantiefe und führst
+mit der Maus. Jeder gute Treffer macht den nächsten schwerer, jeder Fehlschlag wieder leichter.
+
+Axt, Beitel und Säge sind Gegenstände. Sie wirken nur, solange du sie dabei hast, die Axt nur in
+der Hand. Ohne Axt fällst du mit der Faust, und das dauert.
 
 An der Drechselbank zieht die waagerechte Mausbewegung den Meißel. Ruhig und gleichmäßig gibt
 einen sauberen Dübel, grob gibt einen rauen, zu grob bricht der Rohling.

@@ -36,6 +36,10 @@ namespace WoodWorkshop.PlayTests
             Runtime.Company.Pack.Selected = 0;
             Runtime.Company.DowelsMade = 0;
             Runtime.Company.DowelsSold = 0;
+            // Upgrades and tools carry over otherwise, and then one test changes another one's
+            // walking speed or its prices.
+            Runtime.Company.UnlockedUpgrades.Clear();
+
             // Windows are static, so one test must not leave another one locked out.
             if (Crate.Open != null) Crate.Open.Close();
             if (SalesStand.Open != null) SalesStand.Open.Close();
@@ -298,7 +302,9 @@ namespace WoodWorkshop.PlayTests
             float wide = tree.SweetHalf;
             float slow = tree.Bar.Speed;
 
-            for (int i = 0; i < 4; i++)
+            Assert.IsFalse(tree.Started, "Der Takt laeuft, ohne dass jemand zugeschlagen hat");
+
+            for (int i = 0; i < 5; i++)
             {
                 while (!tree.InSweetSpot) yield return null;
                 tree.Interact(Player);
@@ -318,6 +324,10 @@ namespace WoodWorkshop.PlayTests
         {
             var tree = Object.FindFirstObjectByType<FellableTree>();
             tree.Health = 100000f;
+
+            // The first swing is free and only wakes the bar up, so it takes two to build up.
+            tree.Interact(Player);
+            yield return new WaitForSeconds(0.6f);
 
             while (!tree.InSweetSpot) yield return null;
             tree.Interact(Player);
@@ -426,16 +436,64 @@ namespace WoodWorkshop.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator ToolsMakeTheWorkFaster()
+        public IEnumerator ToolsOnlyWorkWhileYouCarryThem()
         {
-            float plain = Runtime.Company.Multiplier("lathe_speed", Runtime.Content);
-            Runtime.Company.UnlockedUpgrades.Add("sharp_chisel");
-            float sharp = Runtime.Company.Multiplier("lathe_speed", Runtime.Content);
+            Runtime.Company.Wallet.Earn(Money.FromEuro(100.0));
 
+            float plain = Runtime.Company.Power("lathe_speed", Runtime.Content);
             Assert.AreEqual(1f, plain);
-            Assert.Greater(sharp, plain, "Das Beitel wirkt nicht");
+
+            // Buying it is not enough, it has to be with you.
+            Assert.IsTrue(Runtime.Company.TryBuyUpgrade(Runtime.Content.Upgrade("sharp_chisel")),
+                          "Das Beitel laesst sich nicht kaufen");
+            Assert.IsTrue(Runtime.Company.Owns("chisel"), "Das Beitel ist nach dem Kauf nirgends");
+            Assert.Greater(Runtime.Company.Power("lathe_speed", Runtime.Content), plain,
+                           "Das Beitel im Rucksack wirkt nicht");
+
+            Runtime.Company.Pack.Items.Clear();
+            Assert.AreEqual(plain, Runtime.Company.Power("lathe_speed", Runtime.Content),
+                            "Ein verlorenes Beitel wirkt weiter");
+            Assert.IsTrue(Runtime.Company.TryBuyUpgrade(Runtime.Content.Upgrade("sharp_chisel")),
+                          "Ein verlorenes Beitel laesst sich nicht neu kaufen");
 
             yield return null;
+        }
+
+        /// <summary>
+        /// Without this the forest runs out and with it the game. A stump has to turn back into
+        /// a tree, and only count as one when it is grown.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AFelledTreeGrowsBack()
+        {
+            var grove = Grove.Instance;
+            Assert.IsNotNull(grove, "Kein Wald mit Nachwuchs");
+
+            var tree = Object.FindFirstObjectByType<FellableTree>();
+            int before = Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None).Length;
+            int growing = grove.Growing;
+
+            while (tree.Stuck) yield return null;
+            tree.Health = 0.5f;
+            tree.Interact(Player);
+
+            float waited = 0f;
+            while (waited < 6f && grove.Growing <= growing)
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.Greater(grove.Growing, growing, "Auf dem Stumpf waechst nichts nach");
+            Assert.Less(Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None).Length, before,
+                        "Der Setzling zaehlt sofort als Baum");
+
+            // The console grows them on the spot, which is also how a test gets there.
+            grove.RushAll();
+            yield return null;
+
+            Assert.AreEqual(before, Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None).Length,
+                            "Der ausgewachsene Baum laesst sich nicht faellen");
         }
 
         [UnityTest]

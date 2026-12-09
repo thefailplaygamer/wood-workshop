@@ -25,6 +25,9 @@ Traggewicht, Drechsel-Minispiel mit drehendem Rohling auf der Bank und Gleichmä
 Qualität, Verkaufsstand, der nur ausgelegte Ware verkauft, Werkzeugkatalog mit fünf Upgrades.
 Die Regeln des Minispiels liegen in `LatheJob` im Kern und werden ohne Unity simuliert.
 
+Dazu: Werkzeug als Gegenstand im Rucksack, nachwachsende Bäume, pro Station ein eigenes
+Minispiel, Umlagern per Ziehen, Töne aus Dateien mit geschriebenem Ersatz.
+
 Offen bleibt das Urteil: macht es zwanzig Minuten lang Spaß.
 
 Fertig, wenn zwanzig Minuten Spielzeit Spaß machen. Macht das Drechseln keinen Spaß, wird hier
@@ -32,6 +35,10 @@ gestoppt und das Minispiel umgebaut, nicht weitergebaut. Dieser Meilenstein ents
 ganze Spiel.
 
 Dauer: Wochen.
+
+Vor M2 steht eine Rechnung, die schon gemacht ist: ab drei Spielern ist die eine Drechselbank
+die Engstelle, weil sie sechsunddreißig von fünfundsechzig Arbeitssekunden pro Stamm hält. Eine
+zweite Drechselbank gehört deshalb früh und billig ins Spiel, vor jedem anderen Ausbau.
 
 ## M2 Coop
 

@@ -1,0 +1,160 @@
+using NUnit.Framework;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Economy;
+
+namespace WoodWorkshop.Tests
+{
+    /// <summary>
+    /// A tool only works while somebody carries it, and a lost tool can be bought again. Both
+    /// decide money and speed, so both are checked against the real content files.
+    /// </summary>
+    public sealed class ToolTests
+    {
+        ContentDatabase _content;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var result = ContentLoader.LoadDirectory(
+                System.IO.Path.Combine(TestPaths.ProjectRoot, "Assets", "StreamingAssets", "content"));
+            Assert.IsFalse(result.HasErrors, string.Join(" | ", result.Issues));
+            _content = result.Database;
+        }
+
+        CompanyState Company() => new CompanyState(_content, Money.FromEuro(500));
+
+        [Test]
+        public void TheAxeOnlyCountsInYourHand()
+        {
+            var company = Company();
+            var axe = new ItemKey("axe", null);
+
+            Assert.AreEqual(1f, company.ToolBonus("fell_speed", _content), "Ohne Axt gibt es schon einen Bonus");
+
+            company.PickUp(new ItemKey("billet", "spruce"), 1);
+            company.Pack.Selected = 0;
+            company.PickUp(axe, 1);
+
+            // Slot one holds the billet, so the axe is with us but not in hand.
+            Assert.AreEqual(1f, company.ToolBonus("fell_speed", _content), "Die Axt wirkt aus dem Rucksack");
+
+            company.Pack.Selected = 1;
+            Assert.Greater(company.ToolBonus("fell_speed", _content), 1f, "Die Axt in der Hand wirkt nicht");
+        }
+
+        [Test]
+        public void TheChiselCountsFromTheBag()
+        {
+            var company = Company();
+            company.PickUp(new ItemKey("chisel", null), 1);
+            company.PickUp(new ItemKey("blank", "spruce"), 1);
+            company.Pack.Selected = 1;
+
+            Assert.Greater(company.ToolBonus("lathe_speed", _content), 1f,
+                           "Mit dem Rohling in der Hand faellt das Beitel aus");
+        }
+
+        [Test]
+        public void ToolsInTheStoreDoNothing()
+        {
+            var company = Company();
+            company.Store.Add(new ItemKey("axe", null), 1);
+            company.Pack.Selected = 0;
+
+            Assert.AreEqual(1f, company.ToolBonus("fell_speed", _content), "Werkzeug im Lager arbeitet mit");
+            Assert.IsTrue(company.Owns("axe"), "Das Lager zaehlt nicht als Besitz");
+        }
+
+        [Test]
+        public void BuyingTheAxeHandsOverTheItem()
+        {
+            var company = Company();
+            var axe = _content.Upgrade("sharp_axe");
+            Assert.IsNotNull(axe);
+            Assert.IsTrue(axe.IsItem, "Die Axt ist kein Gegenstand");
+
+            long before = company.Wallet.Balance.Cents;
+            Assert.IsTrue(company.TryBuyUpgrade(axe));
+
+            Assert.AreEqual(before - axe.PriceCents, company.Wallet.Balance.Cents);
+            Assert.IsTrue(company.Owns("axe"), "Die Axt ist nicht da");
+            Assert.IsFalse(company.TryBuyUpgrade(axe), "Die Axt laesst sich zweimal kaufen");
+        }
+
+        [Test]
+        public void ALostAxeCanBeBoughtAgain()
+        {
+            var company = Company();
+            var axe = _content.Upgrade("sharp_axe");
+
+            Assert.IsTrue(company.TryBuyUpgrade(axe));
+            company.Pack.Items.Clear();
+
+            Assert.IsFalse(company.Owns("axe"));
+            Assert.IsTrue(company.TryBuyUpgrade(axe), "Eine verlorene Axt bleibt verloren");
+        }
+
+        /// <summary>
+        /// Crew training is not a thing, so it cannot be lost and it counts for everyone. That
+        /// is the whole difference to a tool.
+        /// </summary>
+        [Test]
+        public void CrewTrainingStaysForever()
+        {
+            var company = Company();
+            var feet = _content.Upgrade("quick_feet");
+            Assert.IsNotNull(feet);
+            Assert.IsFalse(feet.IsItem);
+
+            Assert.IsTrue(company.TryBuyUpgrade(feet));
+            Assert.Greater(company.Multiplier("walk_speed", _content), 1f);
+
+            company.Pack.Items.Clear();
+            company.Store.Clear();
+            Assert.Greater(company.Multiplier("walk_speed", _content), 1f, "Die Schulung ist weg");
+        }
+
+        [Test]
+        public void AToolUpgradeDoesNotCountAsAPermanentBonus()
+        {
+            var company = Company();
+            company.TryBuyUpgrade(_content.Upgrade("sharp_axe"));
+
+            Assert.AreEqual(1f, company.Multiplier("fell_speed", _content),
+                            "Die Axt wirkt zweimal, als Freischaltung und als Gegenstand");
+            Assert.Greater(company.Power("fell_speed", _content), 1f,
+                           "Mit Axt in der Hand muss die Arbeit schneller gehen");
+        }
+
+        [Test]
+        public void EveryToolItemHasAnEffectThatSomethingUses()
+        {
+            string[] used = { "fell_speed", "lathe_speed", "saw_speed", "carry_limit", "walk_speed", "lathe_band" };
+
+            foreach (var pair in _content.Items)
+            {
+                var item = pair.Value;
+                if (!item.IsTool) continue;
+
+                Assert.Contains(item.Tool, used, item.Id + " hat einen Effekt, den niemand liest");
+                Assert.Greater(item.ToolValue, 1f, item.Id + " macht die Arbeit nicht schneller");
+            }
+        }
+
+        [Test]
+        public void EveryItemUpgradeNamesAnItemThatExists()
+        {
+            foreach (var pair in _content.Upgrades)
+            {
+                var def = pair.Value;
+                if (!def.IsItem) continue;
+
+                var item = _content.Item(def.Item);
+                Assert.IsNotNull(item, def.Id + " verkauft " + def.Item + ", das es nicht gibt");
+                Assert.AreEqual(def.Effect, item.Tool,
+                                def.Id + " verspricht " + def.Effect + ", das Werkzeug macht " + item.Tool);
+            }
+        }
+    }
+}

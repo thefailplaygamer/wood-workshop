@@ -48,14 +48,28 @@ namespace WoodWorkshop.Game
         /// <summary>True while the axe is stuck after a miss.</summary>
         public bool Stuck => Time.time < _nextSwing;
 
+        /// <summary>
+        /// The bar only starts once somebody has actually hit the tree. A marker running on a
+        /// tree nobody is working on is noise, and the first swing should be a free one.
+        /// </summary>
+        public bool Started { get; private set; }
+
         void Awake() => _full = Health;
 
         void Update()
         {
-            if (!_falling) Bar.Advance(Time.deltaTime);
+            if (!_falling && Started) Bar.Advance(Time.deltaTime);
         }
 
-        public string Prompt(PlayerActor actor) => _falling ? null : "[E] fällen";
+        public string Prompt(PlayerActor actor)
+        {
+            if (_falling) return null;
+
+            var runtime = GameRuntime.Instance;
+            bool axe = runtime != null &&
+                       runtime.Company.ToolBonus("fell_speed", runtime.Content) > 1f;
+            return axe ? "[E] fällen" : "[E] fällen, ohne Axt mit der Faust";
+        }
 
         public bool CanInteract(PlayerActor actor) => !_falling;
 
@@ -71,17 +85,21 @@ namespace WoodWorkshop.Game
             {
                 var wood = runtime.Content.Wood(WoodId);
                 if (wood != null) hardness = wood.Hardness;
-                tool = runtime.Company.Multiplier("fell_speed", runtime.Content);
+                tool = runtime.Company.Power("fell_speed", runtime.Content);
             }
 
-            // A hit in the green counts double and tightens the band. A miss barely scratches
-            // the tree, leaves the axe stuck for twice as long, and loosens the band again.
-            bool sweet = Bar.Strike();
+            // The first swing just lands and wakes the bar up. After that a hit in the green
+            // counts double and tightens the band, while a miss barely scratches the tree,
+            // leaves the axe stuck for twice as long, and loosens the band again.
+            bool first = !Started;
+            Started = true;
+
+            bool sweet = first || Bar.Strike();
             LastHitTime = Time.time;
             LastHitWasSweet = sweet;
             if (!sweet) _nextSwing = Time.time + MissCooldown;
 
-            Health -= BaseDamage * tool / hardness * (sweet ? 2f : 0.25f);
+            Health -= BaseDamage * tool / hardness * (first ? 1f : (sweet ? 2f : 0.25f));
             Sounds.Play(sweet ? Sounds.Chop : Sounds.Clunk, transform.position + Vector3.up,
                         sweet ? 1f : 0.7f, sweet ? Random.Range(0.94f, 1.08f) : 1f);
 
@@ -123,6 +141,9 @@ namespace WoodWorkshop.Game
                 log.MakePhysical(transform.up * Random.Range(0.6f, 1.8f) + Vector3.up * 0.5f,
                                  Random.insideUnitSphere * 2.5f);
             }
+
+            // The spot does not stay bare. A sapling takes over and grows back to full size.
+            if (Grove.Instance != null) Grove.Instance.Plant(pivot, TrunkHeight, WoodId);
 
             if (runtime != null) runtime.Note("[Wald] Baum gefällt, " + LogCount + " Stämme");
             Destroy(gameObject);

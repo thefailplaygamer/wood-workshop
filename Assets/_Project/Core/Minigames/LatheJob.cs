@@ -31,8 +31,11 @@ namespace WoodWorkshop.Core.Minigames
 
         /// <summary>How wide the chisel reaches, as a share of the whole length.</summary>
         public float Reach = 0.13f;
-        /// <summary>How far the chisel may sit below the wood before it tears instead of cuts.</summary>
-        public float MaxBite = 0.1f;
+        /// <summary>
+        /// How far the chisel may sit below the wood before it tears instead of cuts. Two notches
+        /// of the wheel still work, three tear the grain out.
+        /// </summary>
+        public float MaxBite = 0.11f;
         /// <summary>How far past each end the chisel may travel.</summary>
         public float Overrun => Reach;
 

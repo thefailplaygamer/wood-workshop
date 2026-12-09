@@ -68,13 +68,14 @@ namespace WoodWorkshop.UI
                 GUI.Label(new Rect(row.x + 10f, row.y + 4f, 330f, 22f), def.Name, _line);
                 GUI.Label(new Rect(row.x + 10f, row.y + 26f, 380f, 20f), def.Note, _small);
 
-                bool owned = runtime.Company.IsUnlocked(def.Id);
+                bool owned = def.IsItem ? runtime.Company.Owns(def.Item)
+                                        : runtime.Company.IsUnlocked(def.Id);
                 string missing = Missing(runtime, def);
 
                 var button = new Rect(row.xMax - 150f, row.y + 11f, 140f, 32f);
                 if (owned)
                 {
-                    GUI.Label(new Rect(button.x, button.y + 6f, 140f, 22f), "gekauft", _small);
+                    GUI.Label(new Rect(button.x, button.y + 6f, 140f, 22f), Where(runtime, def), _small);
                 }
                 else if (missing != null)
                 {
@@ -92,6 +93,20 @@ namespace WoodWorkshop.UI
             }
 
             return y + 10f;
+        }
+
+        /// <summary>Where a bought tool is, because that decides whether it is doing anything.</summary>
+        static string Where(GameRuntime runtime, Core.Content.UpgradeDef def)
+        {
+            if (!def.IsItem) return "gekauft";
+
+            var pack = runtime.Company.Pack;
+            if (pack.SelectedKey.ItemId == def.Item) return "in der Hand";
+
+            foreach (var slot in pack.Items.Used())
+                if (slot.Key.ItemId == def.Item) return "im Rucksack";
+
+            return "im Lager";
         }
 
         static string Missing(GameRuntime runtime, Core.Content.UpgradeDef def)

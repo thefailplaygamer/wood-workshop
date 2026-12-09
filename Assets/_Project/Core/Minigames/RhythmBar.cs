@@ -19,8 +19,11 @@ namespace WoodWorkshop.Core.Minigames
         /// <summary>How many good hits in a row have piled up. Misses take it back down.</summary>
         public int Level { get; private set; }
         public float Phase { get; private set; } = 0.5f;
+        /// <summary>Where the green sits. Fixed for an axe, jumping for finer work.</summary>
+        public float Centre { get; private set; } = 0.5f;
 
         int _direction = 1;
+        int _seed = 4711;
 
         public float Half
         {
@@ -34,7 +37,18 @@ namespace WoodWorkshop.Core.Minigames
 
         public float Speed => SlowSpeed + SpeedStep * Level;
 
-        public bool InBand => (Phase > 0.5f ? Phase - 0.5f : 0.5f - Phase) <= Half;
+        public bool InBand => (Phase > Centre ? Phase - Centre : Centre - Phase) <= Half;
+
+        /// <summary>
+        /// Moves the green somewhere else. Work that wants a mark hit rather than a beat kept
+        /// uses this, so the player has to look instead of counting.
+        /// </summary>
+        public void Shuffle()
+        {
+            _seed = _seed * 1103515245 + 12345;
+            float spot = ((_seed >> 12) & 0xFFFF) / 65535f;
+            Centre = 0.18f + spot * 0.64f;
+        }
 
         public void Advance(float deltaTime)
         {
@@ -61,6 +75,7 @@ namespace WoodWorkshop.Core.Minigames
         {
             Level = 0;
             Phase = 0.5f;
+            Centre = 0.5f;
             _direction = 1;
         }
     }

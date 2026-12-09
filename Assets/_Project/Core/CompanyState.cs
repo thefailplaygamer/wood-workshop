@@ -59,25 +59,86 @@ namespace WoodWorkshop.Core
         /// Combined effect of every unlocked upgrade with this key, multiplied together. An
         /// effect nobody bought returns one, so callers can use it without asking first.
         /// </summary>
+        /// <summary>
+        /// What the workshop itself and the crew are worth for this effect. Tools that are
+        /// items are left out on purpose: they only count while somebody carries them, which
+        /// is what <see cref="ToolBonus"/> answers.
+        /// </summary>
         public float Multiplier(string effect, ContentDatabase content)
         {
             float value = 1f;
             foreach (var id in UnlockedUpgrades)
             {
                 var def = content.Upgrade(id);
-                if (def != null && def.Effect == effect) value *= def.Value;
+                if (def == null || def.Effect != effect || def.IsItem) continue;
+                value *= def.Value;
             }
             return value;
         }
 
+        /// <summary>
+        /// What the tools in the pack add. A tool you swing has to be the slot in your hand, a
+        /// tool you work with at a station only has to be with you. The best one counts, not all
+        /// of them multiplied, so carrying three axes is pointless.
+        /// </summary>
+        public float ToolBonus(string effect, ContentDatabase content)
+        {
+            if (content == null || string.IsNullOrEmpty(effect)) return 1f;
+
+            float best = 1f;
+            foreach (var slot in Pack.Items.Used())
+            {
+                var def = content.Item(slot.Key.ItemId);
+                if (def == null || def.Tool != effect) continue;
+                if (def.ToolInHand && Pack.SelectedKey.ItemId != def.Id) continue;
+                if (def.ToolValue > best) best = def.ToolValue;
+            }
+            return best;
+        }
+
+        /// <summary>Everything that counts for this effect right now.</summary>
+        public float Power(string effect, ContentDatabase content) =>
+            Multiplier(effect, content) * ToolBonus(effect, content);
+
+        /// <summary>
+        /// True when a bought tool is somewhere the company can still reach it. A tool left in
+        /// the forest is gone, and then the catalogue sells it again.
+        /// </summary>
+        public bool Owns(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return false;
+
+            foreach (var slot in Pack.Items.Used()) if (slot.Key.ItemId == itemId) return true;
+            foreach (var slot in Store.Used()) if (slot.Key.ItemId == itemId) return true;
+            foreach (var slot in Stand.Used()) if (slot.Key.ItemId == itemId) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Buys one entry off the board. An entry that hands over an item may be bought again
+        /// once that item is gone, so losing your axe costs money and not the run.
+        /// </summary>
         public bool TryBuyUpgrade(UpgradeDef def)
         {
-            if (def == null || IsUnlocked(def.Id)) return false;
+            if (def == null) return false;
+            if (def.IsItem ? Owns(def.Item) : IsUnlocked(def.Id)) return false;
+
             foreach (var need in def.Requires)
-                if (!IsUnlocked(need)) return false;
+                if (!HasBought(need)) return false;
+
             if (!Wallet.TrySpend(new Money(def.PriceCents))) return false;
+
+            if (def.IsItem)
+            {
+                var key = new ItemKey(def.Item, null);
+                if (PickUp(key, 1) > 0) Store.Add(key, 1);
+            }
+
             UnlockedUpgrades.Add(def.Id);
             return true;
         }
+
+        /// <summary>Was this ever bought, whether it is a flag or a thing in a slot.</summary>
+        public bool HasBought(string upgradeId) => IsUnlocked(upgradeId);
     }
 }

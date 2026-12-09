@@ -42,6 +42,7 @@ namespace WoodWorkshop.Tools
             ChainReport(db, "bandsaw_log", "tablesaw_billet", "mit Maschinen");
             Console.WriteLine();
             PacingReport(db, income);
+            CrewReport.Print(db);
             LatheReport.Print();
             Console.WriteLine();
             SaveRoundTrip(db);

@@ -19,8 +19,11 @@ namespace WoodWorkshop.Game
         public float CursorSpeed = 0.028f;
         /// <summary>How much wood one unit of mouse travel takes off.</summary>
         public float Removal = 0.021f;
-        /// <summary>How far one unit of mouse travel pushes the chisel into the wood.</summary>
-        public float DepthSpeed = 0.011f;
+        /// <summary>
+        /// One notch of the wheel, one cut stage deeper. Deliberate steps, because a depth that
+        /// drifts with every hand movement puts the wobble of your arm into the wood.
+        /// </summary>
+        public float DepthStep = 0.05f;
 
         /// <summary>Where a cancelled blank is put down. Set when the world is built.</summary>
         public Transform OutputPoint;
@@ -225,14 +228,14 @@ namespace WoodWorkshop.Game
             }
 
             float sideways = Input.GetAxisRaw("Mouse X");
-            float forward = Input.GetAxisRaw("Mouse Y");
-
             float travel = Mathf.Abs(sideways);
             Cursor = Mathf.Clamp(Cursor + sideways * CursorSpeed, -Job.Overrun, 1f + Job.Overrun);
 
-            // Forward pushes the chisel in, back lifts it off. The depth line is what makes a
-            // straight dowel possible: it never cuts below itself.
-            if (Mathf.Abs(forward) > 0.0001f) Job.SetDepth(Job.Depth - forward * DepthSpeed);
+            // Wheel forward sets the chisel one stage deeper, wheel back lifts it. The depth
+            // line is what makes a straight dowel possible: it never cuts below itself, so the
+            // wood ends up as even as the line was steady.
+            float wheel = Input.GetAxisRaw("Mouse ScrollWheel");
+            if (Mathf.Abs(wheel) > 0.0001f) Job.SetDepth(Job.Depth - Mathf.Sign(wheel) * DepthStep);
 
             if (travel > 0.0001f)
                 Job.Cut(Cursor, travel * Removal * Sharpness() / Hardness());
@@ -258,7 +261,7 @@ namespace WoodWorkshop.Game
         float Sharpness()
         {
             var runtime = GameRuntime.Instance;
-            return runtime != null ? runtime.Company.Multiplier("lathe_speed", runtime.Content) : 1f;
+            return runtime != null ? runtime.Company.Power("lathe_speed", runtime.Content) : 1f;
         }
 
         void Finish()

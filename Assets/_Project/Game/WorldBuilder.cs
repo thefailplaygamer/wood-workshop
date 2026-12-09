@@ -65,7 +65,8 @@ namespace WoodWorkshop.Game
             Station(bench, "bench", "Werkbank", root, new Vector3(0f, 0.5f, 1.5f));
 
             var horse = Box(root, "Saegebock", new Vector3(2.3f, 0.5f, 2.2f), new Vector3(1.2f, 1.0f, 0.9f), Materials.Wood);
-            Station(horse, "sawhorse", "Sägebock", root, new Vector3(1.6f, 0.5f, 1.4f));
+            Station(horse, "sawhorse", "Sägebock", root, new Vector3(1.6f, 0.5f, 1.4f))
+                .Move = HandStation.Motion.Pull;
 
             var lathe = Box(root, "Drechselbank", new Vector3(-2.2f, 0.4f, 0f), new Vector3(0.6f, 0.8f, 1.9f), Materials.Metal);
             var turning = lathe.AddComponent<Lathe>();
@@ -125,6 +126,7 @@ namespace WoodWorkshop.Game
         {
             var forest = new GameObject("Wald").transform;
             forest.SetParent(root, false);
+            forest.gameObject.AddComponent<Grove>();
 
             for (int i = 0; i < 40; i++)
             {
@@ -133,23 +135,44 @@ namespace WoodWorkshop.Game
                 var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
                 if (at.z < 0f && Mathf.Abs(at.x) < 6f && at.z > -12f) continue;
 
-                float height = Random.Range(4.5f, 7.5f);
-
-                var tree = new GameObject("Baum").transform;
-                tree.SetParent(forest, false);
-                tree.localPosition = at;
-
-                Cylinder(tree, "Stamm", new Vector3(0f, height / 2f, 0f),
-                    new Vector3(0.45f, height / 2f, 0.45f), Materials.DarkWood);
-                Sphere(tree, "Krone", new Vector3(0f, height + 0.6f, 0f),
-                    Vector3.one * Random.Range(3f, 4.6f), Materials.Leaves);
-
-                var fellable = tree.gameObject.AddComponent<FellableTree>();
-                fellable.WoodId = WoodAt(distance);
-                fellable.TrunkHeight = height;
-                fellable.Health = 110f + height * 9f;
-                fellable.LogCount = height > 6.2f ? 3 : 2;
+                var tree = Tree(forest, at, Random.Range(4.5f, 7.5f), WoodAt(distance));
+                MakeFellable(tree);
             }
+        }
+
+        /// <summary>
+        /// One tree, trunk and crown, without the axe part. A sapling is the same thing at a
+        /// smaller scale, which is why this stands on its own.
+        /// </summary>
+        public static Transform Tree(Transform forest, Vector3 at, float height, string woodId)
+        {
+            var tree = new GameObject("Baum").transform;
+            tree.SetParent(forest, false);
+            tree.localPosition = at;
+
+            Cylinder(tree, "Stamm", new Vector3(0f, height / 2f, 0f),
+                new Vector3(0.45f, height / 2f, 0.45f), Materials.DarkWood);
+            Sphere(tree, "Krone", new Vector3(0f, height + 0.6f, 0f),
+                Vector3.one * Random.Range(3f, 4.6f), Materials.Leaves);
+
+            var mark = tree.gameObject.AddComponent<TreeShape>();
+            mark.Height = height;
+            mark.WoodId = woodId;
+            return tree;
+        }
+
+        /// <summary>Turns a grown tree into one that can be felled.</summary>
+        public static FellableTree MakeFellable(Transform tree)
+        {
+            var shape = tree.GetComponent<TreeShape>();
+            float height = shape != null ? shape.Height : 6f;
+
+            var fellable = tree.gameObject.AddComponent<FellableTree>();
+            fellable.WoodId = shape != null ? shape.WoodId : "spruce";
+            fellable.TrunkHeight = height;
+            fellable.Health = 110f + height * 9f;
+            fellable.LogCount = height > 6.2f ? 3 : 2;
+            return fellable;
         }
 
         /// <summary>Harder wood stands further out, so the walk is what gates it.</summary>

@@ -22,10 +22,22 @@ namespace WoodWorkshop.Game
         public string SpeedEffect = "";
         public Transform OutputPoint;
 
+        /// <summary>
+        /// How the work is done here. Beat is a marker to hit, and the green jumps after every
+        /// hit, because a bench wants you to look at the mark. Pull is a two handed saw: left
+        /// and right mouse button in turn, at a steady speed.
+        /// </summary>
+        public enum Motion { Beat, Pull }
+        public Motion Move = Motion.Beat;
+
         /// <summary>Seconds of work one well timed stroke is worth.</summary>
         public float StrokeWork = 1.2f;
         /// <summary>How long a bad stroke blocks the next one.</summary>
         public float MissLock = 0.45f;
+        /// <summary>Faster than this and the blade jams.</summary>
+        public float MinGap = 0.13f;
+        /// <summary>Slower than this and a stroke only counts in part.</summary>
+        public float GoodGap = 0.45f;
 
         float _progress;
         RecipeDef _running;
@@ -41,6 +53,14 @@ namespace WoodWorkshop.Game
         /// <summary>True while someone is actually working here.</summary>
         public bool Working => _running != null;
         public bool Stuck => Time.time < _lockout;
+
+        /// <summary>Which way the saw goes next, so the view can say so. -1 pull, 1 push.</summary>
+        public int NextSide => -_side;
+        /// <summary>How good the last stroke was, for the gauge.</summary>
+        public float LastStroke { get; private set; }
+
+        int _side = 1;
+        float _lastStrokeAt;
 
         public Inventory Tray
         {
@@ -63,7 +83,10 @@ namespace WoodWorkshop.Game
 
         public string Prompt(PlayerActor actor)
         {
-            if (Match(actor) != null) return "[E] halten, Maus im Takt: " + Label;
+            if (Match(actor) != null)
+                return Move == Motion.Pull
+                    ? "[E] halten, links und rechts abwechselnd ziehen: " + Label
+                    : "[E] halten, Maustaste auf die Marke: " + Label;
             if (InTray > 0) return "[E] " + Label + " abräumen, " + GameText.Pieces(InTray) + " fertig";
 
             var runtime = GameRuntime.Instance;
@@ -102,13 +125,17 @@ namespace WoodWorkshop.Game
         {
             if (_running == null || !actor.Carry.IsCarrying) return;
 
-            Bar.Advance(deltaTime);
             float duration = Duration(actor, _running);
 
             // Just holding on creeps along, so nobody is stuck if they cannot keep the rhythm.
             _progress += deltaTime / (duration * 5f);
 
-            if (Input.GetMouseButtonDown(0) && !Stuck) Stroke(duration);
+            if (Move == Motion.Pull) Pull(duration);
+            else
+            {
+                Bar.Advance(deltaTime);
+                if (Input.GetMouseButtonDown(0) && !Stuck) Stroke(duration);
+            }
 
             if (_progress < 1f) return;
 
@@ -128,12 +155,8 @@ namespace WoodWorkshop.Game
             if (Bar.Strike())
             {
                 _progress += StrokeWork / duration;
-                Sounds.Play(Sounds.Stroke, Where(), 0.85f, Random.Range(0.94f, 1.1f));
-                if (_chips != null)
-                {
-                    _chips.transform.position = Where();
-                    _chips.Emit(Random.Range(4, 9));
-                }
+                Bar.Shuffle();
+                Bite(1f);
                 return;
             }
 
@@ -141,6 +164,48 @@ namespace WoodWorkshop.Game
             _progress = Mathf.Max(0f, _progress - 0.25f / duration);
             _lockout = Time.time + MissLock;
             Sounds.Play(Sounds.Clunk, Where(), 0.55f);
+        }
+
+        /// <summary>
+        /// Two handed sawing: left and right mouse button in turn. The same side twice does
+        /// nothing, hammering jams the blade, a steady pace cuts best.
+        /// </summary>
+        void Pull(float duration)
+        {
+            bool left = Input.GetMouseButtonDown(0);
+            bool right = Input.GetMouseButtonDown(1);
+            if (!left && !right) return;
+
+            int side = left ? -1 : 1;
+            float gap = Time.time - _lastStrokeAt;
+
+            if (side == _side || gap < MinGap)
+            {
+                // Wrong way round or far too quick. The blade binds in the cut.
+                _progress = Mathf.Max(0f, _progress - 0.2f / duration);
+                _lockout = Time.time + MissLock;
+                _lastStrokeAt = Time.time;
+                LastStroke = 0f;
+                Sounds.Play(Sounds.Clunk, Where(), 0.55f);
+                return;
+            }
+
+            float part = gap <= GoodGap ? 1f : Mathf.Max(0.25f, GoodGap / gap);
+            _side = side;
+            _lastStrokeAt = Time.time;
+            LastStroke = part;
+            _progress += StrokeWork * part / duration;
+            Bite(part);
+        }
+
+        /// <summary>The sound and the chips of one stroke that landed.</summary>
+        void Bite(float strength)
+        {
+            Sounds.Play(Sounds.Stroke, Where(), 0.5f + 0.4f * strength, Random.Range(0.94f, 1.1f));
+            if (_chips == null) return;
+
+            _chips.transform.position = Where();
+            _chips.Emit(Mathf.RoundToInt(Random.Range(3f, 7f) * Mathf.Max(strength, 0.3f)));
         }
 
         Vector3 Where() => OutputPoint != null ? OutputPoint.position : transform.position + Vector3.up * 0.9f;
@@ -195,7 +260,7 @@ namespace WoodWorkshop.Game
                 var wood = runtime.Content.Wood(runtime.Company.Pack.SelectedKey.WoodId);
                 if (wood != null) hardness = wood.Hardness;
                 if (!string.IsNullOrEmpty(SpeedEffect))
-                    tool = runtime.Company.Multiplier(SpeedEffect, runtime.Content);
+                    tool = runtime.Company.Power(SpeedEffect, runtime.Content);
             }
 
             return Mathf.Max(recipe.Seconds * hardness / Mathf.Max(tool, 0.05f), 0.2f);

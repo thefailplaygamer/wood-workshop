@@ -83,6 +83,26 @@ namespace WoodWorkshop.Tests
             Assert.IsFalse(pack.TakeOne(), "Aus einem leeren Fach kommt nichts");
         }
 
+        /// <summary>
+        /// The drag and drop window asks this before it lets a stack into the pack, so a wrong
+        /// answer here means things vanish or the pack takes more than it may.
+        /// </summary>
+        [Test]
+        public void RoomForSaysHowMuchMoreFits()
+        {
+            var pack = new PlayerPack(_content);
+            var billet = new ItemKey("billet", "beech");
+
+            Assert.AreEqual(4, pack.RoomFor(billet, 12f), "Vier Kanthoelzer sind zwoelf Gewicht");
+
+            pack.Add(billet, 2, 12f);
+            Assert.AreEqual(2, pack.RoomFor(billet, 12f));
+
+            pack.Add(billet, 2, 12f);
+            Assert.AreEqual(0, pack.RoomFor(billet, 12f));
+            Assert.AreEqual(0, pack.RoomFor(new ItemKey("log", "spruce"), 12f));
+        }
+
         [Test]
         public void LoadGrowsWithWhatYouCarry()
         {

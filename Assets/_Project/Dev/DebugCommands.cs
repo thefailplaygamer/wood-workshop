@@ -23,6 +23,129 @@ namespace WoodWorkshop.Dev
 
             CommandRegistry.Add("clear", "clear", "Leert die Ausgabe", (args, console) => console.Clear());
 
+            CommandRegistry.Add("open", "open <kiste|stand|tafel>", "Oeffnet ein Fenster von hier aus", (args, console) =>
+            {
+                if (args.Length == 0)
+                {
+                    console.Print("open kiste, open stand oder open tafel");
+                    return;
+                }
+
+                switch (args[0])
+                {
+                    case "kiste":
+                        var crate = Object.FindFirstObjectByType<Crate>();
+                        if (crate != null) crate.Interact(null);
+                        console.Print(crate != null ? "Kiste offen" : "Keine Kiste da");
+                        return;
+                    case "stand":
+                        var stand = Object.FindFirstObjectByType<SalesStand>();
+                        if (stand != null) stand.Interact(null);
+                        console.Print(stand != null ? "Stand offen" : "Kein Stand da");
+                        return;
+                    case "tafel":
+                        var shop = Object.FindFirstObjectByType<Shop>();
+                        if (shop != null) shop.Interact(null);
+                        console.Print(shop != null ? "Tafel offen" : "Keine Tafel da");
+                        return;
+                    default:
+                        console.Print("Unbekannt: " + args[0]);
+                        return;
+                }
+            });
+
+            CommandRegistry.Add("ton", "ton [name]", "Spielt einen Ton, ohne Namen die Liste", (args, console) =>
+            {
+                var where = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+
+                if (args.Length == 0)
+                {
+                    console.Print("Ordner: " + SoundFiles.Folder);
+                    foreach (var name in Sounds.Names)
+                        console.Print("  " + name.PadRight(10) +
+                                      (SoundFiles.Load(name) != null ? "aus Datei" : "geschrieben"));
+                    return;
+                }
+
+                if (args[0] == "neu")
+                {
+                    Sounds.Reload();
+                    console.Print("Toene neu geladen");
+                    return;
+                }
+
+                var clip = Sounds.ByName(args[0]);
+                if (clip == null)
+                {
+                    console.Print("Kein Ton mit dem Namen");
+                    return;
+                }
+
+                Sounds.Play(clip, where, 1f);
+                console.Print(args[0] + " gespielt");
+            });
+
+            CommandRegistry.Add("wald", "wald [grow]", "Zeigt nachwachsende Baeume oder laesst sie fertig wachsen", (args, console) =>
+            {
+                var grove = Grove.Instance;
+                if (grove == null)
+                {
+                    console.Print("Kein Wald da");
+                    return;
+                }
+
+                if (args.Length > 0 && args[0] == "grow")
+                {
+                    console.Print(grove.RushAll() + " Baeume ausgewachsen");
+                    return;
+                }
+
+                int trees = Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None).Length;
+                console.Print(trees + " Baeume stehen, " + grove.Growing + " wachsen nach");
+            });
+
+            CommandRegistry.Add("werkzeug", "werkzeug", "Legt Axt, Beitel und Saege in den Rucksack", (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                var company = Company(console);
+                if (company == null || runtime == null) return;
+
+                company.Cheated = true;
+                foreach (var id in new[] { "axe", "chisel", "handsaw" })
+                {
+                    if (runtime.Content.Item(id) == null) continue;
+                    var key = new ItemKey(id, null);
+                    if (company.Owns(id)) continue;
+                    if (company.PickUp(key, 1) > 0) company.Store.Add(key, 1);
+                }
+
+                company.Pack.SelectFilled();
+                console.Print("Werkzeug da. Axt muss in der Hand sein, der Rest reicht im Rucksack");
+            });
+
+            CommandRegistry.Add("takt", "takt", "Zeigt den Takt von dem, was man ansieht", (args, console) =>
+            {
+                var tree = Interactor.Target as FellableTree;
+                if (tree != null)
+                {
+                    console.Print("Baum: Stufe " + tree.Hits + ", Band " +
+                                  (tree.SweetHalf * 200f).ToString("0") + " Prozent" +
+                                  (tree.Started ? "" : ", noch nicht angefangen"));
+                    return;
+                }
+
+                var station = Interactor.Target as HandStation;
+                if (station != null)
+                {
+                    console.Print(station.Label + ": " + station.Move +
+                                  ", Stufe " + station.Bar.Level +
+                                  ", Fortschritt " + (station.Progress * 100f).ToString("0") + " Prozent");
+                    return;
+                }
+
+                console.Print("Nichts im Blick, das einen Takt hat");
+            });
+
             CommandRegistry.Add("pack", "pack [item] [holz] [anzahl]", "Zeigt oder fuellt den Rucksack", (args, console) =>
             {
                 var runtime = GameRuntime.Instance;

@@ -90,7 +90,7 @@ namespace WoodWorkshop.UI
         void ChopRhythm(float w, float h)
         {
             var tree = Interactor.Target as FellableTree;
-            if (tree == null) return;
+            if (tree == null || !tree.Started) return;
 
             var bar = new Rect(w / 2f - 160f, h / 2f + 78f, 320f, 16f);
             Rhythm(bar, tree.Bar, tree.Stuck);
@@ -104,20 +104,55 @@ namespace WoodWorkshop.UI
                               _center);
         }
 
-        /// <summary>The same bar at the bench and the sawhorse, one click per stroke.</summary>
+        /// <summary>Every station asks for something else, so every station shows something else.</summary>
         void StationRhythm(float w, float h)
         {
             var station = Interactor.Target as HandStation;
             if (station == null || !station.Working) return;
 
-            Rhythm(new Rect(w / 2f - 160f, h / 2f + 78f, 320f, 16f), station.Bar, station.Stuck);
+            var bar = new Rect(w / 2f - 160f, h / 2f + 78f, 320f, 16f);
+
+            if (station.Move == HandStation.Motion.Beat)
+            {
+                Rhythm(bar, station.Bar, station.Stuck);
+                return;
+            }
+
+            Saw(bar, station);
+        }
+
+        /// <summary>
+        /// The two handed saw. Which side comes next, and how well the last stroke sat, which
+        /// is all the player can act on.
+        /// </summary>
+        void Saw(Rect bar, HandStation station)
+        {
+            bool pull = station.NextSide < 0;
+            Draw.Fill(bar, new Color(0f, 0f, 0f, 0.5f));
+
+            var half = new Rect(bar.x, bar.y, bar.width / 2f, bar.height);
+            var other = new Rect(bar.center.x, bar.y, bar.width / 2f, bar.height);
+            Draw.Fill(pull ? half : other, station.Stuck
+                ? new Color(0.8f, 0.4f, 0.25f, 0.85f)
+                : new Color(0.35f, 0.75f, 0.35f, 0.85f));
+            Draw.Frame(bar, new Color(1f, 1f, 1f, 0.35f));
+
+            Draw.Shadowed(new Rect(bar.x, bar.y - 2f, bar.width / 2f, 20f), "  Zug", _line);
+            Draw.Shadowed(new Rect(bar.center.x, bar.y - 2f, bar.width / 2f, 20f), "  Schub", _line);
+            Draw.Shadowed(new Rect(bar.x, bar.yMax + 4f, bar.width, 22f),
+                          station.Stuck ? "Säge verkantet" : (pull
+                              ? "linke Maustaste"
+                              : "rechte Maustaste"), _center);
+
+            Draw.Bar(new Rect(bar.x, bar.yMax + 28f, bar.width, 6f), station.LastStroke,
+                     new Color(0.8f, 0.7f, 0.35f));
         }
 
         void Rhythm(Rect bar, Core.Minigames.RhythmBar rhythm, bool stuck)
         {
             Draw.Fill(bar, new Color(0f, 0f, 0f, 0.5f));
 
-            var sweet = new Rect(bar.x + bar.width * (0.5f - rhythm.Half), bar.y,
+            var sweet = new Rect(bar.x + bar.width * (rhythm.Centre - rhythm.Half), bar.y,
                                  bar.width * rhythm.Half * 2f, bar.height);
             Draw.Fill(sweet, stuck
                 ? new Color(0.8f, 0.4f, 0.25f, 0.8f)

@@ -110,6 +110,16 @@ Bis M3 bleibt die Oberfläche primitiv und entsteht aus Code. Debug-Konsole und 
 über IMGUI, weil das ohne eine einzige Asset-Datei funktioniert und sich nicht in den Weg stellt.
 Richtige Menüs, Shop und Maschinenfenster kommen ab M3 mit UI Toolkit, die Politur in M7.
 
+## Töne
+
+Jeder Ton wird im Code als Samplefolge geschrieben, damit das Spiel ohne Binärdateien im
+Repository läuft und jede Änderung im Diff steht. Liegt in `StreamingAssets/sounds` eine Datei
+mit demselben Namen, gewinnt die Datei. Gelesen wird unkomprimiertes PCM wav, acht bis
+zweiunddreißig Bit, von einem eigenen kleinen Leser, nicht über `UnityWebRequest`.
+
+So lassen sich echte Aufnahmen ohne Codeänderung nachlegen, und solange keine da sind, ist das
+Spiel nicht stumm.
+
 ## Spielstand
 
 Eine Datei pro Firma, JSON mit gzip, atomar geschrieben über temporäre Datei und Umbenennen,

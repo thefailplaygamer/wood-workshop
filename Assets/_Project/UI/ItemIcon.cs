@@ -33,12 +33,50 @@ namespace WoodWorkshop.UI
                 case "offcut": Wedge(area, wood, dark); break;
                 case "firewood": Bundle(area, wood, dark); break;
                 case "sawdust": Heap(area, wood, dark); break;
+                case "axe": Axe(area); break;
+                case "chisel": Chisel(area); break;
+                case "handsaw": Saw(area); break;
                 default: Block(area, 0.5f, 0.5f, wood, dark, light); break;
             }
 
             if (key.Quality == Quality.Sanded || key.Quality == Quality.Waxed)
                 Draw.Fill(new Rect(area.x + size * 0.08f, area.y + size * 0.08f, size * 0.1f, size * 0.1f),
                           new Color(1f, 0.95f, 0.7f, 0.9f));
+        }
+
+        static readonly Color Steel = new Color(0.72f, 0.74f, 0.78f);
+        static readonly Color Grip = new Color(0.55f, 0.38f, 0.22f);
+
+        static void Axe(Rect a)
+        {
+            Draw.Fill(new Rect(a.center.x - a.width * 0.04f, a.y + a.height * 0.2f,
+                               a.width * 0.08f, a.height * 0.62f), Grip);
+            Draw.Fill(new Rect(a.center.x - a.width * 0.26f, a.y + a.height * 0.2f,
+                               a.width * 0.26f, a.height * 0.2f), Steel);
+            Draw.Fill(new Rect(a.center.x - a.width * 0.3f, a.y + a.height * 0.24f,
+                               a.width * 0.06f, a.height * 0.12f), Steel * 1.2f);
+        }
+
+        static void Chisel(Rect a)
+        {
+            Draw.Fill(new Rect(a.center.x - a.width * 0.05f, a.y + a.height * 0.5f,
+                               a.width * 0.1f, a.height * 0.3f), Grip);
+            Draw.Fill(new Rect(a.center.x - a.width * 0.035f, a.y + a.height * 0.2f,
+                               a.width * 0.07f, a.height * 0.3f), Steel);
+        }
+
+        static void Saw(Rect a)
+        {
+            var blade = new Rect(a.x + a.width * 0.16f, a.center.y - a.height * 0.08f,
+                                 a.width * 0.6f, a.height * 0.14f);
+            Draw.Fill(blade, Steel);
+            Draw.Fill(new Rect(blade.xMax, blade.y - a.height * 0.04f,
+                               a.width * 0.16f, blade.height + a.height * 0.08f), Grip);
+
+            // Teeth, so it reads as a saw and not as a ruler.
+            for (int i = 0; i < 8; i++)
+                Draw.Fill(new Rect(blade.x + i * blade.width / 8f, blade.yMax,
+                                   blade.width / 16f, a.height * 0.05f), Steel * 0.8f);
         }
 
         static Color Colour(ItemKey key, ContentDatabase content)

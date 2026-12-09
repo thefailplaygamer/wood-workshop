@@ -72,7 +72,8 @@ namespace WoodWorkshop.UI
                 Draw.Fill(new Rect(cursorX - 9f, mid + bottom, 18f, top - bottom), colour);
             }
 
-            Draw.Shadowed(new Rect(panel.x + 30f, panel.y + 18f, 500f, 24f), "Drechseln", _line);
+            Draw.Shadowed(new Rect(panel.x + 30f, panel.y + 18f, 500f, 24f),
+                          "Spantiefe " + Mathf.RoundToInt((job.Start - job.Depth) / 0.05f), _line);
             Draw.Shadowed(new Rect(panel.x + 150f, panel.y + 18f, 300f, 24f),
                           "gleichmäßig: " + Mathf.RoundToInt(job.Evenness * 100f) + " %" +
                           (job.Torn > 0 ? ", ausgerissen" : ""), _line);
@@ -81,8 +82,8 @@ namespace WoodWorkshop.UI
 
             Draw.Shadowed(new Rect(panel.x, panel.yMax - 30f, panel.width, 24f),
                           tooDeep
-                              ? "Zu tiefer Span, Maus zurückziehen"
-                              : "Maus waagerecht führt den Beitel, vor und zurück stellt die Spantiefe. [Esc] abbrechen",
+                              ? "Zu tiefer Span, Mausrad zurückdrehen"
+                              : "Maus waagerecht führt den Beitel, Mausrad stellt die Spantiefe. [Esc] abbrechen",
                           _center);
         }
 

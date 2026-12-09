@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
 
         public static void Save(string path, SaveData data)
         {
@@ -84,6 +84,45 @@ namespace WoodWorkshop.Core.Saves
                     root["Backpack"] = new JArray();
                     root["Stand"] = new JArray();
                     root["SelectedSlot"] = 0;
+                }
+            },
+
+            // Version 3 turned axe, chisel and saw from permanent unlocks into things you
+            // carry. A save that paid for one gets the item once, into the store, and keeps the
+            // old entry so what it unlocks further on still counts.
+            {
+                3, root =>
+                {
+                    var unlocked = root["UnlockedUpgrades"] as JArray;
+                    if (unlocked == null) return;
+
+                    var store = root["Store"] as JArray;
+                    if (store == null)
+                    {
+                        store = new JArray();
+                        root["Store"] = store;
+                    }
+
+                    var handedOut = new Dictionary<string, string>
+                    {
+                        { "sharp_axe", "axe" },
+                        { "sharp_chisel", "chisel" },
+                        { "hand_saw_good", "handsaw" }
+                    };
+
+                    foreach (var entry in unlocked)
+                    {
+                        string id = entry.Value<string>();
+                        if (id == null || !handedOut.TryGetValue(id, out var itemId)) continue;
+
+                        store.Add(new JObject
+                        {
+                            { "Item", itemId },
+                            { "Wood", null },
+                            { "Quality", 0 },
+                            { "Count", 1 }
+                        });
+                    }
                 }
             },
         };

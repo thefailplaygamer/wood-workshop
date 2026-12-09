@@ -112,9 +112,21 @@ vor allem anderen.
 ### Drechselbank
 
 Das Herzstück. Der Rohling dreht sich und liegt in Seitenansicht vor dir, das grüne Band zeigt
-den Solldurchmesser. Mit waagerechten Mausbewegungen führst du das Beitel über die Länge. Holz
-geht nur ab, solange die Maus sich bewegt, der Abtrag folgt aus Tempo, Schärfe und Holzhärte.
-Stehenbleiben bringt nichts, auf einer Stelle bleiben bricht den Rohling.
+den Solldurchmesser.
+
+Der Beitel liegt auf einer eingestellten Spantiefe, so wie an einer echten Auflage. Mit dem
+Mausrad stellst du diese Tiefe eine Stufe tiefer, mit waagerechten Mausbewegungen führst du den
+Beitel über die Länge. Holz geht nur ab, solange die Maus sich bewegt, und nur oberhalb der
+Linie. Unter die Linie schneidet er nie. Genau das macht einen geraden Dübel möglich: Tiefe
+setzen, einmal durchziehen, Tiefe tiefer setzen.
+
+Zwei Stufen auf einmal gehen noch, drei reißen das Holz aus, und eine Linie unter der roten
+Markierung bricht den Rohling. Die Qualität kommt aus der Gleichmäßigkeit, nicht aus der
+Genauigkeit: ein Dübel, der überall gleich dick ist, ist sauber, auch wenn er einen halben
+Millimeter neben dem Sollmaß liegt.
+
+Die Tiefe hängt am Mausrad und nicht an der Mausbewegung, weil sonst jedes Zittern der Hand im
+Holz landet und nichts gerade wird.
 
 Zwei Eigenschaften tragen das Minispiel. Das Beitel nimmt von hohen Stellen mehr mit als von
 tiefen, deshalb lässt sich ein verzogener Rohling wieder geradeziehen. Und es läuft über beide
@@ -132,6 +144,17 @@ Fortschritt heißt hier: Schablone (grünes Band wird breiter), Schnellspannfutt
 sinkt), Mehrfachspanner (vier Rohlinge gleichzeitig), Halbautomat (Taste halten statt bewegen),
 CNC (gar nichts mehr tun).
 
+### Werkzeug gehört dir
+
+Axt, Beitel und Fuchsschwanz sind Gegenstände im Rucksack, keine dauerhafte Freischaltung. Sie
+wirken nur, solange du sie dabei hast. Die Axt muss in der Hand liegen, weil du sie schwingst.
+Beitel und Säge reichen im Rucksack, weil an der Station die Hand das Werkstück hält.
+
+Ohne Axt fällst du mit der Faust. Das geht, nur langsam. Werkzeug kann liegen bleiben, verloren
+gehen oder weitergegeben werden, und dann verkauft die Tafel es wieder. Mannschaftssachen sind
+das Gegenteil: eine Schulung gilt für alle in der Lobby, dauerhaft, und kann nicht verloren
+gehen. Darum hängen beide auf derselben Tafel, aber in getrennten Blöcken.
+
 ### Fällen, Tragen, Schärfen
 
 Beim Fällen wandert ein Sweet Spot am Stamm, Treffer darin zählen doppelt. Jeder Treffer macht
@@ -139,9 +162,52 @@ den nächsten schwerer: das grüne Band wird schmaler, der Marker läuft schnell
 dem du schon arbeitest, verlangt also mehr als ein frischer, und wer nur hämmert kommt mit
 einfachen Treffern langsam ans Ziel. Das gilt für jedes Quick Time Event im Spiel.
 
+Der erste Hieb ist frei und weckt den Takt erst auf. Ein Marker auf einem Baum, an dem niemand
+arbeitet, ist nur Flimmern.
+
 Über den Kerbschnitt wählst du die Fallrichtung. Falsch gefällt hängt der Baum im Nachbarbaum,
 das kostet Zeit und ist zu zweit schneller gelöst. Der gefallene Baum zerfällt in Stämme, die
 als lose Körper weiterrollen, statt an Ort und Stelle zu stehen.
+
+Auf dem Stumpf steht sofort ein Setzling und wächst sichtbar zu einem neuen Baum. Harte Hölzer
+brauchen länger als weiche, von zweieinhalb Minuten bei Fichte bis zu knapp acht bei Teak. Wer
+das Gute zuerst abräumt, wartet später darauf. Der Wald geht nie aus, aber er geht aus, wenn man
+ihn zu schnell abräumt, und das ist der Unterschied.
+
+### Jede Station fragt etwas anderes
+
+Warten auf einen Fortschrittsbalken ist keine Handarbeit. Jede Station von Hand verlangt etwas,
+und zwar nicht überall dasselbe:
+
+| Station | Was du tust | Was schiefgeht |
+|---|---|---|
+| Baum | Maustaste im Takt auf das grüne Band | daneben, Axt klemmt, Band wird wieder weiter |
+| Sägebock | links und rechts abwechselnd ziehen, gleichmäßig | gleiche Seite zweimal oder zu schnell, Säge verkantet |
+| Werkbank | Maustaste auf die Marke, die nach jedem Treffer springt | daneben, Werkzeug klemmt |
+| Drechselbank | Mausrad für die Tiefe, Maus für den Zug | zu tiefer Span reißt aus, zu weit gesenkt bricht |
+
+Gemeinsam ist allen die Eskalation: jeder gute Treffer macht den nächsten schwerer, jeder
+Fehlschlag macht ihn wieder leichter. Damit sucht sich die Schwierigkeit die Person, die spielt,
+statt für alle gleich zu sein.
+
+### Zu mehreren
+
+Mit einer Station von jeder Sorte rechnet sich die Mannschaft so, nach dem Simulationslauf in
+`tools/balance-runner`:
+
+| Leute | Sekunden pro Stamm | Euro pro Stunde | Engstelle |
+|---|---|---|---|
+| 1 | 98 | 17,72 | niemand wartet |
+| 2 | 49 | 35,45 | niemand wartet |
+| 3 | 36 | 48,00 | Drechselbank voll |
+| 6 | 36 | 48,00 | Drechselbank voll |
+
+Bis zwei Leute verdoppelt sich das Tempo einfach. Ab drei ist die eine Drechselbank dicht, weil
+sie allein sechsunddreißig Sekunden Arbeit pro Stamm hält, der Sägebock dreizehn und die
+Werkbank sechzehn. Das heißt für das Design: eine zweite Drechselbank muss früh und billig zu
+haben sein, und zwar vor jedem anderen Ausbau, sonst stehen bei vier Spielern zwei Leute daneben
+und schauen zu. Jede weitere Station danach wird nach derselben Rechnung eingeplant statt nach
+Gefühl.
 
 ### Tragen
 
@@ -177,6 +243,37 @@ Stufe 1 ist besseres Werkzeug, schneller von Hand. Stufe 2 sind Vorrichtungen, d
 Präzision verlangen. Stufe 3 ist der Halbautomat, der läuft, solange jemand daneben steht und
 nachlegt. Stufe 4 ist der Vollautomat mit Eingangs- und Ausgangskiste, Taktzeit, Stromverbrauch
 und Wartungsbedarf.
+
+### Transport wird gezogen, nicht gemalt
+
+Kein Bauplanmodus, kein Gitter, keine Linie, die man mit der Maus hinzieht und die dann einfach
+läuft. Ein Förderband ist Material: du kaufst Abschnitte, trägst sie einzeln hin, sie sind
+schwer, und du stellst sie dort hin, wo sie stehen sollen. Was du gebaut hast, steht da, wo du
+es hingeschleppt hast, und das sieht man.
+
+Daraus kommt die Stufenleiter des Transports:
+
+| Stufe | Mittel | Was du dafür tun musst |
+|---|---|---|
+| 1 | Rucksack | selbst laufen, langsam wenn schwer |
+| 2 | Rutsche | Gefälle bauen, läuft nur abwärts, kostet keinen Strom |
+| 2 | Karren auf Schiene | selbst ziehen, zu zweit schneller, Schiene vorher legen |
+| 3 | Kurbelband | läuft nur solange jemand kurbelt, einer kurbelt, einer legt nach |
+| 4 | Motorband | läuft allein, braucht Strom, kann verstopfen und klemmen |
+
+Das Ziehen ist der Kern und kommt von der Seilwinde her: ein beladener Karren hat Masse, zieht
+gegen dich, rollt an einer Steigung zurück und wird zu zweit deutlich leichter. Wer gemeinsam
+zieht, kommt schneller, und das ist der eigentliche Coop-Moment vor allem anderen.
+
+Der eigene Dreh gegen die Vorbilder: die Werkstatt ist die Fabrik. Es gibt kein leeres Feld, auf
+dem man frei baut, sondern einen Raum, in dem schon Werkbank, Sägebock und Kiste stehen. Jedes
+Band muss daran vorbei, und ein Band, das schlecht liegt, zu hoch, zu weit vom nächsten
+Abschnitt weg, wirft die Ware auf den Boden. Dort liegt sie dann wirklich, man stolpert darüber
+und muss sie aufsammeln. Die Strafe für schlechte Planung ist Unordnung, nicht eine rote
+Fehlermeldung.
+
+Später räumt die Versandrampe die Auslage ab, und derselbe Mechanismus greift: ein Band in die
+Rampe ist dann die Automatisierung des Verkaufs.
 
 Stufe 5 ist Logistik, und hier entsteht das Fabrikgefühl: Förderbänder, Weichen, Sortierer nach
 Durchmesser und Qualität, Lagerregale, Absauganlage für Späne, Rohrpost für Kleinteile.

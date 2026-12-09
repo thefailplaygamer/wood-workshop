@@ -35,6 +35,10 @@ namespace WoodWorkshop.PlayTests
             _runtime.Company.Pack.Items.Clear();
             _runtime.Company.Pack.BaseLimit = 12f;
             _runtime.Company.Pack.Selected = 0;
+            // Upgrades and tools carry over otherwise, and then one test changes another one's
+            // walking speed or its prices.
+            _runtime.Company.UnlockedUpgrades.Clear();
+
             // Windows are static, so one test must not leave another one locked out.
             if (Crate.Open != null) Crate.Open.Close();
             if (SalesStand.Open != null) SalesStand.Open.Close();

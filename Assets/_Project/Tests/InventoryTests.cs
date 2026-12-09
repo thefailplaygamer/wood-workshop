@@ -59,5 +59,71 @@ namespace WoodWorkshop.Tests
             Assert.IsTrue(inventory.Remove(key, 180));
             Assert.AreEqual(70, inventory.CountOf(key));
         }
+
+        /// <summary>
+        /// Dragging means a named slot, not the next free one. If this is wrong, things land
+        /// somewhere else than where the player dropped them.
+        /// </summary>
+        [Test]
+        public void ThingsGoIntoTheSlotTheyWereDroppedOn()
+        {
+            var inventory = new Inventory(4, Content());
+            var key = new ItemKey("dowel", "beech");
+
+            Assert.AreEqual(0, inventory.AddAt(2, key, 40));
+
+            Assert.IsTrue(inventory.Slot(0).IsEmpty);
+            Assert.IsTrue(inventory.Slot(1).IsEmpty);
+            Assert.AreEqual(40, inventory.Slot(2).Count);
+        }
+
+        [Test]
+        public void ASlotTakesOnlyItsOwnKindAndOnlyUpToAStack()
+        {
+            var inventory = new Inventory(3, Content());
+            var dowel = new ItemKey("dowel", "beech");
+            var log = new ItemKey("log", "beech");
+
+            inventory.AddAt(0, dowel, 90);
+
+            Assert.AreEqual(10, inventory.AddAt(0, dowel, 20), "Der Stapel laeuft ueber die Grenze");
+            Assert.AreEqual(100, inventory.Slot(0).Count);
+            Assert.AreEqual(1, inventory.AddAt(0, log, 1), "Ein Stamm passt in den Duebelstapel");
+            Assert.AreEqual(1, inventory.AddAt(9, dowel, 1), "Ein Fach ausserhalb nimmt etwas an");
+        }
+
+        [Test]
+        public void TakingFromOneSlotLeavesTheOthersAlone()
+        {
+            var inventory = new Inventory(3, Content());
+            var key = new ItemKey("dowel", "beech");
+            inventory.AddAt(0, key, 10);
+            inventory.AddAt(1, key, 10);
+
+            Assert.AreEqual(4, inventory.RemoveAt(0, 4));
+            Assert.AreEqual(6, inventory.Slot(0).Count);
+            Assert.AreEqual(10, inventory.Slot(1).Count);
+
+            Assert.AreEqual(6, inventory.RemoveAt(0, 99), "Mehr nehmen als da ist muss gehen");
+            Assert.IsTrue(inventory.Slot(0).IsEmpty);
+            Assert.AreEqual(0, inventory.RemoveAt(0, 1));
+        }
+
+        [Test]
+        public void TwoSlotsTradePlaces()
+        {
+            var inventory = new Inventory(3, Content());
+            inventory.AddAt(0, new ItemKey("dowel", "beech"), 5);
+            inventory.AddAt(2, new ItemKey("log", "beech"), 1);
+
+            inventory.Swap(0, 2);
+
+            Assert.AreEqual("log", inventory.Slot(0).Key.ItemId);
+            Assert.AreEqual("dowel", inventory.Slot(2).Key.ItemId);
+
+            inventory.Swap(0, 0);
+            inventory.Swap(0, 7);
+            Assert.AreEqual("log", inventory.Slot(0).Key.ItemId, "Ein Tausch ins Nichts raeumt das Fach ab");
+        }
     }
 }

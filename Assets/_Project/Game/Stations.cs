@@ -36,7 +36,7 @@ namespace WoodWorkshop.Game
             Open = this;
             Notice = null;
             InputGate.Mode = InputGate.State.Menu;
-            Sounds.Play(Sounds.Tap, transform.position, 0.6f);
+            Sounds.Play(Sounds.Lid, transform.position, 0.7f);
         }
 
         public void Close()
@@ -122,7 +122,7 @@ namespace WoodWorkshop.Game
             Open = this;
             Notice = null;
             InputGate.Mode = InputGate.State.Menu;
-            Sounds.Play(Sounds.Tap, transform.position, 0.6f);
+            Sounds.Play(Sounds.Lid, transform.position, 0.7f);
         }
 
         public void Close()

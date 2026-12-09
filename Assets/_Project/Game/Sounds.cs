@@ -3,11 +3,11 @@ using UnityEngine;
 namespace WoodWorkshop.Game
 {
     /// <summary>
-    /// Every sound in the game, written out sample by sample. No audio files, same reason the
-    /// scenes are built from code: a change shows up in the diff.
+    /// Every sound in the game. A wav file in StreamingAssets/sounds wins, and where there is
+    /// none the sound is written out sample by sample so the game is never silent.
     ///
-    /// None of this pretends to be a recording. It is noise and sine waves shaped by envelopes,
-    /// which is enough to tell a chop from a snap from a coin.
+    /// The written ones do not pretend to be recordings. They are noise and sine waves shaped
+    /// by envelopes, enough to tell a chop from a snap from a coin until the real files land.
     /// </summary>
     public static class Sounds
     {
@@ -15,17 +15,54 @@ namespace WoodWorkshop.Game
 
         public static float Volume = 0.55f;
 
-        static AudioClip _chop, _snap, _crash, _stroke, _chisel, _spin, _coin, _tap, _clunk;
+        /// <summary>Every name a file may carry, which is also what the console lists.</summary>
+        public static readonly string[] Names =
+            { "chop", "clunk", "snap", "crash", "stroke", "chisel", "spin", "lid", "coin", "tap" };
 
-        public static AudioClip Chop { get { if (_chop == null) _chop = MakeChop(); return _chop; } }
-        public static AudioClip Snap { get { if (_snap == null) _snap = MakeSnap(); return _snap; } }
-        public static AudioClip Crash { get { if (_crash == null) _crash = MakeCrash(); return _crash; } }
-        public static AudioClip Stroke { get { if (_stroke == null) _stroke = MakeStroke(); return _stroke; } }
-        public static AudioClip Chisel { get { if (_chisel == null) _chisel = MakeChisel(); return _chisel; } }
-        public static AudioClip Spin { get { if (_spin == null) _spin = MakeSpin(); return _spin; } }
-        public static AudioClip Coin { get { if (_coin == null) _coin = MakeCoin(); return _coin; } }
-        public static AudioClip Tap { get { if (_tap == null) _tap = MakeTap(); return _tap; } }
-        public static AudioClip Clunk { get { if (_clunk == null) _clunk = MakeClunk(); return _clunk; } }
+        static AudioClip _chop, _snap, _crash, _stroke, _chisel, _spin, _coin, _tap, _clunk, _lid;
+
+        public static AudioClip Chop { get { if (_chop == null) _chop = Pick("chop", MakeChop); return _chop; } }
+        public static AudioClip Snap { get { if (_snap == null) _snap = Pick("snap", MakeSnap); return _snap; } }
+        public static AudioClip Crash { get { if (_crash == null) _crash = Pick("crash", MakeCrash); return _crash; } }
+        public static AudioClip Stroke { get { if (_stroke == null) _stroke = Pick("stroke", MakeStroke); return _stroke; } }
+        public static AudioClip Chisel { get { if (_chisel == null) _chisel = Pick("chisel", MakeChisel); return _chisel; } }
+        public static AudioClip Spin { get { if (_spin == null) _spin = Pick("spin", MakeSpin); return _spin; } }
+        public static AudioClip Coin { get { if (_coin == null) _coin = Pick("coin", MakeCoin); return _coin; } }
+        public static AudioClip Tap { get { if (_tap == null) _tap = Pick("tap", MakeTap); return _tap; } }
+        public static AudioClip Clunk { get { if (_clunk == null) _clunk = Pick("clunk", MakeClunk); return _clunk; } }
+        /// <summary>A wooden lid. Two knocks, because one sounds like a door.</summary>
+        public static AudioClip Lid { get { if (_lid == null) _lid = Pick("lid", MakeLid); return _lid; } }
+
+        /// <summary>The file if there is one, otherwise what the code can write.</summary>
+        static AudioClip Pick(string name, System.Func<AudioClip> written)
+        {
+            var file = SoundFiles.Load(name);
+            return file != null ? file : written();
+        }
+
+        /// <summary>Forgets every clip, so a new file is picked up without a restart.</summary>
+        public static void Reload()
+        {
+            _chop = _snap = _crash = _stroke = _chisel = _spin = _coin = _tap = _clunk = _lid = null;
+        }
+
+        public static AudioClip ByName(string name)
+        {
+            switch (name)
+            {
+                case "chop": return Chop;
+                case "clunk": return Clunk;
+                case "snap": return Snap;
+                case "crash": return Crash;
+                case "stroke": return Stroke;
+                case "chisel": return Chisel;
+                case "spin": return Spin;
+                case "lid": return Lid;
+                case "coin": return Coin;
+                case "tap": return Tap;
+                default: return null;
+            }
+        }
 
         static AudioSource[] _pool;
         static int _next;
@@ -279,6 +316,31 @@ namespace WoodWorkshop.Game
                 data[i] = low * Mathf.Exp(-48f * t);
             }
             return Finish("tap", data, 0.6f);
+        }
+
+        /// <summary>
+        /// A box lid: a hollow knock with a little rattle, two of them close together. The flat
+        /// click it used to be sounded like a mouse button, not like wood.
+        /// </summary>
+        static AudioClip MakeLid()
+        {
+            var data = Buffer(0.4f);
+            float low = 0f, body = 0f;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float sample = Hiss();
+                low = Smooth(low, sample, 1500f);
+                body = Smooth(body, sample, 320f);
+
+                // Second knock, the lid settling back onto the rim.
+                float first = Mathf.Exp(-30f * t);
+                float second = t > 0.09f ? 0.6f * Mathf.Exp(-34f * (t - 0.09f)) : 0f;
+                float hollow = Mathf.Sin(2f * Mathf.PI * 165f * t) * Mathf.Exp(-16f * t);
+
+                data[i] = (low * 0.35f + body * 1.1f) * (first + second) + hollow * 0.5f;
+            }
+            return Finish("lid", data, 0.6f);
         }
 
         static AudioClip MakeClunk()
