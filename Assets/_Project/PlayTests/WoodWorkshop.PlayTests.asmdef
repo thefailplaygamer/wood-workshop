@@ -4,6 +4,7 @@
     "references": [
         "WoodWorkshop.Core", "WoodWorkshop.Net",
         "WoodWorkshop.Game",
+        "WoodWorkshop.UI",
         "WoodWorkshop.Dev",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

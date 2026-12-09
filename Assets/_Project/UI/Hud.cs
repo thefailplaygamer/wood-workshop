@@ -19,6 +19,7 @@ namespace WoodWorkshop.UI
             go.AddComponent<CratePanel>();
             go.AddComponent<StandPanel>();
             go.AddComponent<Hotbar>();
+            go.AddComponent<MainMenu>();
             Object.DontDestroyOnLoad(go);
         }
 
@@ -39,6 +40,9 @@ namespace WoodWorkshop.UI
 
         void OnGUI()
         {
+            // Nothing of the game behind the title screen.
+            if (MainMenu.AtTitle) return;
+
             Styles();
 
             var runtime = GameRuntime.Instance;

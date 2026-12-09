@@ -39,6 +39,28 @@ namespace WoodWorkshop.Dev
 
             CommandRegistry.Add("clear", "clear", "Leert die Ausgabe", (args, console) => console.Clear());
 
+            CommandRegistry.Add("menu",
+                "menu <titel|pause|einstellungen|hosten|anheuern|zu>",
+                "Oeffnet eine Seite des Hauptmenues",
+                (args, console) =>
+                {
+                    var open = GameFlow.OpenPage;
+                    if (open == null)
+                    {
+                        console.Print("Kein Menue im Spiel");
+                        return;
+                    }
+
+                    string page = args.Length > 1 ? args[1].ToLowerInvariant() : "titel";
+                    if (!open(page))
+                    {
+                        console.Print("Seiten: titel, pause, einstellungen, hosten, anheuern, zu");
+                        return;
+                    }
+
+                    console.Print("Menue: " + page);
+                });
+
             CommandRegistry.Add("net",
                 "net <host [steam]|join <adresse|code>|code|leave|status|lag <ms>|fakeclients <n>>",
                 "Werkstatt aufmachen, beitreten oder die Leitung aergern", (args, console) =>

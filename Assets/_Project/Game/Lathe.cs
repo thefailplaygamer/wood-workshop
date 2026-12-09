@@ -229,7 +229,7 @@ namespace WoodWorkshop.Game
             if (_hiss == null) return;
 
             float want = taken > 0f ? Mathf.Clamp(0.3f + taken * 30f, 0f, 1f) : 0f;
-            _hiss.volume = Mathf.Lerp(_hiss.volume, want * Sounds.Volume, 14f * Time.deltaTime);
+            _hiss.volume = Mathf.Lerp(_hiss.volume, want * Sounds.LevelOf(Sounds.Chisel), 14f * Time.deltaTime);
             _hiss.pitch = 0.85f + Mathf.Clamp01(travel * 0.05f) * 0.5f;
         }
 

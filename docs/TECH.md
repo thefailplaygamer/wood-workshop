@@ -120,7 +120,9 @@ Binärszene zu verschwinden.
 
 Bis M3 bleibt die Oberfläche primitiv und entsteht aus Code. Debug-Konsole und Overlays laufen
 über IMGUI, weil das ohne eine einzige Asset-Datei funktioniert und sich nicht in den Weg stellt.
-Richtige Menüs, Shop und Maschinenfenster kommen ab M3 mit UI Toolkit, die Politur in M7.
+Richtige Menüs, Shop und Maschinenfenster kommen ab M3 mit UI Toolkit, die Politur in M7. Das
+Hauptmenü ist vorgezogen, weil ohne es niemand ins Netz kommt, und steht ebenfalls auf IMGUI.
+Es wird mit allem anderen umgezogen, die Seiten und ihre Wege bleiben.
 
 ## Das Netz
 
@@ -237,6 +239,26 @@ Danach geht `net host steam` und gibt einen achtstelligen Code aus, den der Gast
 `net join <code>` eingibt. Beitreten sucht die Lobby über `LobbyList.WithKeyValue`, die Pakete
 laufen über `SteamNetworking`. Valve nennt diese P2P-Schnittstelle veraltet zugunsten von
 `SteamNetworkingSockets`. Wenn das eines Tages bricht, bricht es in dieser einen Datei.
+
+## Menü und Einstellungen
+
+Das Menü ist keine eigene Szene. Die Welt wird gebaut wie immer, das Menü stellt sich davor,
+parkt die Kamera in der Dachecke und hält den Spieler über `InputGate` fest. Das kostet eine
+Zeile beim Start und spart das Laden einer zweiten Szene samt allem, was dabei schiefgehen
+kann.
+
+Ob der Titel oben ist, steht in `GameFlow` und nicht im Menü. Dadurch kommt ein Test mit
+`GameFlow.Begin()` an der Oberfläche vorbei, ohne sie zu kennen, und die Konsole öffnet eine
+Seite über `GameFlow.OpenPage` statt über einen Verweis auf die UI.
+
+Die Pause hält die Werkstatt nicht an. Ein Gast kann den Host nicht anhalten, also hält auch der
+Host nichts an, wenn er Escape drückt. Was läuft, läuft weiter, und das ist der Preis für Coop
+ohne Sonderfälle.
+
+Lautstärke, Mausgeschwindigkeit und der eigene Name liegen in `PlayerPrefs` und nicht im
+Spielstand. Der Spielstand gehört der Firma und wandert zwischen Spielern, die Lautstärke gehört
+dem Rechner. Töne sind in Werkzeuge und Hinweise geteilt, weil die Säge das ist, was ein
+Gespräch übertönt, und die Kasse nicht.
 
 ## Oracle-Cloud-Server
 

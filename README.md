@@ -29,9 +29,14 @@ E           benutzen, halten für Arbeit an einer Station
 Maustasten  arbeiten, an jeder Station anders
 Mausrad     an der Drechselbank die Spantiefe
 G           ablegen
+Escape      Pause, und von dort ins Menü
 F3          Konsole
 F11         Overlay
 ```
+
+Das Spiel startet mit einem Hauptmenü. Von dort geht es in die Werkstatt, zu den Einstellungen,
+ins eigene Netz oder in das von jemand anderem. Escape öffnet dieselben Seiten mitten in der
+Arbeit. Die Konsole braucht dafür niemand mehr.
 
 Du hast neun Fächer und ein Traggewicht. Was eine Station fertigt, landet bei dir, und was nicht
 mehr passt, bleibt in ihrer Ablage liegen. Je schwerer du trägst, desto langsamer gehst du.
@@ -62,7 +67,8 @@ net lag 120 5             120 ms Verzögerung und fünf Prozent Verlust, für di
 
 Der Code ist zehn Zeichen lang und enthält die Adresse, der Steam-Code acht. Beide lassen die
 Zeichen weg, die man sich am Telefon verliest, also keine Null neben einem O und keine Eins
-neben einem I.
+neben einem I. Im Menü steht derselbe Code groß auf der Seite, mit einem Knopf, der ihn in die
+Zwischenablage legt.
 
 Der Host rechnet alles. Gäste laufen selbst, alles andere fragen sie an, und darum kann ein
 Gast sich nicht reich schummeln. Jeder hat seinen eigenen Rucksack, und was jemand trägt, bleibt

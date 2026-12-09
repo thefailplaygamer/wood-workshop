@@ -1,0 +1,589 @@
+using UnityEngine;
+using WoodWorkshop.Game;
+using WoodWorkshop.Net;
+
+namespace WoodWorkshop.UI
+{
+    /// <summary>
+    /// The front door. Title, settings, hosting and hiring, and the same card again as a pause
+    /// menu once somebody is inside.
+    ///
+    /// Drawn with IMGUI like the rest of the interface, so it needs no asset and no scene file.
+    /// The world behind it is already built and running, the menu only parks the camera in the
+    /// roof corner and holds the player still.
+    /// </summary>
+    public sealed class MainMenu : MonoBehaviour
+    {
+        public enum Page { None, Title, Pause, Options, Host, Join }
+
+        public static Page Where { get; private set; }
+
+        /// <summary>True while the menu has the mouse.</summary>
+        public static bool Blocking => Where != Page.None;
+
+        /// <summary>True while the title is up, which is when nothing else may draw.</summary>
+        public static bool AtTitle => Where != Page.None && !GameFlow.Started;
+
+        static readonly Color Wood = new Color(0.13f, 0.095f, 0.065f, 0.94f);
+        static readonly Color Grain = new Color(0f, 0f, 0f, 0.18f);
+        static readonly Color Accent = new Color(0.85f, 0.62f, 0.25f);
+        static readonly Color Cream = new Color(0.96f, 0.91f, 0.80f);
+        static readonly Color Quiet = new Color(0.68f, 0.62f, 0.54f);
+
+        /// <summary>
+        /// The line under the title. One per start, so the workshop sounds like a place where
+        /// people have been working for a while.
+        /// </summary>
+        static readonly string[] Sayings =
+        {
+            "Dübel seit 1987. Vorher Zahnstocher.",
+            "Zwölf Millimeter. Alles andere ist Geschmackssache.",
+            "Krumme Dübel nehmen wir zurück. Zum halben Preis.",
+            "Hier riecht es nach Fichte und Überstunden.",
+            "Der Kunde will rund. Der Kunde bekommt rund.",
+            "Sicherheitsschuhe stehen rechts. Trägt sowieso keiner.",
+            "Zwei Dinge gehen hier schnell kaputt: Holz und Zeitpläne.",
+            "Heute schon einen Span abgenommen?"
+        };
+
+        string _saying;
+        Page _back = Page.Title;
+        string _note;
+
+        Transform _camera;
+        Transform _cameraHome;
+        float _drift;
+
+        GUIStyle _title, _sub, _label, _small, _button, _field, _bar, _knob;
+
+        void Start()
+        {
+            Settings.Load();
+            GameFlow.Dismiss = Hide;
+            GameFlow.OpenPage = ByName;
+
+            if (!GameFlow.Started) Show(Page.Title);
+        }
+
+        void OnDestroy()
+        {
+            if (GameFlow.Dismiss == (System.Action)Hide) GameFlow.Dismiss = null;
+            GameFlow.OpenPage = null;
+            Release();
+        }
+
+        /// <summary>The pages by the names the console uses.</summary>
+        bool ByName(string page)
+        {
+            switch (page)
+            {
+                case "titel": Show(Page.Title); return true;
+                case "pause": Show(Page.Pause); return true;
+                case "einstellungen": Show(Page.Options); return true;
+                case "hosten": Show(Page.Host); return true;
+                case "anheuern": Show(Page.Join); return true;
+                case "zu": Begin(); return true;
+                default: return false;
+            }
+        }
+
+        void Update()
+        {
+            if (Where == Page.None)
+            {
+                // Escape only belongs to the menu while nothing else has the mouse. The lathe
+                // and the console use it for their own way out.
+                if (Input.GetKeyDown(KeyCode.Escape) && InputGate.Mode == InputGate.State.Play)
+                    Show(Page.Pause);
+            }
+            else if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (Where == Page.Pause) Hide();
+                else if (Where != Page.Title) Show(_back);
+            }
+
+            Drift();
+        }
+
+        /// <summary>
+        /// Opens a page. Public because the title is also where a test starts, and because
+        /// going to the title means by definition that nobody is working.
+        /// </summary>
+        public void Show(Page page)
+        {
+            if (page == Page.Title) GameFlow.BackToTitle();
+
+            if (page == Page.Options || page == Page.Host || page == Page.Join)
+                _back = GameFlow.Started ? Page.Pause : Page.Title;
+
+            Where = page;
+            InputGate.Mode = InputGate.State.Menu;
+
+            if (string.IsNullOrEmpty(_saying))
+                _saying = Sayings[Random.Range(0, Sayings.Length)];
+
+            if (!GameFlow.Started) Park();
+            else Release();
+        }
+
+        void Hide()
+        {
+            Where = Page.None;
+            _note = null;
+            InputGate.Mode = InputGate.State.Play;
+            Release();
+        }
+
+        /// <summary>Into the workshop for the first time, or back to work after a break.</summary>
+        void Begin()
+        {
+            Release();
+            GameFlow.Begin();
+        }
+
+        // The view while the title is up: the roof corner, looking across the workshop, with a
+        // slow drift so the picture is not a photograph.
+        void Park()
+        {
+            if (_camera != null) return;
+
+            var cam = Camera.main;
+            if (cam == null) return;
+
+            _camera = cam.transform;
+            _cameraHome = _camera.parent;
+            _camera.SetParent(null, true);
+        }
+
+        void Release()
+        {
+            if (_camera == null) return;
+
+            _camera.SetParent(_cameraHome, false);
+            _camera.localPosition = Vector3.zero;
+            _camera.localRotation = Quaternion.identity;
+            _camera = null;
+            _cameraHome = null;
+        }
+
+        void Drift()
+        {
+            if (_camera == null) return;
+
+            _drift += Time.unscaledDeltaTime * 0.12f;
+            float swing = Mathf.Sin(_drift) * 0.55f;
+
+            var eye = new Vector3(2.3f + swing * 0.2f, 2.25f, -2.3f);
+            var look = new Vector3(-0.9f + swing, 0.95f, 1.1f);
+
+            _camera.position = eye;
+            _camera.rotation = Quaternion.LookRotation(look - eye);
+        }
+
+        void OnGUI()
+        {
+            if (Where == Page.None) return;
+
+            Styles();
+
+            float w = Screen.width;
+            float h = Screen.height;
+
+            switch (Where)
+            {
+                case Page.Title: Title(w, h); break;
+                case Page.Pause: Pause(w, h); break;
+                case Page.Options: Options(w, h); break;
+                case Page.Host: Host(w, h); break;
+                case Page.Join: Join(w, h); break;
+            }
+        }
+
+        void Title(float w, float h)
+        {
+            // A band over the left side, so white letters stay readable over a lit workshop.
+            Draw.Fill(new Rect(0f, 0f, Mathf.Min(620f, w * 0.52f), h), new Color(0.08f, 0.06f, 0.04f, 0.72f));
+
+            float x = 72f;
+            GUI.color = Cream;
+            GUI.Label(new Rect(x, h * 0.16f, 620f, 90f), "HOLZWERKSTATT", _title);
+            GUI.color = Accent;
+            GUI.Label(new Rect(x + 4f, h * 0.16f + 84f, 560f, 30f), _saying, _sub);
+            GUI.color = Color.white;
+
+            float y = h * 0.16f + 150f;
+            if (Button(new Rect(x, y, 360f, 52f), "Werkstatt aufsperren")) Begin();
+            y += 60f;
+            if (Button(new Rect(x, y, 360f, 52f), "Gesellen rufen")) Show(Page.Host);
+            y += 60f;
+            if (Button(new Rect(x, y, 360f, 52f), "Anheuern gehen")) Show(Page.Join);
+            y += 60f;
+            if (Button(new Rect(x, y, 360f, 52f), "Einstellungen")) Show(Page.Options);
+            y += 60f;
+            if (Button(new Rect(x, y, 360f, 52f), "Feierabend")) Quit();
+
+            GUI.color = Quiet;
+            GUI.Label(new Rect(x, h - 56f, 560f, 24f), "Meilenstein 2. Handarbeit, noch ohne Fließband.", _small);
+            GUI.color = Color.white;
+        }
+
+        void Pause(float w, float h)
+        {
+            var card = Card(w, h, 420f, 400f, "Kurze Pause", "Die Säge läuft weiter. Gäste warten nicht.");
+
+            float y = card.y + 92f;
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Weiterarbeiten")) Hide();
+            y += 58f;
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Einstellungen")) Show(Page.Options);
+            y += 58f;
+            bool guest = NetGame.Online && !NetGame.IsHost;
+            string crew = !NetGame.Online ? "Gesellen rufen" : guest ? "Werkstatt und Weg hinaus" : "Netz und Gäste";
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), crew))
+                Show(guest ? Page.Join : Page.Host);
+            y += 58f;
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Hauptmenü")) ToTitle();
+            y += 58f;
+            if (Button(new Rect(card.x + 30f, y, card.width - 60f, 50f), "Feierabend")) Quit();
+        }
+
+        void Options(float w, float h)
+        {
+            var card = Card(w, h, 560f, 540f, "Einstellungen", "Gilt für diesen Rechner, nicht für die Firma.");
+
+            float x = card.x + 34f;
+            float width = card.width - 68f;
+            float y = card.y + 96f;
+
+            Settings.Volume = Row(x, ref y, width, "Gesamt", Settings.Volume, 0f, 1f,
+                                  Settings.Volume <= 0.001f ? "Gehörschutz auf" : Percent(Settings.Volume));
+            Settings.Tools = Row(x, ref y, width, "Werkzeuge", Settings.Tools, 0f, 1f, Percent(Settings.Tools));
+            Settings.Signals = Row(x, ref y, width, "Hinweistöne", Settings.Signals, 0f, 1f, Percent(Settings.Signals));
+            Settings.MouseSpeed = Row(x, ref y, width, "Maus", Settings.MouseSpeed, 0.4f, 8f,
+                                      Settings.MouseSpeed > 6.5f ? "Ein Kaffee zu viel" : Settings.MouseSpeed.ToString("0.0"));
+
+            y += 8f;
+            GUI.color = Quiet;
+            GUI.Label(new Rect(x, y, width, 22f), "Dein Name über dem Kopf", _small);
+            GUI.color = Color.white;
+            y += 24f;
+            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f), Settings.PlayerName ?? "", 16, _field);
+            y += 52f;
+
+            if (Button(new Rect(x, y, 200f, 46f), "Übernehmen")) Keep();
+            if (Button(new Rect(x + 212f, y, 160f, 46f), "Zurück"))
+            {
+                Keep();
+                Show(_back);
+            }
+        }
+
+        void Host(float w, float h)
+        {
+            var card = Card(w, h, 560f, 470f, "Gesellen rufen",
+                            "Du rechnest, die anderen sägen. Dein Spielstand, deine Firma.");
+
+            float x = card.x + 34f;
+            float width = card.width - 68f;
+            float y = card.y + 100f;
+
+            GUI.color = Quiet;
+            GUI.Label(new Rect(x, y, width, 22f), "Dein Name", _small);
+            GUI.color = Color.white;
+            y += 24f;
+            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f), Settings.PlayerName ?? "", 16, _field);
+            y += 50f;
+
+            var net = NetGame.Instance;
+
+            if (net != null && NetGame.Online && NetGame.IsHost)
+            {
+                GUI.color = Cream;
+                GUI.Label(new Rect(x, y, width, 26f), "Offen für " + net.Where, _label);
+                y += 30f;
+
+                if (!string.IsNullOrEmpty(net.Code))
+                {
+                    GUI.color = Accent;
+                    GUI.Label(new Rect(x, y, width, 40f), net.Code, _title2);
+                    GUI.color = Color.white;
+                    y += 46f;
+
+                    if (Button(new Rect(x, y, 220f, 42f), "Code merken"))
+                    {
+                        GUIUtility.systemCopyBuffer = net.Code;
+                        _note = "Code liegt in der Zwischenablage";
+                    }
+                    y += 50f;
+                }
+
+                GUI.color = Quiet;
+                GUI.Label(new Rect(x, y, width, 22f), net.Status(), _small);
+                GUI.color = Color.white;
+                y += 30f;
+
+                if (Button(new Rect(x, y, 240f, 46f), "Zu den Dübeln")) Begin();
+                if (Button(new Rect(x + 252f, y, 160f, 46f), "Zumachen")) net.Close();
+            }
+            else
+            {
+                if (Button(new Rect(x, y, 260f, 46f), "Im Netz aufsperren")) OpenShop(false);
+                y += 54f;
+                if (Button(new Rect(x, y, 260f, 46f), "Über Steam aufsperren")) OpenShop(true);
+                y += 54f;
+
+                GUI.color = Quiet;
+                GUI.Label(new Rect(x, y, width, 40f),
+                          "Im Netz heißt gleiches WLAN. Steam geht überall hin, braucht aber Steam.", _small);
+                GUI.color = Color.white;
+                y += 48f;
+            }
+
+            Note(x, y, width);
+            if (Button(new Rect(card.xMax - 194f, card.yMax - 60f, 160f, 46f), "Zurück")) Show(_back);
+        }
+
+        void Join(float w, float h)
+        {
+            var card = Card(w, h, 560f, 450f, "Anheuern gehen",
+                            "Du arbeitest in einer fremden Werkstatt. Dein Rucksack kommt mit.");
+
+            float x = card.x + 34f;
+            float width = card.width - 68f;
+            float y = card.y + 100f;
+
+            GUI.color = Quiet;
+            GUI.Label(new Rect(x, y, width, 22f), "Dein Name", _small);
+            GUI.color = Color.white;
+            y += 24f;
+            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f), Settings.PlayerName ?? "", 16, _field);
+            y += 48f;
+
+            GUI.color = Quiet;
+            GUI.Label(new Rect(x, y, width, 22f), "Code oder Adresse", _small);
+            GUI.color = Color.white;
+            y += 24f;
+            Settings.LastCode = GUI.TextField(new Rect(x, y, 320f, 34f), Settings.LastCode ?? "", 32, _field);
+            y += 50f;
+
+            bool inside = NetGame.Online && !NetGame.IsHost;
+
+            if (Button(new Rect(x, y, 200f, 46f), inside ? "Umziehen" : "Anheuern")) Hire();
+            if (inside && Button(new Rect(x + 212f, y, 200f, 46f), "Zur Arbeit")) Begin();
+            y += 54f;
+
+            if (inside && Button(new Rect(x, y, 240f, 46f), "Werkstatt verlassen"))
+            {
+                var leave = NetGame.Instance;
+                if (leave != null) leave.Close();
+                _note = "Wieder in der eigenen Garage";
+            }
+            if (inside) y += 54f;
+
+            var net = NetGame.Instance;
+            if (net != null && NetGame.Online)
+            {
+                GUI.color = Quiet;
+                GUI.Label(new Rect(x, y, width, 22f), net.Status(), _small);
+                GUI.color = Color.white;
+                y += 26f;
+            }
+
+            Note(x, y, width);
+            if (Button(new Rect(card.xMax - 194f, card.yMax - 60f, 160f, 46f), "Zurück")) Show(_back);
+        }
+
+        void OpenShop(bool steam)
+        {
+            Keep();
+
+            var net = NetGame.Instance;
+            if (net == null)
+            {
+                _note = "Kein Netz im Spiel, das sollte nicht passieren";
+                return;
+            }
+
+            if (steam) net.StartHostingOnSteam(Settings.PlayerName);
+            else net.StartHosting(Settings.PlayerName);
+
+            _note = net.Trouble;
+        }
+
+        void Hire()
+        {
+            Keep();
+
+            var net = NetGame.Instance;
+            if (net == null) return;
+
+            string code = Settings.LastCode;
+            if (string.IsNullOrEmpty(code) || code.Trim().Length == 0)
+            {
+                _note = "Ohne Code ist es nur Zuschauen";
+                return;
+            }
+
+            net.JoinAt(code.Trim(), Settings.PlayerName);
+            _note = net.Trouble;
+        }
+
+        void ToTitle()
+        {
+            var net = NetGame.Instance;
+            if (net != null) net.Close();
+
+            var runtime = GameRuntime.Instance;
+            if (runtime != null && runtime.Persistence) runtime.SaveNow();
+
+            Show(Page.Title);
+        }
+
+        void Quit()
+        {
+            var net = NetGame.Instance;
+            if (net != null) net.Close();
+
+            var runtime = GameRuntime.Instance;
+            if (runtime != null && runtime.Persistence) runtime.SaveNow();
+
+            Keep();
+            Application.Quit();
+        }
+
+        void Keep()
+        {
+            Settings.PlayerName = Settings.CleanName(Settings.PlayerName);
+            Settings.Save();
+        }
+
+        void Note(float x, float y, float width)
+        {
+            if (string.IsNullOrEmpty(_note)) return;
+
+            GUI.color = Accent;
+            GUI.Label(new Rect(x, y, width, 44f), _note, _small);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>A panel with a heading, a line of explanation and a bit of grain.</summary>
+        Rect Card(float w, float h, float width, float height, string heading, string under)
+        {
+            Draw.Fill(new Rect(0f, 0f, w, h), new Color(0.04f, 0.03f, 0.02f, 0.62f));
+
+            var card = new Rect((w - width) / 2f, (h - height) / 2f, width, height);
+            Draw.Fill(card, Wood);
+
+            // Sawn boards, four of them, so the panel does not look like a sheet of metal.
+            for (int i = 1; i < 4; i++)
+                Draw.Fill(new Rect(card.x, card.y + card.height * i / 4f, card.width, 1f), Grain);
+
+            Draw.Frame(card, new Color(0.45f, 0.33f, 0.20f), 2f);
+            Draw.Fill(new Rect(card.x, card.y, card.width, 3f), Accent);
+
+            GUI.color = Cream;
+            GUI.Label(new Rect(card.x + 30f, card.y + 20f, card.width - 60f, 36f), heading, _label2);
+            GUI.color = Quiet;
+            GUI.Label(new Rect(card.x + 30f, card.y + 56f, card.width - 60f, 40f), under, _small);
+            GUI.color = Color.white;
+
+            return card;
+        }
+
+        float Row(float x, ref float y, float width, string label, float value, float min, float max, string note)
+        {
+            GUI.color = Cream;
+            GUI.Label(new Rect(x, y, 160f, 24f), label, _label);
+            GUI.color = Quiet;
+            GUI.Label(new Rect(x + width - 200f, y, 200f, 24f), note, _right);
+            GUI.color = Color.white;
+
+            y += 26f;
+            float next = GUI.HorizontalSlider(new Rect(x, y, width, 20f), value, min, max, _bar, _knob);
+            y += 40f;
+
+            if (!Mathf.Approximately(next, value)) Settings.Apply();
+            return next;
+        }
+
+        bool Button(Rect rect, string label)
+        {
+            bool over = rect.Contains(Event.current.mousePosition);
+            Draw.Fill(rect, over ? new Color(0.30f, 0.22f, 0.13f, 0.96f) : new Color(0.20f, 0.15f, 0.10f, 0.92f));
+            Draw.Frame(rect, over ? Accent : new Color(0.42f, 0.31f, 0.19f), 1f);
+            Draw.Fill(new Rect(rect.x, rect.y, 4f, rect.height), over ? Accent : new Color(0.42f, 0.31f, 0.19f));
+
+            return GUI.Button(rect, label, _button);
+        }
+
+        static string Percent(float value) => Mathf.RoundToInt(Mathf.Clamp01(value) * 100f) + " Prozent";
+
+        GUIStyle _title2, _label2, _right;
+
+        void Styles()
+        {
+            if (_title != null) return;
+
+            _title = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 54,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = Cream }
+            };
+            _title2 = new GUIStyle(_title) { fontSize = 32 };
+            _sub = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Italic };
+            _label = new GUIStyle(GUI.skin.label) { fontSize = 17 };
+            _label2 = new GUIStyle(_label) { fontSize = 26, fontStyle = FontStyle.Bold };
+            _right = new GUIStyle(_label) { alignment = TextAnchor.MiddleRight };
+            _small = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true };
+
+            _button = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 19,
+                alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(20, 10, 0, 0),
+                normal = { textColor = Cream },
+                hover = { textColor = Color.white },
+                active = { textColor = Accent }
+            };
+
+            _field = new GUIStyle(GUI.skin.textField)
+            {
+                fontSize = 17,
+                normal = { background = Flat(new Color(0.07f, 0.05f, 0.04f, 0.95f)), textColor = Cream },
+                focused = { background = Flat(new Color(0.10f, 0.08f, 0.05f, 0.98f)), textColor = Color.white },
+                padding = new RectOffset(10, 10, 6, 6)
+            };
+
+            _bar = new GUIStyle(GUI.skin.horizontalSlider)
+            {
+                fixedHeight = 10f,
+                border = new RectOffset(0, 0, 0, 0),
+                padding = new RectOffset(0, 0, 0, 0),
+                overflow = new RectOffset(0, 0, 0, 0),
+                normal = { background = Flat(new Color(0.07f, 0.05f, 0.04f, 0.95f)) }
+            };
+
+            _knob = new GUIStyle(GUI.skin.horizontalSliderThumb)
+            {
+                fixedWidth = 14f,
+                fixedHeight = 22f,
+                border = new RectOffset(0, 0, 0, 0),
+                padding = new RectOffset(0, 0, 0, 0),
+                overflow = new RectOffset(0, 0, 0, 0),
+                normal = { background = Flat(Cream) },
+                hover = { background = Flat(Color.white) },
+                active = { background = Flat(Accent) }
+            };
+        }
+
+        /// <summary>One pixel of colour. IMGUI wants textures, not colours.</summary>
+        static Texture2D Flat(Color color)
+        {
+            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            texture.SetPixel(0, 0, color);
+            texture.Apply();
+            texture.hideFlags = HideFlags.HideAndDontSave;
+            return texture;
+        }
+    }
+}

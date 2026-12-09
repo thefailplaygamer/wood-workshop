@@ -13,7 +13,27 @@ namespace WoodWorkshop.Game
     {
         const int Rate = 44100;
 
+        /// <summary>Everything together. Zero is a silent workshop.</summary>
         public static float Volume = 0.55f;
+
+        /// <summary>Axe, saw and chisel. The loud half.</summary>
+        public static float ToolVolume = 1f;
+
+        /// <summary>Lids, coins and the click when something is done. The quiet half.</summary>
+        public static float SignalVolume = 1f;
+
+        /// <summary>
+        /// How loud this clip is allowed to be. Tools and signals are turned apart, because
+        /// the saw is what drowns out a conversation and the till is not.
+        /// </summary>
+        public static float LevelOf(AudioClip clip)
+        {
+            if (clip == null) return 0f;
+
+            string name = clip.name ?? "";
+            bool signal = name.Contains("lid") || name.Contains("coin") || name.Contains("tap");
+            return Volume * (signal ? SignalVolume : ToolVolume);
+        }
 
         /// <summary>Every name a file may carry, which is also what the console lists.</summary>
         public static readonly string[] Names =
@@ -77,7 +97,7 @@ namespace WoodWorkshop.Game
             source.transform.position = at;
             source.clip = clip;
             source.loop = false;
-            source.volume = Mathf.Clamp01(volume * Volume);
+            source.volume = Mathf.Clamp01(volume * LevelOf(clip));
             source.pitch = pitch;
             source.Play();
         }

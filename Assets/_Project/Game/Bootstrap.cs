@@ -71,6 +71,10 @@ namespace WoodWorkshop.Game
             if (camera == null)
             {
                 var cameraGo = new GameObject("Kamera");
+
+                // The tag is what makes Camera.main find it. Without it the lathe and the menu
+                // reach for the view and quietly get nothing.
+                cameraGo.tag = "MainCamera";
                 camera = cameraGo.AddComponent<Camera>();
                 cameraGo.AddComponent<AudioListener>();
             }

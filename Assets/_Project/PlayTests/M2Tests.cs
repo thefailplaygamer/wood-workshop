@@ -25,6 +25,10 @@ namespace WoodWorkshop.PlayTests
             Assert.IsNotNull(Runtime, "Das Spiel ist nicht gestartet");
             Assert.IsNotNull(Net, "Das Netz haengt nicht am Spiel");
 
+            // The title screen is in front of the world on a real start. A test wants the
+            // workshop, not the menu.
+            GameFlow.Begin();
+
             Net.Close();
             Runtime.Company.Crew.ClearAll();
             Runtime.Company.Crew.Me.Seat = 0;

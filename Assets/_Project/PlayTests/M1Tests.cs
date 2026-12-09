@@ -25,6 +25,10 @@ namespace WoodWorkshop.PlayTests
             yield return null;
             yield return null;
 
+            // The title screen is in front of the world on a real start. A test wants the
+            // workshop, not the menu.
+            GameFlow.Begin();
+
             Assert.IsNotNull(Runtime, "Kein GameRuntime, das Spiel startet nicht");
             Runtime.Persistence = false;
             Runtime.Company.Wallet.SetBalance(new Money(0));

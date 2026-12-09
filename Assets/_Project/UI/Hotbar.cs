@@ -19,6 +19,8 @@ namespace WoodWorkshop.UI
 
         void OnGUI()
         {
+            if (MainMenu.AtTitle) return;
+
             var runtime = GameRuntime.Instance;
             if (runtime == null || runtime.Company == null) return;
             if (Lathe.Active != null) return;
