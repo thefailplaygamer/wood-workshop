@@ -16,11 +16,11 @@ namespace WoodWorkshop.Core
         public Inventory Store;
         public SimClock Clock = new SimClock();
 
-        /// <summary>
-        /// What the player carries. Sits on the company for now because the save holds one
-        /// player. In M2 every crew member gets their own.
-        /// </summary>
-        public PlayerPack Pack;
+        /// <summary>Everybody who works here, each with their own pack.</summary>
+        public Crew Crew;
+
+        /// <summary>What the person at this computer carries.</summary>
+        public PlayerPack Pack => Crew.Me.Pack;
 
         /// <summary>Goods laid out on the sales stand. Only these are for sale.</summary>
         public Inventory Stand;
@@ -42,13 +42,16 @@ namespace WoodWorkshop.Core
             _content = content;
             Wallet = new Wallet(startMoney);
             Store = new Inventory(48, content);
-            Pack = new PlayerPack(content);
+            Crew = new Crew(content);
             Stand = new Inventory(12, content);
             UnlockedWoods.Add("spruce");
         }
 
         /// <summary>How much weight the player manages, with the handcart counted in.</summary>
-        public float CarryLimit => Pack.BaseLimit * Multiplier("carry_limit", _content);
+        public float CarryLimit => LimitFor(Crew.Me);
+
+        public float LimitFor(CrewMember member) =>
+            (member ?? Crew.Me).Pack.BaseLimit * Multiplier("carry_limit", _content);
 
         /// <summary>Puts something in the pack and returns what did not fit.</summary>
         public int PickUp(ItemKey key, int count) => Pack.Add(key, count, CarryLimit);

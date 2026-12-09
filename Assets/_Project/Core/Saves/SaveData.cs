@@ -20,6 +20,10 @@ namespace WoodWorkshop.Core.Saves
         public string Name;
         public string Appearance;
         public long TicksWorked;
+
+        /// <summary>Added in version 4: everybody carries their own.</summary>
+        public List<SavedStack> Backpack = new List<SavedStack>();
+        public int SelectedSlot;
     }
 
     public sealed class SaveData
@@ -40,7 +44,10 @@ namespace WoodWorkshop.Core.Saves
         public List<SavedStack> Store = new List<SavedStack>();
         public List<SavedCrewMember> Crew = new List<SavedCrewMember>();
 
-        /// <summary>Added in version 2: what the player carries and what lies on the stand.</summary>
+        /// <summary>
+        /// Version 2 put the pack here. Version 4 moved it onto the crew member and leaves this
+        /// empty, because every save still has to read through the old steps.
+        /// </summary>
         public List<SavedStack> Backpack = new List<SavedStack>();
         public List<SavedStack> Stand = new List<SavedStack>();
         public int SelectedSlot;

@@ -19,6 +19,29 @@ namespace WoodWorkshop.Core.Content
         public IReadOnlyDictionary<string, MachineDef> Machines => _machines;
         public IReadOnlyDictionary<string, UpgradeDef> Upgrades => _upgrades;
 
+        ulong _mark = 14695981039346656037UL;
+
+        /// <summary>
+        /// Fingerprint of the content files as they were read. Host and guest compare it before
+        /// anybody joins, because two workshops with different prices drift apart in a minute
+        /// and nobody could tell why.
+        /// </summary>
+        public string Fingerprint => _mark.ToString("x16");
+
+        /// <summary>Folds one file into the fingerprint. Whitespace is ignored, numbers are not.</summary>
+        public void Mix(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == ' ' || c == '\t' || c == '\r' || c == '\n') continue;
+                _mark ^= c;
+                _mark *= 1099511628211UL;
+            }
+        }
+
         public void Add(WoodDef d) { _woods[d.Id] = d; }
         public void Add(ItemDef d) { _items[d.Id] = d; }
         public void Add(RecipeDef d) { _recipes[d.Id] = d; }

@@ -23,9 +23,20 @@ namespace WoodWorkshop.Core.Saves
             foreach (var id in company.UnlockedWoods) data.UnlockedWoods.Add(id);
 
             Write(data.Store, company.Store);
-            Write(data.Backpack, company.Pack.Items);
             Write(data.Stand, company.Stand);
-            data.SelectedSlot = company.Pack.Selected;
+
+            foreach (var member in company.Crew.Members)
+            {
+                var saved = new SavedCrewMember
+                {
+                    PlayerKey = member.Key,
+                    Name = member.Name,
+                    TicksWorked = member.TicksWorked,
+                    SelectedSlot = member.Pack.Selected
+                };
+                Write(saved.Backpack, member.Pack.Items);
+                data.Crew.Add(saved);
+            }
 
             return data;
         }
@@ -67,9 +78,23 @@ namespace WoodWorkshop.Core.Saves
             company.UnlockedWoods.Clear();
             foreach (var id in data.UnlockedWoods) company.UnlockedWoods.Add(id);
             Read(company.Store, data.Store);
-            Read(company.Pack.Items, data.Backpack);
             Read(company.Stand, data.Stand);
-            company.Pack.Selected = data.SelectedSlot;
+
+            if (data.Crew != null && data.Crew.Count > 0)
+            {
+                var members = new System.Collections.Generic.List<CrewMember>();
+                foreach (var saved in data.Crew)
+                {
+                    var member = company.Crew.Make(
+                        string.IsNullOrEmpty(saved.PlayerKey) ? Crew.HostKey : saved.PlayerKey,
+                        string.IsNullOrEmpty(saved.Name) ? "Geselle" : saved.Name);
+                    member.TicksWorked = saved.TicksWorked;
+                    Read(member.Pack.Items, saved.Backpack);
+                    member.Pack.Selected = saved.SelectedSlot;
+                    members.Add(member);
+                }
+                company.Crew.Replace(members);
+            }
 
             return company;
         }

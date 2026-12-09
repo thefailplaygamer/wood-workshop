@@ -94,6 +94,64 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(0f, company.Pack.Weight);
         }
 
+        /// <summary>
+        /// A version three save had one pack and no crew. It belonged to whoever played, so it
+        /// has to end up with the host and not in nobody's hands.
+        /// </summary>
+        [Test]
+        public void TheOldSinglePackBecomesTheHostsPack()
+        {
+            WriteRaw(_path,
+                "{\"SchemaVersion\":3,\"CompanyName\":\"Allein\",\"MoneyCents\":900," +
+                "\"Backpack\":[{\"Item\":\"log\",\"Wood\":\"spruce\",\"Quality\":0,\"Count\":1}]," +
+                "\"SelectedSlot\":2}");
+
+            var notes = new System.Collections.Generic.List<string>();
+            var data = SaveSystem.Load(_path, notes);
+
+            Assert.AreEqual(SaveSystem.CurrentSchemaVersion, data.SchemaVersion);
+            Assert.AreEqual(1, data.Crew.Count, "Niemand ist in die Mannschaft gerutscht");
+            Assert.AreEqual("host", data.Crew[0].PlayerKey);
+            Assert.AreEqual(1, data.Crew[0].Backpack.Count, "Der Rucksack ist beim Umzug verloren gegangen");
+
+            var content = Content();
+            content.Add(new ItemDef { Id = "log", Name = "Stamm", StackSize = 1, Weight = 10f });
+            content.Add(new WoodDef { Id = "spruce", Name = "Fichte" });
+
+            var company = SaveMapper.FromSave(data, content);
+            Assert.AreEqual(1, company.Pack.Items.TotalItems, "Der Meister steht mit leeren Haenden da");
+            Assert.AreEqual(2, company.Pack.Selected);
+        }
+
+        /// <summary>Everybody keeps what they carried, also the ones who are not online.</summary>
+        [Test]
+        public void EverybodyKeepsTheirOwnPack()
+        {
+            var content = Content();
+            content.Add(new ItemDef { Id = "log", Name = "Stamm", StackSize = 1, Weight = 10f });
+            content.Add(new ItemDef { Id = "dowel_8x40", Name = "Duebel", StackSize = 200, Weight = 0.02f });
+            content.Add(new WoodDef { Id = "spruce", Name = "Fichte" });
+
+            var company = new CompanyState(content, Money.FromEuro(5.0));
+            company.Crew.Me.Pack.Items.Add(new ItemKey("log", "spruce"), 1);
+
+            var mate = company.Crew.Add("76561198000000000", "Jonas");
+            mate.Pack.Items.Add(new ItemKey("dowel_8x40", "spruce", Quality.Sanded), 25);
+            mate.TicksWorked = 4200;
+
+            SaveSystem.Save(_path, SaveMapper.ToSave(company));
+            var back = SaveMapper.FromSave(SaveSystem.Load(_path, new System.Collections.Generic.List<string>()), content);
+
+            Assert.AreEqual(2, back.Crew.Count, "Die Mannschaft ist geschrumpft");
+            Assert.AreEqual(1, back.Pack.Items.TotalItems);
+
+            var jonas = back.Crew.Find("76561198000000000");
+            Assert.IsNotNull(jonas, "Jonas ist nicht mehr da");
+            Assert.AreEqual("Jonas", jonas.Name);
+            Assert.AreEqual(25, jonas.Pack.Items.TotalItems, "Jonas Duebel sind weg");
+            Assert.AreEqual(4200, jonas.TicksWorked);
+        }
+
         [Test]
         public void RefusesASaveFromANewerVersion()
         {

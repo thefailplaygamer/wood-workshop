@@ -82,7 +82,9 @@ namespace WoodWorkshop.Core.Content
             List<T> list;
             try
             {
-                list = JsonConvert.DeserializeObject<List<T>>(File.ReadAllText(path));
+                string text = File.ReadAllText(path);
+                result.Database.Mix(text);
+                list = JsonConvert.DeserializeObject<List<T>>(text);
             }
             catch (Exception e)
             {

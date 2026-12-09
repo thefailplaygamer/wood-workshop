@@ -1,0 +1,204 @@
+using System.Collections.Generic;
+
+namespace WoodWorkshop.Net
+{
+    /// <summary>
+    /// Runs the lobby. Takes in guests, applies what they ask for, and sends the workshop back
+    /// out ten times a second. The host is player zero and never waits for anybody.
+    /// </summary>
+    public sealed class NetHost
+    {
+        public sealed class Guest
+        {
+            public int Id;
+            public int Peer;
+            public string Name;
+            public bool Seated;
+            public double Quiet;
+        }
+
+        readonly Dictionary<int, Guest> _byPeer = new Dictionary<int, Guest>();
+        readonly List<PlayerFrame> _frames = new List<PlayerFrame>();
+        readonly NetWriter _out = new NetWriter(1024);
+
+        ITransport _transport;
+        IHostWorld _world;
+        double _since;
+        int _nextId = 1;
+
+        public int Tick { get; private set; }
+        public bool Running => _transport != null;
+        public int CrewCount => _byPeer.Count + 1;
+        public IEnumerable<Guest> Guests => _byPeer.Values;
+        /// <summary>Counts what went out, so `net status` can show it.</summary>
+        public int SentMessages { get; private set; }
+
+        public void Start(ITransport transport, IHostWorld world, int maxPlayers = Protocol.MaxPlayers)
+        {
+            _transport = transport;
+            _world = world;
+            _byPeer.Clear();
+            _nextId = 1;
+            transport.Host(maxPlayers);
+        }
+
+        public void Stop()
+        {
+            if (_transport == null) return;
+
+            var bye = new NetWriter(4);
+            bye.Byte((byte)ToGuest.Closed);
+            bye.Text("Der Host hat geschlossen");
+            _transport.Broadcast(bye.ToArray());
+
+            _transport.Leave();
+            _transport = null;
+            _byPeer.Clear();
+        }
+
+        public void Update(double deltaTime)
+        {
+            if (_transport == null) return;
+
+            NetEvent what;
+            while (_transport.Poll(out what)) Handle(what);
+
+            _since += deltaTime;
+            if (_since < Protocol.SendInterval) return;
+            _since = 0.0;
+            Tick++;
+            Broadcast();
+        }
+
+        void Handle(NetEvent what)
+        {
+            switch (what.Kind)
+            {
+                case NetEventKind.Connected:
+                    // Nothing yet. A peer counts as crew once it says hello.
+                    break;
+
+                case NetEventKind.Disconnected:
+                    Drop(what.Peer);
+                    break;
+
+                case NetEventKind.Data:
+                    Read(what.Peer, new NetReader(what.Data));
+                    break;
+            }
+        }
+
+        void Drop(int peer)
+        {
+            Guest guest;
+            if (!_byPeer.TryGetValue(peer, out guest)) return;
+            _byPeer.Remove(peer);
+            if (guest.Seated) _world.Forget(guest.Id);
+        }
+
+        void Read(int peer, NetReader reader)
+        {
+            var kind = (ToHost)reader.Byte();
+            Guest guest;
+            _byPeer.TryGetValue(peer, out guest);
+
+            if (kind == ToHost.Hello)
+            {
+                Seat(peer, reader);
+                return;
+            }
+
+            if (guest == null || !guest.Seated) return;
+            guest.Quiet = 0.0;
+
+            switch (kind)
+            {
+                case ToHost.Frame:
+                    var frame = PlayerFrame.Read(reader);
+                    frame.Id = guest.Id;
+                    _world.Place(guest.Id, frame);
+                    break;
+
+                case ToHost.Intent:
+                    int count = reader.Byte();
+                    for (int i = 0; i < count; i++)
+                        _world.Apply(guest.Id, NetIntent.Read(reader));
+                    break;
+
+                case ToHost.Bye:
+                    Drop(peer);
+                    break;
+
+                case ToHost.Ping:
+                    _out.Reset();
+                    _out.Byte((byte)ToGuest.Pong);
+                    _out.Long(reader.Long());
+                    _transport.Send(peer, _out.ToArray());
+                    break;
+            }
+        }
+
+        void Seat(int peer, NetReader reader)
+        {
+            int version = reader.Int();
+            string hash = reader.Text();
+            string name = reader.Text();
+
+            Refusal no = Refusal.None;
+            if (version != Protocol.Version) no = Refusal.WrongVersion;
+            else if (hash != _world.ContentHash) no = Refusal.WrongContent;
+            else if (_byPeer.Count + 1 >= Protocol.MaxPlayers) no = Refusal.Full;
+
+            if (no != Refusal.None)
+            {
+                _out.Reset();
+                _out.Byte((byte)ToGuest.Refused);
+                _out.Byte((byte)no);
+                _transport.Send(peer, _out.ToArray());
+                SentMessages++;
+                return;
+            }
+
+            var guest = new Guest
+            {
+                Id = _nextId++,
+                Peer = peer,
+                Name = string.IsNullOrEmpty(name) ? "Geselle" : name,
+                Seated = true
+            };
+            _byPeer[peer] = guest;
+            _world.Accept(guest.Id, guest.Name);
+
+            _out.Reset();
+            _out.Byte((byte)ToGuest.Welcome);
+            _out.Byte((byte)guest.Id);
+            _out.Text(_world.CompanyName);
+            _world.WriteWorld(_out);
+            _transport.Send(peer, _out.ToArray());
+            SentMessages++;
+        }
+
+        void Broadcast()
+        {
+            if (_byPeer.Count == 0) return;
+
+            _frames.Clear();
+            _world.CollectFrames(_frames);
+
+            bool world = _world.WorldChanged;
+
+            _out.Reset();
+            _out.Byte((byte)ToGuest.Snapshot);
+            _out.Int(Tick);
+            _out.Byte((byte)_frames.Count);
+            for (int i = 0; i < _frames.Count; i++) _frames[i].Write(_out);
+
+            // The workshop itself only goes out when it moved. Walking does not change it.
+            _out.Bool(world);
+            if (world) _world.WriteWorld(_out);
+
+            _transport.Broadcast(_out.ToArray());
+            SentMessages++;
+        }
+    }
+}

@@ -1,0 +1,355 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Economy;
+using WoodWorkshop.Net;
+
+namespace WoodWorkshop.Tests
+{
+    /// <summary>
+    /// The lobby without Unity. Host and guest run in one process over a loopback wire, which
+    /// is the same code path two computers take, minus the socket.
+    /// </summary>
+    [TestFixture]
+    public class NetTests
+    {
+        /// <summary>A workshop that does nothing but hold state, so the test can look at it.</summary>
+        sealed class Workshop : IHostWorld, IGuestWorld
+        {
+            public readonly CompanyState Company;
+            public readonly List<NetIntent> Heard = new List<NetIntent>();
+            public readonly Dictionary<int, PlayerFrame> Seen = new Dictionary<int, PlayerFrame>();
+            public string Hash = "gleich";
+            public string Dropout;
+            public int MySeat = -1;
+            public PlayerFrame Mine;
+            public bool Dirty = true;
+            public int Writes;
+
+            public Workshop(ContentDatabase content, Money money)
+            {
+                Company = new CompanyState(content, money);
+            }
+
+            public string ContentHash => Hash;
+            public string CompanyName => Company.CompanyName;
+
+            public void Accept(int player, string name) =>
+                Company.Crew.Seat(player, "gast" + player, name);
+
+            public void Forget(int player) => Company.Crew.Clear(player);
+
+            public void Apply(int player, NetIntent intent)
+            {
+                Heard.Add(intent);
+                if (intent.Kind == IntentKind.Buy)
+                {
+                    Company.Wallet.Earn(Money.FromEuro(1.0));
+                    Dirty = true;
+                }
+            }
+
+            public void Place(int player, PlayerFrame frame) => Seen[player] = frame;
+
+            public void CollectFrames(List<PlayerFrame> into)
+            {
+                into.Add(new PlayerFrame { Id = 0, X = 1f, Y = 0f, Z = 2f });
+                foreach (var pair in Seen) into.Add(pair.Value);
+            }
+
+            public bool WorldChanged
+            {
+                get
+                {
+                    bool was = Dirty;
+                    Dirty = false;
+                    return was;
+                }
+            }
+
+            public void WriteWorld(NetWriter writer)
+            {
+                Writes++;
+                WorldState.Write(Company, writer);
+            }
+
+            public void Seated(int me, string companyName)
+            {
+                MySeat = me;
+                Company.CompanyName = companyName;
+                Company.Crew.SitHere(me, "gast" + me, "Gast");
+            }
+
+            public void ReadWorld(NetReader reader) => WorldState.Read(Company, reader);
+
+            public void ShowOthers(List<PlayerFrame> frames, int me)
+            {
+                Seen.Clear();
+                for (int i = 0; i < frames.Count; i++)
+                    if (frames[i].Id != me) Seen[frames[i].Id] = frames[i];
+            }
+
+            public PlayerFrame MyFrame() => Mine;
+
+            public void Dropped(string why) => Dropout = why;
+        }
+
+        static ContentDatabase Content()
+        {
+            var db = new ContentDatabase();
+            db.Add(new WoodDef { Id = "spruce", Name = "Fichte", ColorHex = "#D9C08A" });
+            db.Add(new ItemDef { Id = "log", Name = "Stamm", Weight = 10f, StackSize = 1 });
+            db.Add(new ItemDef { Id = "dowel_8x40", Name = "Duebel", Weight = 0.02f, StackSize = 200 });
+            return db;
+        }
+
+        Workshop _host;
+        Workshop _guest;
+        NetHost _server;
+        NetClient _client;
+        LoopbackTransport _wire;
+
+        [SetUp]
+        public void Prepare()
+        {
+            var content = Content();
+            _host = new Workshop(content, Money.FromEuro(50.0));
+            _guest = new Workshop(content, Money.Zero);
+
+            _wire = new LoopbackTransport();
+            _server = new NetHost();
+            _server.Start(_wire, _host);
+
+            _client = new NetClient();
+        }
+
+        [TearDown]
+        public void Pack()
+        {
+            if (_client != null) _client.Stop();
+            if (_server != null) _server.Stop();
+        }
+
+        /// <summary>Runs the lobby for a while, like the game does every frame.</summary>
+        void Run(int steps = 4)
+        {
+            for (int i = 0; i < steps; i++)
+            {
+                _client.Update(Protocol.SendInterval);
+                _server.Update(Protocol.SendInterval);
+                _client.Update(0.0);
+            }
+        }
+
+        void Join()
+        {
+            _client.Start(_wire.JoinLocal(), _guest, "Lucas", null);
+            Run();
+        }
+
+        [Test]
+        public void AGuestGetsASeatAndTheWorkshop()
+        {
+            Join();
+
+            Assert.IsTrue(_client.Seated, "Niemand hat uns hereingelassen");
+            Assert.AreEqual(1, _client.Me, "Der Gast sitzt nicht auf Platz eins");
+            Assert.AreEqual(2, _server.CrewCount, "Der Host zaehlt die Mannschaft falsch");
+            Assert.AreEqual(5000, _guest.Company.Wallet.Balance.Cents, "Das Geld kam nicht an");
+            // The host keeps the roster, so the name a guest sees is the one the host filed.
+            Assert.AreEqual("Lucas", _guest.Company.Crew.Me.Name);
+        }
+
+        [Test]
+        public void ADifferentPriceListIsTurnedAwayAtTheDoor()
+        {
+            _guest.Hash = "andere zahlen";
+            Join();
+
+            Assert.IsFalse(_client.Seated, "Ein Gast mit anderen Zahlen kam herein");
+            StringAssert.Contains("Inhalt", _client.Trouble ?? "");
+        }
+
+        [Test]
+        public void AnotherVersionIsTurnedAwayToo()
+        {
+            // The guest says hello with the version it was built with, so the host has to be
+            // the one that refuses. Faking it from this side is the only way to test it.
+            var writer = new NetWriter();
+            writer.Byte((byte)ToHost.Hello);
+            writer.Int(Protocol.Version + 1);
+            writer.Text("gleich");
+            writer.Text("Alt");
+
+            var guest = _wire.JoinLocal();
+            guest.Send(0, writer.ToArray());
+            _server.Update(Protocol.SendInterval);
+
+            NetEvent what;
+            Assert.IsTrue(guest.Poll(out what), "Der Host sagt gar nichts");
+            var reader = new NetReader(what.Data);
+            Assert.AreEqual((byte)ToGuest.Refused, reader.Byte());
+            Assert.AreEqual((byte)Refusal.WrongVersion, reader.Byte());
+        }
+
+        [Test]
+        public void WhatAGuestWantsReachesTheHost()
+        {
+            Join();
+
+            _client.Want(IntentKind.HoldBegin, "lathe");
+            _client.Want(IntentKind.Select, null, 3);
+            Run();
+
+            Assert.AreEqual(2, _host.Heard.Count, "Die Absichten sind unterwegs verloren gegangen");
+            Assert.AreEqual(IntentKind.HoldBegin, _host.Heard[0].Kind);
+            Assert.AreEqual("lathe", _host.Heard[0].Target);
+            Assert.AreEqual(3, _host.Heard[1].A);
+        }
+
+        [Test]
+        public void TheHostDecidesAndTheGuestFindsOut()
+        {
+            Join();
+            long before = _guest.Company.Wallet.Balance.Cents;
+
+            _client.Want(IntentKind.Buy, "handcart");
+            Run();
+
+            Assert.AreEqual(before + 100, _guest.Company.Wallet.Balance.Cents,
+                            "Was der Host entschieden hat, steht beim Gast nicht");
+        }
+
+        [Test]
+        public void WalkingDoesNotResendTheWholeWorkshop()
+        {
+            Join();
+            int writes = _host.Writes;
+
+            _guest.Mine = new PlayerFrame { X = 3f, Z = 4f, Yaw = 90f };
+            Run(10);
+
+            Assert.AreEqual(writes, _host.Writes, "Der Host schickt die Werkstatt beim Laufen mit");
+            Assert.AreEqual(1, _host.Seen.Count, "Der Host weiss nicht, wo der Gast steht");
+            Assert.AreEqual(3f, _host.Seen[1].X, 0.02f);
+            Assert.AreEqual(90f, _host.Seen[1].Yaw, 2f);
+        }
+
+        [Test]
+        public void EverybodySeesEverybodyElse()
+        {
+            Join();
+            _guest.Mine = new PlayerFrame { X = 5f, Z = 1f };
+            Run(6);
+
+            Assert.AreEqual(1, _guest.Seen.Count, "Der Gast sieht den Host nicht");
+            Assert.IsTrue(_guest.Seen.ContainsKey(0), "Der Host fehlt in der Werkstatt");
+            Assert.AreEqual(1f, _guest.Seen[0].X, 0.02f);
+        }
+
+        [Test]
+        public void SomebodyWhoLeavesStopsBeingCrew()
+        {
+            Join();
+            Assert.IsTrue(_host.Company.Crew.At(1) != null);
+
+            _client.Stop();
+            _server.Update(Protocol.SendInterval);
+
+            Assert.IsNull(_host.Company.Crew.At(1), "Der Platz bleibt besetzt");
+        }
+
+        [Test]
+        public void ALateJoinerGetsTheWorkshopAsItIs()
+        {
+            _host.Company.Wallet.Earn(Money.FromEuro(13.0));
+            _host.Company.Store.Add(new ItemKey("dowel_8x40", "spruce", Quality.Sanded), 40);
+            _host.Company.DowelsMade = 77;
+
+            Join();
+
+            Assert.AreEqual(6300, _guest.Company.Wallet.Balance.Cents);
+            Assert.AreEqual(40, _guest.Company.Store.CountOf(
+                new ItemKey("dowel_8x40", "spruce", Quality.Sanded)), "Das Lager kam nicht mit");
+            Assert.AreEqual(77, _guest.Company.DowelsMade);
+        }
+
+        [Test]
+        public void LagHoldsAMessageBackWithoutLosingIt()
+        {
+            var guest = _wire.JoinLocal();
+            guest.Lag = 0.25;
+            _client.Start(guest, _guest, "Lucas", null);
+
+            _server.Update(Protocol.SendInterval);
+            _client.Update(Protocol.SendInterval);
+            Assert.IsFalse(_client.Seated, "Die Verzoegerung wirkt nicht");
+
+            System.Threading.Thread.Sleep(300);
+            _server.Update(Protocol.SendInterval);
+            System.Threading.Thread.Sleep(300);
+            _client.Update(Protocol.SendInterval);
+
+            Assert.IsTrue(_client.Seated, "Die Nachricht ist in der Verzoegerung verschwunden");
+        }
+
+        [Test]
+        public void TheWorkshopSurvivesTheTripThroughTheWire()
+        {
+            var company = _host.Company;
+            company.Wallet.Earn(Money.FromEuro(4.2));
+            company.Store.Add(new ItemKey("log", "spruce"), 3);
+            company.Stand.Add(new ItemKey("dowel_8x40", "spruce", Quality.Sanded), 12);
+            company.UnlockedUpgrades.Add("quick_feet");
+            var mate = company.Crew.Seat(1, "gast1", "Jonas");
+            mate.Pack.Items.AddAt(4, new ItemKey("log", "spruce"), 1);
+            mate.Pack.Selected = 4;
+
+            var writer = new NetWriter();
+            WorldState.Write(company, writer);
+            WorldState.Read(_guest.Company, new NetReader(writer.ToArray()));
+
+            var copy = _guest.Company;
+            Assert.AreEqual(company.Wallet.Balance.Cents, copy.Wallet.Balance.Cents);
+            Assert.AreEqual(3, copy.Store.CountOf(new ItemKey("log", "spruce")));
+            Assert.AreEqual(12, copy.Stand.CountOf(new ItemKey("dowel_8x40", "spruce", Quality.Sanded)));
+            Assert.IsTrue(copy.IsUnlocked("quick_feet"));
+
+            var there = copy.Crew.Find("gast1");
+            Assert.IsNotNull(there, "Der Mitspieler fehlt");
+            Assert.AreEqual("Jonas", there.Name);
+            Assert.AreEqual(4, there.Pack.Selected, "Die Hand sitzt auf dem falschen Fach");
+            Assert.AreEqual(1, there.Pack.Items.Slot(4).Count, "Der Stamm liegt im falschen Fach");
+        }
+
+        [Test]
+        public void EveryFieldComesBackOutTheSame()
+        {
+            var writer = new NetWriter(8);
+            writer.Byte(200);
+            writer.Bool(true);
+            writer.Short(-1234);
+            writer.Int(-123456789);
+            writer.Long(9876543210L);
+            writer.Float(1.25f);
+            writer.Small(-12.34f);
+            writer.Angle(271f);
+            writer.Text("Sägebock");
+            writer.Text(null);
+
+            var reader = new NetReader(writer.ToArray());
+            Assert.AreEqual(200, reader.Byte());
+            Assert.IsTrue(reader.Bool());
+            Assert.AreEqual(-1234, reader.Short());
+            Assert.AreEqual(-123456789, reader.Int());
+            Assert.AreEqual(9876543210L, reader.Long());
+            Assert.AreEqual(1.25f, reader.Float());
+            Assert.AreEqual(-12.34f, reader.Small(), 0.011f);
+            Assert.AreEqual(271f, reader.Angle(), 2f);
+            Assert.AreEqual("Sägebock", reader.Text());
+            Assert.IsNull(reader.Text());
+            Assert.IsTrue(reader.AtEnd, "Da ist noch etwas uebrig");
+        }
+    }
+}

@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
 
         public static void Save(string path, SaveData data)
         {
@@ -123,6 +123,31 @@ namespace WoodWorkshop.Core.Saves
                             { "Count", 1 }
                         });
                     }
+                }
+            },
+
+            // Version 4 gave every crew member their own pack. The one pack a version three
+            // save had belonged to whoever hosted, so it moves to the host's crew entry.
+            {
+                4, root =>
+                {
+                    var crew = root["Crew"] as JArray;
+                    if (crew == null)
+                    {
+                        crew = new JArray();
+                        root["Crew"] = crew;
+                    }
+
+                    if (crew.Count > 0) return;
+
+                    crew.Add(new JObject
+                    {
+                        { "PlayerKey", "host" },
+                        { "Name", "Meister" },
+                        { "TicksWorked", 0 },
+                        { "Backpack", root["Backpack"] ?? new JArray() },
+                        { "SelectedSlot", root["SelectedSlot"] ?? 0 }
+                    });
                 }
             },
         };
