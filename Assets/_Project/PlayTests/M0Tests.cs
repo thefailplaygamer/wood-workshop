@@ -148,9 +148,33 @@ namespace WoodWorkshop.PlayTests
         public IEnumerator LookingAtTheCrateShowsAPrompt()
         {
             var player = Bootstrap.Player;
-            var crate = Object.FindFirstObjectByType<Crate>();
 
-            Vector3 stand = crate.transform.position + new Vector3(0f, 0f, -1.6f);
+            // The shelves are a box too, so ask for the one that is the crate.
+            Crate crate = null;
+            foreach (var box in Object.FindObjectsByType<Crate>(FindObjectsSortMode.None))
+                if (box.Id == "crate") crate = box;
+
+            Assert.IsNotNull(crate, "Keine Kiste in der Halle");
+
+            // A machine may be standing on any one side of the box, and then the player ends up
+            // on top of it instead of in front of it. Take a side that is free.
+            Vector3 stand = crate.transform.position;
+            bool found = false;
+
+            foreach (var side in new[] { new Vector3(0f, 0f, -1.6f), new Vector3(0f, 0f, 1.6f),
+                                         new Vector3(-1.6f, 0f, 0f), new Vector3(1.6f, 0f, 0f) })
+            {
+                var at = crate.transform.position + side;
+                if (Physics.CheckBox(at + new Vector3(0f, 0.9f, 0f), new Vector3(0.36f, 0.85f, 0.36f)))
+                    continue;
+
+                stand = at;
+                found = true;
+                break;
+            }
+
+            Assert.IsTrue(found, "Um die Kiste herum ist alles zugestellt");
+
             var body = player.GetComponent<CharacterController>();
             body.enabled = false;
             player.transform.position = stand;

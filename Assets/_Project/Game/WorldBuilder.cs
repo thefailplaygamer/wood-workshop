@@ -781,6 +781,20 @@ namespace WoodWorkshop.Game
             for (int i = 0; i < 4; i++)
                 Box(shelves, "Board " + i, new Vector3(-2f, 0.25f + i * 0.45f, 2.85f),
                     new Vector3(1.3f, 0.04f, 0.4f), Materials.Wood);
+
+            // The shelves hold what the box holds: they are the same store, reached from the
+            // other side of the room. Standing there and finding nothing to do was worse than
+            // having no shelves at all.
+            var reach = new GameObject("Regalgriff");
+            reach.transform.SetParent(shelves, false);
+            reach.transform.localPosition = new Vector3(-2f, 0.9f, 2.85f);
+
+            var solid = reach.AddComponent<BoxCollider>();
+            solid.size = new Vector3(1.4f, 1.8f, 0.5f);
+
+            var store = reach.AddComponent<Crate>();
+            store.Id = "shelves";
+            store.Label = "station.shelves";
         }
 
         static Lathe Find(string netId)
@@ -1172,19 +1186,34 @@ namespace WoodWorkshop.Game
                              new Vector3(0.5f, 0.4f, 0.5f), Materials.Bark);
             }
 
-            // The far wood: a ring of crowns with no trunks under them, which at that distance
-            // nobody can tell from a forest and which costs almost nothing.
+            // The far wood: a ring of trees out where nobody walks. Two boxes each, a trunk and
+            // a crown, because a ring of crowns floating over the meadow was the one thing
+            // everybody saw. Not fellable, and no colliders: it is scenery.
             for (int i = 0; i < 80; i++)
             {
                 float angle = i / 80f * Mathf.PI * 2f + Random.Range(-0.03f, 0.03f);
                 float distance = Random.Range(52f, 64f);
                 float tall = Random.Range(5f, 9f);
+                bool fir = i % 2 == 0;
 
-                var crown = Meshes.Shape(low, "Fernwald", Meshes.Lump(300 + i, 0.22f),
-                                         new Vector3(Mathf.Cos(angle) * distance, tall * 0.6f,
-                                                     Mathf.Sin(angle) * distance),
-                                         new Vector3(tall, tall * 0.9f, tall),
-                                         i % 2 == 0 ? Materials.Needles : Materials.Leaves);
+                var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                int shade = (i * 7) % Materials.Shades;
+
+                var trunk = Meshes.Shape(low, "Fernstamm", Meshes.Trunk(0.5f), at,
+                                         new Vector3(0.5f, tall * 0.75f, 0.5f),
+                                         Materials.BarkOf(shade));
+
+                Object.Destroy(trunk.GetComponent<Collider>());
+
+                var crown = fir
+                    ? Meshes.Shape(low, "Fernwald", Meshes.Cone(),
+                                   at + new Vector3(0f, tall * 0.62f, 0f),
+                                   new Vector3(tall * 0.62f, tall * 0.8f, tall * 0.62f),
+                                   Materials.Foliage(true, shade + 2))
+                    : Meshes.Shape(low, "Fernwald", Meshes.Lump(300 + i, 0.22f),
+                                   at + new Vector3(0f, tall * 0.78f, 0f),
+                                   new Vector3(tall * 0.8f, tall * 0.7f, tall * 0.8f),
+                                   Materials.Foliage(false, shade));
 
                 Object.Destroy(crown.GetComponent<Collider>());
             }
@@ -1201,25 +1230,35 @@ namespace WoodWorkshop.Game
             tree.SetParent(forest, false);
             tree.localPosition = at;
 
-            // A trunk that is thinner at the top, bark on it, and a crown of two or three
-            // lumps instead of one ball: that is the difference between a tree and a lollipop.
-            float thick = Random.Range(0.34f, 0.52f);
+            // A trunk that is thinner at the top, bark on it, and a crown of lumps instead of
+            // one ball: that is the difference between a tree and a lollipop. Every tree draws
+            // its own numbers, so no two stand alike in a row.
+            float thick = Random.Range(0.3f, 0.58f);
             bool needles = woodId == "spruce" || woodId == "pine";
 
-            Meshes.Shape(tree, "Stamm", Meshes.Trunk(0.55f), Vector3.zero,
-                         new Vector3(thick, height, thick), Materials.Bark);
+            int shade = Random.Range(0, Materials.Shades);
 
-            var leaf = needles ? Materials.Needles : Materials.Leaves;
+            Meshes.Shape(tree, "Stamm", Meshes.Trunk(Random.Range(0.46f, 0.66f)), Vector3.zero,
+                         new Vector3(thick, height, thick), Materials.BarkOf(shade));
+
+            var leaf = Materials.Foliage(needles, shade + (needles ? 2 : 0));
+            var bark = Materials.BarkOf(shade);
 
             if (needles)
             {
-                // A fir: four skirts of branches, each one narrower than the one below, which
-                // is the whole shape of a conifer and nothing a ball can do.
-                for (int i = 0; i < 4; i++)
+                // A fir: skirts of branches, each one narrower than the one below, which is the
+                // whole shape of a conifer and nothing a ball can do. How many, and how steep,
+                // is what tells one fir from the next.
+                int skirts = Random.Range(3, 6);
+                float spread = Random.Range(2.3f, 3.4f);
+                float step = Random.Range(0.16f, 0.24f);
+                float lose = Random.Range(0.16f, 0.26f);
+
+                for (int i = 0; i < skirts; i++)
                 {
-                    float up = height * (0.34f + i * 0.2f);
-                    float wide = Random.Range(2.6f, 3.2f) * (1f - i * 0.22f);
-                    float tall = height * 0.3f;
+                    float up = height * (0.3f + i * step);
+                    float wide = spread * (1f - i * lose);
+                    float tall = height * Random.Range(0.26f, 0.36f);
 
                     Meshes.Shape(tree, "Krone " + i, Meshes.Cone(),
                                  new Vector3(0f, up, 0f),
@@ -1228,36 +1267,44 @@ namespace WoodWorkshop.Game
             }
             else
             {
-                int lumps = Random.Range(2, 4);
+                int lumps = Random.Range(2, 5);
+                float size = Random.Range(1.9f, 3.4f);
+
                 for (int i = 0; i < lumps; i++)
                 {
-                    float wide = Random.Range(2.2f, 3.2f);
+                    float wide = size * Random.Range(0.8f, 1.2f);
 
-                    Meshes.Shape(tree, "Krone " + i, Meshes.Lump(_treeNumber * 7 + i),
-                                 new Vector3(Random.Range(-0.7f, 0.7f),
-                                             height + Random.Range(-0.2f, 0.9f),
-                                             Random.Range(-0.7f, 0.7f)),
-                                 new Vector3(wide, wide * Random.Range(0.72f, 0.95f), wide), leaf);
+                    Meshes.Shape(tree, "Krone " + i, Meshes.Lump(_treeNumber * 7 + i * 13 + shade),
+                                 new Vector3(Random.Range(-0.9f, 0.9f),
+                                             height + Random.Range(-0.4f, 1.1f),
+                                             Random.Range(-0.9f, 0.9f)),
+                                 new Vector3(wide, wide * Random.Range(0.62f, 1.05f), wide), leaf);
                 }
 
-                // A branch or two, so the crown has something to sit on.
-                for (int i = 0; i < 2; i++)
+                // Branches, so the crown has something to sit on. Two or three, at their own
+                // angles: a pair at the same height on both sides looks like a mast.
+                int arms = Random.Range(2, 4);
+
+                for (int i = 0; i < arms; i++)
                 {
                     float turn = Random.Range(0f, 360f);
-                    float up = height * Random.Range(0.6f, 0.8f);
+                    float up = height * Random.Range(0.52f, 0.84f);
 
                     var branch = Meshes.Shape(tree, "Ast " + i, Meshes.Trunk(0.4f),
                                               new Vector3(0f, up, 0f),
-                                              new Vector3(thick * 0.4f, 1.4f, thick * 0.4f),
-                                              Materials.Bark);
+                                              new Vector3(thick * Random.Range(0.3f, 0.5f),
+                                                          Random.Range(1.1f, 1.9f),
+                                                          thick * Random.Range(0.3f, 0.5f)),
+                                              bark);
 
-                    branch.transform.localRotation = Quaternion.Euler(0f, turn, Random.Range(38f, 58f));
+                    branch.transform.localRotation = Quaternion.Euler(0f, turn, Random.Range(32f, 64f));
                 }
             }
 
-            // Nothing in a wood stands perfectly straight.
-            tree.localRotation = Quaternion.Euler(Random.Range(-3f, 3f), Random.Range(0f, 360f),
-                                                  Random.Range(-3f, 3f));
+            // Nothing in a wood stands perfectly straight, and some lean more than others.
+            float lean = Random.value < 0.25f ? 7f : 3f;
+            tree.localRotation = Quaternion.Euler(Random.Range(-lean, lean), Random.Range(0f, 360f),
+                                                  Random.Range(-lean, lean));
 
             Wind.Take(tree, height);
 

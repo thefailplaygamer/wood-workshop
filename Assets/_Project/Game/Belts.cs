@@ -196,22 +196,19 @@ namespace WoodWorkshop.Game
             float length = def.Length;
             float width = def.Width;
 
-            var frame = WorldBuilder.Box(transform, "Rahmen", new Vector3(0f, -0.06f, 0f),
-                                         new Vector3(width, 0.1f, length), Materials.Metal);
+            // A flat deck the full width of the section, the way a parcel belt on a factory
+            // floor is built. No side rails: things are set on it and taken off it from any
+            // side, and a rail only hid what was travelling.
+            var frame = WorldBuilder.Box(transform, "Rahmen", new Vector3(0f, -0.05f, 0f),
+                                         new Vector3(width, 0.08f, length), Materials.BeltFrame);
             _frame = frame.GetComponent<Renderer>();
-
-            // Legs, so it stands somewhere instead of floating.
-            WorldBuilder.Box(transform, "Bein vorn", new Vector3(0f, -0.5f, length / 2f - 0.1f),
-                             new Vector3(0.08f, 0.8f, 0.08f), Materials.DarkWood);
-            WorldBuilder.Box(transform, "Bein hinten", new Vector3(0f, -0.5f, -length / 2f + 0.1f),
-                             new Vector3(0.08f, 0.8f, 0.08f), Materials.DarkWood);
 
             int rollers = def.Slots;
             for (int i = 0; i < rollers; i++)
             {
                 float along = length * (i + 0.5f) / rollers - length / 2f;
-                var roller = WorldBuilder.Cylinder(transform, "Rolle", new Vector3(0f, 0f, along),
-                                                   new Vector3(width - 0.06f, 0.03f, width - 0.06f),
+                var roller = WorldBuilder.Cylinder(transform, "Rolle", new Vector3(0f, -0.01f, along),
+                                                   new Vector3(width - 0.04f, 0.028f, width - 0.04f),
                                                    Materials.Metal);
                 roller.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                 _rollers.Add(roller.transform);
@@ -223,11 +220,14 @@ namespace WoodWorkshop.Game
             // The belt over the rollers. It is what you see moving, so it is also what tells
             // you at a glance whether the line is running.
             var band = WorldBuilder.Box(transform, "Band", new Vector3(0f, 0.025f, 0f),
-                                        new Vector3(width - 0.1f, 0.012f, length - 0.04f),
+                                        new Vector3(width - 0.01f, 0.012f, length - 0.01f),
                                         Materials.Rubber);
 
             Object.Destroy(band.GetComponent<Collider>());
             _band = band.GetComponent<Renderer>();
+
+            Legs(def);
+            _dressed = def;
 
             // A junction gets a post on top, so you can tell the three of them apart from the
             // other side of the hall.
@@ -251,6 +251,80 @@ namespace WoodWorkshop.Game
                 WorldBuilder.Cylinder(transform, "Kurbel", new Vector3(width / 2f + 0.08f, -0.2f, -length / 2f + 0.2f),
                                       new Vector3(0.06f, 0.14f, 0.06f), Materials.DarkWood)
                             .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        }
+
+        /// <summary>
+        /// What holds the section up. On the floor that is two short feet; built high it is a
+        /// pair of posts per end down to the ground with a brace across them, because a belt
+        /// hanging in the air at chest height looked like a mistake.
+        /// </summary>
+        BeltDef _dressed;
+        float _standsAt = float.NaN;
+
+        /// <summary>
+        /// Builds the supports again when somebody has moved the section up or down. The height
+        /// is changed while carrying it, long after it was dressed.
+        /// </summary>
+        public void Carry()
+        {
+            if (_dressed == null || Data == null) return;
+            if (!float.IsNaN(_standsAt) && Mathf.Abs(_standsAt - Data.Height) < 0.02f) return;
+
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i);
+                if (child.name.StartsWith("Bein") || child.name.StartsWith("Stuetze") ||
+                    child.name.StartsWith("Riegel"))
+                    Object.Destroy(child.gameObject);
+            }
+
+            Legs(_dressed);
+        }
+
+        void Legs(BeltDef def)
+        {
+            float length = def.Length;
+            float width = def.Width;
+            float up = Data != null ? Data.Height : 0f;
+
+            _standsAt = up;
+
+            // How far down to the floor. The belt's own body already sits at that height.
+            float drop = up + 0.78f;
+
+            foreach (var end in new[] { -1f, 1f })
+            {
+                float along = end * (length / 2f - 0.12f);
+
+                if (drop < 1.1f)
+                {
+                    // Low enough for one foot in the middle.
+                    var foot = WorldBuilder.Box(transform, "Bein " + end,
+                                                new Vector3(0f, -drop / 2f - 0.09f, along),
+                                                new Vector3(0.08f, drop, 0.08f), Materials.BeltFrame);
+
+                    Object.Destroy(foot.GetComponent<Collider>());
+                    continue;
+                }
+
+                // High up: a post either side, so it reads as a trestle and not as a pole.
+                foreach (var side in new[] { -1f, 1f })
+                {
+                    var post = WorldBuilder.Box(transform, "Stuetze " + end + " " + side,
+                                                new Vector3(side * (width / 2f - 0.06f),
+                                                            -drop / 2f - 0.09f, along),
+                                                new Vector3(0.07f, drop, 0.07f), Materials.BeltFrame);
+
+                    Object.Destroy(post.GetComponent<Collider>());
+                }
+
+                var brace = WorldBuilder.Box(transform, "Riegel " + end,
+                                             new Vector3(0f, -drop * 0.75f - 0.09f, along),
+                                             new Vector3(width - 0.1f, 0.05f, 0.05f),
+                                             Materials.BeltFrame);
+
+                Object.Destroy(brace.GetComponent<Collider>());
+            }
         }
 
         /// <summary>
@@ -434,6 +508,7 @@ namespace WoodWorkshop.Game
                 if (body == null || body.Data == null) continue;
 
                 body.Run(Time.deltaTime, body.Data.Running);
+                body.Carry();
             }
 
             // The crank is a key held down. Anything nobody held this frame stands still.

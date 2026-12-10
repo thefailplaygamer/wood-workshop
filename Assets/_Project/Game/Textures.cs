@@ -143,6 +143,43 @@ namespace WoodWorkshop.Game
             return Keep("tread", texture);
         }
 
+        /// <summary>
+        /// A conveyor belt as a factory floor has them: dark rubber, almost smooth, with a
+        /// seam across it now and then and a lighter lane worn down the middle where everything
+        /// has travelled. No cleats, because a parcel belt has none.
+        /// </summary>
+        public static Texture2D Belt(Color tone)
+        {
+            Texture2D found;
+            if (Known("belt", out found)) return found;
+
+            var texture = Fresh();
+            var pixels = new Color32[Size * Size];
+
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    float u = x / (float)Size;
+                    float v = y / (float)Size;
+
+                    // Two seams across the belt, where the rubber is joined.
+                    float along = v * 2f;
+                    float seam = Mathf.Abs(along - Mathf.Floor(along) - 0.5f);
+                    float joint = seam > 0.47f ? 0.82f : 1f;
+
+                    // The middle is polished by everything that has run over it.
+                    float middle = 1f - Mathf.Abs(u - 0.5f) * 2f;
+                    float worn = middle * middle * 0.1f;
+
+                    float rough = Grain(x, y, 131) * 0.05f + Wave(u, v, 8, 8, 132) * 0.05f;
+
+                    pixels[y * Size + x] = Shade(tone, (0.9f + worn + rough) * joint);
+                }
+
+            texture.SetPixels32(pixels);
+            return Keep("belt", texture);
+        }
+
         /// <summary>Wide stripes on cloth, for an awning.</summary>
         public static Texture2D Stripes(Color one, Color two, int count = 6)
         {
@@ -199,10 +236,13 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>Bark: deep vertical grooves, rough and dark.</summary>
-        public static Texture2D Bark(Color tone)
+        public static Texture2D Bark(Color tone) => Bark("bark", tone);
+
+        /// <summary>The same, in as many shades as the wood needs.</summary>
+        public static Texture2D Bark(string key, Color tone)
         {
             Texture2D found;
-            if (Known("bark", out found)) return found;
+            if (Known(key, out found)) return found;
 
             var texture = Fresh();
             var pixels = new Color32[Size * Size];
@@ -223,7 +263,7 @@ namespace WoodWorkshop.Game
                 }
 
             texture.SetPixels32(pixels);
-            return Keep("bark", texture);
+            return Keep(key, texture);
         }
 
         /// <summary>

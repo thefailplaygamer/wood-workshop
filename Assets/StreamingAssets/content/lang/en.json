@@ -1,4 +1,5 @@
 {
+  "station.shelves": "shelves",
   "prompt.trader": "[E] talk to the trader",
   "build.title": "What to build",
   "keys.build": "Build menu",

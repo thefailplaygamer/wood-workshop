@@ -165,6 +165,38 @@ namespace WoodWorkshop.Game
         public static Material Needles =>
             Painted("needles", Textures.Leaves("fir", new Color(0.21f, 0.35f, 0.22f)), Color.white, 0.05f);
 
+        /// <summary>
+        /// Foliage in one of a handful of shades. A wood where every crown is the same green
+        /// reads as wallpaper, and five shades are enough to break that up while still being
+        /// five materials and not five hundred.
+        /// </summary>
+        public static Material Foliage(bool fir, int which)
+        {
+            int step = ((which % Shades) + Shades) % Shades;
+
+            var tone = fir
+                       ? new Color(0.17f + step * 0.022f, 0.30f + step * 0.030f, 0.20f + step * 0.014f)
+                       : new Color(0.21f + step * 0.030f, 0.35f + step * 0.034f, 0.15f + step * 0.020f);
+
+            string key = (fir ? "fir" : "broad") + step;
+            return Painted("leaves_" + key, Textures.Leaves(key, tone), Color.white, 0.05f);
+        }
+
+        /// <summary>How many shades of green there are.</summary>
+        public const int Shades = 5;
+
+        /// <summary>
+        /// Bark in one of a few shades, same reason. A birch beside a spruce beside an oak is
+        /// three different browns, not one.
+        /// </summary>
+        public static Material BarkOf(int which)
+        {
+            int step = ((which % Shades) + Shades) % Shades;
+
+            var tone = new Color(0.34f + step * 0.045f, 0.26f + step * 0.030f, 0.19f + step * 0.020f);
+            return Painted("bark_" + step, Textures.Bark("bark" + step, tone), tone, 0.08f);
+        }
+
         public static Material Planks =>
             Painted("planks", Textures.Planks("wall", new Color(0.66f, 0.48f, 0.30f)), Color.white, 0.12f);
 
@@ -172,9 +204,14 @@ namespace WoodWorkshop.Game
             Painted("floorboards", Textures.Planks("floor", new Color(0.72f, 0.54f, 0.33f), 8),
                     Color.white, 0.18f);
 
-        /// <summary>The belt itself: dark rubber with a tread across it.</summary>
+        /// <summary>The belt itself: dark rubber, nearly smooth, worn down the middle.</summary>
         public static Material Rubber =>
-            Painted("rubber", Textures.Tread(new Color(0.21f, 0.21f, 0.23f)), Color.white, 0.12f);
+            Painted("rubber", Textures.Belt(new Color(0.17f, 0.17f, 0.19f)), Color.white, 0.22f);
+
+        /// <summary>The frame under the belt: painted steel, a shade lighter than the rubber.</summary>
+        public static Material BeltFrame =>
+            Painted("beltframe", Textures.Metal("beltframe", new Color(0.38f, 0.40f, 0.43f)),
+                    Color.white, 0.35f, 0.6f);
 
         public static Material Gravel =>
             Painted("gravel", Textures.Gravel("yard", new Color(0.55f, 0.52f, 0.47f)), Color.white, 0.04f);

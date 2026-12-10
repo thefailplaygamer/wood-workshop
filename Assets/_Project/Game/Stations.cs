@@ -10,7 +10,13 @@ namespace WoodWorkshop.Game
     /// </summary>
     public sealed class Crate : MonoBehaviour, IInteractable, INetThing, ILocalWindow
     {
-        public string NetId => "crate";
+        /// <summary>
+        /// Which box this is on the wire. The shelves reach into the same store, so there are
+        /// two of these in a workshop and they cannot both be called crate.
+        /// </summary>
+        public string Id = "crate";
+
+        public string NetId => Id;
 
         public string Label = "station.crate";
 
