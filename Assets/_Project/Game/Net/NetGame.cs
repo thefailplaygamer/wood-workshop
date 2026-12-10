@@ -460,6 +460,14 @@ namespace WoodWorkshop.Game
                     break;
                 }
 
+                case IntentKind.Wrench:
+                {
+                    var section = NetThings.Find(intent.Target) as BeltThing;
+                    if (section != null) section.Wrench(actor);
+                    _dirty = true;
+                    break;
+                }
+
                 case IntentKind.HoldBegin:
                 {
                     var work = (NetThings.Find(intent.Target) ?? LookingAt(avatar)) as IHoldInteractable;
@@ -563,6 +571,23 @@ namespace WoodWorkshop.Game
                         string note;
                         company.BuyHarvester(intent.Target.Substring(Shop.HarvestMark.Length), out note);
                         WorldBuilder.Fit(runtime);
+                        _dirty = true;
+                        break;
+                    }
+
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.RunMark))
+                    {
+                        var parts = intent.Target.Substring(Shop.RunMark.Length).Split('|');
+
+                        float fx, fz, tx, tz;
+                        if (parts.Length == 3 && BeltRun.Spot(parts[1], out fx, out fz) &&
+                            BeltRun.Spot(parts[2], out tx, out tz))
+                        {
+                            string pulled;
+                            company.TryBuyBeltRun(runtime.Content.Belt(parts[0]), fx, fz, tx, tz,
+                                                  Game.Belts.TableHeight, out pulled);
+                        }
+
                         _dirty = true;
                         break;
                     }

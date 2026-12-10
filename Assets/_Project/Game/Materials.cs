@@ -261,6 +261,40 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// What a thing looks like before it is built: see through, and green or red depending
+        /// on whether it may stand there.
+        /// </summary>
+        public static Material Ghost(bool fits)
+        {
+            string key = fits ? "ghost_yes" : "ghost_no";
+
+            Material found;
+            if (Cache.TryGetValue(key, out found) && found != null) return found;
+
+            var m = new Material(Lit) { name = "WW_" + key };
+
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Smoothness", 0.3f);
+            m.renderQueue = 3050;
+
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+
+            var tint = fits ? new Color(0.45f, 0.85f, 0.45f, 0.42f)
+                            : new Color(0.9f, 0.35f, 0.3f, 0.42f);
+
+            m.SetColor("_BaseColor", tint);
+            m.color = tint;
+
+            Cache[key] = m;
+            return m;
+        }
+
+        /// <summary>
         /// A speck of dust: see through, lit from everywhere, and never in a shadow, which is
         /// what a mote in a sunbeam looks like.
         /// </summary>

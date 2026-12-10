@@ -10,7 +10,7 @@ namespace WoodWorkshop.Net
         /// Goes up whenever the meaning of a message changes. Two versions that differ never
         /// talk, because a silent mismatch is a desync nobody can read.
         /// </summary>
-        public const int Version = 2;
+        public const int Version = 3;
 
         public const int MaxPlayers = 10;
 
@@ -81,7 +81,12 @@ namespace WoodWorkshop.Net
         /// <summary>Service the machine that is named, so it runs again.</summary>
         Service = 14,
         /// <summary>Take the machine that is named away again, half the price comes back.</summary>
-        Scrap = 15
+        Scrap = 15,
+        /// <summary>
+        /// A wrench to the section that is named: it turns round, or its tap goes on and off
+        /// where it stands at a store.
+        /// </summary>
+        Wrench = 16
     }
 
     /// <summary>One thing a guest wants done. Four numbers cover everything so far.</summary>

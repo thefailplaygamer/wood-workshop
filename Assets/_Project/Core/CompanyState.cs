@@ -344,6 +344,102 @@ namespace WoodWorkshop.Core
         }
 
         /// <summary>
+        /// Buys one section and puts it exactly where it is asked for, with no looking around
+        /// for a free spot nearby. A run of sections is pulled in a line, and a section that
+        /// quietly moved aside would break the line.
+        /// </summary>
+        public Production.Belt TryBuyBeltAt(BeltDef def, float x, float z, float yaw,
+                                            float height, out string note)
+        {
+            note = null;
+
+            if (def == null)
+            {
+                note = "Den Abschnitt gibt es nicht";
+                return null;
+            }
+
+            if (def.PriceCents <= 0)
+            {
+                note = "Der ist nicht zu kaufen";
+                return null;
+            }
+
+            if (!Conveyors.Free(_content, Factory, def, x, z, yaw, height, null))
+            {
+                note = "Kein Platz dafür";
+                return null;
+            }
+
+            if (!Wallet.TrySpend(new Money(def.PriceCents)))
+            {
+                note = "Reicht nicht";
+                return null;
+            }
+
+            var belt = Conveyors.Place(_content, Factory, def.Id, x, z, yaw, height, out note);
+            if (belt == null) Wallet.Earn(new Money(def.PriceCents));
+
+            return belt;
+        }
+
+        /// <summary>
+        /// Pulls a run of sections from one spot towards another, as many as fit in the
+        /// distance and as many as the firm can pay for. Returns how many are standing.
+        /// </summary>
+        public int TryBuyBeltRun(BeltDef def, float fromX, float fromZ, float toX, float toZ,
+                                 float height, out string note)
+        {
+            note = null;
+
+            if (def == null || def.Length <= 0f)
+            {
+                note = "Den Abschnitt gibt es nicht";
+                return 0;
+            }
+
+            // A run goes along one axis. The longer side of what was drawn decides which.
+            float dx = toX - fromX;
+            float dz = toZ - fromZ;
+
+            bool alongZ = System.Math.Abs(dz) >= System.Math.Abs(dx);
+            float span = alongZ ? System.Math.Abs(dz) : System.Math.Abs(dx);
+
+            int many = (int)(span / def.Length);
+            if (many < 1)
+            {
+                note = "Zu kurz für einen Abschnitt";
+                return 0;
+            }
+
+            float step = alongZ ? (dz < 0f ? -def.Length : def.Length)
+                                : (dx < 0f ? -def.Length : def.Length);
+
+            float yaw = alongZ ? (dz < 0f ? 180f : 0f) : (dx < 0f ? 270f : 90f);
+
+            int placed = 0;
+
+            for (int i = 0; i < many; i++)
+            {
+                float along = (i + 0.5f) * step;
+                float x = alongZ ? fromX : fromX + along;
+                float z = alongZ ? fromZ + along : fromZ;
+
+                string said;
+                if (TryBuyBeltAt(def, x, z, yaw, height, out said) != null)
+                {
+                    placed++;
+                    continue;
+                }
+
+                note = said;
+                break;
+            }
+
+            return placed;
+        }
+
+        /// <summary>
         /// Takes a section away again, half the price comes back. It has to be empty, for the
         /// same reason a machine does: nothing disappears on the way out.
         /// </summary>

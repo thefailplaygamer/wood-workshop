@@ -33,6 +33,8 @@ namespace WoodWorkshop.Tests
                 return dx * dx + dz * dz < 1f ? Box : null;
             }
 
+            public Inventory Giving(float x, float z, float height) => Taking(x, z, height);
+
             public void Falls(ItemKey key, int count, float x, float z, float height)
             {
                 Fallen.Add(key.ItemId + " x" + count);
@@ -118,6 +120,92 @@ namespace WoodWorkshop.Tests
         static Factory Powered()
         {
             return new Factory { PowerSupply = 5f };
+        }
+
+        [Test]
+        public void OhneSchalterNimmtSichEinBandNichtsAusDerKiste()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+
+            var box = new Inventory(6, content);
+            box.Add(new ItemKey("blank", "spruce"), 20);
+
+            // The section starts at the box: carrying north, its back end is at z of the box.
+            var belt = Lay(belts, content, factory, "motor_belt", 0f, 0.75f);
+            var ends = new Ends { Box = box, BoxX = 0f, BoxZ = 0f };
+
+            belts.Step(content, factory, ends, 4);
+
+            Assert.AreEqual(0, belt.Load.Count, "Es hat sich etwas genommen, ohne gefragt zu sein");
+            Assert.AreEqual(20, box.TotalItems, "Die Kiste ist leerer geworden");
+        }
+
+        [Test]
+        public void MitSchalterZapftEinBandDieKisteAn()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+
+            var box = new Inventory(6, content);
+            box.Add(new ItemKey("blank", "spruce"), 20);
+
+            var belt = Lay(belts, content, factory, "motor_belt", 0f, 0.75f);
+            belt.Tap = true;
+
+            var ends = new Ends { Box = box, BoxX = 0f, BoxZ = 0f };
+
+            belts.Step(content, factory, ends, 1);
+
+            Assert.AreEqual(1, belt.Load.Count, "Nichts aufgelegt");
+            Assert.AreEqual("blank", belt.Load[0].Key.ItemId);
+
+            // A stack at a time, which for a blank is sixteen.
+            Assert.AreEqual(16, belt.Load[0].Count, "Nicht ein Stapel");
+            Assert.AreEqual(4, box.TotalItems, "Aus der Kiste ist das Falsche verschwunden");
+        }
+
+        [Test]
+        public void EineStreckeStehtInEinerReiheUndKostetJedenAbschnitt()
+        {
+            var content = Content();
+            var company = new CompanyState(content, new Money(2000));
+
+            var def = content.Belt("motor_belt");
+
+            string note;
+            int placed = company.TryBuyBeltRun(def, 0f, 0f, 0f, 6f, 0.9f, out note);
+
+            // Four sections of one and a half metres fit in six, and four fit in the purse.
+            Assert.AreEqual(4, placed, "Nicht die ganze Strecke: " + note);
+            Assert.AreEqual(4, company.Conveyors.Count);
+            Assert.AreEqual(0, company.Wallet.Balance.Cents, "Falsch abgerechnet");
+
+            float last = -1f;
+            foreach (var belt in company.Conveyors.All)
+            {
+                Assert.AreEqual(0f, belt.X, 0.01f, "Die Reihe hat einen Knick");
+                Assert.AreEqual(0f, belt.Yaw, 0.01f, "Ein Abschnitt liegt quer");
+                Assert.Greater(belt.Z, last, "Die Abschnitte stehen nicht hintereinander");
+                last = belt.Z;
+            }
+        }
+
+        [Test]
+        public void EineStreckeHoertAufWennDasGeldAusgeht()
+        {
+            var content = Content();
+            var company = new CompanyState(content, new Money(1100));
+
+            string note;
+            int placed = company.TryBuyBeltRun(content.Belt("motor_belt"), 0f, 0f, 0f, 9f, 0.9f,
+                                               out note);
+
+            Assert.AreEqual(2, placed, "Mehr gestellt als bezahlt");
+            Assert.AreEqual(100, company.Wallet.Balance.Cents);
+            Assert.IsNotNull(note, "Kein Wort darueber, warum Schluss war");
         }
 
         [Test]

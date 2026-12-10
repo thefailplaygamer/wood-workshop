@@ -79,6 +79,12 @@ namespace WoodWorkshop.Game
         /// <summary>Marks a section of transport on the wire.</summary>
         public const string BeltMark = "b:";
 
+        /// <summary>
+        /// A whole run of sections, pulled in the world: the kind, then where it starts and
+        /// where it ends, in centimetres.
+        /// </summary>
+        public const string RunMark = "r:";
+
         /// <summary>Marks a delivery of wood on the wire.</summary>
         public const string WoodMark = "w:";
 

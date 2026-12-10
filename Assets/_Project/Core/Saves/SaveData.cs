@@ -85,6 +85,9 @@ namespace WoodWorkshop.Core.Saves
         /// <summary>What a sorter sends straight on. Empty means nothing is set.</summary>
         public string Wanted = "";
 
+        /// <summary>Whether the section helps itself to the store it starts at.</summary>
+        public bool Tap;
+
         public List<SavedRide> Load = new List<SavedRide>();
     }
 

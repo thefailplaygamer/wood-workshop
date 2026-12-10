@@ -230,6 +230,7 @@ namespace WoodWorkshop.Net
                 writer.Short((short)(belt.Height * 100f));
                 writer.Byte((byte)belt.Stop);
                 writer.Text(belt.Wanted ?? "");
+                writer.Byte((byte)(belt.Tap ? 1 : 0));
 
                 int load = belt.Load.Count < 255 ? belt.Load.Count : 255;
                 writer.Byte((byte)load);
@@ -261,6 +262,7 @@ namespace WoodWorkshop.Net
                 float height = reader.Short() / 100f;
                 var stop = (BeltStop)reader.Byte();
                 string wanted = reader.Text();
+                bool tap = reader.Byte() != 0;
 
                 var belt = i < belts.Count ? belts.At(i) : null;
 
@@ -278,6 +280,7 @@ namespace WoodWorkshop.Net
                 belt.Height = height;
                 belt.Stop = stop;
                 belt.Wanted = wanted;
+                belt.Tap = tap;
 
                 int load = reader.Byte();
                 belt.Load.Clear();

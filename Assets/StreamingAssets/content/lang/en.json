@@ -1,4 +1,13 @@
 {
+  "run.pull": "Pull a line",
+  "run.start": "[E] where the line starts   [Q] stop",
+  "run.end": "[E] where the line ends   [Q] stop",
+  "run.built": "{0} sections stand",
+  "run.nothing": "Nothing fits there",
+  "belt.turned": "Turned round: it now runs the other way",
+  "belt.tap.on": "It helps itself to what it stands at",
+  "belt.tap.off": "It takes nothing by itself any more",
+  "prompt.belt.wrench": "[V] wrench",
   "station.shelves": "shelves",
   "prompt.trader": "[E] talk to the trader",
   "build.title": "What to build",

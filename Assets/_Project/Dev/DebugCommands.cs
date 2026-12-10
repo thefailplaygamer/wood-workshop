@@ -1078,6 +1078,77 @@ namespace WoodWorkshop.Dev
                     console.Print("Wald neu ausgelegt mit Saat " + seed);
                 });
 
+            CommandRegistry.Add("strecke",
+                "strecke <art> <laenge> | strecke zapf",
+                "Zieht eine Bandstrecke vom Spieler aus oder schaltet den Anzapf am naechsten Abschnitt",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    var company = runtime != null ? runtime.Company : null;
+                    if (company == null)
+                    {
+                        console.Print("Keine Firma da");
+                        return;
+                    }
+
+                    if (args.Length > 0 && args[0] == "zapf")
+                    {
+                        var player = Bootstrap.Player;
+                        var at = player != null ? player.transform.position : Vector3.zero;
+
+                        var near = company.Conveyors.Nearest(at.x, at.z, 4f);
+                        if (near == null)
+                        {
+                            console.Print("Kein Abschnitt in der Naehe");
+                            return;
+                        }
+
+                        near.Tap = !near.Tap;
+                        console.Print("Anzapf " + (near.Tap ? "an" : "aus"));
+                        return;
+                    }
+
+                    if (args.Length < 2)
+                    {
+                        console.Print("strecke <art> <laenge>");
+                        return;
+                    }
+
+                    var def = runtime.Content.Belt(args[0]);
+                    if (def == null)
+                    {
+                        console.Print("Die Art gibt es nicht");
+                        return;
+                    }
+
+                    float metres;
+                    if (!float.TryParse(args[1], System.Globalization.NumberStyles.Float,
+                                        System.Globalization.CultureInfo.InvariantCulture, out metres))
+                    {
+                        console.Print("Laenge in Metern");
+                        return;
+                    }
+
+                    var who = Bootstrap.Player;
+                    var from = who != null ? who.transform.position : Vector3.zero;
+                    var head = who != null && who.Head != null ? who.Head : null;
+
+                    var ahead = head != null ? head.forward : Vector3.forward;
+                    ahead.y = 0f;
+                    if (ahead.sqrMagnitude < 0.001f) ahead = Vector3.forward;
+                    ahead.Normalize();
+
+                    var start = from + ahead * 1.6f;
+                    var end = start + ahead * metres;
+
+                    string note;
+                    int placed = company.TryBuyBeltRun(def, start.x, start.z, end.x, end.z,
+                                                       Belts.TableHeight, out note);
+
+                    console.Print(placed + " Abschnitte gestellt"
+                                  + (note != null ? ", dann: " + note : ""));
+                });
+
             CommandRegistry.Add("fuehrung",
                 "fuehrung [<schritt>|aus|an]",
                 "Zeigt oder setzt den Schritt der Einfuehrung",

@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 18;
+        public const int CurrentSchemaVersion = 19;
 
         public static void Save(string path, SaveData data)
         {
@@ -360,6 +360,19 @@ namespace WoodWorkshop.Core.Saves
 
                     root["GuideStep"] = running ? 7 : 0;
                     root["GuideOff"] = false;
+                }
+            },
+
+            // Version 19 gave every section a tap it can be set to. Nobody had one, so nobody
+            // had it switched on.
+            {
+                19, root =>
+                {
+                    var belts = root["Belts"] as JArray;
+                    if (belts == null) return;
+
+                    foreach (var belt in belts)
+                        belt["Tap"] = false;
                 }
             },
 

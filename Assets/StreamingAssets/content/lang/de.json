@@ -1,4 +1,13 @@
 {
+  "run.pull": "Strecke ziehen",
+  "run.start": "[E] wo die Strecke beginnt   [Q] abbrechen",
+  "run.end": "[E] wo die Strecke endet   [Q] abbrechen",
+  "run.built": "{0} Abschnitte stehen",
+  "run.nothing": "Da passt nichts hin",
+  "belt.turned": "Umgedreht, es läuft jetzt andersherum",
+  "belt.tap.on": "Es nimmt sich, was dort liegt",
+  "belt.tap.off": "Es nimmt sich nichts mehr",
+  "prompt.belt.wrench": "[V] Schraubenschlüssel",
   "station.shelves": "Regal",
   "prompt.trader": "[E] mit dem Händler reden",
   "build.title": "Was gebaut wird",

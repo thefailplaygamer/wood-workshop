@@ -54,7 +54,8 @@ namespace WoodWorkshop.Game
 
             if (def != null && def.NeedsCrank) what = Lang.T("belt.crank");
 
-            return Lang.T("prompt.belt", name, what, Says(Data));
+            return Lang.T("prompt.belt", name, what, Says(Data))
+                   + "   " + Lang.T("prompt.belt.wrench");
         }
 
         /// <summary>What a sorter is set to, in words.</summary>
@@ -328,6 +329,41 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// A wrench to this section. Where it starts at a box, a stand or a landing, that
+        /// switches the tap on and off. Everywhere else it turns the section round, so what it
+        /// used to take out of a machine it now feeds in.
+        /// </summary>
+        public void Wrench(PlayerActor actor)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || Data == null) return;
+
+            if (NetGame.IsGuest && actor != null && actor.IsLocal)
+            {
+                NetGame.Ask(IntentKind.Wrench, NetId);
+                return;
+            }
+
+            var def = Def;
+            if (def == null) return;
+
+            float x, z;
+            Data.Start(def, out x, out z);
+
+            if (Belts.Ends.Giving(x, z, Data.Height) != null)
+            {
+                Data.Tap = !Data.Tap;
+                Belts.Say(Lang.T(Data.Tap ? "belt.tap.on" : "belt.tap.off"));
+                Sounds.Play(Sounds.Clunk, transform.position, 0.6f);
+                return;
+            }
+
+            Data.Yaw = Factory.Quarter(Data.Yaw + 180f);
+            Belts.Say(Lang.T("belt.turned"));
+            Sounds.Play(Sounds.Clunk, transform.position, 0.6f);
+        }
+
+        /// <summary>
         /// Lays the parcels out along the section. One small block per parcel, made and unmade
         /// by the manager, because a dowel is not an object with physics.
         /// </summary>
@@ -433,6 +469,20 @@ namespace WoodWorkshop.Game
 
         static WorldEnds _ends;
 
+        static string _said;
+        static float _saidAt;
+
+        /// <summary>What the last turn of a wrench did, for a few seconds.</summary>
+        public static string Saying =>
+            _said != null && Time.time - _saidAt < 3.5f ? _said : null;
+
+        /// <summary>Said by a wrench, read by the display.</summary>
+        public static void Say(string line)
+        {
+            _said = line;
+            _saidAt = Time.time;
+        }
+
         /// <summary>What a belt finds at its end besides machines and other belts.</summary>
         public static IBeltEnds Ends => _ends ?? (_ends = new WorldEnds());
 
@@ -498,6 +548,7 @@ namespace WoodWorkshop.Game
             if (runtime == null || runtime.Company == null) return;
 
             Sync(runtime);
+            BeltRun.Watch(runtime);
             Haul(runtime);
             Paint(runtime);
 
@@ -600,10 +651,13 @@ namespace WoodWorkshop.Game
 
             if (Held == null)
             {
-                if (InputGate.Blocked || Machines.Hauling) return;
+                if (InputGate.Blocked || Machines.Hauling || BeltRun.Busy) return;
 
                 var target = Interactor.Target as BeltThing;
-                if (target != null && Input.GetKeyDown(Keys.Haul)) Grab(target);
+                if (target == null) return;
+
+                if (Input.GetKeyDown(Keys.Wrench)) target.Wrench(player);
+                else if (Input.GetKeyDown(Keys.Haul)) Grab(target);
                 return;
             }
 
@@ -772,6 +826,12 @@ namespace WoodWorkshop.Game
 
                 return dx * dx + dz * dz < 1.2f;
             }
+
+            /// <summary>
+            /// The same places, asked for goods instead of room. The sales stand is in there
+            /// too: a belt may take what is on display back into the works.
+            /// </summary>
+            public Inventory Giving(float x, float z, float height) => Taking(x, z, height);
 
             public void Falls(ItemKey key, int count, float x, float z, float height)
             {

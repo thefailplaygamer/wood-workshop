@@ -14,6 +14,12 @@ namespace WoodWorkshop.Core.Production
         Inventory Taking(float x, float z, float height);
 
         /// <summary>
+        /// What hands goods out at this spot, for a section that has been set to tap it. The
+        /// same places that take them, asked the other way round.
+        /// </summary>
+        Inventory Giving(float x, float z, float height);
+
+        /// <summary>
         /// Nothing takes it. Then it really lies there, on the floor, and somebody has to pick
         /// it up. A belt that ends nowhere is a mistake you can see.
         /// </summary>
@@ -339,7 +345,7 @@ namespace WoodWorkshop.Core.Production
 
             for (int s = 0; s < steps; s++) Advance(content, factory, ends, belt, def);
 
-            Pull(content, factory, belt, def);
+            Pull(content, factory, ends, belt, def);
         }
 
         void Advance(ContentDatabase content, Factory factory, IBeltEnds ends, Belt belt, BeltDef def)
@@ -433,13 +439,13 @@ namespace WoodWorkshop.Core.Production
         }
 
         /// <summary>
-        /// A section pulls out of the machine it starts at. Out of a crate it does not: the
-        /// store holds everything the firm owns, and a belt that quietly empties it into a saw
-        /// would be a trap and not an automation.
+        /// A section pulls out of the machine it starts at, and out of a box, a stand or a
+        /// landing once somebody has set it to. The tap is a switch and not the rule, because
+        /// a line that quietly empties the store would be a trap and not an automation.
         /// </summary>
-        void Pull(ContentDatabase content, Factory factory, Belt belt, BeltDef def)
+        void Pull(ContentDatabase content, Factory factory, IBeltEnds ends, Belt belt, BeltDef def)
         {
-            if (factory == null || belt.Taken(0)) return;
+            if (belt.Taken(0)) return;
 
             float x, z;
             belt.Start(def, out x, out z);
@@ -447,8 +453,13 @@ namespace WoodWorkshop.Core.Production
             float dx, dz;
             belt.Direction(out dx, out dz);
 
-            var machine = factory.Nearest(x - dx * 0.3f, z - dz * 0.3f, Into);
-            if (machine == null || machine.Output == null) return;
+            var machine = factory != null ? factory.Nearest(x - dx * 0.3f, z - dz * 0.3f, Into) : null;
+
+            if (machine == null || machine.Output == null)
+            {
+                if (belt.Tap) Tapped(content, ends, belt, x, z);
+                return;
+            }
 
             foreach (var slot in machine.Output.Used())
             {
@@ -456,6 +467,33 @@ namespace WoodWorkshop.Core.Production
                 int count = slot.Count;
 
                 if (!machine.Output.Remove(key, count)) continue;
+
+                belt.Load.Add(new Ride { Key = key, Count = count, Slot = 0 });
+                Sort(belt);
+                return;
+            }
+        }
+
+        /// <summary>
+        /// One parcel off the store the section stands at. A stack at a time, so a tapped line
+        /// looks like a line a person is loading and not like a hose.
+        /// </summary>
+        void Tapped(ContentDatabase content, IBeltEnds ends, Belt belt, float x, float z)
+        {
+            if (ends == null) return;
+
+            var store = ends.Giving(x, z, belt.Height);
+            if (store == null) return;
+
+            foreach (var slot in store.Used())
+            {
+                var key = slot.Key;
+
+                var item = content.Item(key.ItemId);
+                int most = item != null && item.StackSize > 0 ? item.StackSize : 1;
+                int count = slot.Count < most ? slot.Count : most;
+
+                if (count <= 0 || !store.Remove(key, count)) continue;
 
                 belt.Load.Add(new Ride { Key = key, Count = count, Slot = 0 });
                 Sort(belt);

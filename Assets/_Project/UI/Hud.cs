@@ -152,8 +152,10 @@ namespace WoodWorkshop.UI
 
         void Prompt(float w, float h)
         {
-            string prompt = Machines.Hauling ? Machines.Hint
-                            : Belts.Hauling ? Belts.Hint : Interactor.Prompt;
+            string prompt = BeltRun.Busy ? BeltRun.Hint
+                            : Machines.Hauling ? Machines.Hint
+                            : Belts.Hauling ? Belts.Hint
+                            : Belts.Saying ?? Interactor.Prompt;
             if (string.IsNullOrEmpty(prompt)) return;
 
             GUI.color = Machines.Hauling || Belts.Hauling || Interactor.Ready

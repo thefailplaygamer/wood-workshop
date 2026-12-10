@@ -58,6 +58,13 @@ namespace WoodWorkshop.Core.Production
         public bool Cranked;
 
         /// <summary>
+        /// Whether this section helps itself to the box, the stand or the landing it starts at.
+        /// Off unless somebody put a wrench to it, because a line that quietly empties the
+        /// store would be a trap and not an automation.
+        /// </summary>
+        public bool Tap;
+
+        /// <summary>
         /// Which output a switch used last. Kept on the section and not worked out from the
         /// load, so a switch keeps alternating even when a line runs empty for a while.
         /// </summary>

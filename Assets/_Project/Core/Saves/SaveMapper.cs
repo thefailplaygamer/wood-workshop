@@ -178,7 +178,8 @@ namespace WoodWorkshop.Core.Saves
                     Height = belt.Height,
                     Carry = belt.Carry,
                     Turn = belt.Turn,
-                    Wanted = belt.Wanted ?? ""
+                    Wanted = belt.Wanted ?? "",
+                    Tap = belt.Tap
                 };
 
                 for (int i = 0; i < belt.Load.Count; i++)
@@ -216,7 +217,8 @@ namespace WoodWorkshop.Core.Saves
                     Height = saved.Height,
                     Carry = saved.Carry,
                     Turn = saved.Turn,
-                    Wanted = saved.Wanted ?? ""
+                    Wanted = saved.Wanted ?? "",
+                    Tap = saved.Tap
                 };
 
                 if (saved.Load != null)

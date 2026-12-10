@@ -124,6 +124,26 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// Nobody had a tap before there were taps, so no old line starts helping itself to
+        /// the store.
+        /// </summary>
+        [Test]
+        public void EinAltesBandZapftNichtsAn()
+        {
+            WriteRaw(_path,
+                "{\"SchemaVersion\":18,\"CompanyName\":\"Alt\",\"MoneyCents\":0," +
+                "\"WorldSeed\":1,\"Landings\":[],\"GuideStep\":7,\"GuideOff\":false," +
+                "\"Machines\":[]," +
+                "\"Belts\":[{\"Id\":\"b1\",\"Kind\":\"belt_short\",\"X\":-2.0,\"Z\":0.0,\"Yaw\":0.0}]}");
+
+            var data = SaveSystem.Load(_path, new System.Collections.Generic.List<string>());
+
+            Assert.AreEqual(SaveSystem.CurrentSchemaVersion, data.SchemaVersion);
+            Assert.AreEqual(1, data.Belts.Count);
+            Assert.IsFalse(data.Belts[0].Tap, "Das alte Band zapft auf einmal die Kiste an");
+        }
+
+        /// <summary>
         /// A save from the same version that has nothing yet starts at the beginning, because
         /// somebody who bought nothing has also learned nothing.
         /// </summary>

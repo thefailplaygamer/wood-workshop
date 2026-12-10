@@ -162,6 +162,15 @@ namespace WoodWorkshop.UI
 
                 GUI.enabled = runtime.Company.Wallet.Balance.Cents >= def.PriceCents;
                 if (GUI.Button(button, price.ToString())) Shop.BuyBelt(def.Id);
+
+                // The other way to buy it: pull a line of it through the hall and pay for as
+                // many sections as fit.
+                if (GUI.Button(new Rect(button.x - 118f, button.y, 112f, 32f), Lang.T("run.pull")))
+                {
+                    BeltRun.Arm(def.Id);
+                    BuildMenu.Close();
+                }
+
                 GUI.enabled = true;
 
                 y += 60f;
