@@ -1,4 +1,5 @@
 {
+  "hud.money": "Firm {0}",
   "first.axe": "Buy an axe at the shop board on the wall",
   "first.fell": "Fell a tree in the yard, hit while the marker is in the green",
   "first.logs": "Carry the logs into the workshop",
@@ -411,7 +412,7 @@
   "ui.market.glut": "({0} taken lately)",
   "ui.market.price": "{0} at {1} percent",
   "ui.pack": "Backpack",
-  "ui.pack.load": "Load {0} of {1}",
+  "ui.pack.load": "Load {0} of {1} kg",
   "ui.ramp.empty": "Nothing on the ramp. A belt can end here.",
   "ui.ramp.note": "Everything laid here is taken away and paid at {0} percent of the counter",
   "ui.ramp.sofar": "{0} gone out for {1}",

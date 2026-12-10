@@ -200,6 +200,21 @@ namespace WoodWorkshop.Game
             for (int i = 0; i < renderers.Length; i++) renderers[i].sharedMaterial = material;
         }
 
+        /// <summary>
+        /// Your own body, seen from inside your own head. The boxes stay, but only their
+        /// shadow is drawn: looking down at a torso hanging under your chin is worse than
+        /// seeing nothing, and a shadow on the floor still says where you stand.
+        /// </summary>
+        public static void OnlyShadow(Figure figure)
+        {
+            if (figure == null || figure.Root == null) return;
+
+            var renderers = figure.Root.GetComponentsInChildren<Renderer>(true);
+
+            for (int i = 0; i < renderers.Length; i++)
+                renderers[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+        }
+
         /// <summary>One box, without a collider: nobody bumps into these.</summary>
         public static Transform Part(Transform parent, string name, Vector3 at, Vector3 size,
                                      Material material)

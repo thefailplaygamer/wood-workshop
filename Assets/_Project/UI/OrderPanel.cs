@@ -51,7 +51,12 @@ namespace WoodWorkshop.UI
             if (!string.IsNullOrEmpty(Noticeboard.Notice))
                 GUI.Label(new Rect(panel.x + 24f, panel.yMax - 58f, 660f, 22f), Noticeboard.Notice, _small);
 
-            GUI.Label(new Rect(panel.x + 24f, panel.yMax - 32f, 400f, 22f), Lang.T("ui.close"), _small);
+            // A button, like every other panel has. The word alone sat there and did nothing.
+            if (GUI.Button(new Rect(panel.xMax - 134f, panel.yMax - 46f, 110f, 30f), Lang.T("ui.close")))
+            {
+                board.Close();
+                return;
+            }
         }
 
         /// <summary>One half of the board: the offers, or what was taken on.</summary>

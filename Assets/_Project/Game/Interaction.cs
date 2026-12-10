@@ -54,6 +54,7 @@ namespace WoodWorkshop.Game
 
             var figure = Figure.Build(transform, "Koerper", look);
             figure.Head.gameObject.SetActive(false);
+            Figure.OnlyShadow(figure);
             Controller.Body = figure;
         }
     }

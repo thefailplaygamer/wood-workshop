@@ -61,7 +61,10 @@ namespace WoodWorkshop.UI
 
             if (runtime != null && runtime.Company != null)
             {
-                Draw.Shadowed(new Rect(16f, 12f, 420f, 24f), runtime.Company.Wallet.Balance.ToString(), _line);
+                // One purse for the whole workshop, and the line says so, because in a crew of
+                // ten the first question is whose money that is.
+                Draw.Shadowed(new Rect(16f, 12f, 420f, 24f),
+                    Lang.T("hud.money", runtime.Company.Wallet.Balance), _line);
                 Draw.Shadowed(new Rect(16f, 34f, 420f, 24f),
                     Lang.T("hud.store", GameText.Pieces(runtime.Company.Store.TotalItems)), _line);
                 Lobby(runtime, w);

@@ -1,4 +1,5 @@
 {
+  "hud.money": "Firmenkasse {0}",
   "first.axe": "Kauf am Ladenbrett an der Wand eine Axt",
   "first.fell": "Fälle draußen einen Baum, schlag zu, wenn die Marke im Grünen steht",
   "first.logs": "Bring die Stämme in die Werkstatt",
@@ -411,7 +412,7 @@
   "ui.market.glut": "({0} zuletzt abgenommen)",
   "ui.market.price": "{0} zu {1} Prozent",
   "ui.pack": "Rucksack",
-  "ui.pack.load": "Last {0} von {1}",
+  "ui.pack.load": "Last {0} von {1} kg",
   "ui.ramp.empty": "Nichts auf der Rampe. Ein Band kann hier enden.",
   "ui.ramp.note": "Alles hier wird abgeholt und mit {0} Prozent vom Standpreis bezahlt",
   "ui.ramp.sofar": "{0} rausgegangen für {1}",

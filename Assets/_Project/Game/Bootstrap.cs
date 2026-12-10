@@ -151,17 +151,12 @@ namespace WoodWorkshop.Game
             camera.nearClipPlane = 0.05f;
             camera.fieldOfView = 72f;
 
-            // The same body the hired hands have, so looking down shows a person and not two
-            // capsules. The head stays off: the camera is in it.
+            // The same body everybody else sees of you, but from in here only its shadow is
+            // drawn. The head stays off: the camera is in it.
             var figure = Figure.Build(go.transform, "Koerper", Settings.Look);
             figure.Head.gameObject.SetActive(false);
+            Figure.OnlyShadow(figure);
             controller.Body = figure;
-
-            // The arms you see in front of you belong to the camera, not to the body.
-            Visual(head, PrimitiveType.Cube, "Arm links", new Vector3(-0.26f, -0.3f, 0.42f),
-                new Vector3(0.1f, 0.1f, 0.5f), Materials.Skin);
-            Visual(head, PrimitiveType.Cube, "Arm rechts", new Vector3(0.26f, -0.3f, 0.42f),
-                new Vector3(0.1f, 0.1f, 0.5f), Materials.Skin);
 
             var hold = new GameObject("Haende").transform;
             hold.SetParent(head, false);

@@ -186,12 +186,19 @@ namespace WoodWorkshop.Game
             Box(root, "Schalung Sued rechts", new Vector3(2.3f, 0.55f, -out1),
                 new Vector3(2.3f, 1.1f, 0.08f), Materials.Planks);
 
-            // The band that caps the boards all the way round.
+            // The band that caps the boards, round three sides and in two pieces on the fourth:
+            // it sits at hip height, and across the doorway it was a bar nobody could climb.
+            Box(root, "Sims Nord", new Vector3(0f, 1.14f, out1),
+                new Vector3(7f, 0.1f, 0.14f), Materials.DarkWood);
+
+            Box(root, "Sims Sued links", new Vector3(-2.3f, 1.14f, -out1),
+                new Vector3(2.4f, 0.1f, 0.14f), Materials.DarkWood);
+
+            Box(root, "Sims Sued rechts", new Vector3(2.3f, 1.14f, -out1),
+                new Vector3(2.4f, 0.1f, 0.14f), Materials.DarkWood);
+
             foreach (var side in new[] { 1, -1 })
             {
-                Box(root, "Sims " + side, new Vector3(0f, 1.14f, out1 * side),
-                    new Vector3(7f, 0.1f, 0.14f), Materials.DarkWood);
-
                 Box(root, "Sims quer " + side, new Vector3(out1 * side, 1.14f, 0f),
                     new Vector3(0.14f, 0.1f, 7f), Materials.DarkWood);
             }
@@ -300,6 +307,9 @@ namespace WoodWorkshop.Game
 
             var sign = Box(root, "Schild", new Vector3(0f, 2.42f, -half - 0.2f),
                            new Vector3(1.3f, 0.42f, 0.06f), Materials.DarkWood);
+
+            // It hangs over the doorway and nobody has to bump into it.
+            foreach (var solid in sign.GetComponentsInChildren<Collider>()) Object.Destroy(solid);
 
             // A saw on the board: a blade and a handle, two boxes, read at ten metres.
             Box(sign.transform, "Blatt", new Vector3(-0.1f, 0f, -0.6f), new Vector3(0.5f, 0.3f, 0.3f),
@@ -493,17 +503,28 @@ namespace WoodWorkshop.Game
 
             foreach (var side in new[] { 1f, -1f })
             {
-                Box(root, "Sockel Nord Sued " + side, new Vector3(0f, 0.45f, half * side),
-                    new Vector3(6.3f, 0.9f, 0.06f), Materials.Planks);
-
                 Box(root, "Sockel Ost West " + side, new Vector3(half * side, 0.45f, 0f),
                     new Vector3(0.06f, 0.9f, 6.3f), Materials.Planks);
 
-                Box(root, "Leiste Nord Sued " + side, new Vector3(0f, 0.93f, half * side),
-                    new Vector3(6.3f, 0.06f, 0.1f), Materials.DarkWood);
-
                 Box(root, "Leiste Ost West " + side, new Vector3(half * side, 0.93f, 0f),
                     new Vector3(0.1f, 0.06f, 6.3f), Materials.DarkWood);
+            }
+
+            // The north wall takes the board and the rail in one piece. The south wall has the
+            // door in it, so both stop either side of it: at knee height they were a hurdle.
+            Box(root, "Sockel Nord", new Vector3(0f, 0.45f, half),
+                new Vector3(6.3f, 0.9f, 0.06f), Materials.Planks);
+
+            Box(root, "Leiste Nord", new Vector3(0f, 0.93f, half),
+                new Vector3(6.3f, 0.06f, 0.1f), Materials.DarkWood);
+
+            foreach (var hand in new[] { -1f, 1f })
+            {
+                Box(root, "Sockel Sued " + hand, new Vector3(hand * 2.25f, 0.45f, -half),
+                    new Vector3(1.9f, 0.9f, 0.06f), Materials.Planks);
+
+                Box(root, "Leiste Sued " + hand, new Vector3(hand * 2.25f, 0.93f, -half),
+                    new Vector3(1.9f, 0.06f, 0.1f), Materials.DarkWood);
             }
 
             // Beams across the room, which is what holds the roof up and what you look at
@@ -735,31 +756,37 @@ namespace WoodWorkshop.Game
 
         static void Yard(Transform root)
         {
-            var stand = Box(root, "Sales stand", new Vector3(0f, 0.5f, -5.6f), new Vector3(2.4f, 1.0f, 0.8f), Materials.Wood);
+            // The stand used to stand square in front of the door, where it was the first
+            // thing anybody walked into. It belongs beside the way in, not across it.
+            var market = new GameObject("Verkauf").transform;
+            market.SetParent(root, false);
+            market.localPosition = new Vector3(4.4f, 0f, 0f);
+
+            var stand = Box(market, "Sales stand", new Vector3(0f, 0.5f, -5.6f), new Vector3(2.4f, 1.0f, 0.8f), Materials.Wood);
             stand.AddComponent<SalesStand>();
 
             // A striped awning on a slope, held up by two posts with braces. A flat slab over
             // a market stall looks like a bus shelter.
-            var awning = Box(root, "Standdach", new Vector3(0f, 2.26f, -5.75f),
+            var awning = Box(market, "Standdach", new Vector3(0f, 2.26f, -5.75f),
                              new Vector3(3.0f, 0.08f, 1.7f), Materials.Awning);
             awning.transform.localRotation = Quaternion.Euler(-14f, 0f, 0f);
 
-            Box(root, "Standkante", new Vector3(0f, 2.06f, -6.55f), new Vector3(3.0f, 0.12f, 0.06f),
+            Box(market, "Standkante", new Vector3(0f, 2.06f, -6.55f), new Vector3(3.0f, 0.12f, 0.06f),
                 Materials.DarkWood);
 
             foreach (var side in new[] { -1f, 1f })
             {
-                Box(root, "Pfosten " + side, new Vector3(1.4f * side, 1.15f, -5.6f),
+                Box(market, "Pfosten " + side, new Vector3(1.4f * side, 1.15f, -5.6f),
                     new Vector3(0.12f, 2.3f, 0.12f), Materials.DarkWood);
 
-                var brace = Box(root, "Strebe " + side, new Vector3(1.15f * side, 1.9f, -5.6f),
+                var brace = Box(market, "Strebe " + side, new Vector3(1.15f * side, 1.9f, -5.6f),
                                 new Vector3(0.6f, 0.08f, 0.08f), Materials.DarkWood);
 
                 brace.transform.localRotation = Quaternion.Euler(0f, 0f, 42f * side);
             }
 
             // A board across the front of the stand, so it has a counter and not an edge.
-            Box(root, "Theke", new Vector3(0f, 1.04f, -6.05f), new Vector3(2.6f, 0.08f, 0.5f),
+            Box(market, "Theke", new Vector3(0f, 1.04f, -6.05f), new Vector3(2.6f, 0.08f, 0.5f),
                 Materials.Floorboards);
 
             Props(root);
