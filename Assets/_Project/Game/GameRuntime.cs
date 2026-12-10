@@ -220,7 +220,7 @@ namespace WoodWorkshop.Game
             try
             {
                 var notes = new List<string>();
-                var data = SaveSystem.Load(SavePath, notes);
+                var data = SaveSystem.Open(SavePath, notes);
                 if (data == null) return false;
 
                 Company = SaveMapper.FromSave(data, Content);

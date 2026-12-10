@@ -87,8 +87,15 @@ namespace WoodWorkshop.Core.Content
                     result.Error("upgrades.json",
                                  u.Id + ": Art muss tool, crew, right, perk oder forest sein, nicht " +
                                  u.Kind);
-                if (u.Value <= 1f)
+                // Only a multiplier has to be above one. An upgrade that unlocks something
+                // carries no number at all, and a few of them make a number smaller on
+                // purpose: half the mistakes is half of one, not one and a half.
+                if (Multiplies(u.Effect) && u.Value <= 1f)
                     result.Warn("upgrades.json", u.Id + ": Wert von " + u.Value + " macht das Spiel nicht besser");
+
+                if (Shrinks(u.Effect) && (u.Value <= 0f || u.Value >= 1f))
+                    result.Warn("upgrades.json",
+                                u.Id + ": Wert von " + u.Value + " macht das Spiel nicht schneller");
                 foreach (var need in u.Requires)
                     if (db.Upgrade(need) == null)
                         result.Error("upgrades.json", u.Id + ": unbekannte Voraussetzung " + need);
@@ -145,5 +152,17 @@ namespace WoodWorkshop.Core.Content
                 if (a.Count <= 0) result.Error(file, where + ": Menge " + a.Count + " bei " + a.Item);
             }
         }
+
+        /// <summary>
+        /// Whether this effect is a factor the game multiplies by, where more is better. An
+        /// unlock is not: it is there or it is not.
+        /// </summary>
+        static bool Multiplies(string effect) =>
+            effect != "forest" && effect != "landing" && effect != "dust" && effect != "ramp" &&
+            effect != "room" && !Shrinks(effect);
+
+        /// <summary>An effect where a smaller number is the better one.</summary>
+        static bool Shrinks(string effect) =>
+            effect == "setup_time" || effect == "mistake";
     }
 }

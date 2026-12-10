@@ -40,6 +40,44 @@ namespace WoodWorkshop.Core.Saves
             else File.Move(tmp, path);
         }
 
+        /// <summary>
+        /// Opens a save and, if that file is broken, the newest backup that is not. A machine
+        /// that loses power while the game is writing leaves a file nobody can read, and three
+        /// backups lying next to it that nobody was looking at.
+        ///
+        /// What it fell back to goes into the notes, because losing the last ten minutes is
+        /// something the player has to be told, not something to hide.
+        /// </summary>
+        public static SaveData Open(string path, List<string> notes = null)
+        {
+            string trouble = null;
+
+            foreach (string candidate in new[] { path, path + ".bak1", path + ".bak2", path + ".bak3" })
+            {
+                if (!File.Exists(candidate)) continue;
+
+                try
+                {
+                    var data = Load(candidate, notes);
+                    if (data == null) continue;
+
+                    if (candidate != path)
+                        notes?.Add("Spielstand war kaputt, Sicherung " + Path.GetExtension(candidate) +
+                                   " geladen" + (trouble != null ? " (" + trouble + ")" : ""));
+
+                    return data;
+                }
+                catch (Exception bad)
+                {
+                    if (trouble == null) trouble = bad.Message;
+                }
+            }
+
+            if (trouble != null) throw new InvalidDataException(trouble);
+
+            return null;
+        }
+
         public static SaveData Load(string path, List<string> notes = null)
         {
             if (!File.Exists(path)) return null;

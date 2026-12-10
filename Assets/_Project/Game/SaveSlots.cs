@@ -89,7 +89,7 @@ namespace WoodWorkshop.Game
             {
                 slot.When = File.GetLastWriteTime(path);
 
-                var data = SaveSystem.Load(path);
+                var data = SaveSystem.Open(path);
                 if (data == null) return slot;
 
                 slot.Company = string.IsNullOrEmpty(data.CompanyName) ? slot.Name : data.CompanyName;

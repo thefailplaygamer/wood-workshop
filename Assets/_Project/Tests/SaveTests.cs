@@ -65,6 +65,81 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// A machine that loses power while the game is writing leaves a file nobody can read.
+        /// Opening it has to fall back to the newest backup and say so.
+        /// </summary>
+        [Test]
+        public void EinKaputterStandFaelltAufDieSicherung()
+        {
+            var content = Content();
+            var company = new CompanyState(content, Money.FromEuro(123));
+            company.CompanyName = "Vorher";
+
+            // Twice, so there is a backup next to the file.
+            SaveSystem.Save(_path, SaveMapper.ToSave(company));
+            company.CompanyName = "Nachher";
+            SaveSystem.Save(_path, SaveMapper.ToSave(company));
+
+            Assert.IsTrue(File.Exists(_path + ".bak1"), "ohne Sicherung kein Test");
+
+            // Half a file, which is what a power cut leaves behind.
+            File.WriteAllBytes(_path, new byte[] { 0x1f, 0x8b, 0x08, 0x00, 0x00 });
+
+            var notes = new System.Collections.Generic.List<string>();
+            var data = SaveSystem.Open(_path, notes);
+
+            Assert.IsNotNull(data, "die Sicherung wurde nicht genommen");
+            Assert.AreEqual("Vorher", data.CompanyName);
+
+            bool said = false;
+            foreach (string note in notes) if (note.Contains("kaputt")) said = true;
+            Assert.IsTrue(said, "der Spieler erfaehrt nichts davon");
+        }
+
+        /// <summary>Nothing there at all is not a broken save, it is a new workshop.</summary>
+        [Test]
+        public void KeinStandIstKeinFehler()
+        {
+            Assert.IsNull(SaveSystem.Open(_path + ".gibtesnicht"));
+        }
+
+        /// <summary>
+        /// A save from before the guide existed must not start telling a workshop with a
+        /// running line to go and buy an axe.
+        /// </summary>
+        [Test]
+        public void EineLaufendeWerkstattWirdNichtMehrGefuehrt()
+        {
+            WriteRaw(_path,
+                "{\"SchemaVersion\":17,\"CompanyName\":\"Laeuft\",\"MoneyCents\":4200," +
+                "\"WorldSeed\":1,\"Landings\":[]," +
+                "\"Machines\":[{\"Id\":\"m1\",\"Kind\":\"bandsaw\",\"X\":0.0,\"Z\":2.0,\"Yaw\":0.0}]," +
+                "\"Belts\":[{\"Id\":\"b1\",\"Kind\":\"belt_short\",\"X\":-2.0,\"Z\":0.0,\"Yaw\":0.0}]}");
+
+            var data = SaveSystem.Load(_path, new System.Collections.Generic.List<string>());
+
+            Assert.AreEqual(SaveSystem.CurrentSchemaVersion, data.SchemaVersion);
+            Assert.AreEqual((int)FirstDay.Step.Done, data.GuideStep, "die Fuehrung muss still sein");
+            Assert.IsFalse(data.GuideOff);
+        }
+
+        /// <summary>
+        /// A save from the same version that has nothing yet starts at the beginning, because
+        /// somebody who bought nothing has also learned nothing.
+        /// </summary>
+        [Test]
+        public void EineLeereWerkstattWirdGefuehrt()
+        {
+            WriteRaw(_path,
+                "{\"SchemaVersion\":17,\"CompanyName\":\"Leer\",\"MoneyCents\":0," +
+                "\"WorldSeed\":1,\"Landings\":[],\"Machines\":[],\"Belts\":[]}");
+
+            var data = SaveSystem.Load(_path, new System.Collections.Generic.List<string>());
+
+            Assert.AreEqual(0, data.GuideStep);
+        }
+
+        /// <summary>
         /// A save written before the player had a pack has to keep working. Everything it owned
         /// stays in the store, the hands start empty.
         /// </summary>
