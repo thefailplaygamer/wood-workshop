@@ -118,6 +118,31 @@ namespace WoodWorkshop.Game
             return Keep("planks_" + key, texture);
         }
 
+        /// <summary>A conveyor belt: dark rubber with a rib across it every so often.</summary>
+        public static Texture2D Tread(Color tone)
+        {
+            Texture2D found;
+            if (Known("tread", out found)) return found;
+
+            var texture = Fresh();
+            var pixels = new Color32[Size * Size];
+
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    float u = x / (float)Size;
+                    float v = y / (float)Size;
+
+                    float rib = Mathf.Abs(Mathf.Sin(v * 4f * Mathf.PI));
+                    float worn = Wave(u, v, 6, 6, 121) * 0.12f + Grain(x, y, 122) * 0.06f;
+
+                    pixels[y * Size + x] = Shade(tone, 0.86f + rib * 0.3f + worn);
+                }
+
+            texture.SetPixels32(pixels);
+            return Keep("tread", texture);
+        }
+
         /// <summary>Wide stripes on cloth, for an awning.</summary>
         public static Texture2D Stripes(Color one, Color two, int count = 6)
         {
@@ -367,9 +392,9 @@ namespace WoodWorkshop.Game
                     var colour = Shade(tone, 0.8f + ridge * 0.26f - dirt * 0.08f);
 
                     // Rust creeps along the seams, in streaks and not in ticks.
-                    if (rust > 0.78f)
+                    if (rust > 0.88f)
                     {
-                        float strength = (rust - 0.78f) / 0.22f * 0.55f;
+                        float strength = (rust - 0.88f) / 0.12f * 0.35f;
                         colour = Shade(Color.Lerp(tone, new Color(0.5f, 0.32f, 0.2f), strength),
                                        0.82f + ridge * 0.24f);
                     }

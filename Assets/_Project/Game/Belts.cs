@@ -160,6 +160,35 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>Builds the frame. Called once, by the manager.</summary>
+        readonly List<Transform> _rollers = new List<Transform>();
+        Renderer _band;
+        float _rolled;
+
+        /// <summary>
+        /// Turns the rollers and pulls the belt along while something is on its way. Called by
+        /// the manager, which walks every belt once a frame anyway.
+        /// </summary>
+        public void Run(float seconds, bool moving)
+        {
+            if (!moving) return;
+
+            _rolled += seconds * 0.9f;
+
+            for (int i = 0; i < _rollers.Count; i++)
+                if (_rollers[i] != null) _rollers[i].Rotate(Vector3.up, seconds * 520f, Space.Self);
+
+            if (_band == null) return;
+
+            // The belt itself is a texture that keeps sliding backwards under the goods.
+            var block = new MaterialPropertyBlock();
+            _band.GetPropertyBlock(block);
+
+            block.SetVector("_BaseMap_ST", new Vector4(1f, 6f, 0f, -_rolled));
+            block.SetVector("_MainTex_ST", new Vector4(1f, 6f, 0f, -_rolled));
+
+            _band.SetPropertyBlock(block);
+        }
+
         public void Dress(BeltDef def)
         {
             if (def == null) return;
@@ -185,10 +214,20 @@ namespace WoodWorkshop.Game
                                                    new Vector3(width - 0.06f, 0.03f, width - 0.06f),
                                                    Materials.Metal);
                 roller.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                _rollers.Add(roller.transform);
 
                 var collider = roller.GetComponent<Collider>();
                 if (collider != null) Object.Destroy(collider);
             }
+
+            // The belt over the rollers. It is what you see moving, so it is also what tells
+            // you at a glance whether the line is running.
+            var band = WorldBuilder.Box(transform, "Band", new Vector3(0f, 0.025f, 0f),
+                                        new Vector3(width - 0.1f, 0.012f, length - 0.04f),
+                                        Materials.Rubber);
+
+            Object.Destroy(band.GetComponent<Collider>());
+            _band = band.GetComponent<Renderer>();
 
             // A junction gets a post on top, so you can tell the three of them apart from the
             // other side of the hall.
@@ -387,6 +426,15 @@ namespace WoodWorkshop.Game
             Sync(runtime);
             Haul(runtime);
             Paint(runtime);
+
+            // Everything that runs, runs here, in the loop that is already walking the belts.
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                var body = _bodies[i];
+                if (body == null || body.Data == null) continue;
+
+                body.Run(Time.deltaTime, body.Data.Running);
+            }
 
             // The crank is a key held down. Anything nobody held this frame stands still.
             if (Cranking.Count > 0) Cranking.Clear();

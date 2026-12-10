@@ -128,7 +128,7 @@ namespace WoodWorkshop.Game
         }
 
         public static Material Concrete =>
-            Painted("concrete", Textures.Concrete("hall", new Color(0.64f, 0.62f, 0.59f)), Color.white, 0.06f);
+            Painted("concrete", Textures.Concrete("hall", new Color(0.55f, 0.54f, 0.52f)), Color.white, 0.06f);
 
         /// <summary>The slab in the yard: the same concrete, darker and dirtier for standing
         /// out in the rain.</summary>
@@ -136,7 +136,7 @@ namespace WoodWorkshop.Game
             Painted("weathered", Textures.Concrete("yard", new Color(0.47f, 0.46f, 0.43f)), Color.white, 0.04f);
 
         public static Material Plaster =>
-            Painted("plaster", Textures.Plaster("wall", new Color(0.88f, 0.86f, 0.81f)), Color.white, 0.05f);
+            Painted("plaster", Textures.Plaster("wall", new Color(0.85f, 0.83f, 0.77f)), Color.white, 0.05f);
 
         public static Material Grass =>
             Painted("grass", Textures.Grass("meadow", new Color(0.36f, 0.48f, 0.23f)), Color.white, 0.03f);
@@ -171,6 +171,10 @@ namespace WoodWorkshop.Game
         public static Material Floorboards =>
             Painted("floorboards", Textures.Planks("floor", new Color(0.72f, 0.54f, 0.33f), 8),
                     Color.white, 0.18f);
+
+        /// <summary>The belt itself: dark rubber with a tread across it.</summary>
+        public static Material Rubber =>
+            Painted("rubber", Textures.Tread(new Color(0.21f, 0.21f, 0.23f)), Color.white, 0.12f);
 
         public static Material Gravel =>
             Painted("gravel", Textures.Gravel("yard", new Color(0.55f, 0.52f, 0.47f)), Color.white, 0.04f);

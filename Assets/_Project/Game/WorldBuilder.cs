@@ -953,6 +953,10 @@ namespace WoodWorkshop.Game
             forest.SetParent(root, false);
             forest.gameObject.AddComponent<Grove>();
 
+            // The wind has to be there before the first tree, or the first tree stands still.
+            if (Wind.Instance == null) forest.gameObject.AddComponent<Wind>();
+            Wind.Clear();
+
             var runtime = GameRuntime.Instance;
             if (runtime == null) return;
 
@@ -1105,6 +1109,8 @@ namespace WoodWorkshop.Game
             // Nothing in a wood stands perfectly straight.
             tree.localRotation = Quaternion.Euler(Random.Range(-3f, 3f), Random.Range(0f, 360f),
                                                   Random.Range(-3f, 3f));
+
+            Wind.Take(tree, height);
 
             var mark = tree.gameObject.AddComponent<TreeShape>();
             mark.Height = height;

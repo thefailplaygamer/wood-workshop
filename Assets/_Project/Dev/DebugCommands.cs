@@ -1014,6 +1014,52 @@ namespace WoodWorkshop.Dev
                     console.Print(id + " bei " + (int)(company.Edge(id) * 100f) + " Prozent");
                 });
 
+            CommandRegistry.Add("foto",
+                "foto",
+                "Legt ein Bild der Ansicht neben den Spielstand",
+                (args, console) =>
+                {
+                    var eye = Camera.main;
+                    if (eye == null)
+                    {
+                        console.Print("Keine Kamera");
+                        return;
+                    }
+
+                    string file = "werkstatt_" + System.DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png";
+                    string path = System.IO.Path.Combine(Application.persistentDataPath, file);
+
+                    ScreenCapture.CaptureScreenshot(path);
+                    console.Print(path);
+                });
+
+            CommandRegistry.Add("wind",
+                "wind [<reichweite>]",
+                "Stellt ein, wie weit der Wind in die Bäume greift",
+                (args, console) =>
+                {
+                    if (Wind.Instance == null)
+                    {
+                        console.Print("Kein Wind, kein Wald");
+                        return;
+                    }
+
+                    if (args.Length > 1)
+                    {
+                        float reach;
+                        if (!float.TryParse(args[1], System.Globalization.NumberStyles.Float,
+                                            System.Globalization.CultureInfo.InvariantCulture, out reach))
+                        {
+                            console.Print("Zahl erwartet");
+                            return;
+                        }
+
+                        Wind.Instance.Reach = Mathf.Clamp(reach, 0f, 200f);
+                    }
+
+                    console.Print("Wind bis " + Wind.Instance.Reach + " Meter");
+                });
+
             CommandRegistry.Add("rampe",
                 "rampe [<ware> <menge>]",
                 "Baut die Rampe und legt etwas darauf",
