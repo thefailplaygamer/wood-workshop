@@ -182,7 +182,12 @@ Spielstand Version 15.
 Steht: Meisterbriefe. Vier Einträge, die Ruf brauchen und Geld kosten: schnelleres Umrüsten,
 angelernte Leute, Stammkunden, Frachtvertrag.
 
-Offen in M6: Wegfindung, damit jemand quer durch die Halle läuft.
+Steht: Wegfindung. Ein Gitter aus halben Metern über Halle und Hof, die Maschinen herausgestanzt,
+A-Stern darüber. Die Leute laufen zwischen Kiste und Maschine hin und her, tragen sichtbar, und
+wer unterwegs ist, hält nichts am Laufen. Körper aus Kisten, Beine im Takt der gelaufenen Meter.
+Spielstand Version 16.
+
+Damit ist M6 fertig.
 
 
 Lehrlinge mit Wegfindung, Lohn, Fertigkeitsniveau und Fehlern. Auftragstafel mit Fristen in

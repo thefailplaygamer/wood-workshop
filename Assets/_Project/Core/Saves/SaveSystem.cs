@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 15;
+        public const int CurrentSchemaVersion = 16;
 
         public static void Save(string path, SaveData data)
         {
@@ -276,6 +276,24 @@ namespace WoodWorkshop.Core.Saves
                     if (root["RampTicks"] == null) root["RampTicks"] = 0;
                     if (root["Shipped"] == null) root["Shipped"] = 0;
                     if (root["ShippedCents"] == null) root["ShippedCents"] = 0;
+                }
+            },
+
+            // Version 16 let the hands walk. Before that they stood at their machine and
+            // reached into the box from there, so a hand out of an older save starts at its
+            // machine with empty arms.
+            {
+                16, root =>
+                {
+                    var hands = root["Hands"] as JArray;
+                    if (hands == null) return;
+
+                    foreach (var hand in hands)
+                    {
+                        if (hand["X"] == null) hand["X"] = 0f;
+                        if (hand["Z"] == null) hand["Z"] = 0f;
+                        if (hand["Carried"] == null) hand["Carried"] = 0;
+                    }
                 }
             },
 

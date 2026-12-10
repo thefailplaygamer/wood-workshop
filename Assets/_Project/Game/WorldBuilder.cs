@@ -106,6 +106,15 @@ namespace WoodWorkshop.Game
             var crate = Box(root, "Crate", new Vector3(2.3f, 0.35f, 0f), new Vector3(0.9f, 0.7f, 0.7f), Materials.Wood);
             crate.AddComponent<Crate>();
 
+            // Whoever is paid to fetch has to know where the box stands, and the world is what
+            // decides that, not the core.
+            var runtime = GameRuntime.Instance;
+            if (runtime != null && runtime.Company != null)
+            {
+                runtime.Company.StoreX = crate.transform.position.x - 0.9f;
+                runtime.Company.StoreZ = crate.transform.position.z;
+            }
+
             // Something to pick up on the first run.
             ItemFactory.SpawnOnGround(new ItemKey("log", "spruce"), new Vector3(1.4f, 0.4f, -1.8f), root);
         }

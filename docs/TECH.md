@@ -411,9 +411,28 @@ holt sich zwei Durchläufe Material aus der Kiste und bringt zurück, was heraus
 `Helper` an der Maschine wird jeden Takt neu gesetzt und am Ende des Takts gelöscht, sonst würde
 eine Maschine an einer Hand weiterlaufen, die längst gegangen ist.
 
-Niemand läuft. Wegfindung kommt später, bis dahin ist ein Lehrling ein Paar Hände an einem Platz.
+Gelaufen wird wirklich. `Walk` legt ein Gitter aus halben Metern über Halle und Hof, stanzt die
+Stellflächen der Maschinen heraus und sucht mit A-Stern den kürzesten Weg. Das Gitter wird nur
+dann neu gebaut, wenn eine Maschine dazukommt, umgestellt oder abgebaut wird, und dafür zählt
+`Factory.Layout`. Gleicher Boden, gleiche Frage, gleicher Weg: Host und Gast dürfen niemanden
+unterschiedlich laufen lassen.
+
+Der Platz an einer Maschine ist die offene Zelle daneben, denn die Maschine selbst füllt ihre
+Zellen. Angekommen ist angekommen, nicht "nah genug": der Weg endet genau auf diesem Platz.
+
+Der Ablauf ist eine Runde. An der Maschine stehen, solange sie laufen kann. Reicht es nicht mehr
+für einen Durchlauf, zur Kiste laufen, eine Tracht holen, zurücklaufen, einlegen. Was herauskommt,
+wird erst mitgenommen, wenn es eine Fuhre wert ist oder die Maschine wegen voller Kiste steht.
+Wer unterwegs ist, hält nichts am Laufen, und genau deshalb ist eine Maschine am Band mehr wert
+als eine Maschine an einem Menschen.
+
 Welches Holz er greift, ist das, wovon die Kiste am meisten hat, damit eine Linie auf einem Holz
-bleibt und die Umrüstzeit nicht zweimal in der Stunde anfällt.
+bleibt und die Umrüstzeit nicht zweimal in der Stunde anfällt. Was jemand in den Armen hat,
+gehört der Firma: wer geht oder gekündigt wird, legt es in die Kiste.
+
+Die Körper sind Kisten, gebaut in `Figure`, bewegt von einem einzigen `Update` in `Crewmates`.
+Beine und Arme werden um einen Winkel gedreht, der aus den gelaufenen Metern kommt, nicht aus der
+Bildrate, und es gibt kein Animationssystem dahinter.
 
 Lohn ist stündlich fällig, auch für eine Stunde Herumstehen, und auch während der Schicht in der
 Nacht. Ist kein Geld da, geht derjenige, und `Unpaid` zählt mit, damit es nicht lautlos passiert.

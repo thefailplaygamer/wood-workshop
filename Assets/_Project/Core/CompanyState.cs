@@ -49,6 +49,34 @@ namespace WoodWorkshop.Core
         /// <summary>Everybody the workshop pays.</summary>
         public readonly Workforce Hands = new Workforce();
 
+        /// <summary>Where the box stands. Set once by whoever builds the world.</summary>
+        public float StoreX = 2.3f;
+        public float StoreZ = 0f;
+
+        Simulation.Walk _floor;
+        int _floorFrom = -1;
+
+        /// <summary>
+        /// The floor as something that can be walked: a grid with the machines punched out of
+        /// it. Built again only when a machine was put down, moved or taken away, which the
+        /// factory counts for exactly this.
+        /// </summary>
+        public Simulation.Walk Floor
+        {
+            get
+            {
+                if (_floor == null) _floor = new Simulation.Walk(-9f, -9f, 11f, 13f);
+
+                if (_floorFrom != Factory.Layout)
+                {
+                    _floor.Build(_content, Factory);
+                    _floorFrom = Factory.Layout;
+                }
+
+                return _floor;
+            }
+        }
+
         /// <summary>How often somebody walked out because there was no wage. Shown, not hidden.</summary>
         public int Unpaid;
 

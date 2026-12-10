@@ -68,7 +68,13 @@ namespace WoodWorkshop.Core.Saves
                     Post = hand.Post,
                     Handled = hand.Handled,
                     Spoiled = hand.Spoiled,
-                    SinceWage = hand.SinceWage
+                    SinceWage = hand.SinceWage,
+                    X = hand.X,
+                    Z = hand.Z,
+                    Item = hand.Carried > 0 ? hand.Load.ItemId : null,
+                    Wood = hand.Carried > 0 ? hand.Load.WoodId : null,
+                    Grade = hand.Carried > 0 ? (int)hand.Load.Quality : 0,
+                    Carried = hand.Carried
                 });
 
             data.WrittenAt = (long)(System.DateTime.UtcNow -
@@ -301,7 +307,13 @@ namespace WoodWorkshop.Core.Saves
                         Post = hand.Post,
                         Handled = hand.Handled,
                         Spoiled = hand.Spoiled,
-                        SinceWage = hand.SinceWage
+                        SinceWage = hand.SinceWage,
+                        X = hand.X,
+                        Z = hand.Z,
+                        Load = string.IsNullOrEmpty(hand.Item)
+                               ? default(ItemKey)
+                               : new ItemKey(hand.Item, hand.Wood, (Quality)hand.Grade),
+                        Carried = string.IsNullOrEmpty(hand.Item) ? 0 : hand.Carried
                     });
 
             company.Reputation = data.Reputation;

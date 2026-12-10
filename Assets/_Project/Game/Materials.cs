@@ -62,5 +62,8 @@ namespace WoodWorkshop.Game
         public static Material Leaves => Flat("leaves", new Color(0.24f, 0.38f, 0.18f), 0.05f);
         public static Material Cloth => Flat("cloth", new Color(0.26f, 0.35f, 0.47f), 0.05f);
         public static Material Skin => Flat("skin", new Color(0.86f, 0.68f, 0.55f), 0.1f);
+        public static Material Hair => Flat("hair", new Color(0.24f, 0.17f, 0.12f), 0.08f);
+        public static Material Denim => Flat("denim", new Color(0.22f, 0.28f, 0.40f), 0.05f);
+        public static Material Apron => Flat("apron", new Color(0.52f, 0.36f, 0.22f), 0.06f);
     }
 }

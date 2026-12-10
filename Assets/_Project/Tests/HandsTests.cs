@@ -9,9 +9,9 @@ using WoodWorkshop.Core.Simulation;
 namespace WoodWorkshop.Tests
 {
     /// <summary>
-    /// Hired hands. One of them standing at a half automatic machine is the difference between
-    /// a machine that waits for the player and a machine that runs, and the wage is what keeps
-    /// that from being free.
+    /// Hired hands. One of them at a half automatic machine is the difference between a machine
+    /// that waits for the player and a machine that runs, the wage is what keeps that from being
+    /// free, and the walking is what keeps it from being free of thought.
     /// </summary>
     public sealed class HandsTests
     {
@@ -29,12 +29,20 @@ namespace WoodWorkshop.Tests
             _company = new CompanyState(_content, Money.FromEuro(500));
         }
 
-        Machine Press()
+        Machine Press(float x = 0f, float z = 0f)
         {
             string note;
-            var machine = _company.Factory.Place(_content, "briquette_press", 0f, 0f, 0f, out note);
+            var machine = _company.Factory.Place(_content, "briquette_press", x, z, 0f, out note);
             Assert.IsNotNull(machine, note);
             return machine;
+        }
+
+        Apprentice Posted(string kind = "apprentice", int machine = 0)
+        {
+            var hand = _company.Hands.Hire(_content.Crew(kind), _company);
+            Assert.IsNotNull(hand, "Niemand angestellt");
+            Assert.IsTrue(_company.Hands.Post(hand.Id, machine, _company), "Nicht an die Maschine gestellt");
+            return hand;
         }
 
         void Run(int ticks)
@@ -47,47 +55,76 @@ namespace WoodWorkshop.Tests
         }
 
         [Test]
-        public void EinLehrlingHaeltDieHalbautomatischeMaschineAmLaufen()
+        public void OhneJemandenArbeitetDieHalbautomatischeMaschineNicht()
         {
             var press = Press();
             _company.Store.Add(new ItemKey("sawdust"), 200);
 
-            Run(200);
+            Run(300);
+
             Assert.AreEqual(0, _company.Store.CountOf(new ItemKey("briquette")),
                             "Die Presse arbeitet, obwohl niemand da ist");
             Assert.AreEqual(MachineStop.NoInput, press.Stop, "Die Presse holt sich selbst etwas");
-
-            var hand = _company.Hands.Hire(_content.Crew("apprentice"), _company);
-            Assert.IsNotNull(hand, "Niemand angestellt");
-            Assert.IsTrue(_company.Hands.Post(hand.Id, 0, _company), "Nicht an die Maschine gestellt");
-
-            Run(300);
-
-            Assert.AreNotEqual(MachineStop.NoHand, press.Stop, "Die Presse wartet weiter auf eine Hand");
-            Assert.Greater(_company.Store.CountOf(new ItemKey("briquette")), 0,
-                           "Es kommt nichts in die Kiste");
         }
 
         /// <summary>
-        /// The hand fetches out of the box and puts back into the box. That is the work a player
-        /// would be doing, and it is the reason to pay somebody.
+        /// The whole round: walk to the box, carry the dust over, put it in, be the hand the
+        /// press waits for, and carry the briquettes back.
         /// </summary>
         [Test]
-        public void EinLehrlingHoltUndBringtSelbst()
+        public void EinLehrlingLaeuftHinUndHerUndDieMaschineLaeuft()
         {
             var press = Press();
-            _company.Store.Add(new ItemKey("sawdust"), 100);
+            _company.Store.Add(new ItemKey("sawdust"), 300);
 
-            var hand = _company.Hands.Hire(_content.Crew("journeyman"), _company);
-            _company.Hands.Post(hand.Id, 0, _company);
+            var hand = Posted();
 
-            Run(2);
-            Assert.Greater(press.Input.CountOf(new ItemKey("sawdust")), 0, "Er holt nichts");
-            Assert.Less(_company.Store.CountOf(new ItemKey("sawdust")), 100, "Die Kiste ist unberuehrt");
+            bool stood = false;
+            bool fetched = false;
 
-            Run(400);
-            Assert.AreEqual(0, press.Output.TotalItems, "Er bringt nichts zurueck");
-            Assert.Greater(_company.Store.CountOf(new ItemKey("briquette")), 0, "Nichts in der Kiste");
+            for (int i = 0; i < 2000; i++)
+            {
+                _company.Hands.Step(_company, _content, 1);
+
+                // The hand is only on the machine between the two steps: the factory clears it
+                // again at the end of its own tick.
+                if (press.Helper) stood = true;
+
+                _company.Factory.Step(_content, 1);
+
+                if (press.Input.TotalItems > 0) fetched = true;
+            }
+
+            Assert.IsTrue(stood, "Er stand nie an der Presse");
+            Assert.IsTrue(fetched, "Er hat nie etwas hergebracht");
+            Assert.Less(_company.Store.CountOf(new ItemKey("sawdust")), 300, "Die Kiste ist unberuehrt");
+            Assert.Greater(_company.Store.CountOf(new ItemKey("briquette")), 0, "Nichts kommt zurueck");
+            Assert.Greater(hand.Handled, 0, "Er hat nichts angefasst");
+        }
+
+        /// <summary>
+        /// While somebody is away fetching, the machine is on its own. That is the reason a
+        /// machine fed by a belt is worth more than a machine fed by a person.
+        /// </summary>
+        [Test]
+        public void WerUnterwegsIstHaeltNichtsAmLaufen()
+        {
+            var press = Press();
+            _company.Store.Add(new ItemKey("sawdust"), 300);
+
+            Posted();
+
+            int away = 0;
+            for (int i = 0; i < 1200; i++)
+            {
+                _company.Hands.Step(_company, _content, 1);
+                if (!press.Helper) away++;
+
+                _company.Factory.Step(_content, 1);
+            }
+
+            Assert.Greater(away, 0, "Er ist nie unterwegs, er steht nur da");
+            Assert.Less(away, 1200, "Er kommt nie an der Presse an");
         }
 
         /// <summary>A cheap hand spoils pieces, a dear one hardly any.</summary>
@@ -95,21 +132,20 @@ namespace WoodWorkshop.Tests
         public void DerBilligeVerschneidetMehr()
         {
             Press();
-            _company.Store.Add(new ItemKey("sawdust"), 400);
+            _company.Store.Add(new ItemKey("sawdust"), 2000);
 
-            var cheap = _company.Hands.Hire(_content.Crew("apprentice"), _company);
-            _company.Hands.Post(cheap.Id, 0, _company);
-            Run(600);
+            var cheap = Posted();
+            Run(4000);
 
             var dear = new CompanyState(_content, Money.FromEuro(500));
             string note;
             dear.Factory.Place(_content, "briquette_press", 0f, 0f, 0f, out note);
-            dear.Store.Add(new ItemKey("sawdust"), 400);
+            dear.Store.Add(new ItemKey("sawdust"), 2000);
 
             var good = dear.Hands.Hire(_content.Crew("journeyman"), dear);
             dear.Hands.Post(good.Id, 0, dear);
 
-            for (int i = 0; i < 600; i++)
+            for (int i = 0; i < 4000; i++)
             {
                 dear.Hands.Step(dear, _content, 1);
                 dear.Factory.Step(_content, 1);
@@ -142,16 +178,38 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(1, _company.Unpaid, "Dass jemand ging, steht nirgends");
         }
 
+        /// <summary>
+        /// What somebody carries belongs to the firm. Whoever leaves puts it down in the box
+        /// instead of taking it home.
+        /// </summary>
+        [Test]
+        public void WerGehtLegtAbWasErTraegt()
+        {
+            Press();
+            _company.Store.Add(new ItemKey("sawdust"), 100);
+
+            var hand = Posted();
+
+            int safety = 0;
+            while (hand.Carried == 0 && safety++ < 2000) Run(1);
+
+            Assert.Greater(hand.Carried, 0, "Er hat nie etwas in den Armen");
+
+            int carried = hand.Carried;
+            int inStore = _company.Store.CountOf(hand.Load);
+
+            Assert.IsTrue(_company.Hands.Fire(hand.Id, _company), "Er laesst sich nicht gehen");
+            Assert.AreEqual(inStore + carried, _company.Store.CountOf(hand.Load),
+                            "Was er trug, ist mit ihm verschwunden");
+        }
+
         [Test]
         public void ZweiStehenNichtAnDerselbenMaschine()
         {
             Press();
 
-            var one = _company.Hands.Hire(_content.Crew("apprentice"), _company);
-            var two = _company.Hands.Hire(_content.Crew("apprentice"), _company);
-
-            _company.Hands.Post(one.Id, 0, _company);
-            _company.Hands.Post(two.Id, 0, _company);
+            var one = Posted();
+            var two = Posted();
 
             Assert.AreEqual(-1, one.Post, "Der erste steht noch da");
             Assert.AreEqual(0, two.Post);
@@ -169,18 +227,25 @@ namespace WoodWorkshop.Tests
         public void WerGehtHaeltNichtsMehrAmLaufen()
         {
             var press = Press();
-            _company.Store.Add(new ItemKey("sawdust"), 200);
+            _company.Store.Add(new ItemKey("sawdust"), 300);
 
-            var hand = _company.Hands.Hire(_content.Crew("apprentice"), _company);
-            _company.Hands.Post(hand.Id, 0, _company);
-            Run(50);
+            var hand = Posted();
 
-            Assert.IsTrue(press.Helper || press.Stop != MachineStop.NoHand, "Er stand nie da");
-            Assert.IsTrue(_company.Hands.Fire(hand.Id), "Er laesst sich nicht gehen");
+            int safety = 0;
+            bool stood = false;
 
-            Run(5);
+            while (!stood && safety++ < 2000)
+            {
+                _company.Hands.Step(_company, _content, 1);
+                stood = press.Helper;
+                _company.Factory.Step(_content, 1);
+            }
+
+            Assert.IsTrue(stood, "Er stand nie an der Presse");
+            Assert.IsTrue(_company.Hands.Fire(hand.Id, _company), "Er laesst sich nicht gehen");
+
+            _company.Hands.Step(_company, _content, 1);
             Assert.IsFalse(press.Helper, "Die Maschine haelt an einer Hand fest, die weg ist");
-            Assert.AreEqual(MachineStop.NoHand, press.Stop, "Sie laeuft ohne jemanden weiter");
         }
 
         [Test]
@@ -188,10 +253,13 @@ namespace WoodWorkshop.Tests
         {
             Press();
 
-            var hand = _company.Hands.Hire(_content.Crew("journeyman"), _company);
-            _company.Hands.Post(hand.Id, 0, _company);
+            var hand = Posted("journeyman");
             hand.Spoiled = 3;
             hand.Handled = 150;
+            hand.X = 1.5f;
+            hand.Z = -2.5f;
+            hand.Load = new ItemKey("sawdust");
+            hand.Carried = 11;
 
             var back = SaveMapper.FromSave(SaveMapper.ToSave(_company), _content);
             var same = back.Hands.Find(hand.Id);
@@ -201,6 +269,9 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(0, same.Post, "Er steht nicht mehr an seiner Maschine");
             Assert.AreEqual(3, same.Spoiled, "Was er verschnitten hat, ist vergessen");
             Assert.AreEqual(hand.Name, same.Name);
+            Assert.AreEqual(1.5f, same.X, 0.01f, "Er steht woanders");
+            Assert.AreEqual(11, same.Carried, "Was er trug, ist weg");
+            Assert.AreEqual("sawdust", same.Load.ItemId);
         }
 
         /// <summary>
@@ -211,16 +282,50 @@ namespace WoodWorkshop.Tests
         public void DieSchichtLaeuftMitEinerBezahltenHand()
         {
             Press();
-            _company.Store.Add(new ItemKey("sawdust"), 2000);
+            _company.Store.Add(new ItemKey("sawdust"), 4000);
 
-            var hand = _company.Hands.Hire(_content.Crew("journeyman"), _company);
-            _company.Hands.Post(hand.Id, 0, _company);
+            Posted("journeyman");
 
             var shift = Shift.Run(_company, _content, 3600.0);
 
             Assert.AreEqual(3600.0, shift.Seconds, "Die Schicht lief nicht die Stunde");
             Assert.Greater(_company.Store.CountOf(new ItemKey("briquette")), 0,
                            "Die bezahlte Hand hat nichts gemacht");
+        }
+
+        /// <summary>
+        /// A machine further from the box is served more slowly, because the way is longer.
+        /// That is the whole reason the walking exists.
+        /// </summary>
+        [Test]
+        public void DerWegKostetZeit()
+        {
+            var near = Press(1.0f, 1.0f);
+            _company.Store.Add(new ItemKey("sawdust"), 400);
+            var one = Posted();
+
+            int closeTicks = 0;
+            while (near.Input.TotalItems == 0 && closeTicks++ < 4000) Run(1);
+
+            var far = new CompanyState(_content, Money.FromEuro(500));
+            string note;
+            var away = far.Factory.Place(_content, "briquette_press", -2.0f, 4.5f, 0f, out note);
+            Assert.IsNotNull(away, note);
+
+            far.Store.Add(new ItemKey("sawdust"), 400);
+            var two = far.Hands.Hire(_content.Crew("apprentice"), far);
+            far.Hands.Post(two.Id, 0, far);
+
+            int farTicks = 0;
+            while (away.Input.TotalItems == 0 && farTicks++ < 4000)
+            {
+                far.Hands.Step(far, _content, 1);
+                far.Factory.Step(_content, 1);
+            }
+
+            Assert.Less(closeTicks, 4000, "Die nahe Presse wurde nie beliefert");
+            Assert.Less(farTicks, 4000, "Die ferne Presse wurde nie beliefert");
+            Assert.Greater(farTicks, closeTicks, "Der weitere Weg kostet nichts");
         }
     }
 }

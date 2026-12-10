@@ -413,5 +413,38 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual(0, Runtime.Company.Ramp.TotalItems, "Es liegt noch etwas auf der Rampe");
             Assert.Greater(Runtime.Company.Wallet.Balance.Cents, 0, "Die Rampe hat nichts gebracht");
         }
+
+        /// <summary>
+        /// A hired hand gets a body, the body stands where the core says the person stands, and
+        /// it goes away again when the person does.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EinLehrlingBekommtEinenKoerper()
+        {
+            var hand = Runtime.Company.Hands.Hire(Runtime.Content.Crew("apprentice"), Runtime.Company);
+            Assert.IsNotNull(hand, "Niemand angestellt");
+
+            hand.X = 1.4f;
+            hand.Z = -1.2f;
+
+            yield return null;
+            yield return null;
+
+            var body = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None);
+            Transform mine = null;
+            foreach (var thing in body) if (thing.name == "Hand " + hand.Id) mine = thing;
+
+            Assert.IsNotNull(mine, "Der Lehrling hat keinen Koerper");
+            Assert.Less((mine.position - new Vector3(1.4f, 0f, -1.2f)).magnitude, 0.6f,
+                        "Der Koerper steht woanders als der Lehrling");
+
+            Assert.IsTrue(Runtime.Company.Hands.Fire(hand.Id, Runtime.Company));
+            yield return null;
+            yield return null;
+
+            body = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None);
+            foreach (var thing in body)
+                Assert.AreNotEqual("Hand " + hand.Id, thing.name, "Der Koerper steht noch da");
+        }
     }
 }

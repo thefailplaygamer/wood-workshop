@@ -1,4 +1,4 @@
 [
-  { "Id": "apprentice", "Name": "Apprentice", "HirePriceCents": 2500,  "WageCentsPerHour": 450,  "Mistake": 0.08, "Note": "Keeps one machine fed, drops one piece in twelve" },
-  { "Id": "journeyman", "Name": "Journeyman", "HirePriceCents": 9000,  "WageCentsPerHour": 1100, "Mistake": 0.02, "Note": "Costs more by the hour and hardly drops anything", "MinReputation": 6 }
+  { "Id": "apprentice", "Name": "Apprentice", "HirePriceCents": 2500,  "WageCentsPerHour": 450,  "Mistake": 0.08, "WalkSpeed": 1.25, "CarryPieces": 20, "Note": "Keeps one machine fed, drops one piece in twelve" },
+  { "Id": "journeyman", "Name": "Journeyman", "HirePriceCents": 9000,  "WageCentsPerHour": 1100, "Mistake": 0.02, "WalkSpeed": 1.55, "CarryPieces": 36, "Note": "Walks faster, carries more and hardly drops anything", "MinReputation": 6 }
 ]

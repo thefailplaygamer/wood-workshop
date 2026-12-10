@@ -1149,7 +1149,7 @@ namespace WoodWorkshop.Dev
 
                     if (what == "weg" && args.Length > 2)
                     {
-                        console.Print(company.Hands.Fire(args[2]) ? "gegangen" : "geht nicht");
+                        console.Print(company.Hands.Fire(args[2], company) ? "gegangen" : "geht nicht");
                         return;
                     }
 

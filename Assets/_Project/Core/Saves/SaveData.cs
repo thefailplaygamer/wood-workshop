@@ -120,6 +120,15 @@ namespace WoodWorkshop.Core.Saves
         public int Handled;
         public int Spoiled;
         public long SinceWage;
+
+        public float X;
+        public float Z;
+
+        /// <summary>What is in their arms, which belongs to the firm and may not vanish.</summary>
+        public string Item;
+        public string Wood;
+        public int Grade;
+        public int Carried;
     }
 
     /// <summary>One pile the trade has had enough of.</summary>

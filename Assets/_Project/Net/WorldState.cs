@@ -355,6 +355,9 @@ namespace WoodWorkshop.Net
                 writer.Text(hand.Name);
                 writer.Short((short)hand.Post);
                 writer.Short((short)(hand.Spoiled < short.MaxValue ? hand.Spoiled : short.MaxValue));
+                writer.Short((short)(hand.X * 100f));
+                writer.Short((short)(hand.Z * 100f));
+                writer.Byte((byte)hand.Doing);
             }
         }
 
@@ -365,14 +368,22 @@ namespace WoodWorkshop.Net
             company.Hands.Hired = reader.Short();
 
             for (int i = 0; i < count; i++)
-                company.Hands.Adopt(new Apprentice
+            {
+                var hand = new Apprentice
                 {
                     Id = reader.Text(),
                     Kind = reader.Text(),
                     Name = reader.Text(),
                     Post = reader.Short(),
                     Spoiled = reader.Short()
-                });
+                };
+
+                hand.X = reader.Short() / 100f;
+                hand.Z = reader.Short() / 100f;
+                hand.Doing = (Apprentice.Errand)reader.Byte();
+
+                company.Hands.Adopt(hand);
+            }
         }
 
         /// <summary>

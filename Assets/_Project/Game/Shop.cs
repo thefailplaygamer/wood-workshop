@@ -128,7 +128,7 @@ namespace WoodWorkshop.Game
                 return true;
             }
 
-            return runtime.Company.Hands.Fire(id);
+            return runtime.Company.Hands.Fire(id, runtime.Company);
         }
 
         /// <summary>

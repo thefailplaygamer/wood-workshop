@@ -30,6 +30,7 @@ namespace WoodWorkshop.Game
             // gets an Update of its own.
             root.gameObject.AddComponent<Machines>();
             root.gameObject.AddComponent<Belts>();
+            root.gameObject.AddComponent<Crewmates>();
 
             // The lobby rides along from the start. Alone it costs nothing and does nothing.
             root.gameObject.AddComponent<NetGame>();

@@ -7,17 +7,17 @@ using WoodWorkshop.Core.Simulation;
 namespace WoodWorkshop.Core
 {
     /// <summary>
-    /// One hired hand. Stands at a machine, keeps it fed out of the box, puts what comes out
-    /// back into the box, and costs wages whether the machine runs or not.
+    /// One hired hand. Stands at a machine, walks to the box when the machine runs dry, carries
+    /// what came out back, and costs wages whether the machine runs or not.
     ///
-    /// A post is the index of a machine. Nobody wanders: walking across the hall comes with the
-    /// pathfinding, and until then an apprentice is a pair of hands at one place.
+    /// While somebody is away fetching, the machine is on its own. That is the reason a machine
+    /// fed by a belt is worth more than a machine fed by a person.
     /// </summary>
     public sealed class Apprentice
     {
         public string Id;
 
-        /// <summary>Which kind out of the content data: wage, speed, mistakes.</summary>
+        /// <summary>Which kind out of the content data: wage, pace, mistakes.</summary>
         public string Kind;
 
         public string Name;
@@ -33,14 +33,51 @@ namespace WoodWorkshop.Core
         public long SinceWage;
 
         public bool Posted => Post >= 0;
+
+        /// <summary>Where this one stands, in metres like everything else in the world.</summary>
+        public float X;
+        public float Z;
+
+        /// <summary>What it is doing right now.</summary>
+        public Errand Doing = Errand.Standing;
+
+        /// <summary>What it has in its arms, and how much of it.</summary>
+        public ItemKey Load;
+        public int Carried;
+
+        /// <summary>The way it is walking, and how far along that way it is.</summary>
+        public List<Walk.Step> Way;
+        public int Leg;
+
+        /// <summary>Whether it is near enough to its machine to be the hand on it.</summary>
+        public bool AtPost;
+
+        /// <summary>What a hired hand can be doing.</summary>
+        public enum Errand
+        {
+            /// <summary>No post, or nothing to be done, or walled in.</summary>
+            Standing = 0,
+
+            /// <summary>On the way to the box.</summary>
+            ToStore = 1,
+
+            /// <summary>On the way to the machine.</summary>
+            ToPost = 2,
+
+            /// <summary>At the machine, where it belongs.</summary>
+            Working = 3
+        }
     }
 
     /// <summary>
-    /// Everyone the workshop pays. Hiring, posting, wages and mistakes, all of it here, because
-    /// all of it decides numbers that end up in the save.
+    /// Everyone the workshop pays. Hiring, posting, walking, wages and mistakes, all of it here,
+    /// because all of it decides numbers that end up in the save.
     /// </summary>
     public sealed class Workforce
     {
+        /// <summary>How close counts as standing at a machine.</summary>
+        public const float Reach = 1.1f;
+
         readonly List<Apprentice> _hands = new List<Apprentice>();
 
         public IReadOnlyList<Apprentice> All => _hands;
@@ -73,7 +110,7 @@ namespace WoodWorkshop.Core
 
         public void Clear() => _hands.Clear();
 
-        /// <summary>Takes somebody on, against the hiring fee.</summary>
+        /// <summary>Takes somebody on, against the hiring fee. They start at the box.</summary>
         public Apprentice Hire(CrewDef def, CompanyState company)
         {
             if (def == null || company == null) return null;
@@ -85,18 +122,26 @@ namespace WoodWorkshop.Core
             {
                 Id = "hand" + Hired,
                 Kind = def.Id,
-                Name = def.Display + " " + Hired
+                Name = def.Display + " " + Hired,
+                X = company.StoreX,
+                Z = company.StoreZ
             };
 
             _hands.Add(hand);
             return hand;
         }
 
-        /// <summary>Lets somebody go. No notice, no severance, this is a small workshop.</summary>
-        public bool Fire(string id)
+        /// <summary>
+        /// Lets somebody go. No notice, no severance, this is a small workshop. What they were
+        /// carrying goes into the box, because it belongs to the firm.
+        /// </summary>
+        public bool Fire(string id, CompanyState company = null)
         {
             var hand = Find(id);
             if (hand == null) return false;
+
+            if (company != null && hand.Carried > 0)
+                company.Store.Add(hand.Load, hand.Carried);
 
             _hands.Remove(hand);
             return true;
@@ -116,11 +161,23 @@ namespace WoodWorkshop.Core
                 if (company == null || machine >= company.Factory.Count) return false;
 
                 var there = At(machine);
-                if (there != null && there != hand) there.Post = -1;
+                if (there != null && there != hand) Release(there);
             }
+
+            if (hand.Post != machine) Release(hand);
 
             hand.Post = machine < 0 ? -1 : machine;
             return true;
+        }
+
+        /// <summary>Takes somebody off whatever they were in the middle of.</summary>
+        static void Release(Apprentice hand)
+        {
+            hand.Post = -1;
+            hand.Way = null;
+            hand.Leg = 0;
+            hand.AtPost = false;
+            hand.Doing = Apprentice.Errand.Standing;
         }
 
         /// <summary>
@@ -147,8 +204,11 @@ namespace WoodWorkshop.Core
                 while (hand.SinceWage >= hour)
                 {
                     hand.SinceWage -= hour;
+
                     long wage = (long)(def.WageCentsPerHour * company.Multiplier("wage", content));
                     if (company.Wallet.TrySpend(new Money(wage))) continue;
+
+                    if (hand.Carried > 0) company.Store.Add(hand.Load, hand.Carried);
 
                     _hands.RemoveAt(i);
                     company.Unpaid++;
@@ -156,52 +216,178 @@ namespace WoodWorkshop.Core
                     break;
                 }
 
-                if (gone || !hand.Posted) continue;
+                if (gone) continue;
 
-                if (hand.Post >= company.Factory.Count)
+                if (!hand.Posted)
                 {
-                    hand.Post = -1;
+                    hand.AtPost = false;
+                    hand.Doing = Apprentice.Errand.Standing;
                     continue;
                 }
 
-                Work(company, content, def, hand);
+                if (hand.Post >= company.Factory.Count)
+                {
+                    Release(hand);
+                    continue;
+                }
+
+                Work(company, content, def, hand, ticks);
             }
         }
 
         /// <summary>
-        /// What a posted hand does: it is the hand the machine wants, it fetches what the
-        /// machine needs out of the box, and it carries what came out back.
+        /// One hand's tick: walk if walking, and when standing somewhere that matters, do the
+        /// thing that place is for.
         /// </summary>
-        static void Work(CompanyState company, ContentDatabase content, CrewDef def, Apprentice hand)
+        static void Work(CompanyState company, ContentDatabase content, CrewDef def, Apprentice hand,
+                         int ticks)
         {
             var machine = company.Factory.At(hand.Post);
             if (machine == null) return;
 
+            float speed = def.WalkSpeed > 0f ? def.WalkSpeed : 1.3f;
+
+            // The place at this machine: beside it, since the machine itself fills its cells.
+            float standX, standZ;
+            company.Floor.Spot(machine.X, machine.Z, out standX, out standZ);
+
+            if (hand.Doing == Apprentice.Errand.ToStore || hand.Doing == Apprentice.Errand.ToPost)
+            {
+                if (!Walked(hand, speed, ticks))
+                {
+                    // Whoever is still walking is not the hand on anything.
+                    hand.AtPost = false;
+                    return;
+                }
+
+                if (hand.Doing == Apprentice.Errand.ToStore)
+                    AtStore(company, content, def, hand, machine, standX, standZ);
+                else
+                    hand.Doing = Apprentice.Errand.Working;
+            }
+
+            if (hand.Doing == Apprentice.Errand.Standing)
+                Send(company, hand, standX, standZ, Apprentice.Errand.ToPost);
+
+            // Standing at the machine is having arrived there, not being within some distance
+            // of it: the way ends on the one spot that belongs to this machine.
+            hand.AtPost = hand.Doing == Apprentice.Errand.Working;
+            if (!hand.AtPost) return;
+
             machine.Helper = true;
 
-            Empty(company, machine);
-            Fill(company, content, def, hand, machine);
-        }
-
-        /// <summary>Out of the output box and into the store, as far as there is room.</summary>
-        static void Empty(CompanyState company, Machine machine)
-        {
-            foreach (var slot in machine.Output.Used())
-            {
-                int left = company.Store.Add(slot.Key, slot.Count);
-                machine.Output.Remove(slot.Key, slot.Count - left);
-            }
+            AtMachine(company, content, def, hand, machine, standX, standZ);
         }
 
         /// <summary>
-        /// Keeps two cycles of every recipe in the input box, fetched out of the store. Now and
-        /// then a piece is spoiled on the way, and that is what a cheap hand is cheap for.
+        /// At the machine: put in what was fetched, pick up what came out, and decide whether
+        /// there is a reason to walk to the box.
         /// </summary>
-        static void Fill(CompanyState company, ContentDatabase content, CrewDef def, Apprentice hand,
-                         Machine machine)
+        static void AtMachine(CompanyState company, ContentDatabase content, CrewDef def,
+                              Apprentice hand, Machine machine, float standX, float standZ)
+        {
+            // What was fetched goes in. What does not fit stays in the arms.
+            if (hand.Carried > 0 && Wants(content, machine, hand.Load))
+            {
+                int left = machine.Input.Add(hand.Load, hand.Carried);
+                hand.Carried = left;
+                if (hand.Carried <= 0) hand.Load = default(ItemKey);
+            }
+
+            if (hand.Carried > 0)
+            {
+                // Something in the arms that this machine does not want: take it to the box.
+                if (!Wants(content, machine, hand.Load))
+                {
+                    Send(company, hand, company.StoreX, company.StoreZ, Apprentice.Errand.ToStore);
+                    return;
+                }
+
+                return;
+            }
+
+            // Standing here is the job, so the output is only carried off once it is worth a
+            // trip, or once the machine has stopped for a full box.
+            int room = Load(def);
+            bool blocked = machine.Stop == MachineStop.OutputFull;
+
+            if (blocked || machine.Output.TotalItems >= room / 2)
+                foreach (var slot in machine.Output.Used())
+                {
+                    int take = slot.Count < room ? slot.Count : room;
+                    if (take <= 0) break;
+                    if (!machine.Output.Remove(slot.Key, take)) break;
+
+                    hand.Load = slot.Key;
+                    hand.Carried = take;
+                    break;
+                }
+
+            if (hand.Carried > 0)
+            {
+                Send(company, hand, company.StoreX, company.StoreZ, Apprentice.Errand.ToStore);
+                return;
+            }
+
+            if (Short(company, content, machine) != null)
+                Send(company, hand, company.StoreX, company.StoreZ, Apprentice.Errand.ToStore);
+        }
+
+        /// <summary>
+        /// At the box: put down what was carried, take one load of whatever the machine is
+        /// short of, and walk back. Now and then a piece is spoiled on the way, and that is
+        /// what a cheap hand is cheap for.
+        /// </summary>
+        static void AtStore(CompanyState company, ContentDatabase content, CrewDef def,
+                            Apprentice hand, Machine machine, float standX, float standZ)
+        {
+            if (hand.Carried > 0)
+            {
+                int left = company.Store.Add(hand.Load, hand.Carried);
+                hand.Carried = left;
+                if (hand.Carried <= 0) hand.Load = default(ItemKey);
+            }
+
+            if (hand.Carried <= 0)
+            {
+                var want = Short(company, content, machine);
+
+                if (want != null)
+                {
+                    var key = want.Value;
+                    int room = Load(def);
+
+                    int stock = company.Store.CountOf(key);
+                    int take = stock < room ? stock : room;
+
+                    int space = machine.Input.RoomFor(key);
+                    if (take > space) take = space;
+
+                    if (take > 0 && company.Store.Remove(key, take))
+                    {
+                        int spoiled = Spoil(def, hand, take, company.Multiplier("mistake", content));
+
+                        hand.Load = key;
+                        hand.Carried = take - spoiled;
+                    }
+                }
+            }
+
+            Send(company, hand, standX, standZ, Apprentice.Errand.ToPost);
+        }
+
+        /// <summary>How many pieces one of these carries at a time.</summary>
+        static int Load(CrewDef def) => def.CarryPieces > 0 ? def.CarryPieces : 20;
+
+        /// <summary>
+        /// What this machine is short of and the box has. The grade is the recipe's demand, and
+        /// a recipe that takes any grade says nothing about what to fetch, so it is skipped:
+        /// guessing is not this hand's job.
+        /// </summary>
+        static ItemKey? Short(CompanyState company, ContentDatabase content, Machine machine)
         {
             var kind = content.Machine(machine.KindId);
-            if (kind == null) return;
+            if (kind == null) return null;
 
             for (int r = 0; r < kind.Recipes.Count; r++)
             {
@@ -211,39 +397,51 @@ namespace WoodWorkshop.Core
                 for (int i = 0; i < recipe.Input.Count; i++)
                 {
                     var amount = recipe.Input[i];
+                    if (amount.TakesAnyGrade) continue;
+
                     var item = content.Item(amount.Item);
                     if (item == null) continue;
-
-                    // A recipe that takes any grade does not say which one to fetch, and
-                    // guessing is not this hand's job.
-                    if (amount.TakesAnyGrade) continue;
 
                     string woodId = item.HasWood ? Wood(company, amount.Item, amount.Quality) : null;
                     if (item.HasWood && woodId == null) continue;
 
                     var key = new ItemKey(amount.Item, woodId, amount.Quality);
 
-                    int want = amount.Count * 2;
-                    int have = machine.Input.CountOf(key);
-                    if (have >= want) continue;
+                    // Enough for one more cycle is enough to stay standing. Topping up a box
+                    // that can still run would mean walking all day.
+                    if (machine.Input.CountOf(key) >= amount.Count) continue;
+                    if (company.Store.CountOf(key) <= 0) continue;
+                    if (machine.Input.RoomFor(key) <= 0) continue;
 
-                    int fetch = want - have;
-
-                    int room = machine.Input.RoomFor(key);
-                    if (fetch > room) fetch = room;
-
-                    int stock = company.Store.CountOf(key);
-                    if (fetch > stock) fetch = stock;
-                    if (fetch <= 0) continue;
-
-                    if (!company.Store.Remove(key, fetch)) continue;
-
-                    int spoiled = Spoil(def, hand, fetch, company.Multiplier("mistake", content));
-                    int left = fetch - spoiled;
-
-                    if (left > 0) machine.Input.Add(key, left);
+                    return key;
                 }
             }
+
+            return null;
+        }
+
+        /// <summary>Whether this machine has a recipe that asks for exactly this.</summary>
+        static bool Wants(ContentDatabase content, Machine machine, ItemKey key)
+        {
+            var kind = content.Machine(machine.KindId);
+            if (kind == null || key.IsEmpty) return false;
+
+            for (int r = 0; r < kind.Recipes.Count; r++)
+            {
+                var recipe = content.Recipe(kind.Recipes[r]);
+                if (recipe == null) continue;
+
+                for (int i = 0; i < recipe.Input.Count; i++)
+                {
+                    var amount = recipe.Input[i];
+                    if (amount.Item != key.ItemId) continue;
+                    if (!amount.TakesAnyGrade && amount.Quality != key.Quality) continue;
+
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -265,6 +463,100 @@ namespace WoodWorkshop.Core
             }
 
             return best;
+        }
+
+        /// <summary>
+        /// Walks a piece of the way. Returns true the moment the last step is reached, which is
+        /// all the caller has to know.
+        /// </summary>
+        static bool Walked(Apprentice hand, float speed, int ticks)
+        {
+            if (hand.Way == null || hand.Leg >= hand.Way.Count)
+            {
+                hand.Way = null;
+                hand.Leg = 0;
+                return true;
+            }
+
+            float left = speed * ticks * (float)SimClock.SecondsPerTick;
+
+            while (left > 0f && hand.Leg < hand.Way.Count)
+            {
+                var step = hand.Way[hand.Leg];
+
+                float dx = step.X - hand.X;
+                float dz = step.Z - hand.Z;
+                float away = (float)System.Math.Sqrt(dx * dx + dz * dz);
+
+                if (away <= left)
+                {
+                    hand.X = step.X;
+                    hand.Z = step.Z;
+                    hand.Leg++;
+                    left -= away;
+                    continue;
+                }
+
+                hand.X += dx / away * left;
+                hand.Z += dz / away * left;
+                break;
+            }
+
+            if (hand.Leg < hand.Way.Count) return false;
+
+            hand.Way = null;
+            hand.Leg = 0;
+            return true;
+        }
+
+        /// <summary>
+        /// Sends somebody somewhere, around the machines. No way at all means the spot is
+        /// walled in, and then they stand still instead of walking through a machine.
+        /// </summary>
+        static void Send(CompanyState company, Apprentice hand, float x, float z,
+                         Apprentice.Errand doing)
+        {
+            if (Apart(hand.X, hand.Z, x, z) < 0.05f)
+            {
+                hand.Way = null;
+                hand.Leg = 0;
+                hand.Doing = doing == Apprentice.Errand.ToPost
+                             ? Apprentice.Errand.Working : doing;
+                return;
+            }
+
+            var floor = company.Floor;
+            var way = floor != null ? floor.Find(hand.X, hand.Z, x, z) : null;
+
+            if (way == null || way.Count == 0)
+            {
+                hand.Way = null;
+                hand.Leg = 0;
+                hand.Doing = Apprentice.Errand.Standing;
+                return;
+            }
+
+            hand.Way = way;
+            hand.Leg = 0;
+            hand.Doing = doing;
+        }
+
+        static float Apart(float x, float z, float toX, float toZ)
+        {
+            float dx = toX - x;
+            float dz = toZ - z;
+
+            return (float)System.Math.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>Out of the output box and into the store, as far as there is room.</summary>
+        static void Empty(CompanyState company, Machine machine)
+        {
+            foreach (var slot in machine.Output.Used())
+            {
+                int left = company.Store.Add(slot.Key, slot.Count);
+                machine.Output.Remove(slot.Key, slot.Count - left);
+            }
         }
 
         /// <summary>

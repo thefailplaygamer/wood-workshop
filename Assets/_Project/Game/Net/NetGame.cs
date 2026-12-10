@@ -558,7 +558,7 @@ namespace WoodWorkshop.Game
 
                     if (intent.Target != null && intent.Target.StartsWith(Shop.FireMark))
                     {
-                        company.Hands.Fire(intent.Target.Substring(Shop.FireMark.Length));
+                        company.Hands.Fire(intent.Target.Substring(Shop.FireMark.Length), company);
                         _dirty = true;
                         break;
                     }

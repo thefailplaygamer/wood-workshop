@@ -28,6 +28,15 @@ namespace WoodWorkshop.Core.Production
         /// </summary>
         public float SetupFactor = 1f;
 
+        /// <summary>
+        /// Counts up whenever a machine is put down, moved or taken away. Anything that has
+        /// drawn a map of the floor watches this instead of redrawing it every tick.
+        /// </summary>
+        public int Layout { get; private set; }
+
+        /// <summary>Says that the floor is not what it was.</summary>
+        public void Moved() => Layout++;
+
         /// <summary>What the machines drew in the last tick.</summary>
         public float MachineUse { get; private set; }
 
@@ -99,11 +108,18 @@ namespace WoodWorkshop.Core.Production
             };
 
             _machines.Add(machine);
+            Layout++;
             return machine;
         }
 
         /// <summary>Takes it away again. What was inside is handed back by the caller.</summary>
-        public bool Remove(Machine machine) => machine != null && _machines.Remove(machine);
+        public bool Remove(Machine machine)
+        {
+            if (machine == null || !_machines.Remove(machine)) return false;
+
+            Layout++;
+            return true;
+        }
 
         /// <summary>
         /// Puts a machine back where it stood, without asking whether it fits. A save is a
@@ -113,6 +129,7 @@ namespace WoodWorkshop.Core.Production
         public void Adopt(Machine machine)
         {
             if (machine != null) _machines.Add(machine);
+            Layout++;
         }
 
         /// <summary>

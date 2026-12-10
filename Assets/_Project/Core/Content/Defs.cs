@@ -114,6 +114,12 @@ namespace WoodWorkshop.Core.Content
         /// <summary>The share of pieces this one spoils, from zero to one.</summary>
         public float Mistake;
 
+        /// <summary>How fast this one walks, in metres a second.</summary>
+        public float WalkSpeed = 1.3f;
+
+        /// <summary>How many pieces this one carries in one go.</summary>
+        public int CarryPieces = 20;
+
         /// <summary>Not for hire before the firm has this much reputation.</summary>
         public int MinReputation;
     }

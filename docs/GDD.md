@@ -396,6 +396,11 @@ Der Lohn läuft stündlich weiter, ob gearbeitet wird oder nicht, und auch nacht
 Schicht läuft. Eine Werkstatt, die über Nacht Geld verdient, zahlt über Nacht auch Lohn. Ist am
 Morgen nichts mehr in der Kasse, ist auch niemand mehr da.
 
+Sie laufen wirklich. Von der Kiste zur Maschine, mit einer Tracht auf den Armen, und zurück mit
+dem, was herauskam. Solange jemand unterwegs ist, steht seine Maschine, also lohnt sich jeder
+Meter, den die Werkstatt kürzer wird. Eine Maschine am Band braucht niemanden, der läuft, und das
+ist der Grund, Bänder zu bauen, statt Leute einzustellen.
+
 ## Coop
 
 Ein Spieler hostet, bis zu neun weitere kommen über Lobbycode oder Freundeseinladung dazu. Der

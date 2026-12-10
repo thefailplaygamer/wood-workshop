@@ -446,6 +446,10 @@ namespace WoodWorkshop.Game
                 Held.Data.X = x;
                 Held.Data.Z = z;
                 Held.Data.Yaw = Factory.Quarter(_heldYaw);
+
+                // The floor is not what it was, so anybody walking it needs a new map.
+                if (GameRuntime.Instance != null && GameRuntime.Instance.Company != null)
+                    GameRuntime.Instance.Company.Factory.Moved();
             }
 
             _notice = null;
