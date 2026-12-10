@@ -486,6 +486,12 @@ namespace WoodWorkshop.Game
         /// <summary>What a belt finds at its end besides machines and other belts.</summary>
         public static IBeltEnds Ends => _ends ?? (_ends = new WorldEnds());
 
+        /// <summary>
+        /// Forgets where the stores stand. Called when the hall changes, because a purchase
+        /// can put a second box on the wall and a belt has to find that one too.
+        /// </summary>
+        public static void ForgetEnds() => _ends = null;
+
         readonly List<BeltThing> _bodies = new List<BeltThing>();
         Transform _yard;
 
@@ -776,7 +782,7 @@ namespace WoodWorkshop.Game
         /// </summary>
         sealed class WorldEnds : IBeltEnds
         {
-            Crate _crate;
+            Crate[] _crates;
             SalesStand _stand;
             ShippingRamp _ramp;
 
@@ -785,12 +791,16 @@ namespace WoodWorkshop.Game
                 var runtime = GameRuntime.Instance;
                 if (runtime == null || runtime.Company == null) return null;
 
-                if (_crate == null) _crate = Object.FindAnyObjectByType<Crate>();
+                // The box and the shelves are both the store, so a belt may meet either.
+                if (_crates == null || _crates.Length == 0 || _crates[0] == null)
+                    _crates = Object.FindObjectsByType<Crate>(FindObjectsSortMode.None);
+
                 if (_stand == null) _stand = Object.FindAnyObjectByType<SalesStand>();
 
                 if (_ramp == null) _ramp = Object.FindAnyObjectByType<ShippingRamp>();
 
-                if (Near(_crate, x, z)) return runtime.Company.Store;
+                for (int i = 0; i < _crates.Length; i++)
+                    if (Near(_crates[i], x, z)) return runtime.Company.Store;
                 if (Near(_stand, x, z)) return runtime.Company.Stand;
                 if (Near(_ramp, x, z)) return runtime.Company.Ramp;
 

@@ -82,8 +82,9 @@ namespace WoodWorkshop.Game
             }
 
             // Anything in your hands takes the keys, otherwise putting it down would also
-            // press whatever is behind it.
-            if (Machines.Hauling || Belts.Hauling)
+            // press whatever is behind it. The same goes for a run being pulled: its two
+            // clicks are not presses on the crate behind it.
+            if (Machines.Hauling || Belts.Hauling || BeltRun.Busy)
             {
                 StopHold();
                 return;
@@ -96,7 +97,7 @@ namespace WoodWorkshop.Game
             }
 
             var holdable = Target as IHoldInteractable;
-            if (holdable != null && Ready && Input.GetKey(KeyCode.E))
+            if (holdable != null && Ready && Input.GetKey(Keys.Use))
             {
                 if (!ReferenceEquals(_holding, holdable))
                 {
@@ -112,13 +113,13 @@ namespace WoodWorkshop.Game
 
                 // A station that has nothing to work on still answers a tap, that is how its
                 // tray gets cleared.
-                if (Input.GetKeyDown(KeyCode.E) && Target != null && (Ready || holdable != null))
+                if (Input.GetKeyDown(Keys.Use) && Target != null && (Ready || holdable != null))
                     Target.Interact(Actor);
             }
 
             HoldProgress = _holding != null ? _holding.Progress : 0f;
 
-            if (Input.GetKeyDown(KeyCode.G) && Actor.Carry.IsCarrying)
+            if (Input.GetKeyDown(Keys.Let) && Actor.Carry.IsCarrying)
                 Actor.Carry.Drop();
         }
 
@@ -132,7 +133,7 @@ namespace WoodWorkshop.Game
             var holdable = Target as IHoldInteractable;
             string id = NetThings.IdOf(Target);
 
-            if (holdable != null && Ready && Input.GetKey(KeyCode.E))
+            if (holdable != null && Ready && Input.GetKey(Keys.Use))
             {
                 if (!ReferenceEquals(_holding, holdable))
                 {
@@ -160,7 +161,7 @@ namespace WoodWorkshop.Game
                 }
                 HoldProgress = 0f;
 
-                if (Input.GetKeyDown(KeyCode.E) && Target != null)
+                if (Input.GetKeyDown(Keys.Use) && Target != null)
                 {
                     // A window belongs on this screen. What is moved in it is asked for
                     // afterwards, slot by slot.
@@ -169,7 +170,7 @@ namespace WoodWorkshop.Game
                 }
             }
 
-            if (Input.GetKeyDown(KeyCode.G)) NetGame.Ask(IntentKind.Drop);
+            if (Input.GetKeyDown(Keys.Let)) NetGame.Ask(IntentKind.Drop);
         }
 
         void StopHold()

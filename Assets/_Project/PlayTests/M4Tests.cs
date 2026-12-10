@@ -301,10 +301,26 @@ namespace WoodWorkshop.PlayTests
             Assert.IsNotNull(Bootstrap.WorldRoot.Find("Shelves"), "Die Regale stehen nicht");
             Assert.AreEqual(72, Runtime.Company.Store.SlotCount, "Die Kiste fasst nicht mehr");
 
+            // Both boxes are the same store, and a belt has to find it at either of them.
+            var rack = WorldThings.Box("shelves");
+            Assert.IsNotNull(rack, "Am Regal ist nichts zu greifen");
+
+            var box = WorldThings.Box();
+            Assert.IsNotNull(box, "Keine Kiste in der Halle");
+
+            var at = box.transform.position;
+            Assert.AreSame(Runtime.Company.Store, Belts.Ends.Taking(at.x, at.z, 0.9f),
+                           "An der Kiste findet ein Band das Lager nicht");
+
+            at = rack.transform.position;
+            Assert.AreSame(Runtime.Company.Store, Belts.Ends.Taking(at.x, at.z, 0.9f),
+                           "Am Regal findet ein Band das Lager nicht");
+
             Assert.IsTrue(Shop.Buy("extraction"), "Der Kauf geht nicht durch");
             Assert.AreSame(Runtime.Company.Store, Runtime.Company.Factory.Dust,
                            "Die Absaugung hängt an nichts");
         }
+
 
         /// <summary>
         /// Sanding by hand is the first of the four steps at the workbench, and the bench only

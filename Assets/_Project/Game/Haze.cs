@@ -18,6 +18,10 @@ namespace WoodWorkshop.Game
         float _fade;
         Transform _head;
 
+        /// <summary>Where the view sits when nothing is shaking it.</summary>
+        Vector3 _rest;
+        bool _shaking;
+
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; }
 
@@ -91,7 +95,15 @@ namespace WoodWorkshop.Game
 
         void LateUpdate()
         {
-            if (_shake <= 0.0001f) return;
+            if (_shake <= 0.0001f)
+            {
+                // Back to where the view belongs. Adding the knock to the position every frame
+                // and never taking it off again walked the camera out of the head.
+                if (_shaking && _head != null) _head.localPosition = _rest;
+
+                _shaking = false;
+                return;
+            }
 
             if (_head == null)
             {
@@ -101,6 +113,12 @@ namespace WoodWorkshop.Game
                 _head = eye.transform;
             }
 
+            if (!_shaking)
+            {
+                _rest = _head.localPosition;
+                _shaking = true;
+            }
+
             _shake = Mathf.MoveTowards(_shake, 0f, Time.deltaTime * (_shake / Mathf.Max(_fade, 0.05f) + 0.02f));
 
             // Two speeds, so it reads as a knock and not as a wobble.
@@ -108,7 +126,7 @@ namespace WoodWorkshop.Game
             float x = (Mathf.Sin(now * 47f) + Mathf.Sin(now * 31f) * 0.6f) * _shake;
             float y = (Mathf.Sin(now * 39f) + Mathf.Sin(now * 23f) * 0.5f) * _shake;
 
-            _head.localPosition += new Vector3(x, y, 0f);
+            _head.localPosition = _rest + new Vector3(x, y, 0f);
         }
     }
 }

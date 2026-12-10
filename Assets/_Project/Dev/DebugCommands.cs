@@ -135,30 +135,41 @@ namespace WoodWorkshop.Dev
                 console.Print("net host, net host steam, net join <adresse oder code>, net code, net leave, net status, net lag <ms>, net fakeclients <n>");
             });
 
-            CommandRegistry.Add("open", "open <kiste|stand|tafel>", "Oeffnet ein Fenster von hier aus", (args, console) =>
+            CommandRegistry.Add("open", "open <kiste|regal|stand|haendler|bau>",
+                "Oeffnet ein Fenster von hier aus", (args, console) =>
             {
                 if (args.Length == 0)
                 {
-                    console.Print("open kiste, open stand oder open tafel");
+                    console.Print("open kiste, regal, stand, haendler oder bau");
                     return;
                 }
 
                 switch (args[0])
                 {
                     case "kiste":
-                        var crate = Object.FindFirstObjectByType<Crate>();
+                        var crate = Box("crate");
                         if (crate != null) crate.Interact(null);
                         console.Print(crate != null ? "Kiste offen" : "Keine Kiste da");
+                        return;
+                    case "regal":
+                        var rack = Box("shelves");
+                        if (rack != null) rack.Interact(null);
+                        console.Print(rack != null ? "Regal offen" : "Kein Regal da");
                         return;
                     case "stand":
                         var stand = Object.FindFirstObjectByType<SalesStand>();
                         if (stand != null) stand.Interact(null);
                         console.Print(stand != null ? "Stand offen" : "Kein Stand da");
                         return;
+                    case "haendler":
                     case "tafel":
                         var shop = Object.FindFirstObjectByType<Shop>();
                         if (shop != null) shop.Interact(null);
-                        console.Print(shop != null ? "Tafel offen" : "Keine Tafel da");
+                        console.Print(shop != null ? "Haendler offen" : "Kein Haendler da");
+                        return;
+                    case "bau":
+                        BuildMenu.Show();
+                        console.Print(BuildMenu.Open ? "Baumenue offen" : "Geht gerade nicht");
                         return;
                     default:
                         console.Print("Unbekannt: " + args[0]);
@@ -1726,6 +1737,18 @@ namespace WoodWorkshop.Dev
             }
 
             return put;
+        }
+
+        /// <summary>
+        /// One of the two boxes in the hall by name, because both of them are a Crate and both
+        /// of them are the same store.
+        /// </summary>
+        static Crate Box(string id)
+        {
+            foreach (var found in Object.FindObjectsByType<Crate>(FindObjectsSortMode.None))
+                if (found.Id == id) return found;
+
+            return null;
         }
     }
 }

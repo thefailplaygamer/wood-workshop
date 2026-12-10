@@ -35,6 +35,7 @@ namespace WoodWorkshop.Game
             // The lobby rides along from the start. Alone it costs nothing and does nothing.
             root.gameObject.AddComponent<NetGame>();
             NetThings.Forget();
+            Belts.ForgetEnds();
 
             runtime.Note("[Start] Werkstatt gebaut, Spieler steht in der Garage");
         }
@@ -59,6 +60,7 @@ namespace WoodWorkshop.Game
             Machines.Clear();
             Belts.Clear();
             NetThings.Forget();
+            Belts.ForgetEnds();
 
             if (Player != null) Object.DestroyImmediate(Player.gameObject);
             if (WorldRoot != null) Object.DestroyImmediate(WorldRoot.gameObject);
@@ -71,6 +73,7 @@ namespace WoodWorkshop.Game
             EnsureSun();
             Player = CreatePlayer(root, spawn);
             NetThings.Forget();
+            Belts.ForgetEnds();
 
             runtime.Note("[Start] Werkstatt neu gebaut, Spieler steht in der Garage");
         }

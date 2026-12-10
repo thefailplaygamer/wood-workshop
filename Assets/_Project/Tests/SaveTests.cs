@@ -190,6 +190,34 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// A section that was set to tap the store is still set to it after a load. Switching
+        /// every tap off on the way through the file would empty nothing and surprise everybody.
+        /// </summary>
+        [Test]
+        public void DerAnzapfUeberlebtDasSpeichern()
+        {
+            var content = Content();
+            content.Add(new BeltDef
+            {
+                Id = "motor_belt", Name = "Motorband", Level = AutomationLevel.FullAuto,
+                PriceCents = 500, Length = 1.5f, Slots = 6, SlotThousandths = 1000
+            });
+
+            var company = new CompanyState(content, new Money(0));
+
+            string note;
+            var belt = company.Conveyors.Place(content, company.Factory, "motor_belt", 0f, 0f, 0f,
+                                               0.9f, out note);
+            Assert.IsNotNull(belt, note);
+            belt.Tap = true;
+
+            var back = SaveMapper.FromSave(SaveMapper.ToSave(company), content);
+
+            Assert.AreEqual(1, back.Conveyors.Count, "Der Abschnitt ist nicht mitgekommen");
+            Assert.IsTrue(back.Conveyors.At(0).Tap, "Der Anzapf ist beim Laden ausgegangen");
+        }
+
+        /// <summary>
         /// Machines stand where they were put down, with what was in them and how far the
         /// running cycle got. A layout that loads differently than it was left is worse than no
         /// layout at all.

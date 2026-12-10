@@ -184,7 +184,7 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator TheCrateGivesThingsBackOut()
         {
-            var crate = Object.FindFirstObjectByType<Crate>();
+            var crate = WorldThings.Box();
             Assert.IsNotNull(crate, "Keine Kiste");
 
             var oakBillet = new ItemKey("billet", "oak");

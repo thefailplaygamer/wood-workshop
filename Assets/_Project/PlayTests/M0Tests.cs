@@ -65,7 +65,7 @@ namespace WoodWorkshop.PlayTests
         {
             Assert.IsNotNull(Bootstrap.Player, "Kein Spieler");
             Assert.IsNotNull(Bootstrap.Player.Head, "Kein Kopf, also keine Kamera");
-            Assert.IsNotNull(Object.FindFirstObjectByType<Crate>(), "Keine Kiste");
+            Assert.IsNotNull(WorldThings.Box(), "Keine Kiste");
             Assert.IsNotNull(Object.FindFirstObjectByType<SalesStand>(), "Kein Verkaufsstand");
             Assert.Greater(Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None).Length, 0,
                 "Nichts zum Aufheben in der Welt");
@@ -85,7 +85,7 @@ namespace WoodWorkshop.PlayTests
             Assert.Less(player.Controller.SpeedFactor, 0.6f, "Ein Stamm muss bremsen");
             Assert.IsFalse(player.Controller.CanJump, "Mit Stamm wird nicht gesprungen");
 
-            var crate = Object.FindFirstObjectByType<Crate>();
+            var crate = WorldThings.Box();
             Assert.IsTrue(crate.CanInteract(player));
             crate.Interact(player);
             Assert.AreSame(crate, Crate.Open, "Die Kiste geht nicht auf");
@@ -149,11 +149,7 @@ namespace WoodWorkshop.PlayTests
         {
             var player = Bootstrap.Player;
 
-            // The shelves are a box too, so ask for the one that is the crate.
-            Crate crate = null;
-            foreach (var box in Object.FindObjectsByType<Crate>(FindObjectsSortMode.None))
-                if (box.Id == "crate") crate = box;
-
+            var crate = WorldThings.Box();
             Assert.IsNotNull(crate, "Keine Kiste in der Halle");
 
             // A machine may be standing on any one side of the box, and then the player ends up

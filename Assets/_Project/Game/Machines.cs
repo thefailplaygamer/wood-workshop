@@ -292,6 +292,12 @@ namespace WoodWorkshop.Game
         /// <summary>The machine somebody is pushing around, if any.</summary>
         public static MachineThing Held { get; private set; }
 
+        /// <summary>
+        /// A machine that was just bought and belongs in somebody's hands as soon as it has a
+        /// body. The body is built one frame later, which is why this waits here.
+        /// </summary>
+        public static Machine Awaited;
+
         static float _heldYaw;
         static float _oldX, _oldZ, _oldYaw;
         static bool _fits;
@@ -399,7 +405,17 @@ namespace WoodWorkshop.Game
                 thing.Hear(def);
 
                 _bodies.Add(thing);
+
+                // Bought from the build menu: it goes straight into the hands of whoever
+                // bought it, instead of standing in the yard waiting to be fetched.
+                if (Awaited != null && ReferenceEquals(data, Awaited))
+                {
+                    Awaited = null;
+                    Grab(thing);
+                }
             }
+
+            if (Awaited != null && Body(Awaited) != null) Awaited = null;
 
             // Everything stands where the data says it stands, every frame, so a machine that
             // moved on the host is in the right place here too.

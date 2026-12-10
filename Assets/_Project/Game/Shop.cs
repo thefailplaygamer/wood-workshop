@@ -72,7 +72,32 @@ namespace WoodWorkshop.Game
                 return false;
             }
 
+            Bought = machine;
             Notice = Lang.T("shop.inyard.machine", def.Display);
+            return true;
+        }
+
+        /// <summary>The machine the last purchase put in the factory, on the host.</summary>
+        public static Core.Production.Machine Bought { get; private set; }
+
+        /// <summary>
+        /// The same purchase from the build menu, where the point is that it is built and not
+        /// delivered: the machine lands in the hands of whoever pressed the button, and they
+        /// put it down where they want it.
+        /// </summary>
+        public static bool BuildMachine(string kindId)
+        {
+            Bought = null;
+            if (!BuyMachine(kindId)) return false;
+
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || NetGame.IsGuest || Bought == null) return true;
+
+            Machines.Awaited = Bought;
+
+            var def = runtime.Content.Machine(kindId);
+            if (def != null) Notice = Lang.T("shop.inhands", def.Display);
+
             return true;
         }
 

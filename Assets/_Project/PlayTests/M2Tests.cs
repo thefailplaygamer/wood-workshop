@@ -131,7 +131,7 @@ namespace WoodWorkshop.PlayTests
 
             if (Crate.Open != null) Crate.Open.Close();
             var avatar = Object.FindFirstObjectByType<RemoteAvatar>();
-            var crate = Object.FindFirstObjectByType<Crate>();
+            var crate = WorldThings.Box();
 
             crate.Interact(avatar.Actor);
 
@@ -164,7 +164,7 @@ namespace WoodWorkshop.PlayTests
         public IEnumerator AGuestPutsThingsInTheCrateByAsking()
         {
             Net.HostInHere("Meister");
-            var crate = Object.FindFirstObjectByType<Crate>();
+            var crate = WorldThings.Box();
             var guest = Guest(crate.transform.position + new Vector3(0f, 0f, 1.2f));
             yield return null;
 

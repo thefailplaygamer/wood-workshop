@@ -795,6 +795,9 @@ namespace WoodWorkshop.Game
             var store = reach.AddComponent<Crate>();
             store.Id = "shelves";
             store.Label = "station.shelves";
+
+            // A belt looks the stores up once and keeps them. There is one more now.
+            Belts.ForgetEnds();
         }
 
         static Lathe Find(string netId)

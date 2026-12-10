@@ -44,6 +44,12 @@ namespace WoodWorkshop.Core.Production
         /// <summary>How far a belt reaches into a machine or a crate at its end.</summary>
         public const float Into = 1.4f;
 
+        /// <summary>
+        /// The most sections one pull may buy. A line across the whole yard in one click would
+        /// spend everything the firm has before anybody could look at it.
+        /// </summary>
+        public const int MostInARun = 40;
+
         public float PowerUse { get; private set; }
 
         /// <summary>Scratch list for the sections at one end. Kept so a tick allocates nothing.</summary>

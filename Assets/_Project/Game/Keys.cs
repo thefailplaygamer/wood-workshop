@@ -127,7 +127,8 @@ namespace WoodWorkshop.Game
         /// <summary>A key nobody may bind, because the game needs it for something else.</summary>
         public static bool Forbidden(KeyCode key) =>
             key == KeyCode.Escape || key == KeyCode.Return || key == KeyCode.F1 ||
-            key == KeyCode.BackQuote || key == KeyCode.Mouse0 || key == KeyCode.Mouse1;
+            key == KeyCode.F3 || key == KeyCode.BackQuote ||
+            key == KeyCode.Mouse0 || key == KeyCode.Mouse1;
 
         const string Prefix = "ww_key_";
 

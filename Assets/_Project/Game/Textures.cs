@@ -242,7 +242,7 @@ namespace WoodWorkshop.Game
         public static Texture2D Bark(string key, Color tone)
         {
             Texture2D found;
-            if (Known(key, out found)) return found;
+            if (Known("bark_" + key, out found)) return found;
 
             var texture = Fresh();
             var pixels = new Color32[Size * Size];
@@ -263,7 +263,7 @@ namespace WoodWorkshop.Game
                 }
 
             texture.SetPixels32(pixels);
-            return Keep(key, texture);
+            return Keep("bark_" + key, texture);
         }
 
         /// <summary>

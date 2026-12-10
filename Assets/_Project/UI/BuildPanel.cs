@@ -118,7 +118,12 @@ namespace WoodWorkshop.UI
                 var price = new Core.Economy.Money(def.PriceCents);
 
                 GUI.enabled = runtime.Company.Wallet.Balance.Cents >= def.PriceCents;
-                if (GUI.Button(button, price.ToString())) Shop.BuyMachine(def.Id);
+                if (GUI.Button(button, price.ToString()))
+                {
+                    Shop.BuildMachine(def.Id);
+                    BuildMenu.Say(Shop.Notice);
+                    if (Machines.Awaited != null) BuildMenu.Close();
+                }
                 GUI.enabled = true;
 
                 y += 60f;
@@ -157,15 +162,20 @@ namespace WoodWorkshop.UI
                     GUI.Label(new Rect(row.xMax - 290f, row.y + 16f, 130f, 22f),
                               lying == 1 ? Lang.T("shop.lying.one") : Lang.T("shop.lying.many", lying), _small);
 
-                var button = new Rect(row.xMax - 150f, row.y + 11f, 140f, 32f);
+                // One section, or a whole line of it pulled through the hall. Two buttons, one
+                // above the other, so the count of what already lies there keeps its place.
+                var button = new Rect(row.xMax - 150f, row.y + 2f, 140f, 24f);
                 var price = new Core.Economy.Money(def.PriceCents);
 
                 GUI.enabled = runtime.Company.Wallet.Balance.Cents >= def.PriceCents;
-                if (GUI.Button(button, price.ToString())) Shop.BuyBelt(def.Id);
 
-                // The other way to buy it: pull a line of it through the hall and pay for as
-                // many sections as fit.
-                if (GUI.Button(new Rect(button.x - 118f, button.y, 112f, 32f), Lang.T("run.pull")))
+                if (GUI.Button(button, price.ToString()))
+                {
+                    Shop.BuyBelt(def.Id);
+                    BuildMenu.Say(Shop.Notice);
+                }
+
+                if (GUI.Button(new Rect(button.x, button.y + 26f, 140f, 24f), Lang.T("run.pull")))
                 {
                     BeltRun.Arm(def.Id);
                     BuildMenu.Close();
@@ -235,6 +245,7 @@ namespace WoodWorkshop.UI
                     GUI.enabled = company.Wallet.Balance.Cents >= landPrice;
                     if (GUI.Button(button, new Core.Economy.Money(landPrice).ToString()))
                         Shop.BuildLanding(stand.Id);
+                        BuildMenu.Say(Shop.Notice);
                     GUI.enabled = true;
                 }
                 else if (!landing.Harvester)
@@ -242,6 +253,7 @@ namespace WoodWorkshop.UI
                     GUI.enabled = company.Wallet.Balance.Cents >= harvPrice;
                     if (GUI.Button(button, new Core.Economy.Money(harvPrice).ToString()))
                         Shop.BuyHarvester(stand.Id);
+                        BuildMenu.Say(Shop.Notice);
                     GUI.enabled = true;
                 }
                 else

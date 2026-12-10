@@ -190,7 +190,8 @@ namespace WoodWorkshop.Game
             bool alongZ = Mathf.Abs(dz) >= Mathf.Abs(dx);
             float span = alongZ ? Mathf.Abs(dz) : Mathf.Abs(dx);
 
-            int many = Mathf.Clamp((int)(span / def.Length), 1, 40);
+            int many = Mathf.Clamp((int)(span / def.Length), 1,
+                                   Core.Production.Conveyors.MostInARun);
             float step = alongZ ? (dz < 0f ? -def.Length : def.Length)
                                 : (dx < 0f ? -def.Length : def.Length);
 
@@ -223,6 +224,10 @@ namespace WoodWorkshop.Game
 
         static void Keep(int many)
         {
+            // A new world took the old ghosts with it.
+            for (int i = Ghosts.Count - 1; i >= 0; i--)
+                if (Ghosts[i] == null) Ghosts.RemoveAt(i);
+
             if (_parent == null)
             {
                 var go = new GameObject("Bandvorschau");

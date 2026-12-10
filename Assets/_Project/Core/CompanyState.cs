@@ -406,6 +406,8 @@ namespace WoodWorkshop.Core
             float span = alongZ ? System.Math.Abs(dz) : System.Math.Abs(dx);
 
             int many = (int)(span / def.Length);
+            if (many > Production.Conveyors.MostInARun) many = Production.Conveyors.MostInARun;
+
             if (many < 1)
             {
                 note = "Zu kurz für einen Abschnitt";
