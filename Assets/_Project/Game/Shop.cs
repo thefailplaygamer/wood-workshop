@@ -15,7 +15,7 @@ namespace WoodWorkshop.Game
         public static Shop Open { get; private set; }
         public static string Notice { get; private set; }
 
-        public string Prompt(PlayerActor actor) => Open == this ? null : Lang.T("prompt.board");
+        public string Prompt(PlayerActor actor) => Open == this ? null : Lang.T("prompt.trader");
 
         public bool CanInteract(PlayerActor actor) => Open == null;
 

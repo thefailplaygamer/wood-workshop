@@ -164,6 +164,44 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// The man with the van. What the crew learns, the tools and the wood by the load are
+        /// bought from him, because somebody has to deliver them, and a board on the wall never
+        /// did. He stands in the yard beside the gate, out of the way in.
+        /// </summary>
+        static void Trader(Transform root)
+        {
+            var place = new GameObject("Haendler").transform;
+            place.SetParent(root, false);
+            place.localPosition = new Vector3(-4.8f, 0f, -6.4f);
+            place.localRotation = Quaternion.Euler(0f, 28f, 0f);
+
+            // His own look, fixed, so he is the same man in every workshop.
+            var look = new Core.Look
+            {
+                Build = 3, Skin = 1, Hair = 5, HairCut = 0, Beard = 1,
+                Shirt = 5, Trousers = 5, Apron = "apron_leather", Hat = "cap_wool"
+            };
+
+            var figure = Figure.Build(place, "Koerper", look);
+            figure.Pose(0f, false, false, 0f);
+
+            // A crate of samples at his feet, so he is standing at something.
+            Box(place, "Kiste", new Vector3(0.75f, 0.28f, 0.2f), new Vector3(0.7f, 0.56f, 0.5f),
+                Materials.Planks);
+
+            Box(place, "Deckel", new Vector3(0.75f, 0.58f, 0.2f), new Vector3(0.74f, 0.04f, 0.54f),
+                Materials.DarkWood);
+
+            // The shop is him. Standing where a person stands, so it needs a body to talk to.
+            var solid = place.gameObject.AddComponent<CapsuleCollider>();
+            solid.height = 1.8f;
+            solid.radius = 0.34f;
+            solid.center = new Vector3(0f, 0.9f, 0f);
+
+            place.gameObject.AddComponent<Shop>();
+        }
+
+        /// <summary>
         /// Boards around the foot of the building on the outside. Plaster alone up to the roof
         /// looks poured; a skirt of boards looks like somebody built it.
         /// </summary>
@@ -383,7 +421,6 @@ namespace WoodWorkshop.Game
 
             var board = Box(root, "Werkzeugkatalog", new Vector3(-2.85f, 1.6f, 2.2f),
                             new Vector3(0.1f, 0.9f, 1.4f), Materials.Planks);
-            board.AddComponent<Shop>();
 
             Tools(board.transform);
             Trim(root);
@@ -789,6 +826,7 @@ namespace WoodWorkshop.Game
             Box(market, "Theke", new Vector3(0f, 1.04f, -6.05f), new Vector3(2.6f, 0.08f, 0.5f),
                 Materials.Floorboards);
 
+            Trader(root);
             Props(root);
 
             ItemFactory.SpawnOnGround(new ItemKey("log", "spruce"), new Vector3(-2.6f, 0.4f, -7.5f), root);

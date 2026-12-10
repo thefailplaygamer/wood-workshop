@@ -45,6 +45,8 @@ namespace WoodWorkshop.Game
         static readonly Bind _turn = Add("turn", KeyCode.R);
         static readonly Bind _cancel = Add("cancel", KeyCode.Q);
         static readonly Bind _let = Add("let", KeyCode.G);
+        static readonly Bind _build = Add("build", KeyCode.B);
+        static readonly Bind _wrench = Add("wrench", KeyCode.V);
 
         public static IReadOnlyList<Bind> Bindings => All;
 
@@ -62,6 +64,10 @@ namespace WoodWorkshop.Game
         public static KeyCode Jump => _jump.Key;
         /// <summary>Faster, for as long as it is held.</summary>
         public static KeyCode Run => _run.Key;
+        /// <summary>Opens what the workshop can build.</summary>
+        public static KeyCode Build => _build.Key;
+        /// <summary>Turns a conveyor's end around: pulling out, or putting in.</summary>
+        public static KeyCode Wrench => _wrench.Key;
 
         public static float Sideways => Axis(_left.Key, KeyCode.LeftArrow, _right.Key, KeyCode.RightArrow);
         public static float Forward => Axis(_back.Key, KeyCode.DownArrow, _forward.Key, KeyCode.UpArrow);

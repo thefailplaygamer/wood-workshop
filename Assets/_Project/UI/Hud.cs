@@ -17,6 +17,7 @@ namespace WoodWorkshop.UI
             go.AddComponent<Hud>();
             go.AddComponent<LathePanel>();
             go.AddComponent<ShopPanel>();
+            go.AddComponent<BuildPanel>();
             go.AddComponent<CratePanel>();
             go.AddComponent<MachinePanel>();
             go.AddComponent<StandPanel>();

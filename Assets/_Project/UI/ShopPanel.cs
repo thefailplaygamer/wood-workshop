@@ -52,11 +52,8 @@ namespace WoodWorkshop.UI
             _scroll = GUI.BeginScrollView(view, _scroll, inside);
 
             float y = 0f;
-            y = MachineRows(runtime, inside.width, y);
-            y = BeltRows(runtime, inside.width, y);
             y = WoodRows(runtime, inside.width, y);
             y = HandRows(runtime, inside.width, y);
-            y = ForestRows(runtime, inside.width, y);
             y = Section(runtime, inside.width, y, "tool", Lang.T("shop.tools"), Lang.T("shop.tools.note"));
             y = Section(runtime, inside.width, y, "crew", Lang.T("shop.crew"), Lang.T("shop.crew.note"));
             Section(runtime, inside.width, y, "perk", Lang.T("shop.perks"), Lang.T("shop.perks.note"));
@@ -72,104 +69,14 @@ namespace WoodWorkshop.UI
 
         float Height(GameRuntime runtime)
         {
-            int machines = 0;
-            foreach (var pair in runtime.Content.Machines)
-                if (pair.Value.PriceCents > 0) machines++;
-
-            foreach (var pair in runtime.Content.Belts)
-                if (pair.Value.PriceCents > 0) machines++;
-
             int tools = 0;
             int crew = 0;
             foreach (var pair in runtime.Content.Upgrades)
                 if (pair.Value.IsCrew) crew++; else tools++;
 
-            int patches = runtime.Company != null ? runtime.Company.Forest.Count : 0;
+            int woods = runtime.Company != null ? runtime.Company.UnlockedWoods.Count : 0;
 
-            return 5f * 48f + (machines + tools + crew + patches) * 60f + 30f;
-        }
-
-        /// <summary>
-        /// The machines. Buying one has it put down in the yard, and the same one can be bought
-        /// again, because a machine is a thing and not an unlock.
-        /// </summary>
-        float MachineRows(GameRuntime runtime, float width, float y)
-        {
-            GUI.Label(new Rect(16f, y, 300f, 24f), Lang.T("shop.machines"), _line);
-            GUI.Label(new Rect(140f, y + 2f, 440f, 22f),
-                      Lang.T("shop.machines.note"), _small);
-            y += 28f;
-
-            foreach (var pair in runtime.Content.Machines)
-            {
-                var def = pair.Value;
-                if (def.PriceCents <= 0) continue;
-
-                var row = new Rect(12f, y, width - 24f, 54f);
-                Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
-
-                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 360f, 22f), def.Display, _line);
-                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 400f, 20f), Says(def), _small);
-
-                int standing = Standing(runtime, def.Id);
-                if (standing > 0)
-                    GUI.Label(new Rect(row.xMax - 290f, row.y + 16f, 130f, 22f),
-                              standing == 1 ? Lang.T("shop.standing.one") : Lang.T("shop.standing.many", standing), _small);
-
-                var button = new Rect(row.xMax - 150f, row.y + 11f, 140f, 32f);
-                var price = new Core.Economy.Money(def.PriceCents);
-
-                GUI.enabled = runtime.Company.Wallet.Balance.Cents >= def.PriceCents;
-                if (GUI.Button(button, price.ToString())) Shop.BuyMachine(def.Id);
-                GUI.enabled = true;
-
-                y += 60f;
-            }
-
-            return y + 20f;
-        }
-
-        /// <summary>
-        /// Transport, section by section. The same section is bought again and again, that is
-        /// how a line gets longer.
-        /// </summary>
-        float BeltRows(GameRuntime runtime, float width, float y)
-        {
-            GUI.Label(new Rect(16f, y, 300f, 24f), Lang.T("shop.transport"), _line);
-            GUI.Label(new Rect(140f, y + 2f, 460f, 22f),
-                      Lang.T("shop.transport.note"), _small);
-            y += 28f;
-
-            foreach (var pair in runtime.Content.Belts)
-            {
-                var def = pair.Value;
-                if (def.PriceCents <= 0) continue;
-
-                var row = new Rect(12f, y, width - 24f, 54f);
-                Draw.Fill(row, new Color(1f, 1f, 1f, 0.04f));
-
-                GUI.Label(new Rect(row.x + 10f, row.y + 4f, 360f, 22f), def.Display, _line);
-                GUI.Label(new Rect(row.x + 10f, row.y + 26f, 420f, 20f), def.Says, _small);
-
-                int lying = 0;
-                foreach (var belt in runtime.Company.Conveyors.All)
-                    if (belt.KindId == def.Id) lying++;
-
-                if (lying > 0)
-                    GUI.Label(new Rect(row.xMax - 290f, row.y + 16f, 130f, 22f),
-                              lying == 1 ? Lang.T("shop.lying.one") : Lang.T("shop.lying.many", lying), _small);
-
-                var button = new Rect(row.xMax - 150f, row.y + 11f, 140f, 32f);
-                var price = new Core.Economy.Money(def.PriceCents);
-
-                GUI.enabled = runtime.Company.Wallet.Balance.Cents >= def.PriceCents;
-                if (GUI.Button(button, price.ToString())) Shop.BuyBelt(def.Id);
-                GUI.enabled = true;
-
-                y += 60f;
-            }
-
-            return y + 20f;
+            return 4f * 48f + (tools + crew + woods) * 60f + 30f;
         }
 
         /// <summary>
@@ -216,84 +123,6 @@ namespace WoodWorkshop.UI
         /// harvester can go on it. Together with a belt back to the hall that is the whole
         /// chain, and the point at which wood arrives without anybody walking.
         /// </summary>
-        float ForestRows(GameRuntime runtime, float width, float y)
-        {
-            var company = runtime.Company;
-            if (company == null) return y;
-
-            GUI.Label(new Rect(16f, y, 300f, 24f), Lang.T("shop.forest"), _line);
-            GUI.Label(new Rect(140f, y + 2f, 460f, 22f), Lang.T("shop.forest.note"), _small);
-            y += 28f;
-
-            var landingDef = runtime.Content.Upgrade(Core.Production.Forestry.LandingUpgrade);
-            var harvesterDef = runtime.Content.Upgrade(Core.Production.Forestry.HarvesterUpgrade);
-
-            long landPrice = landingDef != null ? landingDef.PriceCents : 0L;
-            long harvPrice = harvesterDef != null ? harvesterDef.PriceCents : 0L;
-
-            var stands = company.Forest.Stands;
-
-            for (int i = 0; i < stands.Count; i++)
-            {
-                var stand = stands[i];
-
-                bool mine = string.IsNullOrEmpty(stand.Right) || company.IsUnlocked(stand.Right);
-                var landing = company.Landings.Of(stand.Id);
-
-                var row = new Rect(12f, y, width - 24f, 42f);
-                Draw.Fill(row, new Color(1f, 1f, 1f, landing != null ? 0.06f : 0.03f));
-
-                var sector = runtime.Content.Sector(stand.SectorId);
-                string name = sector != null ? sector.Display : stand.SectorId;
-
-                GUI.Label(new Rect(row.x + 10f, row.y + 3f, 400f, 22f),
-                          name + " " + (i + 1), _line);
-
-                string says;
-
-                if (!mine) says = Lang.T("shop.forest.noright");
-                else if (landing == null) says = Lang.T("shop.forest.empty", (int)stand.Away);
-                else if (!landing.Harvester)
-                    says = Lang.T("shop.forest.stacked", landing.Store.TotalItems);
-                else says = Lang.T("shop.forest.working", landing.Store.TotalItems);
-
-                GUI.Label(new Rect(row.x + 10f, row.y + 21f, 400f, 20f), says, _small);
-
-                var button = new Rect(row.xMax - 150f, row.y + 5f, 140f, 32f);
-
-                if (!mine)
-                {
-                    GUI.enabled = false;
-                    GUI.Button(button, Lang.T("shop.forest.locked"));
-                    GUI.enabled = true;
-                }
-                else if (landing == null)
-                {
-                    GUI.enabled = company.Wallet.Balance.Cents >= landPrice;
-                    if (GUI.Button(button, new Core.Economy.Money(landPrice).ToString()))
-                        Shop.BuildLanding(stand.Id);
-                    GUI.enabled = true;
-                }
-                else if (!landing.Harvester)
-                {
-                    GUI.enabled = company.Wallet.Balance.Cents >= harvPrice;
-                    if (GUI.Button(button, new Core.Economy.Money(harvPrice).ToString()))
-                        Shop.BuyHarvester(stand.Id);
-                    GUI.enabled = true;
-                }
-                else
-                {
-                    GUI.enabled = false;
-                    GUI.Button(button, Lang.T("shop.forest.done"));
-                    GUI.enabled = true;
-                }
-
-                y += 48f;
-            }
-
-            return y + 20f;
-        }
-
         float HandRows(GameRuntime runtime, float width, float y)
         {
             GUI.Label(new Rect(16f, y, 300f, 24f), Lang.T("shop.hands"), _line);
