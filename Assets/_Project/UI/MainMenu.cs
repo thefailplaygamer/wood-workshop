@@ -16,7 +16,7 @@ namespace WoodWorkshop.UI
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
     {
-        public enum Page { None, Title, Pause, Options, Host, Join, Fresh, Slots }
+        public enum Page { None, Title, Pause, Options, Keys, Host, Join, Fresh, Slots }
 
         public static Page Where { get; private set; }
 
@@ -70,6 +70,7 @@ namespace WoodWorkshop.UI
         void Start()
         {
             Settings.Load();
+            Keys.Load();
             GameFlow.Dismiss = Hide;
             GameFlow.OpenPage = ByName;
 
@@ -91,6 +92,7 @@ namespace WoodWorkshop.UI
                 case "titel": Show(Page.Title); return true;
                 case "pause": Show(Page.Pause); return true;
                 case "einstellungen": Show(Page.Options); return true;
+                case "tasten": Show(Page.Keys); return true;
                 case "hosten": Show(Page.Host); return true;
                 case "anheuern": Show(Page.Join); return true;
                 case "neu": Show(Page.Fresh); return true;
@@ -128,6 +130,8 @@ namespace WoodWorkshop.UI
 
             if (page == Page.Options || page == Page.Host || page == Page.Join)
                 _back = GameFlow.Started ? Page.Pause : Page.Title;
+
+            if (page != Page.Keys) _catching = null;
 
             Where = page;
             InputGate.Mode = InputGate.State.Menu;
@@ -220,6 +224,7 @@ namespace WoodWorkshop.UI
                 case Page.Title: Title(w, h); break;
                 case Page.Pause: Pause(w, h); break;
                 case Page.Options: Options(w, h); break;
+                case Page.Keys: Binding(w, h); break;
                 case Page.Host: Host(w, h); break;
                 case Page.Join: Join(w, h); break;
                 case Page.Fresh: Fresh(w, h); break;
@@ -292,7 +297,7 @@ namespace WoodWorkshop.UI
 
         void Options(float w, float h)
         {
-            var card = Card(w, h, 560f, 540f, Lang.T("menu.options"), Lang.T("menu.options.note"));
+            var card = Card(w, h, 560f, 660f, Lang.T("menu.options"), Lang.T("menu.options.note"));
 
             float x = card.x + 34f;
             float width = card.width - 68f;
@@ -308,6 +313,42 @@ namespace WoodWorkshop.UI
                                                                  : Settings.MouseSpeed.ToString("0.0"));
 
             y += 8f;
+
+            // The picture. Three steps, because a list of twenty switches is a list nobody
+            // reads, and these three are what a weak machine actually chokes on.
+            GUI.color = Quiet;
+            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.picture"), _small);
+            GUI.color = Color.white;
+            y += 26f;
+
+            string[] steps = { Lang.T("menu.picture.low"), Lang.T("menu.picture.mid"),
+                               Lang.T("menu.picture.high") };
+
+            for (int i = 0; i < steps.Length; i++)
+            {
+                var step = new Rect(x + i * 118f, y, 110f, 34f);
+
+                bool on = Settings.Quality == i;
+                if (on) Draw.Fill(step, new Color(1f, 1f, 1f, 0.12f));
+
+                if (Button(step, steps[i]))
+                {
+                    Settings.Quality = i;
+                    Settings.Picture();
+                }
+            }
+
+            y += 44f;
+
+            if (Button(new Rect(x, y, 240f, 34f),
+                       Settings.Fullscreen ? Lang.T("menu.full.on") : Lang.T("menu.full.off")))
+            {
+                Settings.Fullscreen = !Settings.Fullscreen;
+                Settings.Picture();
+            }
+
+            y += 46f;
+
             GUI.color = Quiet;
             GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.name.over"), _small);
             GUI.color = Color.white;
@@ -318,11 +359,83 @@ namespace WoodWorkshop.UI
 
             y = Tongue(x, y, width);
 
+            if (Button(new Rect(x, y, 240f, 46f), Lang.T("menu.keys")))
+            {
+                Keep();
+                Show(Page.Keys);
+            }
+
+            y += 58f;
+
             if (Button(new Rect(x, y, 200f, 46f), Lang.T("menu.keep"))) Keep();
             if (Button(new Rect(x + 212f, y, 160f, 46f), Lang.T("ui.back")))
             {
                 Keep();
                 Show(_back);
+            }
+        }
+
+        /// <summary>Which action is waiting for a key right now.</summary>
+        string _catching;
+
+        /// <summary>
+        /// The keys. One line per thing the player can do, and pressing the button next to it
+        /// puts the next key on that line. A key that was already taken is given up by
+        /// whoever had it, because two actions on one key means one of them is gone.
+        /// </summary>
+        void Binding(float w, float h)
+        {
+            var card = Card(w, h, 560f, 620f, Lang.T("menu.keys"), Lang.T("menu.keys.note"));
+
+            float x = card.x + 34f;
+            float width = card.width - 68f;
+            float y = card.y + 96f;
+
+            // While a line is waiting, the next key press lands on it.
+            if (_catching != null && Event.current.type == EventType.KeyDown)
+            {
+                var pressed = Event.current.keyCode;
+
+                if (pressed == KeyCode.Escape) _catching = null;
+                else if (pressed != KeyCode.None && !Keys.Forbidden(pressed))
+                {
+                    Keys.Set(_catching, pressed);
+                    _catching = null;
+                }
+
+                Event.current.Use();
+            }
+
+            var binds = Keys.Bindings;
+
+            for (int i = 0; i < binds.Count; i++)
+            {
+                var bind = binds[i];
+
+                GUI.color = Quiet;
+                GUI.Label(new Rect(x, y + 8f, width - 180f, 24f), bind.Display, _small);
+                GUI.color = Color.white;
+
+                string says = _catching == bind.Id ? Lang.T("menu.keys.press") : Keys.Name(bind.Key);
+
+                if (Button(new Rect(x + width - 170f, y, 170f, 36f), says))
+                    _catching = _catching == bind.Id ? null : bind.Id;
+
+                y += 42f;
+            }
+
+            y += 10f;
+
+            if (Button(new Rect(x, y, 200f, 46f), Lang.T("menu.keys.reset")))
+            {
+                Keys.Reset();
+                _catching = null;
+            }
+
+            if (Button(new Rect(x + 212f, y, 160f, 46f), Lang.T("ui.back")))
+            {
+                _catching = null;
+                Show(Page.Options);
             }
         }
 

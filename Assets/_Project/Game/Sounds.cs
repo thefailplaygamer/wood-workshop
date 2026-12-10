@@ -64,6 +64,7 @@ namespace WoodWorkshop.Game
         public static void Reload()
         {
             _chop = _snap = _crash = _stroke = _chisel = _spin = _coin = _tap = _clunk = _lid = null;
+            Loops.Clear();
         }
 
         public static AudioClip ByName(string name)
@@ -291,6 +292,89 @@ namespace WoodWorkshop.Game
                 data[data.Length - 1 - i] *= k;
             }
             return Finish("chisel", data, 0.6f);
+        }
+
+        /// <summary>
+        /// The sound one machine makes while it runs. Every kind gets its own out of its name
+        /// and its stage, so a saw is not a sander and two saws are not the same saw. A loop
+        /// that seams cleanly, because it plays for as long as the machine runs.
+        /// </summary>
+        public static AudioClip Work(string kindId, int stage)
+        {
+            if (string.IsNullOrEmpty(kindId)) kindId = "machine";
+
+            AudioClip found;
+            if (Loops.TryGetValue(kindId, out found) && found != null) return found;
+
+            // A file beats anything written here, as everywhere else.
+            var file = SoundFiles.Load("work_" + kindId);
+            if (file != null) { Loops[kindId] = file; return file; }
+
+            int hash = 7;
+            for (int i = 0; i < kindId.Length; i++) hash = hash * 31 + kindId[i];
+            hash = hash < 0 ? -hash : hash;
+
+            // One and a fifth seconds, long enough not to sound like a buzzer.
+            var data = Buffer(1.2f);
+
+            // The motor sits lower the heavier the machine.
+            float motor = 52f + (hash % 17) * 1.6f + (10 - Mathf.Clamp(stage, 1, 10)) * 3.4f;
+
+            // What the work itself sounds like: teeth on a saw, grit on a sander, a slow
+            // press on everything after that.
+            bool teeth = stage <= 4;
+            bool grit = stage > 4 && stage <= 7;
+
+            float bite = teeth ? motor * (6f + hash % 3) : motor * 2f;
+            float beat = grit ? 0f : 1.6f + (hash % 5) * 0.4f;
+
+            float low = 0f;
+            float high = 0f;
+
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+
+                low = Smooth(low, Hiss(), grit ? 2600f : 900f);
+                high = Smooth(high, Hiss(), 60f);
+
+                float hum = Mathf.Sin(2f * Mathf.PI * motor * t) * 0.6f +
+                            Mathf.Sin(2f * Mathf.PI * motor * 2f * t) * 0.22f;
+
+                float work = teeth
+                             ? Mathf.Sin(2f * Mathf.PI * bite * t) * 0.3f
+                             : grit ? low * 0.8f : Mathf.Sin(2f * Mathf.PI * bite * t) * 0.12f;
+
+                // The beat of a press, or nothing at all for something that just runs.
+                float pulse = beat > 0f
+                              ? 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * beat * t)
+                              : 1f;
+
+                data[i] = (hum + work + (low - high) * 0.25f) * pulse;
+            }
+
+            Seam(data);
+
+            var clip = Finish("work_" + kindId, data, 0.45f);
+            Loops[kindId] = clip;
+
+            return clip;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, AudioClip> Loops =
+            new System.Collections.Generic.Dictionary<string, AudioClip>();
+
+        /// <summary>Fades both ends into each other, so a loop does not click once a second.</summary>
+        static void Seam(float[] data)
+        {
+            int fade = Rate / 60;
+            if (fade * 2 >= data.Length) return;
+
+            for (int i = 0; i < fade; i++)
+            {
+                float k = (float)i / fade;
+                data[i] = data[i] * k + data[data.Length - 1 - i] * (1f - k);
+            }
         }
 
         static AudioClip MakeSpin()

@@ -198,6 +198,14 @@ namespace WoodWorkshop.Game
             if (runtime != null) runtime.Company.TreesFelled++;
             Sounds.Play(Sounds.Crash, transform.position, 1f);
 
+            // The ground takes it. How much you feel depends on how close you stand.
+            var eye = Camera.main;
+            if (eye != null)
+            {
+                float away = (eye.transform.position - transform.position).magnitude;
+                if (away < 26f) Haze.Jolt(Mathf.Lerp(0.06f, 0.004f, away / 26f), 0.6f);
+            }
+
             yield return new WaitForSeconds(0.4f);
 
             // The trunk breaks into logs where it came down, and they roll on from there.

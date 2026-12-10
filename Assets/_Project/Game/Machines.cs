@@ -191,6 +191,38 @@ namespace WoodWorkshop.Game
         Transform _turns;
         Vector3 _axis = Vector3.up;
 
+        AudioSource _voice;
+        float _loud;
+
+        /// <summary>
+        /// The machine's own sound, started once and then only turned up and down. Every kind
+        /// has its own, so a running line is a line of different machines and not one noise.
+        /// </summary>
+        public void Hear(MachineDef def)
+        {
+            if (def == null || _voice != null) return;
+
+            _voice = Sounds.Loop(Sounds.Work(def.Id, def.Stage), transform.position, transform);
+        }
+
+        /// <summary>
+        /// Up while it works, down while it waits. A cut rather than a fade would click every
+        /// time a machine changes its mind, and machines change their mind often.
+        /// </summary>
+        void Listen(float seconds)
+        {
+            if (_voice == null) return;
+
+            bool runs = Data != null && Data.Stop == MachineStop.Runs;
+            float want = runs ? 0.5f : 0f;
+
+            _loud = Mathf.MoveTowards(_loud, want, seconds * (runs ? 2.2f : 1.2f));
+            _voice.volume = _loud * Sounds.Volume * Sounds.ToolVolume;
+
+            // A machine that is waiting is also standing still, so its pitch may drop with it.
+            _voice.pitch = 0.82f + _loud * 0.36f;
+        }
+
         /// <summary>
         /// Turns the blade, the drum or the wheel while the machine is running. Called by the
         /// manager, which already walks every machine once a frame, so nothing here keeps an
@@ -198,6 +230,8 @@ namespace WoodWorkshop.Game
         /// </summary>
         public void Spin(float seconds)
         {
+            Listen(seconds);
+
             if (_turns == null || Data == null) return;
             if (Data.Stop != MachineStop.Runs) return;
 
@@ -303,8 +337,18 @@ namespace WoodWorkshop.Game
             Paint();
 
             // Anything that turns, turns here: one loop for all of them.
+            int running = 0;
+
             for (int i = 0; i < _bodies.Count; i++)
-                if (_bodies[i] != null) _bodies[i].Spin(Time.deltaTime);
+            {
+                var body = _bodies[i];
+                if (body == null) continue;
+
+                body.Spin(Time.deltaTime);
+                if (body.Data != null && body.Data.Stop == MachineStop.Runs) running++;
+            }
+
+            if (Haze.Instance != null) Haze.Instance.Busy(running);
         }
 
         // ---- bodies ---------------------------------------------------------------------
@@ -352,6 +396,7 @@ namespace WoodWorkshop.Game
                 thing.Data = data;
                 thing.Index = m;
                 thing.Dress(def);
+                thing.Hear(def);
 
                 _bodies.Add(thing);
             }

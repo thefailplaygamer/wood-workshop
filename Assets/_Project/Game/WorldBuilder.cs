@@ -100,6 +100,9 @@ namespace WoodWorkshop.Game
 
             Roof(root, h);
             Door(root, h);
+
+            // The air in the room. Dust is half of what a workshop looks like.
+            Haze.Hang(root, new Vector3(0f, 1.6f, 0f), new Vector3(6f, 2.6f, 6f));
             Lamps(root, h);
         }
 

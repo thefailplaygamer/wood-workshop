@@ -82,7 +82,7 @@ namespace WoodWorkshop.Game
             {
                 wish = transform.right * Keys.Sideways + transform.forward * Keys.Forward;
                 if (wish.sqrMagnitude > 1f) wish.Normalize();
-                running = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                running = Input.GetKey(Keys.Run) || Input.GetKey(KeyCode.RightShift);
             }
 
             float speed = (running ? RunSpeed : WalkSpeed) * SpeedFactor;
@@ -90,7 +90,7 @@ namespace WoodWorkshop.Game
             if (_body.isGrounded)
             {
                 _vertical = -1f;
-                if (!blocked && CanJump && Input.GetKeyDown(KeyCode.Space)) _vertical = JumpSpeed;
+                if (!blocked && CanJump && Input.GetKeyDown(Keys.Jump)) _vertical = JumpSpeed;
             }
             else
             {

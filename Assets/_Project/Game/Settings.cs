@@ -17,6 +17,9 @@ namespace WoodWorkshop.Game
         const string CodeKey = "ww_code";
         const string SlotKey = "ww_slot";
         const string LanguageKey = "ww_language";
+        const string FullKey = "ww_full";
+        const string QualityKey = "ww_quality";
+        const string ViewKey = "ww_view";
 
         public static float Volume = 0.55f;
         public static float Tools = 1f;
@@ -38,6 +41,15 @@ namespace WoodWorkshop.Game
         /// </summary>
         public static string Language = Core.Lang.Base;
 
+        /// <summary>Over the whole screen, or in a window.</summary>
+        public static bool Fullscreen = true;
+
+        /// <summary>Nought is thin, one is the middle, two is everything on.</summary>
+        public static int Quality = 1;
+
+        /// <summary>How far the eye reaches, in metres. The wood is what costs here.</summary>
+        public static float ViewDistance = 140f;
+
         static bool _read;
 
         public static void Load()
@@ -53,6 +65,9 @@ namespace WoodWorkshop.Game
             LastCode = PlayerPrefs.GetString(CodeKey, LastCode);
             LastSlot = PlayerPrefs.GetString(SlotKey, LastSlot);
             Language = PlayerPrefs.GetString(LanguageKey, Language);
+            Fullscreen = PlayerPrefs.GetInt(FullKey, Fullscreen ? 1 : 0) != 0;
+            Quality = PlayerPrefs.GetInt(QualityKey, Quality);
+            ViewDistance = PlayerPrefs.GetFloat(ViewKey, ViewDistance);
 
             Apply();
         }
@@ -67,6 +82,9 @@ namespace WoodWorkshop.Game
             PlayerPrefs.SetString(CodeKey, LastCode ?? "");
             PlayerPrefs.SetString(SlotKey, LastSlot ?? "");
             PlayerPrefs.SetString(LanguageKey, Language ?? Core.Lang.Base);
+            PlayerPrefs.SetInt(FullKey, Fullscreen ? 1 : 0);
+            PlayerPrefs.SetInt(QualityKey, Quality);
+            PlayerPrefs.SetFloat(ViewKey, ViewDistance);
             PlayerPrefs.Save();
 
             Apply();
@@ -82,6 +100,36 @@ namespace WoodWorkshop.Game
             var player = Bootstrap.Player;
             if (player != null && player.Controller != null)
                 player.Controller.MouseSensitivity = Mathf.Clamp(MouseSpeed, 0.4f, 8f);
+
+            Picture();
+        }
+
+        /// <summary>
+        /// What the three steps of quality actually mean. Shadows and how far the eye reaches
+        /// are what a weak machine chokes on, so those are what the steps change.
+        /// </summary>
+        public static void Picture()
+        {
+            int step = Mathf.Clamp(Quality, 0, 2);
+
+            if (Screen.fullScreen != Fullscreen)
+                Screen.fullScreenMode = Fullscreen ? FullScreenMode.FullScreenWindow
+                                                   : FullScreenMode.Windowed;
+
+            QualitySettings.shadowDistance = step == 0 ? 18f : step == 1 ? 40f : 75f;
+            QualitySettings.shadows = step == 0 ? ShadowQuality.HardOnly : ShadowQuality.All;
+            QualitySettings.shadowResolution = step == 2 ? ShadowResolution.High
+                                                         : ShadowResolution.Medium;
+
+            QualitySettings.vSyncCount = 1;
+
+            var camera = Camera.main;
+            if (camera != null) camera.farClipPlane = Mathf.Clamp(ViewDistance, 60f, 300f);
+
+            // The wind is the one thing that costs with distance, so it follows the setting.
+            if (Wind.Instance != null) Wind.Instance.Reach = step == 0 ? 18f : step == 1 ? 34f : 60f;
+
+            RenderSettings.fog = step > 0;
         }
 
         /// <summary>A name that is neither empty nor long enough to cover somebody's head.</summary>

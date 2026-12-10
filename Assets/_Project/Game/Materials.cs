@@ -223,6 +223,36 @@ namespace WoodWorkshop.Game
             }
         }
 
+        /// <summary>
+        /// A speck of dust: see through, lit from everywhere, and never in a shadow, which is
+        /// what a mote in a sunbeam looks like.
+        /// </summary>
+        public static Material Mote
+        {
+            get
+            {
+                Material found;
+                if (Cache.TryGetValue("mote", out found) && found != null) return found;
+
+                var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ??
+                             Shader.Find("Sprites/Default");
+
+                var m = new Material(shader) { name = "WW_mote" };
+                var warm = new Color(1f, 0.97f, 0.88f, 0.55f);
+
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", warm);
+                m.color = warm;
+
+                if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+                if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 1f);
+
+                m.renderQueue = 3100;
+
+                Cache["mote"] = m;
+                return m;
+            }
+        }
+
         /// <summary>A bulb, bright on its own so a lamp has something to look at.</summary>
         public static Material Glow
         {
