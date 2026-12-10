@@ -35,8 +35,12 @@ Write-Host "Baut das Spiel, das dauert eine Minute."
     -executeMethod WoodWorkshop.EditorTools.BuildTools.Windows `
     -wwVersion $Version -wwOut $game -logFile $log -accept-apiupdate
 
-if ($LASTEXITCODE -ne 0) { throw "Der Build ist schiefgegangen, siehe $log" }
+# Unity gibt auch nach einem gelungenen Build eine Eins zurueck, wenn die Lizenz beim
+# Herunterfahren meckert. Was zaehlt, ist das Protokoll und was im Ordner liegt.
+$said = Select-String -Path $log -Pattern "\[Build\] Succeeded" -SimpleMatch -Quiet
+if (-not $said) { throw "Der Build ist schiefgegangen, siehe $log" }
 if (-not (Test-Path (Join-Path $game "WoodWorkshop.exe"))) { throw "Keine Exe im Build" }
+if (-not (Test-Path (Join-Path $game "version.txt"))) { throw "Keine Version im Build" }
 
 # Unity sagt selbst, dass das nicht mitgeliefert werden soll.
 Get-ChildItem $game -Filter "*BurstDebugInformation_DoNotShip" -Directory -ErrorAction SilentlyContinue |

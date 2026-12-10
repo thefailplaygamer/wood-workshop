@@ -146,7 +146,7 @@ namespace WoodWorkshop.PlayTests
         RemoteAvatar Guest(Vector3 at, int seat = 5)
         {
             var world = (IHostWorld)Net;
-            world.Accept(seat, "Jonas");
+            world.Accept(seat, "Jonas", "");
             world.Place(seat, new PlayerFrame { Id = seat, X = at.x, Y = at.y, Z = at.z });
 
             var all = Object.FindObjectsByType<RemoteAvatar>(FindObjectsSortMode.None);

@@ -144,17 +144,19 @@ als Kauf, ohne Recht bleibt der Baum stehen und sagt das auch. Rechte geben die 
 Nachwachsen behält den Sektor. Motorsäge als Werkzeug. Holzzukauf im Katalog, fünf Stämme in die
 Gasse, achtzig Prozent über Wert.
 
-Offen: prozedurale Sektoren statt vier fester Ringe, Transportkette aus dem Wald, Harvester,
-und damit das eigentliche Ziel, eine vollständig automatisierbare Holzbeschaffung.
+Steht: der Wald liegt aus einer Saat. Jedes Band bekommt zwei Stücke, Ort, Radius und Holzarten
+fallen aus Saat und Bandnummer, also sieht jede Werkstatt anders aus und Host und Gäste sehen
+dieselbe. Ein Stück in der Zufahrt dreht eine Vierteldrehung weg. Spielstand Version 17.
 
+Steht: die Kette aus dem Wald. Am Stück baut man einen Sammelplatz, der Stämme annimmt und sie
+an Schubkarre oder Förderband weitergibt, und dazu einen Harvester, der im eigenen Stück fällt
+und auf den Sammelplatz stapelt, bis er voll ist. Ohne Recht am Band läuft nichts, ohne
+Sammelplatz gibt es keinen Harvester.
 
-Prozedurale Waldsektoren, Forstrechte, Nachwachsen, acht Holzarten mit echten Unterschieden in
-Härte, Wert und Bearbeitungszeit. Transportkette von der Schubkarre bis zum Förderband aus dem
-Wald. Motorsäge, später Harvester. Holzzukauf als teure Bequemlichkeit.
+Damit ist die Holzbeschaffung vollständig automatisierbar: Hand, Motorsäge, Sammelplatz,
+Harvester.
 
-Fertig, wenn die Holzbeschaffung vollständig automatisierbar ist.
-
-Dauer: Monate.
+Fertig.
 
 ## M6 Lehrlinge, Aufträge, Schichtbetrieb
 
@@ -200,10 +202,27 @@ Dauer: Monate.
 
 ## M7 Politur
 
-Charaktereditor mit Presets, Kosmetik über Firmenmeilensteine, Arbeitskleidung. Audio-Design, in
-dem jede Maschine ihren eigenen Takt hat. Licht, Staub, Haptik. Einführung ins Spiel, Optionen,
-Tastenbelegung. Spielstandmigration getestet, Verhalten bei Abstürzen geprüft, Balancing-Durchlauf
-mit dem balance-runner.
+Steht: Optionen und Tastenbelegung. Jede Taste ist umlegbar und liegt in den Einstellungen des
+Rechners, nicht im Spielstand. Das Bild hat drei Stufen, die Schatten, Sichtweite und Windweite
+setzen, dazu einen Schalter für den ganzen Bildschirm.
+
+Steht: jede Maschinenart brummt ihre eigene Schleife, gebaut aus Name und Stufe, laut beim
+Arbeiten und still beim Warten. Staub hängt in der Halle und wird dichter, je mehr läuft. Ein
+fallender Baum stößt die Kamera an, je näher, desto stärker.
+
+Steht: der Figureneditor. Neun Zahlen für Statur, Haut, Haar, Schnitt, Bart, Hemd und Hose,
+daneben eine Schürze und etwas für den Kopf. Die Kleidung kommt aus `cosmetics.json` und öffnet
+mit dem, was die Firma erreicht hat. Das Aussehen reist im Hallo-Paket und im Weltzustand mit und
+steht im Spielstand beim Mann, also sehen alle denselben Menschen.
+
+Steht: die Einführung. Sieben Schritte von der Axt bis zum ersten Förderband, eine Zeile unter dem
+Geld, Punkte für den Fortschritt. Nichts ist gesperrt, jeder Schritt geht von allein weiter, und
+wer schon alles kann, bekommt nichts gesagt. Spielstand Version 18.
+
+Steht: ein kaputter Spielstand fällt auf die neueste Sicherung zurück und sagt es im Protokoll.
+Migration und Balance laufen als Test und als Durchlauf mit dem balance-runner.
+
+Offen: Presets im Editor, Arbeitskleidung mit eigener Wirkung, Licht am Arbeitsplatz.
 
 Vorgezogen: Deutsch und Englisch. Jeder Text liegt als Schlüssel in `content/lang/`, Englisch ist
 der Standard, Deutsch die zweite Tabelle. Das stand hier, weil Politur am Ende kommt, ging aber
