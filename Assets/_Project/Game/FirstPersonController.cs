@@ -17,10 +17,15 @@ namespace WoodWorkshop.Game
         /// <summary>Set by a heavy load: no jumping with a log on the shoulder.</summary>
         public bool CanJump = true;
 
+        /// <summary>The body that is seen, if there is one. Posed from how far it has walked.</summary>
+        public Figure Body;
+
         CharacterController _body;
         float _pitch;
         float _vertical;
         bool _cursorLocked;
+        float _walked;
+        PlayerCarry _hands;
 
         void Awake()
         {
@@ -38,6 +43,24 @@ namespace WoodWorkshop.Game
 
             if (!blocked) Look();
             Move(blocked);
+            Pose();
+        }
+
+        /// <summary>
+        /// Legs that swing while walking. The distance covered drives it, so the step keeps
+        /// up with the speed instead of running on a clock of its own.
+        /// </summary>
+        void Pose()
+        {
+            if (Body == null) return;
+
+            var flat = new Vector2(_body.velocity.x, _body.velocity.z);
+            _walked += flat.magnitude * Time.deltaTime;
+
+            if (_hands == null) _hands = GetComponent<PlayerCarry>();
+            bool carrying = _hands != null && _hands.IsCarrying;
+
+            Body.Pose(_walked, carrying, false, Time.time);
         }
 
         void Look()

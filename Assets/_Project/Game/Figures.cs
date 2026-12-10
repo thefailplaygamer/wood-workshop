@@ -81,6 +81,9 @@ namespace WoodWorkshop.Game
             Object.Destroy(box.GetComponent<Collider>());
             box.GetComponent<Renderer>().sharedMaterial = material;
 
+            // Cloth on a person is a close weave, not a wall's worth of it.
+            Materials.Tile(box, size, 4f);
+
             return box.transform;
         }
 

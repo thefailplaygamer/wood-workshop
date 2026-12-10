@@ -1,0 +1,131 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using WoodWorkshop.Core;
+using WoodWorkshop.Game;
+
+namespace WoodWorkshop.PlayTests
+{
+    /// <summary>
+    /// Takes pictures of the workshop and writes them out as files. Not a test of anything, a
+    /// way to look at the world without starting the editor: run it on its own with
+    /// -testFilter Photo.
+    /// </summary>
+    [Category("Photo")]
+    public sealed class PhotoTests
+    {
+        GameRuntime Runtime => GameRuntime.Instance;
+
+        static string Folder
+        {
+            get
+            {
+                string folder = System.Environment.GetEnvironmentVariable("WW_PHOTOS");
+                return string.IsNullOrEmpty(folder) ? Application.temporaryCachePath : folder;
+            }
+        }
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            // The gate runs the tests without a graphics device, and a camera needs one.
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Assert.Ignore("Ohne Grafik keine Bilder");
+
+            yield return null;
+            yield return null;
+
+            Assert.IsNotNull(Runtime, "Das Spiel ist nicht gestartet");
+        }
+
+        /// <summary>
+        /// One picture from one spot. Renders through its own camera, so the player's camera
+        /// and the heads up display stay out of the way.
+        /// </summary>
+        void Shoot(string name, Vector3 from, Vector3 look, int width = 1280, int height = 720,
+                   float field = 60f)
+        {
+            var go = new GameObject("Fotokamera");
+            var camera = go.AddComponent<Camera>();
+
+            camera.transform.position = from;
+            camera.transform.rotation = Quaternion.LookRotation(look - from);
+            camera.fieldOfView = field;
+            camera.nearClipPlane = 0.05f;
+            camera.farClipPlane = 300f;
+
+            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            target.antiAliasing = 4;
+
+            camera.targetTexture = target;
+            camera.Render();
+
+            var shot = new Texture2D(width, height, TextureFormat.RGB24, false);
+            var was = RenderTexture.active;
+            RenderTexture.active = target;
+
+            shot.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
+            shot.Apply();
+
+            RenderTexture.active = was;
+            camera.targetTexture = null;
+
+            string path = System.IO.Path.Combine(Folder, name + ".png");
+            System.IO.File.WriteAllBytes(path, shot.EncodeToPNG());
+
+            TestContext.Out.WriteLine("Bild: " + path);
+
+            Object.Destroy(go);
+            Object.Destroy(target);
+            Object.Destroy(shot);
+        }
+
+        [UnityTest]
+        public IEnumerator Fotos()
+        {
+            var company = Runtime.Company;
+
+            // A workshop worth looking at: machines, belts, people, the ramp, a full box.
+            company.Cheated = true;
+            company.Wallet.Earn(Core.Economy.Money.FromEuro(100000));
+
+            foreach (var id in new[] { "shelves", "extraction", "shipping_ramp", "power_box", "grind_wheel" })
+            {
+                company.UnlockedUpgrades.Add(id);
+            }
+
+            company.Fitting();
+
+            string note;
+            company.Factory.Place(Runtime.Content, "bandsaw", -1.6f, 1.4f, 0f, out note);
+            company.Factory.Place(Runtime.Content, "tablesaw", 0.6f, 1.4f, 0f, out note);
+            company.Factory.Place(Runtime.Content, "belt_sander", 2.0f, -1.6f, 90f, out note);
+
+            company.Store.Add(new ItemKey("log", "spruce"), 12);
+            company.Store.Add(new ItemKey("dowel_8x40", "oak"), 60);
+            company.Ramp.Add(new ItemKey("dowel_8x40", "beech"), 14);
+
+            var hand = company.Hands.Hire(Runtime.Content.Crew("apprentice"), company);
+            if (hand != null)
+            {
+                company.Hands.Post(hand.Id, 2, company);
+                hand.X = 1.2f;
+                hand.Z = -0.6f;
+            }
+
+            WorldBuilder.Fit(Runtime);
+
+            // Let the world settle: machines get their bodies from their own managers.
+            for (int i = 0; i < 20; i++) yield return null;
+
+            Shoot("01_halle", new Vector3(-2.6f, 1.7f, -2.6f), new Vector3(1.0f, 0.9f, 1.6f));
+            Shoot("02_werkbank", new Vector3(1.4f, 1.6f, -0.2f), new Vector3(-1.6f, 0.9f, 1.4f));
+            Shoot("03_hof", new Vector3(6.5f, 2.4f, -7.0f), new Vector3(1.5f, 1.0f, 0.0f));
+            Shoot("04_wald", new Vector3(0f, 2.2f, -14f), new Vector3(0f, 1.2f, -24f));
+            Shoot("05_oben", new Vector3(0f, 16f, -9f), new Vector3(0f, 0f, 1f), 1280, 720, 50f);
+
+            yield return null;
+        }
+    }
+}

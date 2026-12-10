@@ -50,13 +50,29 @@ namespace WoodWorkshop.Game
             factory.Reserve(0f, -5.6f, 2.8f, 1.4f);     // Verkaufsstand
             factory.Reserve(1.2f, -2.6f, 1.0f, 0.5f);   // Schleifstein
             factory.Reserve(-2.0f, 2.85f, 1.4f, 0.5f);  // Lagerregale, auch vorher
+            factory.Reserve(2.75f, 2.6f, 0.7f, 0.7f);   // Tonne
+            factory.Reserve(-2.85f, -2.75f, 0.6f, 0.6f); // Besen in der Ecke
         }
 
         static void Ground(Transform root)
         {
-            Box(root, "Boden", new Vector3(0f, -0.15f, 0f), new Vector3(90f, 0.2f, 90f), Materials.Grass);
-            Box(root, "Hallenboden", new Vector3(0f, -0.03f, 0f), new Vector3(6.4f, 0.1f, 6.4f), Materials.Concrete);
-            Box(root, "Hofboden", new Vector3(0f, -0.04f, -5.5f), new Vector3(8f, 0.08f, 5f), Materials.Concrete);
+            var meadow = Box(root, "Boden", new Vector3(0f, -0.15f, 0f), new Vector3(140f, 0.2f, 140f),
+                             Materials.Grass);
+
+            // A meadow needs its grass small, or it is a bedsheet with a pattern on it.
+            Materials.Tile(meadow, meadow.transform.localScale, 0.5f);
+
+            var floor = Box(root, "Hallenboden", new Vector3(0f, -0.03f, 0f), new Vector3(6.4f, 0.1f, 6.4f),
+                            Materials.Concrete);
+            Materials.Tile(floor, floor.transform.localScale, 0.5f);
+
+            var apron = Box(root, "Hofboden", new Vector3(0f, -0.04f, -5.5f), new Vector3(8f, 0.08f, 5f),
+                            Materials.Weathered);
+            Materials.Tile(apron, apron.transform.localScale, 0.4f);
+
+            // The way out to the road, worn down to gravel.
+            Box(root, "Zufahrt", new Vector3(0f, -0.05f, -13f), new Vector3(5f, 0.06f, 11f),
+                Materials.Gravel);
         }
 
         static void Hall(Transform root)
@@ -65,31 +81,286 @@ namespace WoodWorkshop.Game
             float h = WallHeight;
             float half = HallHalf + t / 2f;
 
-            Box(root, "Wall north", new Vector3(0f, h / 2f, half), new Vector3(6.4f, h, t), Materials.Plaster);
-            Box(root, "Wand Ost", new Vector3(half, h / 2f, 0f), new Vector3(t, h, 6.4f), Materials.Plaster);
-            Box(root, "Wand West", new Vector3(-half, h / 2f, 0f), new Vector3(t, h, 6.4f), Materials.Plaster);
+            // The window openings are given here, and the wall is built around them.
+            var north = Wall(root, "Wall north", false, half, 6.4f, h, t, 1.35f, 2.45f, 0f, 1.6f);
+            Wall(root, "Wand Ost", true, half, 6.4f, h, t, 1.35f, 2.45f, 1.2f, 1.6f);
+            Wall(root, "Wand West", true, -half, 6.4f, h, t, 1.35f, 2.45f, 1.2f, 1.6f, -1.4f, 1.6f);
+
+            // A board skirt on the outside, which is what a workshop out of town is clad in.
+            Skirt(root, north, h);
 
             // South wall with a two metre opening for the door.
             Box(root, "Wand Sued links", new Vector3(-2.1f, h / 2f, -half), new Vector3(2.2f, h, t), Materials.Plaster);
             Box(root, "Wand Sued rechts", new Vector3(2.1f, h / 2f, -half), new Vector3(2.2f, h, t), Materials.Plaster);
             Box(root, "Sturz", new Vector3(0f, 2.65f, -half), new Vector3(2.0f, 0.7f, t), Materials.Plaster);
 
-            Box(root, "Dach", new Vector3(0f, h + 0.1f, 0f), new Vector3(6.8f, 0.2f, 6.8f), Materials.Plaster);
+            // The ceiling of the room. The roof sits above it and is seen from outside only.
+            Box(root, "Decke", new Vector3(0f, h + 0.1f, 0f), new Vector3(6.8f, 0.2f, 6.8f),
+                Materials.Floorboards);
 
-            var lamp = new GameObject("Hallenlicht");
+            Roof(root, h);
+            Door(root, h);
+            Lamps(root, h);
+        }
+
+        /// <summary>
+        /// One wall with holes in it. Below the openings and above them the wall runs through,
+        /// between them it is built in pieces, which is how a wall with windows is put up.
+        /// The openings come in pairs of middle and width, measured along the wall.
+        /// </summary>
+        static Transform Wall(Transform root, string name, bool alongZ, float across, float length,
+                              float h, float t, float sill, float head, params float[] openings)
+        {
+            // One group per wall, so whatever later knocks a wall out takes all of it: the
+            // pieces, the windows in it and the boards on it.
+            var wall = new GameObject(name).transform;
+            wall.SetParent(root, false);
+
+            Vector3 At(float along, float up) =>
+                alongZ ? new Vector3(across, up, along) : new Vector3(along, up, across);
+
+            Vector3 Size(float run, float tall) =>
+                alongZ ? new Vector3(t, tall, run) : new Vector3(run, tall, t);
+
+            Box(wall, name + " unten", At(0f, sill / 2f), Size(length, sill), Materials.Plaster);
+            Box(wall, name + " oben", At(0f, (h + head) / 2f), Size(length, h - head), Materials.Plaster);
+
+            // Walk the wall from one end to the other and fill what the openings leave.
+            float from = -length / 2f;
+
+            for (int i = 0; i + 1 < openings.Length; i += 2)
+            {
+                float left = openings[i] - openings[i + 1] / 2f;
+
+                if (left > from + 0.02f)
+                {
+                    Box(wall, name + " Pfeiler " + i, At((from + left) / 2f, (sill + head) / 2f),
+                        Size(left - from, head - sill), Materials.Plaster);
+                }
+
+                from = openings[i] + openings[i + 1] / 2f;
+            }
+
+            if (from < length / 2f - 0.02f)
+            {
+                Box(wall, name + " Pfeiler Ende", At((from + length / 2f) / 2f, (sill + head) / 2f),
+                    Size(length / 2f - from, head - sill), Materials.Plaster);
+            }
+
+            // The glass goes into the holes that were just left for it.
+            for (int i = 0; i + 1 < openings.Length; i += 2)
+            {
+                var middle = At(openings[i], (sill + head) / 2f);
+                var hole = Size(openings[i + 1], head - sill);
+
+                Window(wall, middle, new Vector3(alongZ ? 0.12f : hole.x, hole.y,
+                                                alongZ ? hole.z : 0.12f));
+            }
+
+            return wall;
+        }
+
+        /// <summary>
+        /// Boards around the foot of the building on the outside. Plaster alone up to the roof
+        /// looks poured; a skirt of boards looks like somebody built it.
+        /// </summary>
+        static void Skirt(Transform root, Transform north, float h)
+        {
+            float out1 = HallHalf + 0.23f;
+
+            Box(north, "Schalung Nord", new Vector3(0f, 0.55f, out1), new Vector3(6.9f, 1.1f, 0.08f),
+                Materials.Planks);
+
+            Box(root, "Schalung Ost", new Vector3(out1, 0.55f, 0f), new Vector3(0.08f, 1.1f, 6.9f),
+                Materials.Planks);
+
+            Box(root, "Schalung West", new Vector3(-out1, 0.55f, 0f), new Vector3(0.08f, 1.1f, 6.9f),
+                Materials.Planks);
+
+            Box(root, "Schalung Sued links", new Vector3(-2.3f, 0.55f, -out1),
+                new Vector3(2.3f, 1.1f, 0.08f), Materials.Planks);
+
+            Box(root, "Schalung Sued rechts", new Vector3(2.3f, 0.55f, -out1),
+                new Vector3(2.3f, 1.1f, 0.08f), Materials.Planks);
+
+            // The band that caps the boards all the way round.
+            foreach (var side in new[] { 1, -1 })
+            {
+                Box(root, "Sims " + side, new Vector3(0f, 1.14f, out1 * side),
+                    new Vector3(7f, 0.1f, 0.14f), Materials.DarkWood);
+
+                Box(root, "Sims quer " + side, new Vector3(out1 * side, 1.14f, 0f),
+                    new Vector3(0.14f, 0.1f, 7f), Materials.DarkWood);
+            }
+        }
+
+        /// <summary>
+        /// A roof with a ridge and an overhang. Two slopes and two gables, in corrugated sheet,
+        /// which is what a workshop out of town really has on it.
+        /// </summary>
+        static void Roof(Transform root, float h)
+        {
+            const float span = 7.4f;      // wider than the walls, so it overhangs
+            const float rise = 1.5f;
+            float slope = Mathf.Sqrt(Mathf.Pow(span / 2f, 2f) + rise * rise);
+            float angle = Mathf.Atan2(rise, span / 2f) * Mathf.Rad2Deg;
+
+            var roof = new GameObject("Dach").transform;
+            roof.SetParent(root, false);
+
+            var west = Box(roof, "Dachflaeche West", new Vector3(-span / 4f, h + 0.3f + rise / 2f, 0f),
+                           new Vector3(slope, 0.12f, 7.4f), Materials.Sheet);
+            west.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+
+            var east = Box(roof, "Dachflaeche Ost", new Vector3(span / 4f, h + 0.3f + rise / 2f, 0f),
+                           new Vector3(slope, 0.12f, 7.4f), Materials.Sheet);
+            east.transform.localRotation = Quaternion.Euler(0f, 0f, -angle);
+
+            Box(roof, "First", new Vector3(0f, h + 0.3f + rise, 0f), new Vector3(0.3f, 0.12f, 7.5f),
+                Materials.Metal);
+
+            // The triangles that close the ends, in boards.
+            Meshes.Shape(roof, "Giebel Nord", Meshes.Gable(), new Vector3(0f, h + 0.3f + rise / 2f, 3.1f),
+                         new Vector3(span - 0.6f, rise, 0.16f), Materials.Planks);
+
+            Meshes.Shape(roof, "Giebel Sued", Meshes.Gable(), new Vector3(0f, h + 0.3f + rise / 2f, -3.1f),
+                         new Vector3(span - 0.6f, rise, 0.16f), Materials.Planks);
+
+            // A gutter along both eaves, with one downpipe where it can be seen.
+            Box(roof, "Rinne West", new Vector3(-span / 2f + 0.1f, h + 0.24f, 0f),
+                new Vector3(0.14f, 0.14f, 7.4f), Materials.Metal);
+
+            Box(roof, "Rinne Ost", new Vector3(span / 2f - 0.1f, h + 0.24f, 0f),
+                new Vector3(0.14f, 0.14f, 7.4f), Materials.Metal);
+
+            Box(roof, "Fallrohr", new Vector3(span / 2f - 0.1f, h / 2f, -3.0f),
+                new Vector3(0.12f, h, 0.12f), Materials.Metal);
+        }
+
+
+        /// <summary>One window: a hole in the wall, a frame, a cross bar and the glass.</summary>
+        static void Window(Transform root, Vector3 at, Vector3 size)
+        {
+            bool sideways = size.x < size.z;
+
+            var frame = new GameObject("Fenster").transform;
+            frame.SetParent(root, false);
+            frame.localPosition = at;
+
+            // The wall is already there, so the opening is cut by putting the glass in front of
+            // a hole that the wall pieces leave. The frame is what makes it read as a window.
+            float w = sideways ? 0.06f : size.x * 1.1f;
+            float d = sideways ? size.z * 1.1f : 0.06f;
+
+            Box(frame, "Glas", Vector3.zero,
+                new Vector3(sideways ? 0.04f : size.x, size.y, sideways ? size.z : 0.04f),
+                Materials.Glass);
+
+            float outX = sideways ? 0.08f : size.x * 0.5f + 0.05f;
+            float outZ = sideways ? size.z * 0.5f + 0.05f : 0.08f;
+
+            Box(frame, "Rahmen oben", new Vector3(0f, size.y / 2f, 0f),
+                new Vector3(sideways ? 0.16f : size.x + 0.16f, 0.1f, sideways ? size.z + 0.16f : 0.16f),
+                Materials.Planks);
+
+            Box(frame, "Rahmen unten", new Vector3(0f, -size.y / 2f, 0f),
+                new Vector3(sideways ? 0.18f : size.x + 0.16f, 0.1f, sideways ? size.z + 0.16f : 0.18f),
+                Materials.Planks);
+
+            Box(frame, "Rahmen links", new Vector3(sideways ? 0f : -outX, 0f, sideways ? -outZ : 0f),
+                new Vector3(sideways ? 0.16f : 0.1f, size.y, sideways ? 0.1f : 0.16f), Materials.Planks);
+
+            Box(frame, "Rahmen rechts", new Vector3(sideways ? 0f : outX, 0f, sideways ? outZ : 0f),
+                new Vector3(sideways ? 0.16f : 0.1f, size.y, sideways ? 0.1f : 0.16f), Materials.Planks);
+
+            Box(frame, "Sprosse", Vector3.zero,
+                new Vector3(sideways ? 0.14f : 0.06f, size.y, sideways ? 0.06f : 0.14f), Materials.Planks);
+        }
+
+        /// <summary>
+        /// The doorway: a frame around the opening, a lamp over it, and a board with a saw
+        /// painted on it. No word on it, because a word would have to be translated and a
+        /// painted saw says the same in every language.
+        /// </summary>
+        static void Door(Transform root, float h)
+        {
+            float half = HallHalf + 0.1f;
+
+            Box(root, "Tuerpfosten links", new Vector3(-1.1f, 1.5f, -half), new Vector3(0.2f, 3f, 0.3f),
+                Materials.Planks);
+
+            Box(root, "Tuerpfosten rechts", new Vector3(1.1f, 1.5f, -half), new Vector3(0.2f, 3f, 0.3f),
+                Materials.Planks);
+
+            Box(root, "Tuerbalken", new Vector3(0f, 2.95f, -half), new Vector3(2.4f, 0.26f, 0.3f),
+                Materials.Planks);
+
+            var sign = Box(root, "Schild", new Vector3(0f, 2.42f, -half - 0.2f),
+                           new Vector3(1.3f, 0.42f, 0.06f), Materials.DarkWood);
+
+            // A saw on the board: a blade and a handle, two boxes, read at ten metres.
+            Box(sign.transform, "Blatt", new Vector3(-0.1f, 0f, -0.6f), new Vector3(0.5f, 0.3f, 0.3f),
+                Materials.Metal);
+
+            Box(sign.transform, "Griff", new Vector3(0.3f, -0.1f, -0.6f), new Vector3(0.2f, 0.5f, 0.4f),
+                Materials.Wood);
+
+            var lamp = new GameObject("Tuerlicht");
             lamp.transform.SetParent(root, false);
-            lamp.transform.position = new Vector3(0f, 2.7f, 0f);
+            lamp.transform.localPosition = new Vector3(0f, 2.8f, -half - 0.4f);
+
             var light = lamp.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(1f, 0.93f, 0.8f);
-            light.intensity = 2.2f;
-            light.range = 14f;
+            light.color = new Color(1f, 0.88f, 0.68f);
+            light.intensity = 1.4f;
+            light.range = 7f;
+            light.shadows = LightShadows.None;
+
+            Meshes.Shape(lamp.transform, "Schirm", Meshes.Trunk(0.4f), new Vector3(0f, 0.2f, 0f),
+                         new Vector3(0.32f, 0.2f, 0.32f), Materials.Metal,
+                         Quaternion.Euler(180f, 0f, 0f));
+        }
+
+        /// <summary>
+        /// Two lamps under the ceiling with shades, rather than one bare bulb in the middle.
+        /// Shadows from one of them only: two shadow casting lamps in one room cost more than
+        /// they are worth.
+        /// </summary>
+        static void Lamps(Transform root, float h)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                float z = i == 0 ? 1.6f : -1.6f;
+
+                var lamp = new GameObject("Hallenlicht " + i);
+                lamp.transform.SetParent(root, false);
+                lamp.transform.localPosition = new Vector3(0f, h - 0.45f, z);
+
+                var light = lamp.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(1f, 0.94f, 0.82f);
+                light.intensity = 3.2f;
+                light.range = 11f;
+                light.shadows = i == 0 ? LightShadows.Soft : LightShadows.None;
+
+                Meshes.Shape(lamp.transform, "Schirm", Meshes.Trunk(0.35f), new Vector3(0f, 0.26f, 0f),
+                             new Vector3(0.5f, 0.26f, 0.5f), Materials.Metal,
+                             Quaternion.Euler(180f, 0f, 0f));
+
+                Box(lamp.transform, "Kabel", new Vector3(0f, 0.38f, 0f), new Vector3(0.04f, 0.46f, 0.04f),
+                    Materials.Metal);
+
+                Box(lamp.transform, "Birne", Vector3.zero, new Vector3(0.14f, 0.16f, 0.14f),
+                    Materials.Glow);
+            }
         }
 
         static void Interior(Transform root)
         {
-            var bench = Box(root, "Werkbank", new Vector3(0f, 0.45f, 2.4f), new Vector3(2.4f, 0.9f, 0.8f), Materials.DarkWood);
+            var bench = Box(root, "Werkbank", new Vector3(0f, 0.45f, 2.4f), new Vector3(2.4f, 0.9f, 0.8f),
+                            Materials.DarkWood);
             Station(bench, "bench", "station.bench", root, new Vector3(0f, 0.5f, 1.5f));
+            Bench(root);
 
             var horse = Box(root, "Saegebock", new Vector3(2.3f, 0.5f, 2.2f), new Vector3(1.2f, 1.0f, 0.9f), Materials.Wood);
             Station(horse, "sawhorse", "station.sawhorse", root, new Vector3(1.6f, 0.5f, 1.4f))
@@ -97,14 +368,36 @@ namespace WoodWorkshop.Game
 
             Bank(root, "lathe", "Drechselbank", new Vector3(-2.2f, 0.4f, 0f));
 
-            var board = Box(root, "Werkzeugkatalog", new Vector3(-2.85f, 1.6f, 2.2f), new Vector3(0.1f, 0.9f, 1.4f), Materials.Wood);
+            var board = Box(root, "Werkzeugkatalog", new Vector3(-2.85f, 1.6f, 2.2f),
+                            new Vector3(0.1f, 0.9f, 1.4f), Materials.Planks);
             board.AddComponent<Shop>();
+
+            Tools(board.transform);
+            Trim(root);
+            Clutter(root);
 
             Grinder(root);
             Board(root);
 
-            var crate = Box(root, "Crate", new Vector3(2.3f, 0.35f, 0f), new Vector3(0.9f, 0.7f, 0.7f), Materials.Wood);
+            var crate = Box(root, "Crate", new Vector3(2.3f, 0.35f, 0f), new Vector3(0.9f, 0.7f, 0.7f),
+                            Materials.Planks);
             crate.AddComponent<Crate>();
+
+            // Battens on the corners and a lid that stands open, so a box is a box.
+            foreach (var sx in new[] { -1f, 1f })
+                foreach (var sz in new[] { -1f, 1f })
+                {
+                    var batten = Box(crate.transform, "Kante", new Vector3(sx * 0.48f, 0f, sz * 0.48f),
+                                     new Vector3(0.08f, 1.04f, 0.08f), Materials.DarkWood);
+
+                    // The box is what you look at and reach into, not the batten on its corner.
+                    Object.Destroy(batten.GetComponent<Collider>());
+                }
+
+            var lid = Box(root, "Kistendeckel", new Vector3(2.3f, 0.78f, 0.36f),
+                          new Vector3(0.9f, 0.06f, 0.7f), Materials.Planks);
+            lid.transform.localRotation = Quaternion.Euler(-64f, 0f, 0f);
+            Object.Destroy(lid.GetComponent<Collider>());
 
             // Whoever is paid to fetch has to know where the box stands, and the world is what
             // decides that, not the core.
@@ -117,6 +410,158 @@ namespace WoodWorkshop.Game
 
             // Something to pick up on the first run.
             ItemFactory.SpawnOnGround(new ItemKey("log", "spruce"), new Vector3(1.4f, 0.4f, -1.8f), root);
+        }
+
+        /// <summary>
+        /// What the workbench is made of, under the slab that the game already uses as the
+        /// bench: four legs, an apron, a vise at the left end and a drawer under the top.
+        /// </summary>
+        static void Bench(Transform root)
+        {
+            var at = new Vector3(0f, 0f, 2.4f);
+
+            foreach (var sx in new[] { -1f, 1f })
+                foreach (var sz in new[] { -1f, 1f })
+                {
+                    Box(root, "Bankbein", at + new Vector3(sx * 1.08f, 0.22f, sz * 0.32f),
+                        new Vector3(0.12f, 0.44f, 0.12f), Materials.DarkWood);
+                }
+
+            Box(root, "Bankzarge", at + new Vector3(0f, 0.44f, -0.3f), new Vector3(2.1f, 0.14f, 0.08f),
+                Materials.DarkWood);
+
+            Box(root, "Schublade", at + new Vector3(0.5f, 0.68f, -0.38f), new Vector3(0.8f, 0.22f, 0.06f),
+                Materials.Planks);
+
+            Box(root, "Griff", at + new Vector3(0.5f, 0.68f, -0.44f), new Vector3(0.3f, 0.04f, 0.05f),
+                Materials.Metal);
+
+            // The vise at the end of the bench.
+            Box(root, "Schraubstock", at + new Vector3(-1.1f, 0.78f, -0.2f),
+                new Vector3(0.3f, 0.2f, 0.24f), Materials.Metal);
+
+            Cylinder(root, "Spindel", at + new Vector3(-1.34f, 0.78f, -0.2f),
+                     new Vector3(0.05f, 0.14f, 0.05f), Materials.Metal)
+                .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        }
+
+        /// <summary>
+        /// Tools hanging on the board: a saw, two chisels, a hammer, a square. Shapes only,
+        /// read from two metres away, which is as close as anybody gets to a wall.
+        /// </summary>
+        static void Tools(Transform board)
+        {
+            // The board lies flat against the wall, so what hangs on it is thin in x.
+            Box(board, "Saege Blatt", new Vector3(1.2f, 0.2f, -0.28f), new Vector3(0.3f, 0.18f, 0.5f),
+                Materials.Metal);
+
+            Box(board, "Saege Griff", new Vector3(1.2f, 0.06f, 0.08f), new Vector3(0.3f, 0.1f, 0.12f),
+                Materials.DarkWood);
+
+            for (int i = 0; i < 2; i++)
+            {
+                Box(board, "Stechbeitel " + i, new Vector3(1.2f, -0.12f, -0.2f + i * 0.16f),
+                    new Vector3(0.22f, 0.26f, 0.035f), Materials.Metal);
+
+                Box(board, "Beitelgriff " + i, new Vector3(1.2f, -0.3f, -0.2f + i * 0.16f),
+                    new Vector3(0.26f, 0.14f, 0.055f), Materials.DarkWood);
+            }
+
+            Box(board, "Hammer Kopf", new Vector3(1.2f, 0.32f, 0.3f), new Vector3(0.3f, 0.07f, 0.13f),
+                Materials.Metal);
+
+            Box(board, "Hammer Stiel", new Vector3(1.2f, 0.08f, 0.3f), new Vector3(0.24f, 0.3f, 0.05f),
+                Materials.Wood);
+
+            Box(board, "Winkel", new Vector3(1.2f, -0.3f, 0.34f), new Vector3(0.2f, 0.04f, 0.3f),
+                Materials.Metal);
+
+            Box(board, "Winkel Schenkel", new Vector3(1.2f, -0.18f, 0.46f), new Vector3(0.2f, 0.3f, 0.04f),
+                Materials.Metal);
+        }
+
+        /// <summary>
+        /// What a room has and a box does not: boards along the foot of the walls, beams under
+        /// the ceiling, and a floor that is not one grey sheet.
+        /// </summary>
+        static void Trim(Transform root)
+        {
+            float half = HallHalf - 0.04f;
+
+            foreach (var side in new[] { 1f, -1f })
+            {
+                Box(root, "Sockel Nord Sued " + side, new Vector3(0f, 0.45f, half * side),
+                    new Vector3(6.3f, 0.9f, 0.06f), Materials.Planks);
+
+                Box(root, "Sockel Ost West " + side, new Vector3(half * side, 0.45f, 0f),
+                    new Vector3(0.06f, 0.9f, 6.3f), Materials.Planks);
+
+                Box(root, "Leiste Nord Sued " + side, new Vector3(0f, 0.93f, half * side),
+                    new Vector3(6.3f, 0.06f, 0.1f), Materials.DarkWood);
+
+                Box(root, "Leiste Ost West " + side, new Vector3(half * side, 0.93f, 0f),
+                    new Vector3(0.1f, 0.06f, 6.3f), Materials.DarkWood);
+            }
+
+            // Beams across the room, which is what holds the roof up and what you look at
+            // when you stand under it.
+            for (int i = -2; i <= 2; i++)
+            {
+                Box(root, "Balken " + i, new Vector3(0f, WallHeight - 0.12f, i * 1.3f),
+                    new Vector3(6.3f, 0.18f, 0.16f), Materials.DarkWood);
+            }
+        }
+
+        /// <summary>
+        /// The things nobody buys and every workshop has: a broom, a bin, a stack of offcuts,
+        /// a bucket, shavings that never get swept up.
+        /// </summary>
+        static void Clutter(Transform root)
+        {
+            var stick = Box(root, "Besenstiel", new Vector3(-2.86f, 0.8f, -2.75f),
+                            new Vector3(0.05f, 1.6f, 0.05f), Materials.Wood);
+            stick.transform.localRotation = Quaternion.Euler(-10f, 0f, -6f);
+
+            Box(stick.transform, "Besen", new Vector3(0f, -0.52f, 0f), new Vector3(1.2f, 0.12f, 4f),
+                Materials.DarkWood);
+
+            Cylinder(root, "Tonne", new Vector3(2.75f, 0.3f, 2.6f), new Vector3(0.5f, 0.3f, 0.5f),
+                     Materials.Metal);
+
+            Cylinder(root, "Eimer", new Vector3(-2.45f, 0.12f, -2.85f), new Vector3(0.3f, 0.12f, 0.3f),
+                     Materials.Flat("eimer", new Color(0.25f, 0.42f, 0.55f)));
+
+            // A stack of offcuts under the bench.
+            for (int i = 0; i < 5; i++)
+            {
+                var cut = Box(root, "Verschnitt " + i, new Vector3(-0.9f + i * 0.02f, 0.04f + i * 0.07f, 2.5f),
+                              new Vector3(0.9f, 0.07f, 0.16f), Materials.Wood);
+
+                cut.transform.localRotation = Quaternion.Euler(0f, i * 4f - 8f, 0f);
+            }
+
+            // Shavings, in three small heaps of curls rather than sheets of paper.
+            var shaving = Materials.Flat("spaene", new Color(0.86f, 0.74f, 0.52f));
+
+            for (int heap = 0; heap < 3; heap++)
+            {
+                float hx = -2.3f + heap * 2.2f;
+                float hz = heap == 1 ? -2.4f : -1.1f;
+
+                for (int i = 0; i < 9; i++)
+                {
+                    float turn = (heap * 9 + i) * 47f;
+                    float reach = 0.06f + (i % 4) * 0.07f;
+
+                    var curl = Box(root, "Span " + heap + " " + i,
+                                   new Vector3(hx + Mathf.Cos(turn) * reach, 0.012f,
+                                               hz + Mathf.Sin(turn) * reach),
+                                   new Vector3(0.11f, 0.02f, 0.03f), shaving);
+
+                    curl.transform.localRotation = Quaternion.Euler(0f, turn * 2f, 0f);
+                    Object.Destroy(curl.GetComponent<Collider>());
+                }
+            }
         }
 
         /// <summary>
@@ -134,6 +579,26 @@ namespace WoodWorkshop.Game
             var spindle = Cylinder(root, "Spindel", at + new Vector3(0f, 0.55f, 0f),
                                    new Vector3(0.12f, 0.8f, 0.12f), Materials.Metal);
             spindle.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+
+            // The bench the lathe stands on, and the head and tail the work turns between.
+            foreach (var sz in new[] { -1f, 1f })
+            {
+                Box(root, name + " Fuss", at + new Vector3(0f, -0.2f, sz * 0.8f),
+                    new Vector3(0.5f, 0.4f, 0.16f), Materials.DarkWood);
+            }
+
+            Box(root, name + " Spindelstock", at + new Vector3(0f, 0.62f, -0.78f),
+                new Vector3(0.44f, 0.44f, 0.34f), Materials.Metal);
+
+            Box(root, name + " Reitstock", at + new Vector3(0f, 0.58f, 0.8f),
+                new Vector3(0.36f, 0.36f, 0.26f), Materials.Metal);
+
+            Box(root, name + " Auflage", at + new Vector3(0.26f, 0.5f, 0f),
+                new Vector3(0.08f, 0.1f, 0.9f), Materials.Metal);
+
+            Cylinder(root, name + " Handrad", at + new Vector3(0f, 0.58f, 1f),
+                     new Vector3(0.22f, 0.03f, 0.22f), Materials.Metal)
+                .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
             return turning;
         }
@@ -270,13 +735,106 @@ namespace WoodWorkshop.Game
             var stand = Box(root, "Sales stand", new Vector3(0f, 0.5f, -5.6f), new Vector3(2.4f, 1.0f, 0.8f), Materials.Wood);
             stand.AddComponent<SalesStand>();
 
-            Box(root, "Standdach", new Vector3(0f, 2.3f, -5.6f), new Vector3(2.8f, 0.1f, 1.4f), Materials.Cloth);
-            Box(root, "Pfosten links", new Vector3(-1.3f, 1.15f, -5.6f), new Vector3(0.1f, 2.3f, 0.1f), Materials.DarkWood);
-            Box(root, "Pfosten rechts", new Vector3(1.3f, 1.15f, -5.6f), new Vector3(0.1f, 2.3f, 0.1f), Materials.DarkWood);
+            // A striped awning on a slope, held up by two posts with braces. A flat slab over
+            // a market stall looks like a bus shelter.
+            var awning = Box(root, "Standdach", new Vector3(0f, 2.26f, -5.75f),
+                             new Vector3(3.0f, 0.08f, 1.7f), Materials.Awning);
+            awning.transform.localRotation = Quaternion.Euler(-14f, 0f, 0f);
+
+            Box(root, "Standkante", new Vector3(0f, 2.06f, -6.55f), new Vector3(3.0f, 0.12f, 0.06f),
+                Materials.DarkWood);
+
+            foreach (var side in new[] { -1f, 1f })
+            {
+                Box(root, "Pfosten " + side, new Vector3(1.4f * side, 1.15f, -5.6f),
+                    new Vector3(0.12f, 2.3f, 0.12f), Materials.DarkWood);
+
+                var brace = Box(root, "Strebe " + side, new Vector3(1.15f * side, 1.9f, -5.6f),
+                                new Vector3(0.6f, 0.08f, 0.08f), Materials.DarkWood);
+
+                brace.transform.localRotation = Quaternion.Euler(0f, 0f, 42f * side);
+            }
+
+            // A board across the front of the stand, so it has a counter and not an edge.
+            Box(root, "Theke", new Vector3(0f, 1.04f, -6.05f), new Vector3(2.6f, 0.08f, 0.5f),
+                Materials.Floorboards);
+
+            Props(root);
 
             ItemFactory.SpawnOnGround(new ItemKey("log", "spruce"), new Vector3(-2.6f, 0.4f, -7.5f), root);
             ItemFactory.SpawnOnGround(new ItemKey("log", "pine"), new Vector3(-2.0f, 0.4f, -8.2f), root);
             ItemFactory.SpawnOnGround(new ItemKey("log", "beech"), new Vector3(2.4f, 0.4f, -7.8f), root);
+        }
+
+        /// <summary>
+        /// The yard: a stack of logs waiting to be cut, a fence along the road, a bench, a
+        /// barrel of rain water. None of it does anything, all of it says somebody works here.
+        /// </summary>
+        static void Props(Transform root)
+        {
+            var yard = new GameObject("Hof").transform;
+            yard.SetParent(root, false);
+
+            // A stack of logs, three rows, each row set back a little.
+            for (int row = 0; row < 3; row++)
+                for (int i = 0; i < 4 - row; i++)
+                {
+                    float x = -5.4f + row * 0.22f + i * 0.46f;
+                    float y = 0.22f + row * 0.4f;
+
+                    var log = Meshes.Shape(yard, "Stapel " + row + " " + i, Meshes.Trunk(0.88f),
+                                           new Vector3(x, y, -4.2f), new Vector3(0.44f, 2.4f, 0.44f),
+                                           Materials.Bark);
+
+                    log.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                }
+
+            Box(yard, "Stapelpfosten links", new Vector3(-5.7f, 0.6f, -4.2f),
+                new Vector3(0.1f, 1.2f, 0.1f), Materials.DarkWood);
+
+            Box(yard, "Stapelpfosten rechts", new Vector3(-3.6f, 0.6f, -4.2f),
+                new Vector3(0.1f, 1.2f, 0.1f), Materials.DarkWood);
+
+            // A fence along the road, with a gap where the drive runs through.
+            for (int i = -9; i <= 9; i++)
+            {
+                if (Mathf.Abs(i) < 3) continue;
+
+                Box(yard, "Zaunpfahl " + i, new Vector3(i * 1.2f, 0.5f, -9.5f),
+                    new Vector3(0.1f, 1.0f, 0.1f), Materials.DarkWood);
+            }
+
+            foreach (var side in new[] { -1f, 1f })
+                foreach (var up in new[] { 0.4f, 0.8f })
+                {
+                    Box(yard, "Zaunlatte " + side + " " + up, new Vector3(side * 7.2f, up, -9.5f),
+                        new Vector3(7.2f, 0.08f, 0.05f), Materials.Planks);
+                }
+
+            // A bench by the door, where you sit when the dust settles.
+            Box(yard, "Bank", new Vector3(-2.6f, 0.44f, -3.4f), new Vector3(1.6f, 0.08f, 0.4f),
+                Materials.Floorboards);
+
+            foreach (var side in new[] { -1f, 1f })
+                Box(yard, "Bankbein " + side, new Vector3(-2.6f + side * 0.6f, 0.2f, -3.4f),
+                    new Vector3(0.1f, 0.4f, 0.36f), Materials.DarkWood);
+
+            // A rain barrel under the downpipe.
+            Cylinder(yard, "Regentonne", new Vector3(3.1f, 0.4f, -3.2f), new Vector3(0.7f, 0.4f, 0.7f),
+                     Materials.Planks);
+
+            Cylinder(yard, "Tonnenreif", new Vector3(3.1f, 0.62f, -3.2f), new Vector3(0.74f, 0.03f, 0.74f),
+                     Materials.Metal);
+
+            // A sawhorse with a board over it, left out overnight.
+            foreach (var side in new[] { -1f, 1f })
+            {
+                Box(yard, "Bock " + side, new Vector3(2.0f + side * 0.5f, 0.3f, -6.8f),
+                    new Vector3(0.1f, 0.6f, 0.5f), Materials.Wood);
+            }
+
+            Box(yard, "Brett auf dem Bock", new Vector3(2.0f, 0.64f, -6.8f),
+                new Vector3(1.8f, 0.05f, 0.3f), Materials.Floorboards);
         }
 
         /// <summary>
@@ -295,20 +853,38 @@ namespace WoodWorkshop.Game
             Box(ramp, "Bed", new Vector3(4.6f, 0.45f, -4.2f), new Vector3(2.4f, 0.9f, 1.8f),
                 Materials.Concrete);
 
-            Box(ramp, "Edge", new Vector3(4.6f, 0.94f, -5.05f), new Vector3(2.4f, 0.08f, 0.12f),
-                Materials.Metal);
+            // A rubber bumper along the edge, where a lorry backs up to it.
+            Box(ramp, "Edge", new Vector3(4.6f, 0.86f, -5.08f), new Vector3(2.4f, 0.16f, 0.1f),
+                Materials.Flat("puffer", new Color(0.16f, 0.16f, 0.17f)));
 
-            Box(ramp, "Post left", new Vector3(3.5f, 1.4f, -4.2f), new Vector3(0.12f, 1.0f, 0.12f),
-                Materials.Metal);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                Box(ramp, "Post " + side, new Vector3(4.6f + side * 1.1f, 1.45f, -4.2f),
+                    new Vector3(0.12f, 1.1f, 0.12f), Materials.DarkWood);
 
-            Box(ramp, "Post right", new Vector3(5.7f, 1.4f, -4.2f), new Vector3(0.12f, 1.0f, 0.12f),
-                Materials.Metal);
+                var brace = Box(ramp, "Kopfband " + side, new Vector3(4.6f + side * 0.86f, 1.88f, -4.2f),
+                                new Vector3(0.56f, 0.08f, 0.08f), Materials.DarkWood);
 
-            Box(ramp, "Roof", new Vector3(4.6f, 1.95f, -4.2f), new Vector3(2.6f, 0.08f, 2.0f),
-                Materials.Metal);
+                brace.transform.localRotation = Quaternion.Euler(0f, 0f, 40f * side);
+            }
 
-            var spot = Box(ramp, "Spot", new Vector3(4.6f, 1.0f, -4.2f), new Vector3(2.2f, 0.12f, 1.6f),
-                           Materials.DarkWood);
+            // A sheet roof on a slope, so the rain runs off the front and not onto the crates.
+            var roof = Box(ramp, "Roof", new Vector3(4.6f, 2.08f, -4.3f), new Vector3(2.9f, 0.08f, 2.3f),
+                           Materials.Sheet);
+            roof.transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
+
+            Box(ramp, "Pfette", new Vector3(4.6f, 1.98f, -4.2f), new Vector3(2.6f, 0.12f, 0.12f),
+                Materials.DarkWood);
+
+            // Pallets on the deck, which is what the goods actually stand on.
+            for (int i = 0; i < 2; i++)
+            {
+                Box(ramp, "Palette " + i, new Vector3(4.0f + i * 1.2f, 0.96f, -4.2f),
+                    new Vector3(1.0f, 0.1f, 1.0f), Materials.Planks);
+            }
+
+            var spot = Box(ramp, "Spot", new Vector3(4.6f, 1.04f, -4.2f), new Vector3(2.2f, 0.06f, 1.6f),
+                           Materials.Floorboards);
 
             spot.AddComponent<ShippingRamp>();
         }
@@ -401,6 +977,64 @@ namespace WoodWorkshop.Game
                     planted++;
                 }
             }
+
+            Undergrowth(forest);
+        }
+
+        /// <summary>
+        /// What grows between the trees: bushes, stumps left from an earlier felling, and a
+        /// band of trees far out so the meadow ends in a wood and not in nothing.
+        /// </summary>
+        static void Undergrowth(Transform forest)
+        {
+            var low = new GameObject("Unterholz").transform;
+            low.SetParent(forest, false);
+
+            for (int i = 0; i < 70; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(11f, 40f);
+
+                var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                if (at.z < 0f && Mathf.Abs(at.x) < 7f && at.z > -13f) continue;
+
+                float wide = Random.Range(0.8f, 1.8f);
+
+                var bush = Meshes.Shape(low, "Busch", Meshes.Lump(200 + i, 0.3f),
+                                        at + new Vector3(0f, wide * 0.3f, 0f),
+                                        new Vector3(wide, wide * 0.7f, wide),
+                                        i % 3 == 0 ? Materials.Needles : Materials.Leaves);
+
+                Object.Destroy(bush.GetComponent<Collider>());
+            }
+
+            for (int i = 0; i < 14; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(13f, 34f);
+
+                Meshes.Shape(low, "Stumpf",
+                             Meshes.Trunk(0.9f),
+                             new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance),
+                             new Vector3(0.5f, 0.4f, 0.5f), Materials.Bark);
+            }
+
+            // The far wood: a ring of crowns with no trunks under them, which at that distance
+            // nobody can tell from a forest and which costs almost nothing.
+            for (int i = 0; i < 80; i++)
+            {
+                float angle = i / 80f * Mathf.PI * 2f + Random.Range(-0.03f, 0.03f);
+                float distance = Random.Range(52f, 64f);
+                float tall = Random.Range(5f, 9f);
+
+                var crown = Meshes.Shape(low, "Fernwald", Meshes.Lump(300 + i, 0.22f),
+                                         new Vector3(Mathf.Cos(angle) * distance, tall * 0.6f,
+                                                     Mathf.Sin(angle) * distance),
+                                         new Vector3(tall, tall * 0.9f, tall),
+                                         i % 2 == 0 ? Materials.Needles : Materials.Leaves);
+
+                Object.Destroy(crown.GetComponent<Collider>());
+            }
         }
 
         /// <summary>
@@ -414,10 +1048,63 @@ namespace WoodWorkshop.Game
             tree.SetParent(forest, false);
             tree.localPosition = at;
 
-            Cylinder(tree, "Stamm", new Vector3(0f, height / 2f, 0f),
-                new Vector3(0.45f, height / 2f, 0.45f), Materials.DarkWood);
-            Sphere(tree, "Krone", new Vector3(0f, height + 0.6f, 0f),
-                Vector3.one * Random.Range(3f, 4.6f), Materials.Leaves);
+            // A trunk that is thinner at the top, bark on it, and a crown of two or three
+            // lumps instead of one ball: that is the difference between a tree and a lollipop.
+            float thick = Random.Range(0.34f, 0.52f);
+            bool needles = woodId == "spruce" || woodId == "pine";
+
+            Meshes.Shape(tree, "Stamm", Meshes.Trunk(0.55f), Vector3.zero,
+                         new Vector3(thick, height, thick), Materials.Bark);
+
+            var leaf = needles ? Materials.Needles : Materials.Leaves;
+
+            if (needles)
+            {
+                // A fir: four skirts of branches, each one narrower than the one below, which
+                // is the whole shape of a conifer and nothing a ball can do.
+                for (int i = 0; i < 4; i++)
+                {
+                    float up = height * (0.34f + i * 0.2f);
+                    float wide = Random.Range(2.6f, 3.2f) * (1f - i * 0.22f);
+                    float tall = height * 0.3f;
+
+                    Meshes.Shape(tree, "Krone " + i, Meshes.Cone(),
+                                 new Vector3(0f, up, 0f),
+                                 new Vector3(wide, tall, wide), leaf);
+                }
+            }
+            else
+            {
+                int lumps = Random.Range(2, 4);
+                for (int i = 0; i < lumps; i++)
+                {
+                    float wide = Random.Range(2.2f, 3.2f);
+
+                    Meshes.Shape(tree, "Krone " + i, Meshes.Lump(_treeNumber * 7 + i),
+                                 new Vector3(Random.Range(-0.7f, 0.7f),
+                                             height + Random.Range(-0.2f, 0.9f),
+                                             Random.Range(-0.7f, 0.7f)),
+                                 new Vector3(wide, wide * Random.Range(0.72f, 0.95f), wide), leaf);
+                }
+
+                // A branch or two, so the crown has something to sit on.
+                for (int i = 0; i < 2; i++)
+                {
+                    float turn = Random.Range(0f, 360f);
+                    float up = height * Random.Range(0.6f, 0.8f);
+
+                    var branch = Meshes.Shape(tree, "Ast " + i, Meshes.Trunk(0.4f),
+                                              new Vector3(0f, up, 0f),
+                                              new Vector3(thick * 0.4f, 1.4f, thick * 0.4f),
+                                              Materials.Bark);
+
+                    branch.transform.localRotation = Quaternion.Euler(0f, turn, Random.Range(38f, 58f));
+                }
+            }
+
+            // Nothing in a wood stands perfectly straight.
+            tree.localRotation = Quaternion.Euler(Random.Range(-3f, 3f), Random.Range(0f, 360f),
+                                                  Random.Range(-3f, 3f));
 
             var mark = tree.gameObject.AddComponent<TreeShape>();
             mark.Height = height;
@@ -468,6 +1155,10 @@ namespace WoodWorkshop.Game
             go.transform.localPosition = at;
             go.transform.localScale = size;
             go.GetComponent<Renderer>().sharedMaterial = material;
+
+            // How often the texture repeats is the thing's own business, and it travels on the
+            // renderer so every surface can share one material.
+            Materials.Tile(go, size);
             return go;
         }
     }

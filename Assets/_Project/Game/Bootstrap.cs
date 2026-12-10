@@ -81,12 +81,37 @@ namespace WoodWorkshop.Game
                 if (light.type == LightType.Directional) return;
 
             var go = new GameObject("Sonne");
-            go.transform.rotation = Quaternion.Euler(48f, 35f, 0f);
+
+            // Low enough in the sky that everything casts a shadow with a direction to it.
+            go.transform.rotation = Quaternion.Euler(38f, 28f, 0f);
+
             var sun = go.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 1.1f;
-            sun.color = new Color(1f, 0.96f, 0.9f);
+            sun.intensity = 1.25f;
+            sun.color = new Color(1f, 0.95f, 0.86f);
             sun.shadows = LightShadows.Soft;
+            sun.shadowBias = 0.03f;
+            sun.shadowNormalBias = 0.2f;
+
+            Air();
+        }
+
+        /// <summary>
+        /// The light that is not the sun: sky above, ground below, and a haze in the distance
+        /// so the far trees stand back instead of being cut out of paper.
+        /// </summary>
+        static void Air()
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.55f, 0.62f, 0.74f);
+            RenderSettings.ambientEquatorColor = new Color(0.44f, 0.46f, 0.44f);
+            RenderSettings.ambientGroundColor = new Color(0.26f, 0.26f, 0.22f);
+            RenderSettings.ambientIntensity = 1f;
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.011f;
+            RenderSettings.fogColor = new Color(0.73f, 0.79f, 0.86f);
         }
 
         static PlayerActor CreatePlayer(Transform parent, Vector3 spawn)
@@ -126,13 +151,13 @@ namespace WoodWorkshop.Game
             camera.nearClipPlane = 0.05f;
             camera.fieldOfView = 72f;
 
-            // Placeholder body. Enough to see that you have legs when you look down.
-            Visual(go.transform, PrimitiveType.Capsule, "Oberkoerper", new Vector3(0f, 1.02f, 0f),
-                new Vector3(0.42f, 0.4f, 0.3f), Materials.Cloth);
-            Visual(go.transform, PrimitiveType.Capsule, "Bein links", new Vector3(-0.12f, 0.38f, 0f),
-                new Vector3(0.2f, 0.4f, 0.2f), Materials.DarkWood);
-            Visual(go.transform, PrimitiveType.Capsule, "Bein rechts", new Vector3(0.12f, 0.38f, 0f),
-                new Vector3(0.2f, 0.4f, 0.2f), Materials.DarkWood);
+            // The same body the hired hands have, so looking down shows a person and not two
+            // capsules. The head stays off: the camera is in it.
+            var figure = Figure.Build(go.transform, "Koerper", Materials.Denim, Materials.Skin);
+            figure.Head.gameObject.SetActive(false);
+            controller.Body = figure;
+
+            // The arms you see in front of you belong to the camera, not to the body.
             Visual(head, PrimitiveType.Cube, "Arm links", new Vector3(-0.26f, -0.3f, 0.42f),
                 new Vector3(0.1f, 0.1f, 0.5f), Materials.Skin);
             Visual(head, PrimitiveType.Cube, "Arm rechts", new Vector3(0.26f, -0.3f, 0.42f),
@@ -170,6 +195,7 @@ namespace WoodWorkshop.Game
             go.transform.localPosition = at;
             go.transform.localScale = size;
             go.GetComponent<Renderer>().sharedMaterial = material;
+            Materials.Tile(go, size);
 
             // Visuals must never block the interaction ray or the character controller.
             var collider = go.GetComponent<Collider>();

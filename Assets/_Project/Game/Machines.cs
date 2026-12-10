@@ -106,21 +106,50 @@ namespace WoodWorkshop.Game
             float width = def.FootprintX > 0f ? def.FootprintX : 1f;
             float depth = def.FootprintZ > 0f ? def.FootprintZ : 1f;
 
-            var housing = WorldBuilder.Box(transform, "Gehaeuse", new Vector3(0f, 0.42f, 0f),
-                                          new Vector3(width, 0.84f, depth), Materials.Metal);
+            // A machine stands on legs with a cabinet between them, and the body is what the
+            // eye reads first, so it carries the colour when the machine is being carried.
+            var housing = WorldBuilder.Box(transform, "Gehaeuse", new Vector3(0f, 0.52f, 0f),
+                                          new Vector3(width * 0.86f, 0.62f, depth * 0.86f),
+                                          Materials.Metal);
             _body = housing.GetComponent<Renderer>();
+
+            for (int i = 0; i < 4; i++)
+            {
+                float lx = (i < 2 ? -1f : 1f) * (width / 2f - 0.07f);
+                float lz = (i % 2 == 0 ? -1f : 1f) * (depth / 2f - 0.07f);
+
+                WorldBuilder.Box(transform, "Bein " + i, new Vector3(lx, 0.22f, lz),
+                                 new Vector3(0.08f, 0.44f, 0.08f), Materials.Metal);
+            }
 
             WorldBuilder.Box(transform, "Tisch", new Vector3(0f, 0.88f, 0f),
                              new Vector3(width + 0.08f, 0.08f, depth + 0.08f), Materials.DarkWood);
+
+            // The motor hangs off the back, with a belt guard over it.
+            WorldBuilder.Cylinder(transform, "Motor", new Vector3(-width / 2f + 0.1f, 0.58f, depth / 2f - 0.04f),
+                                  new Vector3(0.2f, 0.12f, 0.2f), Materials.Metal)
+                        .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+
+            WorldBuilder.Box(transform, "Schalter", new Vector3(width / 2f - 0.06f, 0.72f, -depth / 2f + 0.14f),
+                             new Vector3(0.1f, 0.14f, 0.16f), Materials.Flat("schalter", new Color(0.8f, 0.2f, 0.16f)));
 
             // One part on top says what kind of machine this is. A saw gets the blade across
             // the table, a turning or sanding machine a drum along it, and everything after
             // that a closed lid, because a wax bath with a saw blade in it is a lie.
             if (def.Stage <= 4)
             {
-                var blade = WorldBuilder.Cylinder(transform, "Blatt", new Vector3(0f, 1.06f, 0f),
-                                                  new Vector3(0.5f, 0.02f, 0.5f), Materials.Metal);
+                var blade = WorldBuilder.Cylinder(transform, "Blatt", new Vector3(0f, 1.1f, 0f),
+                                                  new Vector3(0.52f, 0.015f, 0.52f), Materials.Metal);
                 blade.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                _turns = blade.transform;
+                _axis = Vector3.up;
+
+                // The guard over the blade and the fence a board is pushed along.
+                WorldBuilder.Box(transform, "Schutz", new Vector3(0f, 1.34f, 0f),
+                                 new Vector3(0.1f, 0.1f, 0.56f), Materials.Flat("schutz", new Color(0.85f, 0.6f, 0.2f)));
+
+                WorldBuilder.Box(transform, "Anschlag", new Vector3(0f, 1.0f, depth / 2f - 0.16f),
+                                 new Vector3(width, 0.1f, 0.06f), Materials.Metal);
             }
             else if (def.Stage <= 7)
             {
@@ -128,12 +157,27 @@ namespace WoodWorkshop.Game
                                                  new Vector3(0.22f, width / 2.4f, 0.22f),
                                                  Materials.DarkWood);
                 drum.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                _turns = drum.transform;
+                _axis = Vector3.up;
+
+                WorldBuilder.Box(transform, "Auflage", new Vector3(0f, 0.98f, -depth / 2f + 0.12f),
+                                 new Vector3(width * 0.8f, 0.06f, 0.12f), Materials.Metal);
             }
             else
             {
                 WorldBuilder.Box(transform, "Deckel", new Vector3(0f, 1.0f, 0f),
                                  new Vector3(width * 0.7f, 0.16f, depth * 0.7f), Materials.Metal);
+
+                var wheel = WorldBuilder.Cylinder(transform, "Handrad", new Vector3(width / 2f - 0.02f, 1.0f, 0f),
+                                                  new Vector3(0.22f, 0.03f, 0.22f), Materials.Metal);
+                wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                _turns = wheel.transform;
+                _axis = Vector3.up;
             }
+
+            // The extraction hose, which is what tells a workshop from a garage.
+            WorldBuilder.Cylinder(transform, "Absaugung", new Vector3(width / 2f - 0.1f, 0.5f, depth / 2f + 0.06f),
+                                  new Vector3(0.14f, 0.26f, 0.14f), Materials.Flat("schlauch", new Color(0.3f, 0.3f, 0.32f)));
 
             var lamp = WorldBuilder.Box(transform, "Lampe", new Vector3(width / 2f - 0.12f, 1.0f, -depth / 2f),
                                         new Vector3(0.12f, 0.12f, 0.12f), Materials.Flat("lampe_aus", Color.gray));
@@ -142,6 +186,22 @@ namespace WoodWorkshop.Game
             // Nobody walks through a machine.
             var block = housing.GetComponent<Collider>();
             if (block != null) block.isTrigger = false;
+        }
+
+        Transform _turns;
+        Vector3 _axis = Vector3.up;
+
+        /// <summary>
+        /// Turns the blade, the drum or the wheel while the machine is running. Called by the
+        /// manager, which already walks every machine once a frame, so nothing here keeps an
+        /// Update of its own.
+        /// </summary>
+        public void Spin(float seconds)
+        {
+            if (_turns == null || Data == null) return;
+            if (Data.Stop != MachineStop.Runs) return;
+
+            _turns.Rotate(_axis, seconds * 900f, Space.Self);
         }
 
         /// <summary>
@@ -241,6 +301,10 @@ namespace WoodWorkshop.Game
 
             Haul(runtime);
             Paint();
+
+            // Anything that turns, turns here: one loop for all of them.
+            for (int i = 0; i < _bodies.Count; i++)
+                if (_bodies[i] != null) _bodies[i].Spin(Time.deltaTime);
         }
 
         // ---- bodies ---------------------------------------------------------------------

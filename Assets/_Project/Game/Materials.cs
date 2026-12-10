@@ -4,8 +4,12 @@ using UnityEngine;
 namespace WoodWorkshop.Game
 {
     /// <summary>
-    /// Placeholder materials built in code. Real wood and metal come from assets later, this only
-    /// has to tell the eye which thing is which.
+    /// Every surface in the workshop, built in code. The colour says what a thing is, the
+    /// texture out of <see cref="Textures"/> says what it is made of, and the tiling is set per
+    /// object so a six metre floor does not wear one stretched picture.
+    ///
+    /// Materials are shared. What differs per object is only the tiling, and that travels in a
+    /// property block on the renderer, which is cheap and needs no second material.
     /// </summary>
     public static class Materials
     {
@@ -46,24 +50,208 @@ namespace WoodWorkshop.Game
             return m;
         }
 
+        /// <summary>
+        /// A material with a texture on it. Same cache as the flat ones, so asking twice gives
+        /// the same material and not a second copy.
+        /// </summary>
+        public static Material Painted(string key, Texture2D texture, Color color,
+                                       float smoothness = 0.1f, float metallic = 0f)
+        {
+            Material m;
+            if (Cache.TryGetValue(key, out m) && m != null) return m;
+
+            m = new Material(Lit) { name = "WW_" + key };
+
+            // The texture already carries the colour, so the tint stays white: multiplying both
+            // would make everything twice as dark as it was drawn.
+            m.SetColor("_BaseColor", Color.white);
+            m.color = Color.white;
+
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", texture);
+            m.mainTexture = texture;
+
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+
+            Cache[key] = m;
+            return m;
+        }
+
+        /// <summary>
+        /// Says how often the texture repeats on this one object, out of how big it is. The two
+        /// largest sides decide it, because that is what a cube shows most of.
+        /// </summary>
+        public static void Tile(GameObject thing, Vector3 size, float perMetre = 1f)
+        {
+            if (thing == null) return;
+
+            var renderer = thing.GetComponent<Renderer>();
+            if (renderer == null) return;
+
+            float x = Mathf.Abs(size.x);
+            float y = Mathf.Abs(size.y);
+            float z = Mathf.Abs(size.z);
+
+            // Drop the smallest of the three: the thin side of a board shows almost nothing.
+            float smallest = Mathf.Min(x, Mathf.Min(y, z));
+            float first, second;
+
+            if (smallest == z) { first = x; second = y; }
+            else if (smallest == y) { first = x; second = z; }
+            else { first = z; second = y; }
+
+            float u = Mathf.Max(0.35f, first * perMetre);
+            float v = Mathf.Max(0.35f, second * perMetre);
+
+            var block = new MaterialPropertyBlock();
+            block.SetVector("_BaseMap_ST", new Vector4(u, v, 0f, 0f));
+            block.SetVector("_MainTex_ST", new Vector4(u, v, 0f, 0f));
+            renderer.SetPropertyBlock(block);
+        }
+
+        /// <summary>One wood out of the content files, with grain in its own colour.</summary>
         public static Material FromHex(string key, string hex)
         {
             Color color;
             if (!ColorUtility.TryParseHtmlString(hex, out color)) color = new Color(0.78f, 0.63f, 0.41f);
-            return Flat(key, color, 0.15f);
+
+            return Painted("hexwood_" + key, Textures.Wood(key, color, Seed(key)), color, 0.18f);
         }
 
-        public static Material Concrete => Flat("concrete", new Color(0.62f, 0.60f, 0.57f), 0.05f);
-        public static Material Plaster => Flat("plaster", new Color(0.86f, 0.84f, 0.79f), 0.05f);
-        public static Material Grass => Flat("grass", new Color(0.33f, 0.45f, 0.22f), 0.03f);
-        public static Material Metal => Flat("metal", new Color(0.55f, 0.57f, 0.60f), 0.65f, 0.9f);
-        public static Material Wood => Flat("wood", new Color(0.78f, 0.60f, 0.36f), 0.2f);
-        public static Material DarkWood => Flat("darkwood", new Color(0.45f, 0.31f, 0.18f), 0.2f);
-        public static Material Leaves => Flat("leaves", new Color(0.24f, 0.38f, 0.18f), 0.05f);
-        public static Material Cloth => Flat("cloth", new Color(0.26f, 0.35f, 0.47f), 0.05f);
+        /// <summary>A number out of a name, so every wood gets its own grain and keeps it.</summary>
+        static int Seed(string key)
+        {
+            int seed = 17;
+            for (int i = 0; i < key.Length; i++) seed = seed * 31 + key[i];
+
+            return seed & 0xfff;
+        }
+
+        public static Material Concrete =>
+            Painted("concrete", Textures.Concrete("hall", new Color(0.64f, 0.62f, 0.59f)), Color.white, 0.06f);
+
+        /// <summary>The slab in the yard: the same concrete, darker and dirtier for standing
+        /// out in the rain.</summary>
+        public static Material Weathered =>
+            Painted("weathered", Textures.Concrete("yard", new Color(0.47f, 0.46f, 0.43f)), Color.white, 0.04f);
+
+        public static Material Plaster =>
+            Painted("plaster", Textures.Plaster("wall", new Color(0.88f, 0.86f, 0.81f)), Color.white, 0.05f);
+
+        public static Material Grass =>
+            Painted("grass", Textures.Grass("meadow", new Color(0.36f, 0.48f, 0.23f)), Color.white, 0.03f);
+
+        public static Material Metal =>
+            Painted("metal", Textures.Metal("steel", new Color(0.58f, 0.60f, 0.63f)), Color.white, 0.55f, 0.85f);
+
+        /// <summary>Corrugated sheet, for a roof and for anything out in the weather.</summary>
+        public static Material Sheet =>
+            Painted("sheet", Textures.Sheet("roof", new Color(0.56f, 0.58f, 0.60f)), Color.white, 0.4f, 0.6f);
+
+        public static Material Wood =>
+            Painted("wood", Textures.Wood("pine", new Color(0.80f, 0.62f, 0.38f), 7), Color.white, 0.2f);
+
+        public static Material DarkWood =>
+            Painted("darkwood", Textures.Wood("dark", new Color(0.47f, 0.32f, 0.19f), 23), Color.white, 0.2f);
+
+        public static Material Bark =>
+            Painted("bark", Textures.Bark(new Color(0.42f, 0.33f, 0.25f)), Color.white, 0.05f);
+
+        public static Material Leaves =>
+            Painted("leaves", Textures.Leaves("broad", new Color(0.26f, 0.40f, 0.19f)), Color.white, 0.05f);
+
+        /// <summary>Needles are darker and bluer than leaves, which is most of what tells a
+        /// fir from a beech at fifty metres.</summary>
+        public static Material Needles =>
+            Painted("needles", Textures.Leaves("fir", new Color(0.21f, 0.35f, 0.22f)), Color.white, 0.05f);
+
+        public static Material Planks =>
+            Painted("planks", Textures.Planks("wall", new Color(0.66f, 0.48f, 0.30f)), Color.white, 0.12f);
+
+        public static Material Floorboards =>
+            Painted("floorboards", Textures.Planks("floor", new Color(0.72f, 0.54f, 0.33f), 8),
+                    Color.white, 0.18f);
+
+        public static Material Gravel =>
+            Painted("gravel", Textures.Gravel("yard", new Color(0.55f, 0.52f, 0.47f)), Color.white, 0.04f);
+
+        /// <summary>The awning over the stand: cloth in wide stripes, the way market stalls
+        /// have looked for two hundred years.</summary>
+        public static Material Awning =>
+            Painted("awning", Textures.Stripes(new Color(0.78f, 0.24f, 0.2f), new Color(0.92f, 0.9f, 0.84f)),
+                    Color.white, 0.05f);
+
+        public static Material Cloth =>
+            Painted("cloth", Textures.Cloth("blue", new Color(0.28f, 0.37f, 0.49f)), Color.white, 0.05f);
+
+        /// <summary>
+        /// Window glass. See through, a little green, and it does not take light from behind,
+        /// which is the cheap way to make a pane look like a pane.
+        /// </summary>
+        public static Material Glass
+        {
+            get
+            {
+                Material found;
+                if (Cache.TryGetValue("glass", out found) && found != null) return found;
+
+                var m = new Material(Lit) { name = "WW_glass" };
+
+                // Transparent, in the words the lit shader wants to hear.
+                m.SetFloat("_Surface", 1f);
+                m.SetFloat("_Blend", 0f);
+                m.SetFloat("_ZWrite", 0f);
+                m.SetFloat("_Smoothness", 0.92f);
+                m.SetFloat("_Metallic", 0.1f);
+                m.renderQueue = 3000;
+
+                m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                m.SetOverrideTag("RenderType", "Transparent");
+                m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+
+                var tint = new Color(0.78f, 0.86f, 0.86f, 0.28f);
+                m.SetColor("_BaseColor", tint);
+                m.color = tint;
+
+                Cache["glass"] = m;
+                return m;
+            }
+        }
+
+        /// <summary>A bulb, bright on its own so a lamp has something to look at.</summary>
+        public static Material Glow
+        {
+            get
+            {
+                Material found;
+                if (Cache.TryGetValue("glow", out found) && found != null) return found;
+
+                var m = new Material(Lit) { name = "WW_glow" };
+                var warm = new Color(1f, 0.95f, 0.82f);
+
+                m.SetColor("_BaseColor", warm);
+                m.color = warm;
+
+                if (m.HasProperty("_EmissionColor"))
+                {
+                    m.EnableKeyword("_EMISSION");
+                    m.SetColor("_EmissionColor", warm * 3.2f);
+                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                }
+
+                Cache["glow"] = m;
+                return m;
+            }
+        }
+
         public static Material Skin => Flat("skin", new Color(0.86f, 0.68f, 0.55f), 0.1f);
         public static Material Hair => Flat("hair", new Color(0.24f, 0.17f, 0.12f), 0.08f);
-        public static Material Denim => Flat("denim", new Color(0.22f, 0.28f, 0.40f), 0.05f);
-        public static Material Apron => Flat("apron", new Color(0.52f, 0.36f, 0.22f), 0.06f);
+
+        public static Material Denim =>
+            Painted("denim", Textures.Cloth("denim", new Color(0.24f, 0.30f, 0.42f)), Color.white, 0.05f);
+
+        public static Material Apron =>
+            Painted("apron", Textures.Cloth("apron", new Color(0.54f, 0.38f, 0.23f)), Color.white, 0.06f);
     }
 }

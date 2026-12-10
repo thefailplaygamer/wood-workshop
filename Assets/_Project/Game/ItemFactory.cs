@@ -141,6 +141,9 @@ namespace WoodWorkshop.Game
             go.transform.localRotation = turn ?? Quaternion.identity;
             go.transform.localScale = size;
             go.GetComponent<Renderer>().sharedMaterial = material;
+
+            // A dowel is a handspan long, so the grain has to be tighter on it than on a wall.
+            Materials.Tile(go, size, 3f);
         }
     }
 }
