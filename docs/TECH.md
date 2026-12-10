@@ -667,6 +667,41 @@ Playtest-Feedback aus dem Spiel heraus. Dazu Website und Presskit.
 
 Nicht dafür: Spielserver, Spielstände, Accountsystem. Das wäre laufendes Risiko ohne Gegenwert.
 
+## Oberflächen
+
+Es liegt keine einzige Bilddatei im Projekt. Jede Textur wird beim ersten Zugriff gerechnet und
+dann behalten, 256 mal 256 Pixel, in `Textures.cs`: Holz mit Jahresringen, Rinde, Beton, Putz,
+Gras, Blech, Bretter, Kies, Stoff, Laub. Das Rauschen darin wiederholt sich am Rand genau,
+deshalb sind alle Frequenzen ganze Zahlen. Ohne das sieht man jede Kachelgrenze.
+
+Ein Material gibt es pro Oberfläche, nicht pro Objekt. Wie oft sich die Textur auf einem Ding
+wiederholt, hängt von dessen Größe ab und steckt in einem `MaterialPropertyBlock` auf dem
+Renderer. So trägt ein sechs Meter langer Boden nicht ein einziges gestrecktes Bild, und
+trotzdem teilen sich alle Böden ein Material. `Materials.Tile` setzt das, und
+`WorldBuilder.Box` ruft es für jedes Teil selbst auf.
+
+Drei Formen kann ein Quader nicht: Giebel, verjüngter Stamm, Krone. Die liegen in `Meshes.cs`
+und werden einmal gebaut und geteilt, nicht einmal pro Baum.
+
+## Bewegung in der Welt
+
+Nichts davon hat ein eigenes `Update`. Die Maschinen dreht der Maschinen-Manager in der
+Schleife, die er ohnehin pro Bild läuft, die Bänder der Band-Manager. Das laufende Band ist eine
+Textur, deren Versatz wandert, keine bewegte Geometrie.
+
+Der Wind ist ein Manager für den ganzen Wald (`Wind.cs`). Er kippt nur Bäume in Kameranähe, jeder
+mit eigenem Takt aus seiner Position, und lässt einen Baum los, sobald er fällt. Zwei Dinge, die
+dieselbe Transform drehen, zerren sonst aneinander.
+
+Bilder ohne Editor: `PhotoTests` rendert fünf Ansichten der Werkstatt in Dateien. Der Test
+überspringt sich selbst, wenn Unity ohne Grafik läuft, und läuft im Tor deshalb nicht mit.
+
+```
+Unity.exe -batchmode -projectPath . -runTests -testPlatform PlayMode -testFilter PhotoTests
+```
+
+Im Spiel macht `foto` dasselbe für die aktuelle Ansicht.
+
 ## Performance
 
 Zielhardware GTX 1060 und Ryzen 5, 1080p, 60 Bilder pro Sekunde, mit zehn Spielern und

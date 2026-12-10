@@ -438,6 +438,14 @@ Meilensteine der Firma, gekauft wird nichts.
 Stil: stilisiert-realistisch. Echte PBR-Holztexturen, bei denen man Fichte von Eiche
 unterscheidet, dazu vereinfachte Formen, warmes Licht, Staub in der Luft, Späne auf dem Boden.
 
+Die Halle ist kein Kasten. Satteldach mit Überstand, Rinne und Fallrohr, Bretter um den Sockel,
+Fenster, durch die die Sonne auf den Boden fällt, Balken unter der Decke, zwei Lampen mit
+Schirm. Draußen ein Holzstapel, ein Zaun zur Straße, eine Bank neben der Tür, eine Regentonne
+unter dem Rohr. Nichts davon tut etwas, alles sagt, dass hier jemand arbeitet.
+
+Laufende Maschinen drehen ihr Blatt, Bänder ziehen sichtbar mit, Bäume stehen im Wind. Die
+Lehrlinge gehen zu Fuß durch die Halle und tragen, was sie holen.
+
 Der Sound trägt die halbe Befriedigung. Jede Maschine hat ihren eigenen Takt, eine laufende
 Fabrik muss nach etwas klingen. Mit dem Automatisierungsgrad wird es lauter, und damit bekommt
 der Gehörschutz seine Funktion.
