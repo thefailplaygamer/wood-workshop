@@ -86,6 +86,56 @@ namespace WoodWorkshop.Game
         public const string HireMark = "h:";
         public const string FireMark = "f:";
 
+        /// <summary>Marks building a collection point in a patch of wood.</summary>
+        public const string LandMark = "n:";
+
+        /// <summary>Marks putting a harvester on one.</summary>
+        public const string HarvestMark = "x:";
+
+        /// <summary>Builds a collection point out in the wood, if the right is there.</summary>
+        public static bool BuildLanding(string standId)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, LandMark + standId);
+                Notice = null;
+                return true;
+            }
+
+            string note;
+            bool built = runtime.Company.BuildLanding(standId, out note);
+
+            Notice = built ? Lang.T("shop.forest.built") : Lang.T(note);
+            if (built) WorldBuilder.Fit(runtime);
+
+            return built;
+        }
+
+        /// <summary>Puts a harvester on a collection point.</summary>
+        public static bool BuyHarvester(string standId)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, HarvestMark + standId);
+                Notice = null;
+                return true;
+            }
+
+            string note;
+            bool bought = runtime.Company.BuyHarvester(standId, out note);
+
+            Notice = bought ? Lang.T("shop.forest.harvester") : Lang.T(note);
+            if (bought) WorldBuilder.Fit(runtime);
+
+            return bought;
+        }
+
         /// <summary>
         /// Takes somebody on. They stand around until they are put at a machine, and the wage
         /// runs from the hour they start, not from the hour they are useful.

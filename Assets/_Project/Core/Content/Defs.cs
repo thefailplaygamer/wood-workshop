@@ -191,8 +191,11 @@ namespace WoodWorkshop.Core.Content
         public float Inner;
         public float Outer;
 
-        /// <summary>How many trees stand here.</summary>
+        /// <summary>How many trees stand here, over all the patches together.</summary>
         public int Trees = 10;
+
+        /// <summary>Into how many patches this band is broken.</summary>
+        public int Patches = 2;
 
         /// <summary>The woods that grow here, drawn one after another.</summary>
         public List<string> Woods = new List<string>();

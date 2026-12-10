@@ -958,31 +958,112 @@ namespace WoodWorkshop.Game
             Wind.Clear();
 
             var runtime = GameRuntime.Instance;
-            if (runtime == null) return;
+            if (runtime == null || runtime.Company == null) return;
 
-            foreach (var pair in runtime.Content.Sectors)
+            // The wood is laid out in the core, out of the seed, so every machine in the
+            // game agrees about where it stands. Here it only gets built.
+            var stands = runtime.Company.Forest.Stands;
+
+            for (int s = 0; s < stands.Count; s++)
             {
-                var sector = pair.Value;
-                if (sector.Woods.Count == 0) continue;
+                var stand = stands[s];
+                if (stand.Woods.Count == 0) continue;
 
                 int planted = 0;
-                for (int tries = 0; tries < sector.Trees * 6 && planted < sector.Trees; tries++)
+                for (int tries = 0; tries < stand.Trees * 6 && planted < stand.Trees; tries++)
                 {
                     float angle = Random.Range(0f, Mathf.PI * 2f);
-                    float distance = Random.Range(sector.Inner, sector.Outer);
-                    var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                    float away = stand.Radius * Mathf.Sqrt(Random.value);
+
+                    var at = new Vector3(stand.X + Mathf.Cos(angle) * away, 0f,
+                                         stand.Z + Mathf.Sin(angle) * away);
 
                     // The lane south of the yard stays clear, that is where the deliveries go.
                     if (at.z < 0f && Mathf.Abs(at.x) < 6f && at.z > -12f) continue;
 
-                    string wood = sector.Woods[planted % sector.Woods.Count];
-                    var tree = Tree(forest, at, Random.Range(4.5f, 7.5f), wood, sector.Id);
+                    string wood = stand.Woods[planted % stand.Woods.Count];
+                    var tree = Tree(forest, at, Random.Range(4.5f, 7.5f), wood, stand.SectorId,
+                                    stand.Id);
+
                     MakeFellable(tree);
                     planted++;
                 }
+
+                Landing(forest, stand);
             }
 
             Undergrowth(forest);
+        }
+
+        /// <summary>
+        /// The collection point in a patch of wood, if the firm has built one there. A frame
+        /// of beams with a floor, a post with a sign, and the harvester beside it once it is
+        /// bought. A belt may start here.
+        /// </summary>
+        static void Landing(Transform forest, Core.World.Stand stand)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || runtime.Company == null) return;
+
+            var landing = runtime.Company.Landings.Of(stand.Id);
+            if (landing == null) return;
+
+            var at = new Vector3(stand.X, 0f, stand.Z);
+
+            var place = new GameObject("Sammelplatz " + stand.Id).transform;
+            place.SetParent(forest, false);
+            place.localPosition = at;
+
+            Box(place, "Boden", new Vector3(0f, 0.08f, 0f), new Vector3(2.2f, 0.16f, 1.6f),
+                Materials.Floorboards);
+
+            foreach (var side in new[] { -1f, 1f })
+            {
+                Box(place, "Bord " + side, new Vector3(side * 1.05f, 0.34f, 0f),
+                    new Vector3(0.1f, 0.4f, 1.6f), Materials.Planks);
+            }
+
+            Box(place, "Rueckwand", new Vector3(0f, 0.34f, 0.75f), new Vector3(2.2f, 0.4f, 0.1f),
+                Materials.Planks);
+
+            var post = Box(place, "Pfosten", new Vector3(-1.2f, 0.8f, -0.8f),
+                           new Vector3(0.12f, 1.6f, 0.12f), Materials.DarkWood);
+
+            Box(post.transform, "Schild", new Vector3(0f, 0.4f, 0f), new Vector3(3.6f, 0.2f, 1.4f),
+                Materials.Sheet);
+
+            var spot = Box(place, "Platz", new Vector3(0f, 0.2f, 0f), new Vector3(2.0f, 0.1f, 1.4f),
+                           Materials.Floorboards);
+
+            var thing = spot.AddComponent<ForestLanding>();
+            thing.StandId = stand.Id;
+
+            if (!landing.Harvester) return;
+
+            // The harvester: a tracked machine with an arm, parked next to the landing.
+            var machine = new GameObject("Harvester").transform;
+            machine.SetParent(place, false);
+            machine.localPosition = new Vector3(2.6f, 0f, 0.4f);
+            machine.localRotation = Quaternion.Euler(0f, -35f, 0f);
+
+            Box(machine, "Kette links", new Vector3(-0.6f, 0.3f, 0f), new Vector3(0.4f, 0.6f, 2.6f),
+                Materials.Flat("kette", new Color(0.18f, 0.18f, 0.19f)));
+
+            Box(machine, "Kette rechts", new Vector3(0.6f, 0.3f, 0f), new Vector3(0.4f, 0.6f, 2.6f),
+                Materials.Flat("kette", new Color(0.18f, 0.18f, 0.19f)));
+
+            Box(machine, "Rumpf", new Vector3(0f, 0.9f, -0.2f), new Vector3(1.5f, 0.8f, 2.2f),
+                Materials.Flat("harvester", new Color(0.78f, 0.5f, 0.14f)));
+
+            Box(machine, "Kabine", new Vector3(0f, 1.6f, -0.7f), new Vector3(1.1f, 0.8f, 1.0f),
+                Materials.Glass);
+
+            var arm = Box(machine, "Ausleger", new Vector3(0f, 1.5f, 1.2f), new Vector3(0.25f, 0.25f, 2.6f),
+                          Materials.Flat("harvester", new Color(0.78f, 0.5f, 0.14f)));
+            arm.transform.localRotation = Quaternion.Euler(-22f, 0f, 0f);
+
+            Box(arm.transform, "Kopf", new Vector3(0f, 0f, 0.56f), new Vector3(2.4f, 2.4f, 0.3f),
+                Materials.Metal);
         }
 
         /// <summary>
@@ -1046,7 +1127,7 @@ namespace WoodWorkshop.Game
         /// smaller scale, which is why this stands on its own.
         /// </summary>
         public static Transform Tree(Transform forest, Vector3 at, float height, string woodId,
-                                     string sectorId = null)
+                                     string sectorId = null, string standId = null)
         {
             var tree = new GameObject("Baum").transform;
             tree.SetParent(forest, false);
@@ -1116,6 +1197,7 @@ namespace WoodWorkshop.Game
             mark.Height = height;
             mark.WoodId = woodId;
             if (!string.IsNullOrEmpty(sectorId)) mark.SectorId = sectorId;
+            if (!string.IsNullOrEmpty(standId)) mark.StandId = standId;
             return tree;
         }
 

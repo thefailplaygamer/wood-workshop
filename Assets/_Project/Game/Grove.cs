@@ -11,6 +11,9 @@ namespace WoodWorkshop.Game
 
         /// <summary>Which piece of forest this stands in, and whose right it needs.</summary>
         public string SectorId = "home";
+
+        /// <summary>The patch out of the laid out wood, for the landing that takes its logs.</summary>
+        public string StandId = "";
     }
 
     /// <summary>

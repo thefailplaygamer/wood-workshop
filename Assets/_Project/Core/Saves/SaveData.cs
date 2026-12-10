@@ -138,6 +138,15 @@ namespace WoodWorkshop.Core.Saves
         public int Pieces;
     }
 
+    /// <summary>One collection point out in the wood, with what lies on it.</summary>
+    public sealed class SavedLanding
+    {
+        public string Stand;
+        public bool Harvester;
+        public int Ticks;
+        public List<SavedStack> Store = new List<SavedStack>();
+    }
+
     public sealed class SaveData
     {
         public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
@@ -176,6 +185,11 @@ namespace WoodWorkshop.Core.Saves
 
         public long MarketRound;
         public List<SavedGlut> Market = new List<SavedGlut>();
+
+        /// <summary>The number the wood is laid out from.</summary>
+        public int WorldSeed = 1;
+
+        public List<SavedLanding> Landings = new List<SavedLanding>();
 
         public int Unpaid;
         public int HandsHired;

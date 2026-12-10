@@ -438,6 +438,19 @@ namespace WoodWorkshop.Game
                         break;
                     }
 
+                    // Somebody out in the wood loading up at a landing. It goes into their
+                    // pack, not into the host's.
+                    if (intent.Target != null && intent.Target.StartsWith(ForestLanding.LoadMark))
+                    {
+                        var who = Company.Crew.At(player) ?? Company.Crew.Me;
+
+                        ForestLanding.Load(Company,
+                                           intent.Target.Substring(ForestLanding.LoadMark.Length),
+                                           who.Pack, Company.LimitFor(who));
+                        _dirty = true;
+                        break;
+                    }
+
                     var thing = NetThings.Find(intent.Target) ?? LookingAt(avatar);
                     if (thing != null && thing.CanInteract(actor)) thing.Interact(actor);
                     _dirty = true;
@@ -527,6 +540,26 @@ namespace WoodWorkshop.Game
                         string bought;
                         company.TryBuyMachine(runtime.Content.Machine(kind), Game.Machines.Delivery.x,
                                               Game.Machines.Delivery.y, 0f, out bought);
+                        _dirty = true;
+                        break;
+                    }
+
+                    // Out in the wood: a collection point, and a harvester on it. Both are
+                    // bought for one patch, so the mark carries the patch.
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.LandMark))
+                    {
+                        string note;
+                        company.BuildLanding(intent.Target.Substring(Shop.LandMark.Length), out note);
+                        WorldBuilder.Fit(runtime);
+                        _dirty = true;
+                        break;
+                    }
+
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.HarvestMark))
+                    {
+                        string note;
+                        company.BuyHarvester(intent.Target.Substring(Shop.HarvestMark.Length), out note);
+                        WorldBuilder.Fit(runtime);
                         _dirty = true;
                         break;
                     }

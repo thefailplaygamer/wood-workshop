@@ -56,6 +56,23 @@ namespace WoodWorkshop.Core.Saves
             foreach (var pair in company.Market.Sold)
                 data.Market.Add(new SavedGlut { Item = pair.Key, Pieces = pair.Value });
 
+            data.WorldSeed = company.WorldSeed;
+
+            for (int i = 0; i < company.Landings.Count; i++)
+            {
+                var landing = company.Landings.At(i);
+
+                var saved = new SavedLanding
+                {
+                    Stand = landing.StandId,
+                    Harvester = landing.Harvester,
+                    Ticks = landing.Ticks
+                };
+
+                Write(saved.Store, landing.Store);
+                data.Landings.Add(saved);
+            }
+
             data.Unpaid = company.Unpaid;
             data.HandsHired = company.Hands.Hired;
 
@@ -292,6 +309,22 @@ namespace WoodWorkshop.Core.Saves
             if (data.Market != null)
                 foreach (var glut in data.Market)
                     company.Market.Adopt(glut.Item, glut.Pieces);
+
+            // The seed first: everything about the wood hangs off it, and a landing without
+            // its patch would be a box standing in a field.
+            company.Reseed(data.WorldSeed > 0 ? data.WorldSeed : 1);
+            company.Landings.Clear();
+
+            foreach (var saved in data.Landings)
+            {
+                if (string.IsNullOrEmpty(saved.Stand)) continue;
+
+                var landing = company.Landings.Add(saved.Stand, content);
+                landing.Harvester = saved.Harvester;
+                landing.Ticks = saved.Ticks;
+
+                Read(landing.Store, saved.Store);
+            }
 
             company.Unpaid = data.Unpaid;
             company.Hands.Clear();

@@ -37,6 +37,8 @@ namespace WoodWorkshop.Net
             writer.Int(company.Shipped);
             writer.Long(company.ShippedCents);
 
+            WriteForest(company, writer);
+
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
             for (int i = 0; i < crew.Count; i++)
@@ -81,6 +83,8 @@ namespace WoodWorkshop.Net
             ReadInventory(company.Ramp, reader);
             company.Shipped = reader.Int();
             company.ShippedCents = reader.Long();
+
+            ReadForest(company, reader);
 
             int count = reader.Byte();
             var members = new List<CrewMember>();
@@ -301,6 +305,51 @@ namespace WoodWorkshop.Net
         /// What the trade has had enough of. The prices themselves come out of the clock, which
         /// both sides have, so only the piles have to travel.
         /// </summary>
+        /// <summary>
+        /// The wood: the seed it was laid out from, and every collection point in it. Without
+        /// the seed a guest would stand in a different forest, and a landing would be a box in
+        /// a field.
+        /// </summary>
+        static void WriteForest(CompanyState company, NetWriter writer)
+        {
+            writer.Int(company.WorldSeed);
+
+            int count = company.Landings.Count < 60 ? company.Landings.Count : 60;
+            writer.Byte((byte)count);
+
+            for (int i = 0; i < count; i++)
+            {
+                var landing = company.Landings.At(i);
+
+                writer.Text(landing.StandId);
+                writer.Byte((byte)(landing.Harvester ? 1 : 0));
+                writer.Int(landing.Ticks);
+
+                WriteInventory(landing.Store, writer);
+            }
+        }
+
+        static void ReadForest(CompanyState company, NetReader reader)
+        {
+            int seed = reader.Int();
+            if (seed != company.WorldSeed) company.Reseed(seed);
+
+            int count = reader.Byte();
+
+            for (int i = 0; i < count; i++)
+            {
+                string standId = reader.Text();
+                bool harvester = reader.Byte() != 0;
+                int ticks = reader.Int();
+
+                var landing = company.Landings.Add(standId, company.Content);
+                landing.Harvester = harvester;
+                landing.Ticks = ticks;
+
+                ReadInventory(landing.Store, reader);
+            }
+        }
+
         static void WriteMarket(CompanyState company, NetWriter writer)
         {
             writer.Long(company.Market.Round);

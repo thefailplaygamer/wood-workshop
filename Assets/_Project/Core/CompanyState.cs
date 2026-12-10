@@ -441,6 +441,94 @@ namespace WoodWorkshop.Core
             }
         }
 
+        // ---- the wood ----------------------------------------------------------------
+
+        /// <summary>
+        /// The number the forest is laid out from. It is in the save and goes over the wire,
+        /// so host and guests stand in the same wood.
+        /// </summary>
+        public int WorldSeed = 1;
+
+        World.Forest _forest;
+        int _forestFrom = int.MinValue;
+
+        /// <summary>
+        /// Where the wood stands. Laid out once per seed and then kept, because the layout is
+        /// asked for every time a tree is felled or a landing is placed.
+        /// </summary>
+        public World.Forest Forest
+        {
+            get
+            {
+                if (_forest == null || _forestFrom != WorldSeed)
+                {
+                    _forest = World.Forest.Lay(WorldSeed, _content);
+                    _forestFrom = WorldSeed;
+                }
+
+                return _forest;
+            }
+        }
+
+        /// <summary>The collection points out in the wood, and the harvesters on them.</summary>
+        public readonly Production.Forestry Landings = new Production.Forestry();
+
+        /// <summary>
+        /// Builds a collection point in one patch. Needs the right over that piece of wood,
+        /// because a box in somebody else's forest is still somebody else's forest.
+        /// </summary>
+        public bool BuildLanding(string standId, out string note)
+        {
+            note = "";
+
+            var stand = Forest.Of(standId);
+            if (stand == null) { note = "forest.nostand"; return false; }
+
+            if (!string.IsNullOrEmpty(stand.Right) && !IsUnlocked(stand.Right))
+            {
+                note = "forest.noright";
+                return false;
+            }
+
+            if (Landings.Of(standId) != null) { note = "forest.hasland"; return false; }
+
+            var def = _content != null ? _content.Upgrade(Production.Forestry.LandingUpgrade) : null;
+            long price = def != null ? def.PriceCents : 6000L;
+
+            if (!Wallet.TrySpend(new Money(price))) { note = "forest.poor"; return false; }
+
+            Landings.Add(standId, _content);
+            return true;
+        }
+
+        /// <summary>
+        /// Puts a harvester on a collection point. From here the wood comes in by itself, and
+        /// that is the end of the chain the whole milestone is about.
+        /// </summary>
+        public bool BuyHarvester(string standId, out string note)
+        {
+            note = "";
+
+            var landing = Landings.Of(standId);
+            if (landing == null) { note = "forest.noland"; return false; }
+            if (landing.Harvester) { note = "forest.hasharv"; return false; }
+
+            var def = _content != null ? _content.Upgrade(Production.Forestry.HarvesterUpgrade) : null;
+            long price = def != null ? def.PriceCents : 28000L;
+
+            if (!Wallet.TrySpend(new Money(price))) { note = "forest.poor"; return false; }
+
+            landing.Harvester = true;
+            return true;
+        }
+
+        /// <summary>Lays the wood out again, for a new seed.</summary>
+        public void Reseed(int seed)
+        {
+            WorldSeed = seed;
+            _forest = null;
+        }
+
         // ---- the edge ----------------------------------------------------------------
 
         /// <summary>

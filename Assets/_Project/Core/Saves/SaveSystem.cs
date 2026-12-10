@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 16;
+        public const int CurrentSchemaVersion = 17;
 
         public static void Save(string path, SaveData data)
         {
@@ -294,6 +294,17 @@ namespace WoodWorkshop.Core.Saves
                         if (hand["Z"] == null) hand["Z"] = 0f;
                         if (hand["Carried"] == null) hand["Carried"] = 0;
                     }
+                }
+            },
+
+            // Version 17 laid the wood out from a seed and put collection points in it. An
+            // older save gets the first seed, which is the forest it already had, and no
+            // landings, because nobody could have built one yet.
+            {
+                17, root =>
+                {
+                    if (root["WorldSeed"] == null) root["WorldSeed"] = 1;
+                    root["Landings"] = new JArray();
                 }
             },
 

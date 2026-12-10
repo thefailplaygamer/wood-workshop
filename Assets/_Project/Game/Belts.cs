@@ -665,7 +665,26 @@ namespace WoodWorkshop.Game
                 if (Near(_stand, x, z)) return runtime.Company.Stand;
                 if (Near(_ramp, x, z)) return runtime.Company.Ramp;
 
+                // A belt may also start at a collection point out in the wood. That is the
+                // whole line: harvester, landing, belt, hall.
+                var stand = runtime.Company.Forest.Around(x, z);
+                if (stand != null)
+                {
+                    var landing = runtime.Company.Landings.Of(stand.Id);
+                    if (landing != null && Close(stand.X, stand.Z, x, z)) return landing.Store;
+                }
+
                 return null;
+            }
+
+            /// <summary>Within reach of a point, in the same measure as a thing.</summary>
+            static bool Close(float ax, float az, float x, float z)
+            {
+                float dx = ax - x;
+                float dz = az - z;
+
+                // A landing is wider than a crate, so a belt may meet it anywhere on its deck.
+                return dx * dx + dz * dz < 2.6f;
             }
 
             static bool Near(Component thing, float x, float z)

@@ -1014,6 +1014,70 @@ namespace WoodWorkshop.Dev
                     console.Print(id + " bei " + (int)(company.Edge(id) * 100f) + " Prozent");
                 });
 
+            CommandRegistry.Add("wald",
+                "wald [<zahl>|sammelplatz|harvester]",
+                "Legt den Wald neu aus oder baut die Kette hinein",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    company.Cheated = true;
+
+                    if (args.Length < 2)
+                    {
+                        console.Print("Saat " + company.WorldSeed + ", " +
+                                      company.Forest.Count + " Stücke Wald, " +
+                                      company.Landings.Count + " Sammelplätze");
+
+                        for (int i = 0; i < company.Forest.Count; i++)
+                        {
+                            var stand = company.Forest.At(i);
+                            console.Print("  " + stand.Id + " bei " + (int)stand.X + " " +
+                                          (int)stand.Z + ", " + stand.Trees + " Bäume");
+                        }
+
+                        return;
+                    }
+
+                    string what = args[1];
+
+                    if (what == "sammelplatz" || what == "harvester")
+                    {
+                        int built = 0;
+
+                        for (int i = 0; i < company.Forest.Count; i++)
+                        {
+                            var stand = company.Forest.At(i);
+                            if (!string.IsNullOrEmpty(stand.Right) && !company.IsUnlocked(stand.Right))
+                                continue;
+
+                            var landing = company.Landings.Add(stand.Id, runtime.Content);
+                            if (what == "harvester") landing.Harvester = true;
+
+                            built++;
+                        }
+
+                        WorldBuilder.Fit(runtime);
+                        console.Print(built + " Stücke Wald ausgerüstet");
+                        return;
+                    }
+
+                    int seed;
+                    if (!int.TryParse(what, out seed))
+                    {
+                        console.Print("Zahl, sammelplatz oder harvester");
+                        return;
+                    }
+
+                    company.Reseed(seed);
+                    company.Landings.Clear();
+
+                    Bootstrap.Rebuild();
+                    console.Print("Wald neu ausgelegt mit Saat " + seed);
+                });
+
             CommandRegistry.Add("foto",
                 "foto",
                 "Legt ein Bild der Ansicht neben den Spielstand",
