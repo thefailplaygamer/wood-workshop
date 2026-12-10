@@ -30,15 +30,29 @@ if (Test-Path $game) { Remove-Item $game -Recurse -Force }
 $log = Join-Path $dist "build.log"
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
+# Das Protokoll vom letzten Mal muss weg, sonst steht der Erfolg von gestern darin und die
+# Pruefung unten ist zufrieden, bevor Unity ueberhaupt gebaut hat.
+if (Test-Path $log) { Remove-Item $log -Force }
+
 Write-Host "Baut das Spiel, das dauert eine Minute."
-& $Unity -batchmode -quit -nographics -projectPath $root `
-    -executeMethod WoodWorkshop.EditorTools.BuildTools.Windows `
-    -wwVersion $Version -wwOut $game -logFile $log -accept-apiupdate
+# Unity ist ein Fenster-Programm. Beim Aufrufoperator laeuft die naechste Zeile schon los,
+# waehrend Unity noch baut, darum Start-Process mit -Wait. Start-Process haengt die Argumente
+# ungeschuetzt aneinander, also kommen die Anfuehrungszeichen um jeden Pfad von Hand, sonst
+# bricht der Projektpfad am Leerzeichen.
+$call = @(
+    "-batchmode", "-quit", "-nographics",
+    "-projectPath", "`"$root`"",
+    "-executeMethod", "WoodWorkshop.EditorTools.BuildTools.Windows",
+    "-wwVersion", $Version,
+    "-wwOut", "`"$game`"",
+    "-logFile", "`"$log`"",
+    "-accept-apiupdate")
+Start-Process -FilePath $Unity -ArgumentList $call -Wait -NoNewWindow
 
 # Unity gibt auch nach einem gelungenen Build eine Eins zurueck, wenn die Lizenz beim
 # Herunterfahren meckert. Was zaehlt, ist das Protokoll und was im Ordner liegt.
 $said = $false
-for ($i = 0; $i -lt 10; $i++) {
+for ($i = 0; $i -lt 40; $i++) {
     try {
         $text = Get-Content -LiteralPath $log -Raw -ErrorAction Stop
         if ($text -and $text.Contains("[Build] Succeeded")) { $said = $true; break }
