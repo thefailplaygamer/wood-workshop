@@ -150,6 +150,10 @@ namespace WoodWorkshop.Core.Saves
     public sealed class SaveData
     {
         public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
+
+        /// <summary>How far the first day got, and whether it was switched off. Version 18.</summary>
+        public int GuideStep;
+        public bool GuideOff;
         public string CompanyName = "Holzwerkstatt";
         public long MoneyCents;
         public long Tick;

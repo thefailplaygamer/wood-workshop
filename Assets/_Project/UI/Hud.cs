@@ -76,6 +76,7 @@ namespace WoodWorkshop.UI
             }
 
             Verdict(w, h);
+            Guide(runtime, w, h);
 
             Draw.Shadowed(new Rect(16f, h - 30f, 760f, 24f),
                 Lang.T("hud.keys"),
@@ -107,6 +108,42 @@ namespace WoodWorkshop.UI
                 GUI.color = Color.white;
                 y += 19f;
             }
+        }
+
+        /// <summary>
+        /// What there is to do next, top left under the money, with a row of dots for how far
+        /// along it is. One line, no window, and a way out that stays out.
+        /// </summary>
+        void Guide(GameRuntime runtime, float w, float h)
+        {
+            if (runtime == null || runtime.Company == null) return;
+
+            var guide = runtime.Company.Guide;
+            string key = guide.Line;
+            if (key == null) return;
+
+            // Out of the way of anything that has the mouse: a hint is not worth covering a
+            // panel for.
+            if (Shop.Open != null || Crate.Open != null || SalesStand.Open != null) return;
+
+            var box = new Rect(16f, 72f, 430f, 58f);
+            Draw.Fill(box, new Color(0.08f, 0.07f, 0.05f, 0.76f));
+            Draw.Fill(new Rect(box.x, box.y, 3f, box.height), new Color(0.85f, 0.62f, 0.25f));
+
+            GUI.color = new Color(1f, 0.93f, 0.74f);
+            Draw.Shadowed(new Rect(box.x + 12f, box.y + 6f, box.width - 70f, 22f), Lang.T(key), _line);
+            GUI.color = Color.white;
+
+            // The dots, one per step, filled up to where we are.
+            for (int i = 0; i < Core.FirstDay.Steps; i++)
+            {
+                var dot = new Rect(box.x + 12f + i * 12f, box.y + 36f, 7f, 7f);
+                Draw.Fill(dot, i < guide.Reached ? new Color(0.85f, 0.62f, 0.25f)
+                                                 : new Color(1f, 1f, 1f, 0.22f));
+            }
+
+            var away = new Rect(box.x + box.width - 54f, box.y + 8f, 44f, 22f);
+            if (GUI.Button(away, Lang.T("first.off"), _line)) guide.Skip();
         }
 
         void Prompt(float w, float h)

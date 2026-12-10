@@ -1,4 +1,12 @@
 {
+  "first.axe": "Kauf am Ladenbrett an der Wand eine Axt",
+  "first.fell": "Fälle draußen einen Baum, schlag zu, wenn die Marke im Grünen steht",
+  "first.logs": "Bring die Stämme in die Werkstatt",
+  "first.dowel": "Dreh an der Drehbank einen Dübel",
+  "first.sell": "Leg den Dübel auf den Verkaufsstand und verkauf ihn",
+  "first.machine": "Kauf eine Maschine und stell sie in die Halle",
+  "first.belt": "Leg ein Förderband von der Maschine zur Kiste",
+  "first.off": "Weg",
   "menu.looks": "Wer du bist",
   "menu.looks.note": "Statur, Gesicht und Kleidung. Was die Firma verdient hat, steht unten",
   "look.build": "Statur",

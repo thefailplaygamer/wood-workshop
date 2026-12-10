@@ -107,6 +107,8 @@ namespace WoodWorkshop.Game
             // Both of these look at the clock themselves, so asking once per batch is enough.
             Company.Orders.Refresh(Company, Content);
             Company.Market.Refresh(Company.Clock);
+
+            Company.Guide.Watch(Company);
         }
 
         /// <summary>Which languages lie in the content folder.</summary>

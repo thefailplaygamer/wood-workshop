@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 17;
+        public const int CurrentSchemaVersion = 18;
 
         public static void Save(string path, SaveData data)
         {
@@ -305,6 +305,23 @@ namespace WoodWorkshop.Core.Saves
                 {
                     if (root["WorldSeed"] == null) root["WorldSeed"] = 1;
                     root["Landings"] = new JArray();
+                }
+            },
+
+            // Version 18 added the line that says what to do next. A workshop that already has
+            // a machine and a belt has been through all of it, so it starts silent instead of
+            // being told to pick up an axe it has long since worn out.
+            {
+                18, root =>
+                {
+                    var machines = root["Machines"] as JArray;
+                    var belts = root["Belts"] as JArray;
+
+                    bool running = machines != null && machines.Count > 0 &&
+                                   belts != null && belts.Count > 0;
+
+                    root["GuideStep"] = running ? 7 : 0;
+                    root["GuideOff"] = false;
                 }
             },
 

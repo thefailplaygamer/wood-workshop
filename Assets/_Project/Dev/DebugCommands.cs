@@ -1078,6 +1078,54 @@ namespace WoodWorkshop.Dev
                     console.Print("Wald neu ausgelegt mit Saat " + seed);
                 });
 
+            CommandRegistry.Add("fuehrung",
+                "fuehrung [<schritt>|aus|an]",
+                "Zeigt oder setzt den Schritt der Einfuehrung",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    var company = runtime != null ? runtime.Company : null;
+                    if (company == null)
+                    {
+                        console.Print("Keine Firma da");
+                        return;
+                    }
+
+                    var guide = company.Guide;
+
+                    if (args.Length == 0)
+                    {
+                        console.Print("Schritt " + guide.Reached + " von " + Core.FirstDay.Steps +
+                                      (guide.Off ? ", abgeschaltet" : "") +
+                                      (guide.Line != null ? ": " + Core.Lang.T(guide.Line) : ""));
+                        return;
+                    }
+
+                    if (args[0] == "aus") { guide.Skip(); console.Print("Fuehrung aus"); return; }
+
+                    if (args[0] == "an")
+                    {
+                        guide.Off = false;
+                        guide.Now = Core.FirstDay.Step.Axe;
+                        console.Print("Fuehrung von vorn");
+                        return;
+                    }
+
+                    int step;
+                    if (!int.TryParse(args[0], out step))
+                    {
+                        console.Print("Zahl, aus oder an");
+                        return;
+                    }
+
+                    if (step < 0) step = 0;
+                    if (step > Core.FirstDay.Steps) step = Core.FirstDay.Steps;
+
+                    guide.Off = false;
+                    guide.Now = (Core.FirstDay.Step)step;
+                    console.Print("Schritt " + step);
+                });
+
             CommandRegistry.Add("aussehen",
                 "aussehen [<zeile>|wuerfel|alles]",
                 "Zeigt oder setzt das Aussehen, oder schaltet alle Kleidung frei",

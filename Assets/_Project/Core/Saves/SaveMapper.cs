@@ -57,6 +57,8 @@ namespace WoodWorkshop.Core.Saves
                 data.Market.Add(new SavedGlut { Item = pair.Key, Pieces = pair.Value });
 
             data.WorldSeed = company.WorldSeed;
+            data.GuideStep = (int)company.Guide.Now;
+            data.GuideOff = company.Guide.Off;
 
             for (int i = 0; i < company.Landings.Count; i++)
             {
@@ -314,6 +316,12 @@ namespace WoodWorkshop.Core.Saves
             // The seed first: everything about the wood hangs off it, and a landing without
             // its patch would be a box standing in a field.
             company.Reseed(data.WorldSeed > 0 ? data.WorldSeed : 1);
+
+            int guide = data.GuideStep;
+            if (guide < 0) guide = 0;
+            if (guide > (int)FirstDay.Step.Done) guide = (int)FirstDay.Step.Done;
+            company.Guide.Now = (FirstDay.Step)guide;
+            company.Guide.Off = data.GuideOff;
             company.Landings.Clear();
 
             foreach (var saved in data.Landings)

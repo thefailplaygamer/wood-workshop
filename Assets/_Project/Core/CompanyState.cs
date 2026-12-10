@@ -91,6 +91,12 @@ namespace WoodWorkshop.Core
         /// saved, and it runs without Unity.
         /// </summary>
         public readonly Production.Conveyors Conveyors = new Production.Conveyors();
+
+        /// <summary>
+        /// The line that says what there is to do next, for as long as there is one. Part of
+        /// the company, because what has been done once stays done.
+        /// </summary>
+        public readonly FirstDay Guide = new FirstDay();
         public SimClock Clock = new SimClock();
 
         /// <summary>Everybody who works here, each with their own pack.</summary>

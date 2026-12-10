@@ -1,4 +1,12 @@
 {
+  "first.axe": "Buy an axe at the shop board on the wall",
+  "first.fell": "Fell a tree in the yard, hit while the marker is in the green",
+  "first.logs": "Carry the logs into the workshop",
+  "first.dowel": "Turn a dowel at the lathe",
+  "first.sell": "Put the dowel on the sales stand and sell it",
+  "first.machine": "Buy a machine and set it down in the hall",
+  "first.belt": "Lay a conveyor from the machine to the box",
+  "first.off": "Hide",
   "menu.looks": "Who you are",
   "menu.looks.note": "Build, face and clothes. What the firm has earned is at the bottom",
   "look.build": "Build",
