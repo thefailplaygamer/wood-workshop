@@ -222,6 +222,13 @@ wer schon alles kann, bekommt nichts gesagt. Spielstand Version 18.
 Steht: ein kaputter Spielstand fällt auf die neueste Sicherung zurück und sagt es im Protokoll.
 Migration und Balance laufen als Test und als Durchlauf mit dem balance-runner.
 
+Steht: gebaut wird auf B, überall in der Werkstatt, aus der gemeinsamen Firmenkasse. Maschinen,
+Förderbänder und die Kette draußen im Wald liegen in diesem Fenster. Werkzeug, was die Mannschaft
+lernt, und Holz per Lieferung kauft ein Händler im Hof. Eine Bandstrecke wird in der Welt gezogen,
+zwei Klicks, und kostet so viele Abschnitte wie hineinpassen. Ein Schraubenschlüssel dreht einen
+Abschnitt um oder schaltet den Anzapf an Kiste, Stand und Sammelplatz. Spielstand Version 19,
+Protokoll 3.
+
 Offen: Presets im Editor, Arbeitskleidung mit eigener Wirkung, Licht am Arbeitsplatz.
 
 Vorgezogen: Deutsch und Englisch. Jeder Text liegt als Schlüssel in `content/lang/`, Englisch ist
