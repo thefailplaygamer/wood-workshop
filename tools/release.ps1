@@ -37,10 +37,28 @@ Write-Host "Baut das Spiel, das dauert eine Minute."
 
 # Unity gibt auch nach einem gelungenen Build eine Eins zurueck, wenn die Lizenz beim
 # Herunterfahren meckert. Was zaehlt, ist das Protokoll und was im Ordner liegt.
-$said = Select-String -Path $log -Pattern "\[Build\] Succeeded" -SimpleMatch -Quiet
+$said = $false
+for ($i = 0; $i -lt 10; $i++) {
+    try {
+        $text = Get-Content -LiteralPath $log -Raw -ErrorAction Stop
+        if ($text -and $text.Contains("[Build] Succeeded")) { $said = $true; break }
+    } catch { }
+    Start-Sleep -Milliseconds 500
+}
+
 if (-not $said) { throw "Der Build ist schiefgegangen, siehe $log" }
-if (-not (Test-Path (Join-Path $game "WoodWorkshop.exe"))) { throw "Keine Exe im Build" }
-if (-not (Test-Path (Join-Path $game "version.txt"))) { throw "Keine Version im Build" }
+# Die frischen Dateien sind manchmal eine Sekunde lang nicht zu sehen, waehrend der
+# Virenscanner sie anfasst.
+function Wait-ForFile($path, $what) {
+    for ($i = 0; $i -lt 20; $i++) {
+        if (Test-Path -LiteralPath $path) { return }
+        Start-Sleep -Milliseconds 500
+    }
+    throw $what
+}
+
+Wait-ForFile (Join-Path $game "WoodWorkshop.exe") "Keine Exe im Build"
+Wait-ForFile (Join-Path $game "version.txt") "Keine Version im Build"
 
 # Unity sagt selbst, dass das nicht mitgeliefert werden soll.
 Get-ChildItem $game -Filter "*BurstDebugInformation_DoNotShip" -Directory -ErrorAction SilentlyContinue |
