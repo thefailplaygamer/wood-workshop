@@ -153,6 +153,7 @@ namespace WoodWorkshop.Game
                 }
 
                 _guest = new NetClient();
+                _guest.Look = Settings.Look.Pack();
                 _guest.Start(steam, this, _name, clean);
                 _wire = steam;
                 _steam = steam;
@@ -177,6 +178,7 @@ namespace WoodWorkshop.Game
 
             var transport = new TcpTransport();
             _guest = new NetClient();
+            _guest.Look = Settings.Look.Pack();
             _guest.Start(transport, this, _name, address);
             _wire = transport;
             Where = address;
@@ -375,13 +377,14 @@ namespace WoodWorkshop.Game
 
         public string CompanyName => Company != null ? Company.CompanyName : "Holzwerkstatt";
 
-        public void Accept(int player, string name)
+        public void Accept(int player, string name, string look)
         {
             var company = Company;
             if (company == null) return;
 
             // A direct join has no Steam id, so the host files them under the name they gave.
             var member = company.Crew.Seat(player, "direkt:" + name, name);
+            member.Appearance = look ?? "";
             Avatar(player, member);
             _dirty = true;
             Note("[Netz] " + name + " ist da");

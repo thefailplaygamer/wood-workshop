@@ -16,7 +16,7 @@ namespace WoodWorkshop.UI
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
     {
-        public enum Page { None, Title, Pause, Options, Keys, Host, Join, Fresh, Slots }
+        public enum Page { None, Title, Pause, Options, Keys, Looks, Host, Join, Fresh, Slots }
 
         public static Page Where { get; private set; }
 
@@ -93,6 +93,7 @@ namespace WoodWorkshop.UI
                 case "pause": Show(Page.Pause); return true;
                 case "einstellungen": Show(Page.Options); return true;
                 case "tasten": Show(Page.Keys); return true;
+                case "aussehen": Show(Page.Looks); return true;
                 case "hosten": Show(Page.Host); return true;
                 case "anheuern": Show(Page.Join); return true;
                 case "neu": Show(Page.Fresh); return true;
@@ -132,6 +133,7 @@ namespace WoodWorkshop.UI
                 _back = GameFlow.Started ? Page.Pause : Page.Title;
 
             if (page != Page.Keys) _catching = null;
+            if (page != Page.Looks) LookMirror.Away();
 
             Where = page;
             InputGate.Mode = InputGate.State.Menu;
@@ -225,6 +227,7 @@ namespace WoodWorkshop.UI
                 case Page.Pause: Pause(w, h); break;
                 case Page.Options: Options(w, h); break;
                 case Page.Keys: Binding(w, h); break;
+                case Page.Looks: Looks(w, h); break;
                 case Page.Host: Host(w, h); break;
                 case Page.Join: Join(w, h); break;
                 case Page.Fresh: Fresh(w, h); break;
@@ -365,6 +368,12 @@ namespace WoodWorkshop.UI
                 Show(Page.Keys);
             }
 
+            if (Button(new Rect(x + 252f, y, 240f, 46f), Lang.T("menu.looks")))
+            {
+                Keep();
+                Show(Page.Looks);
+            }
+
             y += 58f;
 
             if (Button(new Rect(x, y, 200f, 46f), Lang.T("menu.keep"))) Keep();
@@ -437,6 +446,124 @@ namespace WoodWorkshop.UI
                 _catching = null;
                 Show(Page.Options);
             }
+        }
+
+        /// <summary>
+        /// Who you are. Build, face and clothes, with a figure turning next to it so nobody has
+        /// to guess what a number means. What the firm has earned is in the two bottom rows.
+        /// </summary>
+        void Looks(float w, float h)
+        {
+            var card = Card(w, h, 720f, 560f, Lang.T("menu.looks"), Lang.T("menu.looks.note"));
+
+            var look = Settings.Look;
+            if (look == null) look = Settings.Look = new Core.Look();
+
+            // The mirror. Without graphics there is no picture, and the rows still work.
+            var mirror = LookMirror.Show(look, true);
+            var frame = new Rect(card.x + 34f, card.y + 100f, 260f, 400f);
+
+            Draw.Fill(frame, new Color(0.08f, 0.07f, 0.06f, 1f));
+            if (mirror != null) GUI.DrawTexture(frame, mirror, ScaleMode.ScaleAndCrop, false);
+            Draw.Frame(frame, new Color(0.42f, 0.31f, 0.19f), 2f);
+
+            float x = card.x + 324f;
+            float width = card.width - 358f;
+            float y = card.y + 100f;
+
+            look.Build = Pick(x, ref y, width, Lang.T("look.build"),
+                              look.Build, Core.Look.Builds, Lang.T("look.build." + look.Build));
+            look.Skin = Pick(x, ref y, width, Lang.T("look.skin"),
+                             look.Skin, Core.Look.Skins.Length, Number(look.Skin));
+            look.HairCut = Pick(x, ref y, width, Lang.T("look.cut"),
+                                look.HairCut, Core.Look.Cuts, Lang.T("look.cut." + look.HairCut));
+            look.Hair = Pick(x, ref y, width, Lang.T("look.hair"),
+                             look.Hair, Core.Look.Hairs.Length, Number(look.Hair));
+            look.Beard = Pick(x, ref y, width, Lang.T("look.beard"),
+                              look.Beard, Core.Look.Beards, Lang.T("look.beard." + look.Beard));
+            look.Shirt = Pick(x, ref y, width, Lang.T("look.shirt"),
+                              look.Shirt, Core.Look.Cloths.Length, Number(look.Shirt));
+            look.Trousers = Pick(x, ref y, width, Lang.T("look.trousers"),
+                                 look.Trousers, Core.Look.Cloths.Length, Number(look.Trousers));
+
+            var runtime = GameRuntime.Instance;
+            var content = runtime != null ? runtime.Content : null;
+            var company = runtime != null ? runtime.Company : null;
+
+            look.Apron = Worn(x, ref y, width, Lang.T("look.apron"), look.Apron, "apron", content, company);
+            look.Hat = Worn(x, ref y, width, Lang.T("look.hat"), look.Hat, "hat", content, company);
+
+            y = card.y + card.height - 66f;
+
+            if (Button(new Rect(x, y, 170f, 46f), Lang.T("menu.keep")))
+            {
+                Keep();
+                Wear();
+            }
+
+            if (Button(new Rect(x + 182f, y, 170f, 46f), Lang.T("ui.back")))
+            {
+                Keep();
+                Wear();
+                Show(Page.Options);
+            }
+        }
+
+        /// <summary>One line with an arrow either side, for something there are a few of.</summary>
+        int Pick(float x, ref float y, float width, string label, int value, int many, string says)
+        {
+            GUI.color = Cream;
+            GUI.Label(new Rect(x, y + 6f, 150f, 24f), label, _label);
+            GUI.color = Quiet;
+            GUI.Label(new Rect(x + 150f, y + 6f, width - 240f, 24f), says, _small);
+            GUI.color = Color.white;
+
+            if (Button(new Rect(x + width - 84f, y, 38f, 34f), "<")) value = (value + many - 1) % many;
+            if (Button(new Rect(x + width - 40f, y, 38f, 34f), ">")) value = (value + 1) % many;
+
+            y += 40f;
+            return value;
+        }
+
+        /// <summary>
+        /// The same line for clothes, which only go round what the firm has earned. What is
+        /// still locked says what it takes, because a list of nothing teaches nobody anything.
+        /// </summary>
+        string Worn(float x, ref float y, float width, string label, string worn, string kind,
+                    Core.Content.ContentDatabase content, Core.CompanyState company)
+        {
+            var open = Core.Content.Cosmetics.Open(content, company, kind);
+
+            // Nothing is a choice too, and the first one.
+            var ids = new System.Collections.Generic.List<string> { "" };
+            for (int i = 0; i < open.Count; i++) ids.Add(open[i].Id);
+
+            int at = ids.IndexOf(worn ?? "");
+            if (at < 0) at = 0;
+
+            string says = at == 0 ? Lang.T("look.nothing") : open[at - 1].Display;
+
+            int locked = Core.Content.Cosmetics.Locked(content, company, kind).Count;
+            if (locked > 0) says = says + "   " + Lang.T("look.locked", locked);
+
+            at = Pick(x, ref y, width, label, at, ids.Count, says);
+            return ids[at];
+        }
+
+        static string Number(int value) => (value + 1).ToString();
+
+        /// <summary>
+        /// Puts the look on the body that is already walking around, and on the crew member, so
+        /// everybody else sees it too.
+        /// </summary>
+        void Wear()
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime != null && runtime.Company != null && runtime.Company.Crew.Me != null)
+                runtime.Company.Crew.Me.Appearance = Settings.Look.Pack();
+
+            var player = Bootstrap.Player;
+            if (player != null) player.Rebuild(Settings.Look);
         }
 
         void Host(float w, float h)

@@ -16,6 +16,7 @@ namespace WoodWorkshop.Core.Content
         readonly Dictionary<string, OrderDef> _orderKinds = new Dictionary<string, OrderDef>();
         readonly Dictionary<string, CrewDef> _crew = new Dictionary<string, CrewDef>();
         readonly Dictionary<string, UpgradeDef> _upgrades = new Dictionary<string, UpgradeDef>();
+        readonly Dictionary<string, CosmeticDef> _cosmetics = new Dictionary<string, CosmeticDef>();
 
         public IReadOnlyDictionary<string, WoodDef> Woods => _woods;
         public IReadOnlyDictionary<string, ItemDef> Items => _items;
@@ -26,6 +27,7 @@ namespace WoodWorkshop.Core.Content
         public IReadOnlyDictionary<string, OrderDef> OrderKinds => _orderKinds;
         public IReadOnlyDictionary<string, CrewDef> CrewKinds => _crew;
         public IReadOnlyDictionary<string, UpgradeDef> Upgrades => _upgrades;
+        public IReadOnlyDictionary<string, CosmeticDef> Cosmetics => _cosmetics;
 
         ulong _mark = 14695981039346656037UL;
 
@@ -58,6 +60,7 @@ namespace WoodWorkshop.Core.Content
         public void Add(SectorDef d) { _sectors[d.Id] = d; }
         public void Add(OrderDef d) { _orderKinds[d.Id] = d; }
         public void Add(CrewDef d) { _crew[d.Id] = d; }
+        public void Add(CosmeticDef d) { _cosmetics[d.Id] = d; }
         public void Add(UpgradeDef d) { _upgrades[d.Id] = d; }
 
         public WoodDef Wood(string id) { WoodDef d; return id != null && _woods.TryGetValue(id, out d) ? d : null; }

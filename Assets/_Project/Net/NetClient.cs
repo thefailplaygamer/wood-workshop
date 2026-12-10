@@ -17,6 +17,12 @@ namespace WoodWorkshop.Net
         string _name;
         double _since;
 
+        /// <summary>
+        /// What this player looks like, packed. Set before joining, because the host files it
+        /// the moment somebody sits down and never asks again.
+        /// </summary>
+        public string Look;
+
         public int Me { get; private set; } = -1;
         public bool Seated => Me >= 0;
         public bool Running => _transport != null;
@@ -105,6 +111,7 @@ namespace WoodWorkshop.Net
             _out.Int(Protocol.Version);
             _out.Text(_world.ContentHash);
             _out.Text(_name);
+            _out.Text(Look ?? "");
             _transport.Send(0, _out.ToArray());
         }
 

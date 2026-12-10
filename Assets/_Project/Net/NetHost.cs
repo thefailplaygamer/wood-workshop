@@ -13,6 +13,7 @@ namespace WoodWorkshop.Net
             public int Id;
             public int Peer;
             public string Name;
+            public string Look;
             public bool Seated;
             public double Quiet;
         }
@@ -161,6 +162,7 @@ namespace WoodWorkshop.Net
             int version = reader.Int();
             string hash = reader.Text();
             string name = reader.Text();
+            string look = reader.Text();
 
             Refusal no = Refusal.None;
             if (version != Protocol.Version) no = Refusal.WrongVersion;
@@ -182,10 +184,11 @@ namespace WoodWorkshop.Net
                 Id = _nextId++,
                 Peer = peer,
                 Name = string.IsNullOrEmpty(name) ? "Geselle" : name,
+                Look = look ?? "",
                 Seated = true
             };
             _byPeer[peer] = guest;
-            _world.Accept(guest.Id, guest.Name);
+            _world.Accept(guest.Id, guest.Name, guest.Look);
 
             _out.Reset();
             _out.Byte((byte)ToGuest.Welcome);

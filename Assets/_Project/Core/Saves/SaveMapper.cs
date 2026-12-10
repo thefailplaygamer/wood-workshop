@@ -111,6 +111,7 @@ namespace WoodWorkshop.Core.Saves
                     SelectedSlot = member.Pack.Selected
                 };
                 Write(saved.Backpack, member.Pack.Items);
+                saved.Appearance = member.Appearance ?? "";
                 data.Crew.Add(saved);
             }
 
@@ -382,6 +383,7 @@ namespace WoodWorkshop.Core.Saves
                     member.TicksWorked = saved.TicksWorked;
                     Read(member.Pack.Items, saved.Backpack);
                     member.Pack.Selected = saved.SelectedSlot;
+                    member.Appearance = saved.Appearance ?? "";
                     members.Add(member);
                 }
                 company.Crew.Replace(members);

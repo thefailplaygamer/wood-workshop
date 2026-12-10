@@ -24,6 +24,8 @@ namespace WoodWorkshop.Game
         float _wantYaw;
         float _wantPitch;
         TextMesh _tag;
+        Figure _figure;
+        float _walked;
 
         public static RemoteAvatar Build(int seat, string name, CrewMember member, Transform parent)
         {
@@ -36,29 +38,14 @@ namespace WoodWorkshop.Game
             avatar.Member = member;
 
             // A body you can walk around, without a controller: the host moves it from frames.
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Koerper";
-            body.transform.SetParent(go.transform, false);
-            body.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-            body.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
-            Destroy(body.GetComponent<Collider>());
-            body.GetComponent<Renderer>().sharedMaterial = Materials.Cloth;
+            // The same figure the player has, wearing what that person chose.
+            var look = Look.Unpack(member != null ? member.Appearance : "");
+            var figure = Figure.Build(go.transform, "Koerper", look);
 
-            var head = new GameObject("Kopf").transform;
-            head.SetParent(go.transform, false);
-            head.localPosition = new Vector3(0f, 1.62f, 0f);
-            avatar.Head = head;
+            avatar._figure = figure;
+            avatar.Head = figure.Head;
 
-            var skull = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            skull.name = "Schaedel";
-            skull.transform.SetParent(head, false);
-            skull.transform.localScale = new Vector3(0.26f, 0.26f, 0.26f);
-            Destroy(skull.GetComponent<Collider>());
-            skull.GetComponent<Renderer>().sharedMaterial = Materials.Skin;
-
-            var hold = new GameObject("Haende").transform;
-            hold.SetParent(head, false);
-            hold.localPosition = new Vector3(0.3f, -0.3f, 0.75f);
+            var hold = figure.Hold;
 
             var carry = go.AddComponent<PlayerCarry>();
             carry.HoldPoint = hold;
@@ -66,11 +53,31 @@ namespace WoodWorkshop.Game
 
             var actor = go.AddComponent<PlayerActor>();
             actor.Carry = carry;
-            actor.Head = head;
+            actor.Head = figure.Head;
             avatar.Actor = actor;
 
             avatar.MakeTag(name);
             return avatar;
+        }
+
+        /// <summary>
+        /// Arms and legs. How far the body still has to go says whether it is walking, which is
+        /// enough: nobody looks at somebody else's feet closely enough to notice more.
+        /// </summary>
+        void Walk()
+        {
+            if (_figure == null) return;
+
+            float left = (transform.position - _want).magnitude;
+            bool walking = left > 0.05f;
+
+            if (walking) _walked += Time.deltaTime * 4.4f;
+
+            bool carrying = false;
+            var carry = GetComponent<PlayerCarry>();
+            if (carry != null) carrying = carry.IsCarrying;
+
+            _figure.Pose(walking ? _walked : 0f, carrying, false, Time.time);
         }
 
         void MakeTag(string name)
@@ -114,6 +121,8 @@ namespace WoodWorkshop.Game
             transform.rotation = Quaternion.Slerp(transform.rotation, body, 1f - Mathf.Exp(-14f * Time.deltaTime));
 
             if (Head != null) Head.localRotation = Quaternion.Euler(_wantPitch > 180f ? _wantPitch - 360f : _wantPitch, 0f, 0f);
+
+            Walk();
 
             if (_tag != null && Camera.main != null)
                 _tag.transform.rotation = Quaternion.LookRotation(

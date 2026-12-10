@@ -1,0 +1,10 @@
+[
+  { "Id": "apron_canvas", "Kind": "apron", "Name": "Canvas apron",   "Need": "none",       "Amount": 0 },
+  { "Id": "apron_leather","Kind": "apron", "Name": "Leather apron",  "Need": "dowels",     "Amount": 500 },
+  { "Id": "apron_master", "Kind": "apron", "Name": "Master's apron", "Need": "reputation", "Amount": 20 },
+
+  { "Id": "cap_wool",     "Kind": "hat",   "Name": "Wool cap",       "Need": "none",       "Amount": 0 },
+  { "Id": "cap_ear",      "Kind": "hat",   "Name": "Ear defenders",  "Need": "dowels",     "Amount": 120 },
+  { "Id": "cap_hard",     "Kind": "hat",   "Name": "Hard hat",       "Need": "trees",      "Amount": 40 },
+  { "Id": "cap_straw",    "Kind": "hat",   "Name": "Straw hat",      "Need": "dowels",     "Amount": 2000 }
+]

@@ -10,7 +10,7 @@ namespace WoodWorkshop.Net
         /// Goes up whenever the meaning of a message changes. Two versions that differ never
         /// talk, because a silent mismatch is a desync nobody can read.
         /// </summary>
-        public const int Version = 1;
+        public const int Version = 2;
 
         public const int MaxPlayers = 10;
 

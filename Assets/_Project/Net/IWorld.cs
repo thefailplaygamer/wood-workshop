@@ -18,7 +18,7 @@ namespace WoodWorkshop.Net
         string CompanyName { get; }
 
         /// <summary>Somebody joined. Returns the crew key the host filed them under.</summary>
-        void Accept(int player, string name);
+        void Accept(int player, string name, string look);
 
         void Forget(int player);
 

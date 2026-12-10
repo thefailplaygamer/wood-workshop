@@ -64,6 +64,19 @@ namespace WoodWorkshop.Core.Content
                         result.Error("machines.json", m.Id + ": unbekanntes Rezept " + recipeId);
             }
 
+            foreach (var pair in db.Cosmetics)
+            {
+                var c = pair.Value;
+                if (c.Kind != "apron" && c.Kind != "hat")
+                    result.Error("cosmetics.json", c.Id + ": Art muss apron oder hat sein, nicht " + c.Kind);
+                if (c.Need != "none" && c.Need != "dowels" && c.Need != "reputation" && c.Need != "trees")
+                    result.Error("cosmetics.json",
+                                 c.Id + ": Bedingung muss none, dowels, reputation oder trees sein, nicht " +
+                                 c.Need);
+                if (c.Need != "none" && c.Amount <= 0)
+                    result.Warn("cosmetics.json", c.Id + ": Bedingung ohne Zahl");
+            }
+
             foreach (var pair in db.Upgrades)
             {
                 var u = pair.Value;

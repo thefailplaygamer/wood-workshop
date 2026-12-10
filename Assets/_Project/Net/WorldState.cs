@@ -46,6 +46,7 @@ namespace WoodWorkshop.Net
                 var member = crew[i];
                 writer.Text(member.Key);
                 writer.Text(member.Name);
+                writer.Text(member.Appearance ?? "");
                 writer.Short((short)member.Seat);
                 writer.Byte((byte)member.Pack.Selected);
                 writer.Float(member.Pack.BaseLimit);
@@ -92,12 +93,14 @@ namespace WoodWorkshop.Net
             {
                 string key = reader.Text();
                 string name = reader.Text();
+                string appearance = reader.Text();
                 int seat = reader.Short();
                 int selected = reader.Byte();
                 float limit = reader.Float();
 
                 var member = company.Crew.Find(key) ?? company.Crew.Make(key, name);
                 member.Name = name;
+                member.Appearance = appearance;
                 member.Seat = seat;
                 member.Pack.BaseLimit = limit;
                 ReadInventory(member.Pack.Items, reader);

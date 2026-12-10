@@ -68,6 +68,138 @@ namespace WoodWorkshop.Game
             return figure;
         }
 
+        /// <summary>
+        /// The same figure, but as somebody chose to look. Build and colours come out of the
+        /// look, the apron and the hat out of what the firm has earned.
+        /// </summary>
+        public static Figure Build(Transform parent, string name, Core.Look look)
+        {
+            if (look == null) look = new Core.Look();
+
+            var shirt = Materials.FromHex("shirt" + look.Shirt, look.ShirtHex);
+            var skin = Materials.FromHex("skin" + look.Skin, look.SkinHex);
+
+            var figure = Build(parent, name, shirt, skin);
+
+            figure.Root.localScale = new Vector3(look.Width, look.Height, look.Width);
+
+            var trousers = Materials.FromHex("trousers" + look.Trousers, look.TrousersHex);
+            Paint(figure.LegLeft, trousers);
+            Paint(figure.LegRight, trousers);
+
+            Hair(figure, look);
+            Wear(figure, look, shirt);
+
+            return figure;
+        }
+
+        /// <summary>
+        /// The hair, out of the cut and the colour. The box that Build put on the head is
+        /// thrown away first, because a cut is not a colour of that one box.
+        /// </summary>
+        static void Hair(Figure figure, Core.Look look)
+        {
+            var old = figure.Head.Find("Haar");
+            if (old != null) Object.Destroy(old.gameObject);
+
+            var colour = Materials.FromHex("hair" + look.Hair, look.HairHex);
+
+            switch (look.HairCut)
+            {
+                case 0:
+                    // Short, lying on the skull.
+                    Part(figure.Head, "Haar", new Vector3(0f, 0.1f, -0.01f),
+                         new Vector3(0.26f, 0.08f, 0.26f), colour);
+                    break;
+
+                case 1:
+                    // Longer, down over the neck.
+                    Part(figure.Head, "Haar", new Vector3(0f, 0.08f, 0f),
+                         new Vector3(0.27f, 0.14f, 0.27f), colour);
+                    Part(figure.Head, "Haar hinten", new Vector3(0f, -0.06f, -0.12f),
+                         new Vector3(0.24f, 0.2f, 0.06f), colour);
+                    break;
+
+                case 2:
+                    // Tied back.
+                    Part(figure.Head, "Haar", new Vector3(0f, 0.1f, -0.01f),
+                         new Vector3(0.26f, 0.09f, 0.26f), colour);
+                    Part(figure.Head, "Zopf", new Vector3(0f, 0.02f, -0.18f),
+                         new Vector3(0.08f, 0.22f, 0.08f), colour);
+                    break;
+
+                default:
+                    // Nothing on top. A shaved head needs no box at all.
+                    break;
+            }
+
+            if (look.Beard > 0)
+            {
+                float deep = look.Beard == 1 ? 0.06f : 0.14f;
+                Part(figure.Head, "Bart", new Vector3(0f, -0.09f - deep * 0.3f, 0.1f),
+                     new Vector3(0.2f, deep, 0.09f), colour);
+            }
+        }
+
+        /// <summary>What is worn over the shirt and on the head.</summary>
+        static void Wear(Figure figure, Core.Look look, Material shirt)
+        {
+            if (!string.IsNullOrEmpty(look.Apron))
+            {
+                var cloth = look.Apron == "apron_leather" ? Materials.FromHex("apron_leather", "#6B4A2E")
+                            : look.Apron == "apron_master" ? Materials.FromHex("apron_master", "#2E3340")
+                            : Materials.FromHex("apron_canvas", "#C9B28A");
+
+                Part(figure.Torso, "Schuerze", new Vector3(0f, -0.06f, 0.56f),
+                     new Vector3(0.82f, 0.9f, 0.12f), cloth);
+            }
+
+            if (string.IsNullOrEmpty(look.Hat)) return;
+
+            switch (look.Hat)
+            {
+                case "cap_ear":
+                    var shell = Materials.FromHex("ear_shell", "#C8381F");
+                    Part(figure.Head, "Buegel", new Vector3(0f, 0.14f, 0f),
+                         new Vector3(0.3f, 0.04f, 0.06f), shell);
+                    Part(figure.Head, "Kapsel links", new Vector3(-0.15f, 0.02f, 0f),
+                         new Vector3(0.06f, 0.14f, 0.12f), shell);
+                    Part(figure.Head, "Kapsel rechts", new Vector3(0.15f, 0.02f, 0f),
+                         new Vector3(0.06f, 0.14f, 0.12f), shell);
+                    break;
+
+                case "cap_hard":
+                    var hard = Materials.FromHex("hard_hat", "#E3B505");
+                    Part(figure.Head, "Helm", new Vector3(0f, 0.16f, 0f),
+                         new Vector3(0.3f, 0.12f, 0.3f), hard);
+                    Part(figure.Head, "Schirm", new Vector3(0f, 0.12f, 0.17f),
+                         new Vector3(0.3f, 0.03f, 0.1f), hard);
+                    break;
+
+                case "cap_straw":
+                    var straw = Materials.FromHex("straw_hat", "#D9C07A");
+                    Part(figure.Head, "Hut", new Vector3(0f, 0.17f, 0f),
+                         new Vector3(0.26f, 0.12f, 0.26f), straw);
+                    Part(figure.Head, "Krempe", new Vector3(0f, 0.12f, 0f),
+                         new Vector3(0.48f, 0.02f, 0.48f), straw);
+                    break;
+
+                default:
+                    Part(figure.Head, "Muetze", new Vector3(0f, 0.15f, 0f),
+                         new Vector3(0.28f, 0.1f, 0.28f), shirt);
+                    break;
+            }
+        }
+
+        /// <summary>Repaints a limb and everything hanging off it.</summary>
+        static void Paint(Transform part, Material material)
+        {
+            if (part == null) return;
+
+            var renderers = part.GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < renderers.Length; i++) renderers[i].sharedMaterial = material;
+        }
+
         /// <summary>One box, without a collider: nobody bumps into these.</summary>
         public static Transform Part(Transform parent, string name, Vector3 at, Vector3 size,
                                      Material material)

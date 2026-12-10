@@ -28,6 +28,12 @@ namespace WoodWorkshop.Game
         {
             Started = true;
 
+            // The person at this computer takes their own face into the workshop, whether they
+            // host it or walk into somebody else's.
+            var runtime = GameRuntime.Instance;
+            if (runtime != null && runtime.Company != null && runtime.Company.Crew.Me != null)
+                runtime.Company.Crew.Me.Appearance = Settings.Look.Pack();
+
             var close = Dismiss;
             if (close != null) close();
         }

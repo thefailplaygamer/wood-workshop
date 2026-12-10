@@ -20,6 +20,7 @@ namespace WoodWorkshop.Game
         const string FullKey = "ww_full";
         const string QualityKey = "ww_quality";
         const string ViewKey = "ww_view";
+        const string LookKey = "ww_look";
 
         public static float Volume = 0.55f;
         public static float Tools = 1f;
@@ -50,6 +51,12 @@ namespace WoodWorkshop.Game
         /// <summary>How far the eye reaches, in metres. The wood is what costs here.</summary>
         public static float ViewDistance = 140f;
 
+        /// <summary>
+        /// What the person at this computer looks like. Kept here and not in the save, because
+        /// they take their face along into somebody else's workshop.
+        /// </summary>
+        public static Core.Look Look = new Core.Look();
+
         static bool _read;
 
         public static void Load()
@@ -68,6 +75,7 @@ namespace WoodWorkshop.Game
             Fullscreen = PlayerPrefs.GetInt(FullKey, Fullscreen ? 1 : 0) != 0;
             Quality = PlayerPrefs.GetInt(QualityKey, Quality);
             ViewDistance = PlayerPrefs.GetFloat(ViewKey, ViewDistance);
+            Look = Core.Look.Unpack(PlayerPrefs.GetString(LookKey, ""));
 
             Apply();
         }
@@ -85,6 +93,7 @@ namespace WoodWorkshop.Game
             PlayerPrefs.SetInt(FullKey, Fullscreen ? 1 : 0);
             PlayerPrefs.SetInt(QualityKey, Quality);
             PlayerPrefs.SetFloat(ViewKey, ViewDistance);
+            PlayerPrefs.SetString(LookKey, (Look ?? new Core.Look()).Pack());
             PlayerPrefs.Save();
 
             Apply();

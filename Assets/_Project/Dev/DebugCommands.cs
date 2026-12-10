@@ -1078,6 +1078,70 @@ namespace WoodWorkshop.Dev
                     console.Print("Wald neu ausgelegt mit Saat " + seed);
                 });
 
+            CommandRegistry.Add("aussehen",
+                "aussehen [<zeile>|wuerfel|alles]",
+                "Zeigt oder setzt das Aussehen, oder schaltet alle Kleidung frei",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    var company = runtime != null ? runtime.Company : null;
+
+                    if (args.Length == 0)
+                    {
+                        console.Print("Aussehen: " + Settings.Look.Pack());
+                        return;
+                    }
+
+                    if (args[0] == "alles")
+                    {
+                        if (company == null)
+                        {
+                            console.Print("Keine Firma da");
+                            return;
+                        }
+
+                        // The milestones are company numbers, so opening everything means
+                        // setting those numbers, not a list of exceptions somewhere.
+                        company.DowelsSold = 5000;
+                        company.TreesFelled = 200;
+                        company.Reputation = 50;
+                        company.Cheated = true;
+
+                        console.Print("Alle Kleidung offen");
+                        return;
+                    }
+
+                    if (args[0] == "wuerfel")
+                    {
+                        var roll = new Core.Look
+                        {
+                            Build = Random.Range(0, Core.Look.Builds),
+                            Skin = Random.Range(0, Core.Look.Skins.Length),
+                            Hair = Random.Range(0, Core.Look.Hairs.Length),
+                            HairCut = Random.Range(0, Core.Look.Cuts),
+                            Beard = Random.Range(0, Core.Look.Beards),
+                            Shirt = Random.Range(0, Core.Look.Cloths.Length),
+                            Trousers = Random.Range(0, Core.Look.Cloths.Length)
+                        };
+
+                        Settings.Look = roll;
+                    }
+                    else
+                    {
+                        Settings.Look = Core.Look.Unpack(args[0]);
+                    }
+
+                    Settings.Save();
+
+                    if (company != null && company.Crew.Me != null)
+                        company.Crew.Me.Appearance = Settings.Look.Pack();
+
+                    var player = Bootstrap.Player;
+                    if (player != null) player.Rebuild(Settings.Look);
+
+                    console.Print("Aussehen: " + Settings.Look.Pack());
+                });
+
             CommandRegistry.Add("foto",
                 "foto",
                 "Legt ein Bild der Ansicht neben den Spielstand",

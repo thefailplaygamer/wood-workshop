@@ -12,6 +12,13 @@ namespace WoodWorkshop.Core
         /// <summary>Steam id, or a key the host made up for a direct join. Never empty.</summary>
         public string Key;
         public string Name;
+
+        /// <summary>
+        /// How they look, as one packed line. Stays with the member and not with the person's
+        /// computer, so everybody in the workshop sees the same.
+        /// </summary>
+        public string Appearance = "";
+
         public readonly PlayerPack Pack;
         public long TicksWorked;
 

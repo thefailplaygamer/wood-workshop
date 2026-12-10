@@ -35,8 +35,11 @@ namespace WoodWorkshop.Tests
             public string ContentHash => Hash;
             public string CompanyName => Company.CompanyName;
 
-            public void Accept(int player, string name) =>
-                Company.Crew.Seat(player, "gast" + player, name);
+            public void Accept(int player, string name, string look)
+            {
+                var member = Company.Crew.Seat(player, "gast" + player, name);
+                member.Appearance = look ?? "";
+            }
 
             public void Forget(int player) => Company.Crew.Clear(player);
 

@@ -153,7 +153,7 @@ namespace WoodWorkshop.Game
 
             // The same body the hired hands have, so looking down shows a person and not two
             // capsules. The head stays off: the camera is in it.
-            var figure = Figure.Build(go.transform, "Koerper", Materials.Denim, Materials.Skin);
+            var figure = Figure.Build(go.transform, "Koerper", Settings.Look);
             figure.Head.gameObject.SetActive(false);
             controller.Body = figure;
 

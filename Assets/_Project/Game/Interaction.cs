@@ -40,6 +40,22 @@ namespace WoodWorkshop.Game
         /// or reads the mouse, because a guest's hands are somebody else's hands.
         /// </summary>
         public bool IsLocal => ReferenceEquals(Bootstrap.Player, this);
+
+        /// <summary>
+        /// Builds the body again after somebody changed their look in the editor. The head
+        /// stays off on the local player, because the camera sits in it.
+        /// </summary>
+        public void Rebuild(Core.Look look)
+        {
+            if (Controller == null) return;
+
+            if (Controller.Body != null && Controller.Body.Root != null)
+                Destroy(Controller.Body.Root.gameObject);
+
+            var figure = Figure.Build(transform, "Koerper", look);
+            figure.Head.gameObject.SetActive(false);
+            Controller.Body = figure;
+        }
     }
 
     public sealed class Interactor : MonoBehaviour
