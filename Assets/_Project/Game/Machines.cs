@@ -671,30 +671,34 @@ namespace WoodWorkshop.Game
             return runtime.Company.Factory.Free(runtime.Content, machine.KindId, x, z, yaw, machine);
         }
 
-        /// <summary>The hall is six and a half metres square, the yard lies south of it.</summary>
+        /// <summary>
+        /// Whether a machine of this size may stand here. The firm owns pieces of floor, the
+        /// garage and the yard from the first day and the rest once they are bought, and a
+        /// machine has to fit on one of them whole. Standing half in a wall was never the
+        /// wall's fault.
+        /// </summary>
         public static bool Inside(float x, float z, float width, float depth)
         {
-            if (Within(x, z, width, depth, 0f, 0f, 6.2f, 6.2f)) return true;
-            if (Within(x, z, width, depth, 0f, -5.5f, 7.6f, 4.6f)) return true;
-
-            // The barn counts as soon as it is bought, and the doorway counts with it.
             var runtime = GameRuntime.Instance;
-            bool barn = runtime != null && runtime.Company != null
-                        && runtime.Company.IsUnlocked(WorldBuilder.BarnRoom);
+            var company = runtime != null ? runtime.Company : null;
 
-            if (!barn) return false;
+            var places = WorldBuilder.Places;
 
-            var area = WorldBuilder.Barn;
-            if (Within(x, z, width, depth, area.x, area.y, area.z, area.w)) return true;
+            for (int i = 0; i < places.Length; i++)
+            {
+                var place = places[i];
 
-            // In the two metres of the doorway the hall, the opening and the barn are one
-            // corridor, so a long thing may stand across the wall. Wider than the opening it
-            // may not, and that is the wall doing its job.
-            float door = 2.0f;
-            float south = -3.1f;
-            float north = area.y + area.w / 2f;
+                if (!string.IsNullOrEmpty(place.Needs) &&
+                    (company == null || !company.IsUnlocked(place.Needs))) continue;
 
-            return Within(x, z, width, depth, 0f, (south + north) / 2f, door, north - south);
+                if (!string.IsNullOrEmpty(place.Also) &&
+                    (company == null || !company.IsUnlocked(place.Also))) continue;
+
+                var area = place.Area;
+                if (Within(x, z, width, depth, area.x, area.y, area.z, area.w)) return true;
+            }
+
+            return false;
         }
 
         static bool Within(float x, float z, float width, float depth,

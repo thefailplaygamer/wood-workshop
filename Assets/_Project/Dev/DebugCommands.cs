@@ -580,13 +580,55 @@ namespace WoodWorkshop.Dev
                 if (args[0] == "all")
                 {
                     foreach (var pair in runtime.Content.Upgrades) runtime.Company.UnlockedUpgrades.Add(pair.Key);
-                    console.Print("Alle " + runtime.Content.Upgrades.Count + " Upgrades frei");
+
+                    // The rooms are not built here. Everything at once would put four rooms
+                    // and a ramp in the yard before anybody could look, and "raum alles" is
+                    // the command for that.
+                    console.Print("Alle " + runtime.Content.Upgrades.Count + " Upgrades frei, raum alles baut sie");
                     return;
                 }
 
                 if (runtime.Content.Upgrade(args[0]) == null) { console.Print("Unbekannt: " + args[0]); return; }
                 runtime.Company.UnlockedUpgrades.Add(args[0]);
+
+                // A room that was bought has to stand there now, not after the next purchase.
+                WorldBuilder.Fit(runtime);
                 console.Print("Frei: " + args[0]);
+            });
+
+            CommandRegistry.Add("raum", "raum anbau|scheune|halle|alles", "Baut eine Ausbaustufe sofort",
+                                (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                if (runtime == null) return;
+
+                string[] wanted;
+
+                switch (args.Length > 0 ? args[0] : "")
+                {
+                    case "anbau": wanted = new[] { WorldBuilder.Annex }; break;
+                    case "scheune": wanted = new[] { WorldBuilder.BarnRoom }; break;
+                    case "halle":
+                        wanted = new[] { WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall };
+                        break;
+                    case "alles":
+                        wanted = new[]
+                        {
+                            WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall,
+                            WorldBuilder.Shelves
+                        };
+                        break;
+                    default:
+                        console.Print("anbau, scheune, halle oder alles");
+                        return;
+                }
+
+                runtime.Company.Cheated = true;
+
+                for (int i = 0; i < wanted.Length; i++) runtime.Company.UnlockedUpgrades.Add(wanted[i]);
+
+                WorldBuilder.Fit(runtime);
+                console.Print("Gebaut: " + string.Join(", ", wanted));
             });
 
             CommandRegistry.Add("scenario", "scenario early|mid|late", "Setzt einen Teststand", (args, console) =>
@@ -620,6 +662,8 @@ namespace WoodWorkshop.Dev
                         console.Print("early, mid oder late");
                         return;
                 }
+
+                WorldBuilder.Fit(runtime);
                 console.Print("Teststand " + args[0] + ", Konto " + company.Wallet.Balance);
             });
 

@@ -876,6 +876,72 @@ namespace WoodWorkshop.Game
         /// <summary>The barn, as a place to stand things: middle, width and depth.</summary>
         public static readonly Vector4 Barn = new Vector4(0f, 5.8f, 6.2f, 5.0f);
 
+        /// <summary>The purchase that breaks through the east wall and puts the annex there.</summary>
+        public const string Annex = "annex";
+
+        /// <summary>The purchase that puts the hall in the corner behind annex and barn.</summary>
+        public const string BigHall = "big_hall";
+
+        /// <summary>
+        /// One rectangle of floor the firm owns, and what has to be bought for it. A room, or
+        /// the way through a wall into the next one, which is a place in its own right: a
+        /// machine may stand in a doorway, and a doorway without a room behind it is no good
+        /// to anybody.
+        /// </summary>
+        public struct Place
+        {
+            /// <summary>The purchase that opens it, or empty for what the firm starts with.</summary>
+            public string Needs;
+
+            /// <summary>A second purchase it also waits for, for a way between two rooms.</summary>
+            public string Also;
+
+            /// <summary>Middle x, middle z, width, depth.</summary>
+            public Vector4 Area;
+
+            /// <summary>Whether this piece of floor is outside, where no roof and no lamp go.</summary>
+            public bool Outside;
+        }
+
+        /// <summary>
+        /// Every piece of floor in the works, in the order it is bought. One table, so the
+        /// walls, the room a machine may stand in and the trees that may not grow there all
+        /// read the same numbers.
+        /// </summary>
+        public static readonly Place[] Places =
+        {
+            new Place { Area = new Vector4(0f, 0f, 6.2f, 6.2f) },
+            new Place { Area = new Vector4(0f, -5.5f, 7.6f, 4.6f), Outside = true },
+
+            new Place { Needs = Annex, Area = new Vector4(6.3f, 0f, 6.0f, 6.2f) },
+            new Place { Needs = Annex, Area = new Vector4(3.1f, -1.6f, 12.4f, 2.0f) },
+
+            new Place { Needs = BarnRoom, Area = Barn },
+            new Place { Needs = BarnRoom, Area = new Vector4(0f, 2.6f, 2.0f, 11.4f) },
+
+            new Place { Needs = BigHall, Area = new Vector4(6.3f, 6.4f, 6.0f, 6.0f) },
+            new Place { Needs = BigHall, Area = new Vector4(6.3f, 3.15f, 2.0f, 12.5f) },
+            new Place { Needs = BigHall, Also = BarnRoom, Area = new Vector4(3.1f, 5.8f, 12.4f, 2.0f) }
+        };
+
+        /// <summary>
+        /// Whether a spot lies on a piece of floor, bought or not. The wood asks this before
+        /// it plants a tree, so a room the firm buys in twenty hours is not full of spruce.
+        /// </summary>
+        public static bool OnAPlace(float x, float z, float margin)
+        {
+            for (int i = 0; i < Places.Length; i++)
+            {
+                var area = Places[i].Area;
+
+                if (x > area.x - area.z / 2f - margin && x < area.x + area.z / 2f + margin &&
+                    z > area.y - area.w / 2f - margin && z < area.y + area.w / 2f + margin)
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Makes the workshop match what the firm owns. Called when the world is built, after a
         /// purchase and when a guest hears about the host's upgrades, so all three ways end up
@@ -890,8 +956,19 @@ namespace WoodWorkshop.Game
             if (runtime.Company.IsUnlocked(SecondBench) && Find("lathe2") == null)
                 Bank(root, "lathe2", "Zweite Drechselbank", new Vector3(-2.2f, 0.4f, -2.0f));
 
+            if (runtime.Company.IsUnlocked(Annex) && Named(root, "Annex") == null)
+                East(root);
+
             if (runtime.Company.IsUnlocked(BarnRoom) && Named(root, "Barn") == null)
                 Shed(root);
+
+            if (runtime.Company.IsUnlocked(BigHall) && Named(root, "Halle") == null)
+                Corner(root);
+
+            // The two rooms at the back are joined as soon as both of them stand, whichever
+            // one was bought first.
+            if (runtime.Company.IsUnlocked(BigHall) && runtime.Company.IsUnlocked(BarnRoom))
+                Through(Named(root, "Barn"));
 
             if (runtime.Company.IsUnlocked(Shelves) && Named(root, "Shelves") == null)
                 Racks(root);
@@ -962,6 +1039,184 @@ namespace WoodWorkshop.Game
             light.color = new Color(1f, 0.93f, 0.8f);
             light.intensity = 2f;
             light.range = 13f;
+        }
+
+        /// <summary>
+        /// The workshop east of the garage. The first wall to come down, and the room behind
+        /// it is the same room: the floor runs through, the opening is a doorway two metres
+        /// wide, and from the bench you see all the way to the far wall.
+        /// </summary>
+        static void East(Transform root)
+        {
+            const float t = 0.2f;
+            float h = WallHeight;
+            float half = HallHalf + t / 2f;
+
+            var old = Named(root, "Wand Ost");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+
+            // The opening sits south of the middle. The box stands at the wall by the
+            // bench, and a doorway behind a box is a doorway nobody uses.
+            Pieces(root, "Wand Ost", true, half, 6.4f, h, t, -1.6f);
+
+            var annex = Shell(root, "Annex", Places[2].Area, "west");
+
+            // The wall the hall is knocked through later. Whole until then.
+            var area = Places[2].Area;
+            Box(annex, "Wand Nord", new Vector3(area.x, h / 2f, area.y + area.w / 2f + t / 2f),
+                new Vector3(area.z + 0.4f, h, t), Materials.Plaster);
+        }
+
+        /// <summary>
+        /// The hall in the corner, behind the annex and beside the barn. The last room, so it
+        /// is the one with the room for a line of machines that does not have to turn a
+        /// corner, and both its ways in are open.
+        /// </summary>
+        static void Corner(Transform root)
+        {
+            const float t = 0.2f;
+            float h = WallHeight;
+
+            var annex = Named(root, "Annex");
+
+            // Without the annex there is no wall to break through, so the hall waits. The
+            // purchase asks for the annex first, and this is the same rule said twice.
+            if (annex == null) return;
+
+            var gone = Named(annex, "Wand Nord");
+            if (gone != null) Object.DestroyImmediate(gone.gameObject);
+
+            var area = Places[2].Area;
+            Pieces(annex, "Wand Nord", false, area.y + area.w / 2f + t / 2f, area.z + 0.4f, h, t,
+                   area.x, area.x);
+
+            var hall = Shell(root, "Halle", Places[6].Area, "south");
+
+            // The way to the barn, which stands open from the hall's side whether or not the
+            // barn has been bought.
+            var mine = Places[6].Area;
+            // Across from the barn's own opening, not across from the middle of the wall,
+            // or the two of them would leave a passage a shoulder wide.
+            Pieces(hall, "Wand West", true, mine.x - mine.z / 2f - t / 2f, mine.w + 0.4f, h, t,
+                   Barn.y, mine.y);
+
+            Through(Named(root, "Barn"));
+        }
+
+        /// <summary>
+        /// Takes the barn's east wall out once there is something behind it. Called from both
+        /// sides, so the order the two rooms were bought in does not matter.
+        /// </summary>
+        static void Through(Transform barn)
+        {
+            if (barn == null) return;
+
+            var wall = Named(barn, "Wall east");
+            if (wall == null) return;
+
+            const float t = 0.2f;
+            Object.DestroyImmediate(wall.gameObject);
+
+            float side = Barn.z / 2f + t / 2f;
+            Pieces(barn, "Wall east", true, side, Barn.w + 0.2f, WallHeight, t, Barn.y, Barn.y);
+        }
+
+        /// <summary>
+        /// A wall with a doorway in it: two pieces and a lintel over them. Two metres wide,
+        /// because that is what a man with a board on his shoulder needs, and the opening sits
+        /// where it is asked for along the wall.
+        /// </summary>
+        static void Pieces(Transform root, string name, bool alongZ, float across, float length,
+                           float h, float t, float middle = 0f, float centre = 0f)
+        {
+            const float door = 2f;
+
+            float from = centre - length / 2f;
+            float to = centre + length / 2f;
+            float left = middle - door / 2f;
+            float right = middle + door / 2f;
+
+            Vector3 At(float along, float up) =>
+                alongZ ? new Vector3(across, up, along) : new Vector3(along, up, across);
+
+            Vector3 Size(float run, float tall) =>
+                alongZ ? new Vector3(t, tall, run) : new Vector3(run, tall, t);
+
+            var wall = new GameObject(name).transform;
+            wall.SetParent(root, false);
+
+            // Each piece runs from its end of the wall to the opening, so the opening may sit
+            // anywhere along the wall and the wall still ends where it ended.
+            if (left - from > 0.05f)
+                Box(wall, name + " links", At((from + left) / 2f, h / 2f),
+                    Size(left - from, h), Materials.Plaster);
+
+            if (to - right > 0.05f)
+                Box(wall, name + " rechts", At((right + to) / 2f, h / 2f),
+                    Size(to - right, h), Materials.Plaster);
+
+            Box(wall, name + " Sturz", At(middle, 2.65f), Size(door, 0.7f), Materials.Plaster);
+        }
+
+        /// <summary>
+        /// A bought room: floor, the walls it has, a ceiling, a lamp and the dust in the air.
+        /// The side it was knocked through from is left out, because the opening in the old
+        /// wall is the way in and a second wall behind it would only be a second wall.
+        /// </summary>
+        static Transform Shell(Transform root, string name, Vector4 area, string without)
+        {
+            const float t = 0.2f;
+            float h = WallHeight;
+
+            var room = new GameObject(name).transform;
+            room.SetParent(root, false);
+
+            float wide = area.z;
+            float deep = area.w;
+            var middle = new Vector3(area.x, 0f, area.y);
+
+            Box(room, "Floor", new Vector3(middle.x, -0.03f, middle.z),
+                new Vector3(wide + 0.4f, 0.1f, deep + 0.4f), Materials.Concrete);
+
+            if (without != "north")
+                Box(room, "Wall north", new Vector3(middle.x, h / 2f, middle.z + deep / 2f + t / 2f),
+                    new Vector3(wide + 0.4f, h, t), Materials.Plaster);
+
+            if (without != "south")
+                Box(room, "Wall south", new Vector3(middle.x, h / 2f, middle.z - deep / 2f - t / 2f),
+                    new Vector3(wide + 0.4f, h, t), Materials.Plaster);
+
+            if (without != "east")
+                Box(room, "Wall east", new Vector3(middle.x + wide / 2f + t / 2f, h / 2f, middle.z),
+                    new Vector3(t, h, deep + 0.2f), Materials.Plaster);
+
+            if (without != "west")
+                Box(room, "Wall west", new Vector3(middle.x - wide / 2f - t / 2f, h / 2f, middle.z),
+                    new Vector3(t, h, deep + 0.2f), Materials.Plaster);
+
+            Box(room, "Decke", new Vector3(middle.x, h + 0.1f, middle.z),
+                new Vector3(wide + 0.6f, 0.2f, deep + 0.6f), Materials.Floorboards);
+
+            Box(room, "Dach", new Vector3(middle.x, h + 0.34f, middle.z),
+                new Vector3(wide + 0.9f, 0.26f, deep + 0.9f), Materials.Sheet);
+
+            var lamp = new GameObject("Light");
+            lamp.transform.SetParent(room, false);
+            lamp.transform.localPosition = new Vector3(middle.x, h - 0.45f, middle.z);
+
+            var light = lamp.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.93f, 0.8f);
+            light.intensity = 2.6f;
+            light.range = 13f;
+
+            Box(lamp.transform, "Birne", Vector3.zero, new Vector3(0.14f, 0.16f, 0.14f),
+                Materials.Glow);
+
+            Haze.Hang(room, new Vector3(middle.x, 1.6f, middle.z),
+                      new Vector3(wide - 0.4f, 2.6f, deep - 0.4f));
+
+            return room;
         }
 
         /// <summary>
@@ -1349,6 +1604,10 @@ namespace WoodWorkshop.Game
                     // The lane south of the yard stays clear, that is where the deliveries go.
                     if (at.z < 0f && Mathf.Abs(at.x) < 6f && at.z > -12f) continue;
 
+                    // And nothing grows where the works will stand. A room bought in twenty
+                    // hours with a spruce in the middle of it is a room nobody can use.
+                    if (OnAPlace(at.x, at.z, 1.5f)) continue;
+
                     string wood = stand.Woods[planted % stand.Woods.Count];
                     var tree = Tree(forest, at, Random.Range(4.5f, 7.5f), wood, stand.SectorId,
                                     stand.Id);
@@ -1450,6 +1709,7 @@ namespace WoodWorkshop.Game
 
                 var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
                 if (at.z < 0f && Mathf.Abs(at.x) < 7f && at.z > -13f) continue;
+                if (OnAPlace(at.x, at.z, 1f)) continue;
 
                 float wide = Random.Range(0.8f, 1.8f);
 

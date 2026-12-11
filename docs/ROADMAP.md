@@ -96,6 +96,14 @@ Schleifbock aus dem Katalog verdoppelt das Tempo. Spielstand Version 8.
 Steht auch: die Scheune. Achtzehnhundert Euro öffnen die Nordwand, dahinter liegen fünf Meter
 Halle, und in der Tür darf ein Band quer stehen.
 
+Steht auch: die Ausbaustufen. Neunzig Euro für den Anbau hinter der Ostwand, hundertachtzig für
+die Scheune, fünfhundertzwanzig für die Halle in der Ecke dahinter, die beide Räume voraussetzt.
+Jeder Raum ist ein Rechteck in einer Tabelle, und dieselbe Tabelle entscheidet, wo eine Maschine
+stehen darf und wo kein Baum wächst. Vier Räume und der Hof, mit Konsolenbefehl `raum`.
+
+Steht auch: der Stromausbau. Starkstrom, Trafo, Generator und ein Dach voll Module bauen auf dem
+Stromkasten auf und tragen zusammen neunundfünfzig Kilowatt.
+
 Fertig, wenn die erste Maschine ohne Spieler weiterproduziert.
 
 Dauer: Wochen.
@@ -130,6 +138,12 @@ Schwarten werden am Sägebock zu Brennholz. Spielstand Version 9.
 
 Steht: Umrüstzeiten. Ein anderes Rezept, ein anderes Holz oder eine andere Güte kostet erst
 Sekunden, dann läuft der Durchgang. Spielstand Version 10.
+
+Steht: Anschlüsse. Jede Maschine hat einen Auswurf vorne und einen Einwurf hinten, als Rutsche
+und als Blech zu sehen, und eine Strecke rastet mit beiden Enden darauf ein, auf Kisten, Regal,
+Stand, Rampe und Polter genauso. Die Anzeige sagt, was sie verbindet, die Strecke ist eine ganze
+Zahl von Abschnitten, und wer am Lager anfängt, zapft es ohne Schraubenschlüssel an. Auf dem
+Band liegt die Ware selbst.
 
 Damit ist M4 fertig.
 

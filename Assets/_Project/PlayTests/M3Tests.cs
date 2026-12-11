@@ -286,5 +286,68 @@ namespace WoodWorkshop.PlayTests
 
             Assert.AreEqual(1, barns, "Die Scheune steht doppelt");
         }
+
+        /// <summary>
+        /// The works grow in steps and every step is bought. Beside the garage is meadow until
+        /// the annex is paid for, the corner behind it is meadow until the hall is, and the
+        /// hall waits for both rooms it is knocked through.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DerAnbauUndDieHalleWachsenInStufen()
+        {
+            var machine = Set("bandsaw", 2.4f, -4.6f);
+            yield return null;
+
+            Assert.IsFalse(Machines.Fits(Runtime, machine, 6.3f, 0f, 0f),
+                           "Neben der Garage ist schon Platz");
+
+            Runtime.Company.Wallet.Earn(Money.FromEuro(900));
+
+            Assert.IsFalse(Shop.Buy(WorldBuilder.BigHall), "Die Halle gibt es ohne die Raeume davor");
+            Assert.IsTrue(Shop.Buy(WorldBuilder.Annex), "Der Anbau wird nicht verkauft");
+            yield return null;
+
+            Assert.IsTrue(Machines.Fits(Runtime, machine, 6.3f, 0f, 0f), "Im Anbau ist kein Platz");
+            Assert.IsTrue(Machines.Fits(Runtime, machine, 3.2f, -1.6f, 90f),
+                          "Quer in der Tuer steht sie nicht");
+            Assert.IsFalse(Machines.Fits(Runtime, machine, 3.2f, 1.5f, 0f),
+                           "Mitten in der Ostwand, neben der Tuer");
+
+            var annex = Bootstrap.WorldRoot.Find("Annex");
+            Assert.IsNotNull(annex, "Der Anbau steht nicht");
+            Assert.IsNotNull(annex.Find("Floor"), "Der Anbau hat keinen Boden");
+
+            var east = Bootstrap.WorldRoot.Find("Wand Ost");
+            Assert.IsNotNull(east, "Die Ostwand ist ganz verschwunden");
+            Assert.IsNotNull(east.Find("Wand Ost Sturz"), "Die Tuer hat keinen Sturz");
+
+            Assert.IsFalse(Machines.Fits(Runtime, machine, 6.3f, 6.4f, 0f),
+                           "In der Ecke ist schon Platz");
+
+            Assert.IsTrue(Shop.Buy(WorldBuilder.BarnRoom), "Die Scheune wird nicht verkauft");
+            Assert.IsTrue(Shop.Buy(WorldBuilder.BigHall), "Die Halle wird nicht verkauft");
+            yield return null;
+
+            Assert.IsTrue(Machines.Fits(Runtime, machine, 6.3f, 6.4f, 0f), "In der Halle ist kein Platz");
+
+            var hall = Bootstrap.WorldRoot.Find("Halle");
+            Assert.IsNotNull(hall, "Die Halle steht nicht");
+            Assert.IsNotNull(hall.Find("Wand West"), "Die Halle hat keinen Weg zur Scheune");
+
+            var barn = Bootstrap.WorldRoot.Find("Barn");
+            Assert.IsNotNull(barn, "Die Scheune steht nicht");
+            Assert.IsNotNull(barn.Find("Wall east/Wall east Sturz"),
+                             "Die Scheune ist zur Halle hin noch zu");
+
+            // Built twice is still one hall.
+            WorldBuilder.Fit(Runtime);
+            yield return null;
+
+            int halls = 0;
+            for (int i = 0; i < Bootstrap.WorldRoot.childCount; i++)
+                if (Bootstrap.WorldRoot.GetChild(i).name == "Halle") halls++;
+
+            Assert.AreEqual(1, halls, "Die Halle steht doppelt");
+        }
     }
 }
