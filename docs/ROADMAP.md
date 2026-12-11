@@ -77,7 +77,9 @@ Drechselbank mit Eingangs- und Ausgangskiste. Raumerweiterung bis zur Scheune.
 
 Hier stand einmal "Bauraster". Das Design sagt an der Stelle das Gegenteil, nämlich kein
 Bauplanmodus und kein Gitter: eine Maschine ist Material, du trägst sie hin und stellst sie dort
-hin, wo sie stehen soll. Das Design gilt, die Zeile hier war älter.
+hin, wo sie stehen soll. Das Design gilt, die Zeile hier war älter. Dazugekommen ist ein weiches
+Einrasten an der Nachbarmaschine und an der Bandrichtung, das sich übergehen lässt. Das ist
+Aufräumhilfe und kein Raster, der Unterschied ist, dass nichts erzwungen wird.
 
 Steht: Maschinen sind Einträge in einer Liste, die in einem Durchlauf getaktet wird, mit
 Eingangs- und Ausgangsfächern, Taktzeit aus Rezept und Holzhärte, Strombedarf, Verschleiß und
@@ -150,6 +152,36 @@ Damit ist M4 fertig.
 Fertig, wenn eine Linie vom Rohling bis zur Palette ohne Spieler durchläuft.
 
 Dauer: Monate.
+
+## M4.5 Oberfläche, Ton und Maßstab
+
+Nach 0.3.0 stand ein Urteil im Raum: Die Teile sind da, das Spiel fühlt sich trotzdem nicht an
+wie das Spiel, das gemeint war. Kein klarer Faden, nichts, worauf man sichtbar hinarbeitet,
+Fenster wie aus dem Editor, und Töne aus dem Rechner. Drei Blöcke, in dieser Reihenfolge.
+
+Zuerst die Oberfläche. Fünfzehn Fenster und dreieinhalbtausend Zeilen IMGUI wandern in einem Zug
+nach UI Toolkit, das alte System fliegt ganz raus und bleibt nur der Konsole auf F3. Dunkle
+Platten, ein warmes Orange, vier Abstände, zwei Schriftgrößen. Neu dabei: ein HUD mit Geld,
+Dübeln pro Stunde, Anteil ohne dich und dem Ziel des laufenden Akts, das Zielbrett auf Tab mit
+der ganzen Leiter samt gesperrter Einträge, und ein Satz zu jeder Maschine im Baumenü, der sagt,
+was sie tut.
+
+Dann der Ton. Die geschriebenen Töne bleiben als Netz darunter, davor kommen echte Aufnahmen:
+Schritte drinnen und draußen, Wind, Raumton, Säge, Beitel, Motor. Nur frei nutzbares Material,
+Quelle und Lizenz in `CREDITS.md` neben den Dateien.
+
+Dann der Maßstab. Durchsatz kommt über die Anzahl der Maschinen, nicht über ihr Tempo, also
+bleibt der Preis je Maschine gleich und die Grenze sind Fläche, Strom und Wege. Jede einzelne
+Maschine bekommt drei Upgradelinien zu je drei Stufen, Antrieb, Führung und Lager, Spielstand
+Version 20 mit Migration. Maschinen dürfen in den Hof, mit Abschlag auf Tempo, Güte und Wartung,
+solange kein Vordach darüber steht. Das Vordach steht im Katalog, rastet auf dem halben Meter
+und wächst Kante an Kante. Der Hof wächst in gekauften Stufen, die Halle bis vierzig mal
+vierundzwanzig Meter, Zielgröße sechzig bis achtzig Maschinen.
+
+Fertig, wenn ein Spieler ohne Nachfrage sagen kann, woran er gerade arbeitet und was er als
+Nächstes kauft.
+
+Dauer: Wochen.
 
 ## M5 Wald und Holzarten
 
@@ -251,6 +283,9 @@ Zügen. Jedes Stück Holz fängt an der Werkbank beim gleichen Takt an. Schritte
 drinnen anders als draußen. Die Einstellungen passen wieder auf ihre Karte, der Spielername wird
 vor dem Hosten oder Beitreten gesetzt. Das Spiel hat ein eigenes Symbol in der Taskleiste. Die
 Konsole liegt in jedem Build, bleibt aber ohne Hinweis auf F3.
+
+Vorgezogen: die Oberfläche. Sie stand hier als Politur, aber poliert ist nichts, solange jedes
+Fenster wie ein Editorwerkzeug aussieht. Der Umbau nach UI Toolkit liegt deshalb in M4.5.
 
 Offen: Presets im Editor, Arbeitskleidung mit eigener Wirkung, Licht am Arbeitsplatz.
 

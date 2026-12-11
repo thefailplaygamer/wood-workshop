@@ -21,9 +21,10 @@ Drei Sätze, an denen jedes Feature gemessen wird. Was keinen davon erfüllt, ko
 
 1. Von Hand zu Maschine. Jede Tätigkeit durchläuft vier Stufen: mühsam von Hand, schnell von
    Hand mit besserem Werkzeug, halbautomatisch, vollautomatisch.
-2. Automatisierung schafft neue Arbeit, keine Leere. Sobald eine Stufe von allein läuft, öffnet
-   sich eine neue Tätigkeit, die wieder bei der Handarbeit anfängt. Der Spieler wandert vom
-   Arbeiter zum Logistiker zum Unternehmer.
+2. Nach der Automatisierung kommt die bessere Automatisierung. Sobald eine Stufe von allein
+   läuft, geht die Arbeit nicht aus: dieselbe Stufe lässt sich beschleunigen, vervielfachen und
+   sauberer versorgen. Der Spieler wandert vom Arbeiter zum Logistiker zum Unternehmer und
+   kehrt nicht zur Handarbeit zurück.
 3. Zusammen besser, allein möglich. Jede Aufgabe ist solo schaffbar. Mit Freunden teilt man
    Rollen auf, und alles läuft parallel statt nacheinander.
 
@@ -87,7 +88,10 @@ wird als Forstrecht gekauft, das ist eine Geldsenke, die nie versiegt. Sektoren 
 sich in Holzart, Baumdichte, Stammdurchmesser und Laufweg. Gefällte Bäume wachsen in zwanzig bis
 vierzig Minuten nach. Wer maßvoll schlägt, bleibt in seinem Sektor. Wer rodet, muss weiter laufen.
 
-Drinnen steht alles auf einem Raster von einem halben Meter, Maschinen schnappen ein.
+Ein Baugitter gibt es nicht, eine Maschine ist Material und steht da, wo du sie hinstellst. Sie
+rastet dabei weich ein, an der Kante der Nachbarmaschine und an der Richtung der Bänder, solange
+du nicht bewusst daneben zielst. Das ist Aufräumhilfe, kein Raster.
+
 Die Halle wächst in Stufen, Vorbild ist Waterpark Simulator.
 
 | Stufe | Raum | Fläche | Freischaltung |
@@ -103,6 +107,26 @@ Die Halle wächst in Stufen, Vorbild ist Waterpark Simulator.
 Platzmangel ist ein echter Widerstand. Eine Blockbandsäge frisst drei auf sechs Meter, also muss
 man umbauen und nicht nur dazukaufen. Abriss gibt achtzig Prozent zurück, später lassen sich
 fertige Linien als Bauplan speichern und für Material wieder aufstellen.
+
+### Draußen bauen
+
+Maschinen müssen nicht in die Halle. Ohne Dach arbeitet eine Maschine im Freien ein Viertel
+langsamer, bringt höchstens die Güte "geschliffen" und wird doppelt so schnell
+wartungsbedürftig. Für Sägen, Spalter und die Brikettpresse ist das ein guter Handel, für
+Wachsbad und Bündelmaschine nicht.
+
+Das Vordach hebt alle drei Nachteile auf. Es steht auf Pfosten, gibt es in zwei Größen, kostet
+wenig und rastet auf dem halben Meter: Kante an Kante mit dem nächsten Vordach, bündig an die
+Hallenwand. Aus mehreren wird so ein durchgehendes Dach.
+
+Gras ist kein Baugrund. Die Fläche draußen wächst wie die Halle in gekauften Stufen.
+
+| Stufe | Fläche | Freischaltung |
+|---|---|---|
+| 1 | Hof vor der Garage | Start |
+| 2 | Hof gepflastert | Pflasterarbeiten |
+| 3 | Freifläche Nord | Grundstück Nord |
+| 4 | Freifläche Ost | Grundstück Ost |
 
 ## Handarbeit
 
@@ -249,6 +273,25 @@ Präzision verlangen. Stufe 3 ist der Halbautomat, der läuft, solange jemand da
 nachlegt. Stufe 4 ist der Vollautomat mit Eingangs- und Ausgangskiste, Taktzeit, Stromverbrauch
 und Wartungsbedarf.
 
+### Mehr Durchsatz heißt mehr Maschinen
+
+Eine Maschine wird nicht beliebig schnell. Wer das Doppelte schaffen will, stellt eine zweite
+hin, und die dritte kostet so viel wie die erste. Begrenzt wird das durch Fläche, Strom und
+Wege, nicht durch einen Preis, der ins Unermessliche steigt. Am Ende stehen sechzig bis achtzig
+Maschinen im Werk, und die eigentliche Aufgabe ist, sie alle versorgt zu halten.
+
+Aufgerüstet wird die einzelne Maschine, nicht die Bauart, in drei Linien zu je drei Stufen.
+
+| Linie | Was sie bringt |
+|---|---|
+| Antrieb | schneller, etwa fünfzehn Prozent je Stufe |
+| Führung | weniger Ausschuss, kürzeres Umrüsten |
+| Lager | größerer Puffer am Eingang und am Ausgang |
+
+Die Stufen hängen an der Maschine. Wer sie umstellt, trägt sie mit, wer sie verkauft, verliert
+sie und bekommt die Hälfte des Maschinenpreises. Verschleiß ist keine Upgradelinie, sondern
+Wartung, und dagegen hilft ein Dach über dem Kopf.
+
 Umrüsten kostet Zeit. Jede Maschine steht für ein Rezept, ein Holz und eine Güte eingerichtet,
 und jeder Wechsel kostet Sekunden, in denen nichts entsteht. Eine Linie, die sauber getrennt
 läuft, ist deshalb schneller als eine, die alles durch dieselbe Maschine schiebt. Das ist der
@@ -358,6 +401,29 @@ zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei Stunden
 Holz kaufen statt holen wird in Akt III freigeschaltet, bleibt aber immer teurer als selbst
 fällen. Es ist eine Bequemlichkeit für Spieler, die lieber in der Halle bleiben, keine Abkürzung.
 
+Erklärt wird einmal und dann nicht mehr. Die sieben Schritte des ersten Tages führen bis zum
+ersten Band, danach ist Ruhe. Was eine Maschine tut, steht bei ihr im Baumenü, woran man gerade
+arbeitet, steht auf dem Zielbrett. Keine Wegweiser am Bildschirmrand, keine Hinweise, die
+wiederkommen.
+
+### Das Zielbrett
+
+Auf Tab hängt ein Anschlag an der Wand. Oben der laufende Akt mit seinen Anforderungen, darunter
+die ganze Leiter aus Freischaltungen, Räumen und Maschinen, das Gesperrte eingegraut mit dem
+Grund daneben.
+
+| Akt | Anforderungen |
+|---|---|
+| I Garage | erste Maschine, erstes Band, hundert Dübel verkauft |
+| II Erste Maschinen | Anbau gekauft, Strom auf sieben Kilowatt, Schleifen läuft ohne Hand |
+| III Die Linie | Scheune, erster Lehrling, zehn Maschinen, zweite Holzart |
+| IV Das Werk | Halle, vierzig Maschinen, Großauftrag, vollautomatisch bis zum Bündeln |
+
+Dauerhaft im Bild stehen vier Dinge: Geld, Dübel pro Stunde, Anteil ohne dich und das Ziel des
+laufenden Akts mit einem dünnen Balken. Der Anteil ohne dich ist der Teil der Produktion, der
+ohne Handgriff entsteht. Er steigt mit jeder Maschine, die versorgt wird, und fällt, sobald eine
+neue Stufe aufmacht, die noch an keinem Band hängt.
+
 ## Der Meisterbrief
 
 Ruf ist nicht nur die Tür zu besseren Aufträgen. Ab einer gewissen Höhe lässt der Handel mit sich
@@ -450,6 +516,20 @@ Der Sound trägt die halbe Befriedigung. Jede Maschine hat ihren eigenen Takt, e
 Fabrik muss nach etwas klingen. Mit dem Automatisierungsgrad wird es lauter, und damit bekommt
 der Gehörschutz seine Funktion.
 
+Die Töne sind Aufnahmen, keine Rechnerei. Was in `StreamingAssets/sounds` liegt, schlägt den im
+Code geschriebenen Ton mit demselben Namen, ohne dass etwas neu gebaut wird. Der geschriebene
+Ton ist nur das Netz darunter, damit nie etwas stumm bleibt.
+
+### Oberfläche
+
+Gebaut mit UI Toolkit, Aufbau aus Code, Gestaltung in USS. Dunkle Platten, ruhige Flächen, ein
+warmes Orange als einzige Akzentfarbe, große Zahlen, wenige Rahmen. Vier Abstände und zwei
+Schriftgrößen, überall dieselben, damit nichts zusammengewürfelt wirkt.
+
+Große Listen wie Baumenü, Katalog und Zielbrett nehmen den ganzen Bildschirm und ordnen in
+Spalten. Einzelne Dinge wie Maschine, Kiste und Stand bleiben eine Karte in der Mitte. IMGUI
+gehört nur noch der Entwicklerkonsole auf F3.
+
 ### Ton der Texte
 
 Das Spiel nimmt sich nicht ganz ernst, es albert aber auch nicht herum. Der Witz liegt in den
@@ -494,7 +574,8 @@ Client bedeutet nie mehr als eine ausgegraute Schaltfläche im Menü.
 
 Kein PvP, kein Permadeath, keine Gegner, kein Hunger, Durst oder Schlaf, keine
 Mikrotransaktionen, kein Prestige-Reset, keine Fahrzeugphysik, keine echte Baumphysik, keine
-Tageszeit, die etwas verschließt.
+Tageszeit, die etwas verschließt. Keine Wegweiser am Bildschirmrand und kein Erklärfaden, der
+nach dem ersten Tag weiterläuft. Keine Handarbeit, die nach der Vollautomatik wieder anfängt.
 
 ## Noch offen
 
