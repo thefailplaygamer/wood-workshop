@@ -48,12 +48,18 @@ namespace WoodWorkshop.UI
             GUI.Label(new Rect(panel.xMax - 240f, panel.y + 18f, 220f, 24f),
                       GameText.Pieces(runtime.Company.Store.TotalItems), _line);
 
+            var pack = runtime.Company.Pack;
+
+            // Both sides are said once, so shift and a click knows where the other one is.
+            Slots.Pair(runtime.Company.Store, (int)Holder.Store, pack.Items, (int)Holder.Pack,
+                       runtime.Company.CarryLimit, pack, crate.Only, crate.OnlyNote);
+
             var store = new Rect(panel.x + 24f, panel.y + 52f, Columns * (Cell + 4f), 6f * (Cell + 4f));
-            Slots.Grid(store, runtime.Company.Store, Columns, Cell, runtime.Content, where: (int)Holder.Store);
+            Slots.Grid(store, runtime.Company.Store, Columns, Cell, runtime.Content,
+                       where: (int)Holder.Store, only: crate.Only, onlyNote: crate.OnlyNote);
 
             GUI.Label(new Rect(panel.x + 24f, store.yMax + 10f, 300f, 22f), Lang.T("ui.pack"), _line);
 
-            var pack = runtime.Company.Pack;
             var mine = new Rect(panel.x + 24f, store.yMax + 36f, 9f * (Cell + 4f), Cell);
             Slots.Grid(mine, pack.Items, 9, Cell, runtime.Content,
                        runtime.Company.CarryLimit, pack, pack.Selected, (int)Holder.Pack);

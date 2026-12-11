@@ -50,6 +50,9 @@ namespace WoodWorkshop.UI
             GUI.Label(new Rect(panel.x + 24f, panel.y + 42f, 560f, 22f),
                       Lang.T("ui.ramp.note", (int)(Shipping.Cut * 100f)), _small);
 
+            Slots.Pair(company.Ramp, (int)Holder.Ramp, company.Pack.Items, (int)Holder.Pack,
+                       company.CarryLimit, company.Pack);
+
             var bed = new Rect(panel.x + 24f, panel.y + 72f, 6f * (Cell + 4f), 2f * (Cell + 4f));
             Slots.Grid(bed, company.Ramp, 6, Cell, runtime.Content, where: (int)Holder.Ramp);
 

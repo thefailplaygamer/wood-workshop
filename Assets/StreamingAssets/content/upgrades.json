@@ -7,6 +7,10 @@
   { "Id": "hand_saw_good","Kind": "tool", "Item": "handsaw", "Name": "Hand saw",       "PriceCents": 2900, "Effect": "saw_speed",   "Value": 1.30, "Note": "In your backpack, then sawhorse and workbench go faster" },
   { "Id": "quick_chuck",  "Kind": "tool", "Name": "Quick change chuck", "PriceCents": 4900, "Effect": "lathe_speed", "Value": 1.30, "Note": "Belongs to the bench, less re-clamping", "Requires": [ "sharp_chisel" ] },
   { "Id": "power_box",    "Kind": "tool", "Name": "Fuse box",        "PriceCents": 6500, "Effect": "power_kw",    "Value": 2.00, "Note": "More than the one garage socket, then two machines run at once" },
+  { "Id": "power_strong", "Kind": "tool", "Name": "Three phase",      "PriceCents": 19000, "Effect": "power_kw",    "Value": 2.00, "Note": "A proper line into the hall, and the saws stop taking turns", "Requires": [ "power_box" ] },
+  { "Id": "power_trafo",  "Kind": "tool", "Name": "Transformer",      "PriceCents": 48000, "Effect": "power_kw",    "Value": 1.75, "Note": "Your own box in the yard, humming, and nobody asks the grid again", "Requires": [ "power_strong" ] },
+  { "Id": "power_diesel", "Kind": "tool", "Name": "Generator",        "PriceCents": 110000, "Effect": "power_kw",   "Value": 1.60, "Note": "Loud, thirsty, and it carries the night shift on its own", "Requires": [ "power_trafo" ] },
+  { "Id": "power_sun",    "Kind": "tool", "Name": "Roof of panels",   "PriceCents": 240000, "Effect": "power_kw",   "Value": 1.50, "Note": "The whole south roof, and the meter runs backwards at noon", "Requires": [ "power_diesel" ] },
   { "Id": "handcart",     "Kind": "tool", "Name": "Handcart",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Twice as much in one go" },
 
   { "Id": "forest_ridge", "Kind": "right", "Name": "Logging right, ridge",  "PriceCents": 4500,  "Effect": "forest", "Value": 1.00, "Note": "Birch and beech, a short walk uphill" },

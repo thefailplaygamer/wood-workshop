@@ -48,6 +48,10 @@ namespace WoodWorkshop.UI
             GUI.Label(new Rect(panel.x + 24f, panel.y + 14f, 300f, 26f), Lang.T("ui.stand.title"), _head);
 
             var counter = new Rect(panel.x + 24f, panel.y + 52f, Columns * (Cell + 4f), 2f * (Cell + 4f));
+
+            Slots.Pair(runtime.Company.Stand, (int)Holder.Stand, runtime.Company.Pack.Items,
+                       (int)Holder.Pack, runtime.Company.CarryLimit, runtime.Company.Pack);
+
             Slots.Grid(counter, runtime.Company.Stand, Columns, Cell, runtime.Content, where: (int)Holder.Stand);
 
             var total = SalesStand.Value(runtime);

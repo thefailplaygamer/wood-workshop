@@ -152,13 +152,19 @@ namespace WoodWorkshop.UI
 
         void Prompt(float w, float h)
         {
-            string prompt = BeltRun.Busy ? BeltRun.Hint
+            // A refusal goes over everything else. It is the answer to something the player
+            // just tried, and it is gone again in two seconds.
+            string said = Remark.Saying;
+
+            string prompt = said
+                            ?? (BeltRun.Busy ? BeltRun.Hint
                             : Machines.Hauling ? Machines.Hint
                             : Belts.Hauling ? Belts.Hint
-                            : Belts.Saying ?? Interactor.Prompt;
+                            : Belts.Saying ?? Interactor.Prompt);
             if (string.IsNullOrEmpty(prompt)) return;
 
-            GUI.color = Machines.Hauling || Belts.Hauling || Interactor.Ready
+            GUI.color = said != null ? new Color(0.95f, 0.72f, 0.38f)
+                        : Machines.Hauling || Belts.Hauling || Interactor.Ready
                         ? Color.white : new Color(0.75f, 0.75f, 0.75f);
             Draw.Shadowed(new Rect(w / 2f - 300f, h / 2f + 40f, 600f, 26f), prompt, _center);
             GUI.color = Color.white;

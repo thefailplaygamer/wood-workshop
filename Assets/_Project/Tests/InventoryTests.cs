@@ -27,6 +27,33 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(50, inventory.Slot(1).Count);
         }
 
+        /// <summary>
+        /// Shift and a click has to name the slot it moves to, because that is what the host
+        /// is told about the move. A part filled stack comes before an empty slot, or a
+        /// hundred dowels would lie in a hundred slots.
+        /// </summary>
+        [Test]
+        public void NamesTheSlotThatWouldTakeIt()
+        {
+            var inventory = new Inventory(3, Content());
+            var key = new ItemKey("dowel", "beech");
+
+            Assert.AreEqual(0, inventory.RoomAt(key), "Der leere Kasten nimmt nichts an");
+
+            inventory.AddAt(1, key, 40);
+            Assert.AreEqual(1, inventory.RoomAt(key), "Der angefangene Stapel kommt nicht zuerst");
+
+            inventory.AddAt(1, key, 60);
+            Assert.AreEqual(0, inventory.RoomAt(key), "Der volle Stapel wird weiter angeboten");
+
+            var other = new ItemKey("log", "beech");
+            inventory.AddAt(0, other, 1);
+            inventory.AddAt(2, other, 1);
+
+            Assert.AreEqual(-1, inventory.RoomAt(key), "Der volle Kasten nimmt immer noch an");
+            Assert.AreEqual(-1, inventory.RoomAt(ItemKey.None), "Nichts ist auch etwas");
+        }
+
         [Test]
         public void ReturnsWhatDoesNotFit()
         {

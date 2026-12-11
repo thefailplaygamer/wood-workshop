@@ -52,7 +52,10 @@ namespace WoodWorkshop.Game
             int left = runtime.Company.PickUp(Member, item.Key, 1);
             if (left > 0)
             {
-                runtime.Note("[Rucksack] zu schwer");
+                // Said where the hands are, not in the log. Somebody who just pressed a key
+                // and saw nothing happen is owed an answer.
+                Remark.Say(Lang.T("hand.heavy.much"));
+                Sounds.Play(Sounds.Clunk, item.transform.position, 0.35f, 0.8f);
                 return false;
             }
 

@@ -572,6 +572,81 @@ namespace WoodWorkshop.PlayTests
         }
 
         /// <summary>
+        /// A hitbox that a test can see is not the same as one that stops a body. This one
+        /// walks the player into a trunk and into the mountain behind the wood and looks at
+        /// where he ends up, because walking through the scenery is what a player notices
+        /// first and a raycast never does.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DerSpielerKommtNichtDurchStammUndFels()
+        {
+            var tree = OwnTree();
+            Assert.IsNotNull(tree, "Kein Baum im Wald");
+
+            var trunk = tree.transform.position;
+            yield return Walk(trunk + new Vector3(1.4f, 0.6f, 0f), new Vector3(-1f, 0f, 0f), 60);
+
+            Assert.Greater(Flat(Bootstrap.Player.transform.position, trunk), 0.4f,
+                           "Der Spieler steht im Baum");
+
+            // The ring of scenery between the sectors and the range. It had no hitboxes at
+            // all, which is why eighty trees out there were a picture to walk through.
+            var far = GameObject.Find("Fernstamm fest");
+            Assert.IsNotNull(far, "Kein Fernwald");
+
+            var stem = far.transform.position;
+            var side = new Vector3(stem.x, 0f, stem.z).normalized;
+
+            yield return Walk(stem + side * 1.4f + Vector3.up * 0.6f, -side, 60);
+
+            Assert.Greater(Flat(Bootstrap.Player.transform.position, stem), 0.4f,
+                           "Der Spieler steht im Fernwald");
+
+            var peak = GameObject.Find("Berg 0");
+            Assert.IsNotNull(peak, "Keine Berge um das Tal");
+
+            // The cone is as wide as its scale, so half of that is where the rock begins.
+            float radius = peak.transform.localScale.x * 0.5f;
+            var middle = peak.transform.position;
+
+            // Stand at the foot on the valley side and walk straight at the rock.
+            var outward = new Vector3(middle.x, 0f, middle.z).normalized;
+            var from = new Vector3(middle.x, 0.6f, middle.z) - outward * (radius + 2.5f);
+
+            yield return Walk(from, outward, 120);
+
+            Assert.Greater(Flat(Bootstrap.Player.transform.position, middle), radius * 0.6f,
+                           "Der Spieler steht im Berg");
+        }
+
+        /// <summary>Puts the player down and lets him walk, the way a hand would hold a key.</summary>
+        static IEnumerator Walk(Vector3 from, Vector3 toward, int steps)
+        {
+            var player = Bootstrap.Player;
+            var body = player.GetComponent<CharacterController>();
+
+            body.enabled = false;
+            player.transform.position = from;
+            body.enabled = true;
+
+            yield return null;
+
+            for (int i = 0; i < steps; i++)
+            {
+                body.Move(toward.normalized * 0.07f + Vector3.down * 0.03f);
+                yield return null;
+            }
+        }
+
+        /// <summary>How far apart two places are on the floor, height left out of it.</summary>
+        static float Flat(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x;
+            float dz = a.z - b.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>
         /// The axe is bought, not given. Until then the first tree has to come down by hand,
         /// slowly, or the game starts with nothing to do.
         /// </summary>

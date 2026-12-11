@@ -116,16 +116,20 @@ namespace WoodWorkshop.Game
                 var solid = rock.AddComponent<MeshCollider>();
                 solid.sharedMesh = Meshes.Trunk(0.06f, 7);
 
-                // Two shoulders, so the range is a range and not a row of tents.
+                // Two shoulders, so the range is a range and not a row of tents. They are as
+                // solid as the peak: a shoulder you can walk into is a hole in the wall.
                 for (int s = 0; s < 2; s++)
                 {
                     float lean = Random.Range(0.3f, 0.55f);
                     float side = Random.Range(0f, Mathf.PI * 2f);
 
-                    Meshes.Shape(range, "Schulter " + i + " " + s, Meshes.Trunk(0.1f, 6),
+                    var shoulder = Meshes.Shape(range, "Schulter " + i + " " + s,
+                                 Meshes.Trunk(0.1f, 6),
                                  at + new Vector3(Mathf.Cos(side) * wide * 0.4f, -2f,
                                                   Mathf.Sin(side) * wide * 0.4f),
                                  new Vector3(wide * 0.8f, high * lean, wide * 0.8f), Materials.Rock);
+
+                    shoulder.AddComponent<MeshCollider>().sharedMesh = Meshes.Trunk(0.1f, 6);
                 }
 
                 if (high < 44f) continue;
@@ -1112,7 +1116,11 @@ namespace WoodWorkshop.Game
         {
             var pile = new GameObject("Holzstapel").transform;
             pile.SetParent(yard, false);
-            pile.localPosition = new Vector3(-4.9f, 0f, -5.4f);
+
+            // West of the yard, where the old stack stood. One metre further south it was
+            // standing in the trader, and a man with a van does not sell from inside a log.
+            pile.localPosition = new Vector3(-4.5f, 0f, -4.2f);
+            pile.localRotation = Quaternion.Euler(0f, 90f, 0f);
 
             foreach (var side in new[] { -1f, 1f })
             {
@@ -1189,6 +1197,10 @@ namespace WoodWorkshop.Game
             var crate = reach.AddComponent<Crate>();
             crate.Id = "woodpile";
             crate.Label = "station.woodpile";
+
+            // A frame of logs holds logs. Dowels in it would lie in mid air, and a store you
+            // can see has to show the truth or it is a picture.
+            crate.Only = "log";
 
             Belts.ForgetEnds();
         }
@@ -1460,9 +1472,10 @@ namespace WoodWorkshop.Game
                              new Vector3(0.5f, 0.4f, 0.5f), Materials.Bark);
             }
 
-            // The far wood: a ring of trees out where nobody walks. Two boxes each, a trunk and
-            // a crown, because a ring of crowns floating over the meadow was the one thing
-            // everybody saw. Not fellable, and no colliders: it is scenery.
+            // The far wood: a ring of trees between the sectors and the range. Two shapes
+            // each, a trunk and a crown, because a ring of crowns floating over the meadow
+            // was the one thing everybody saw. Not fellable, but solid: nobody walks through
+            // eighty trees and still believes in the wood.
             for (int i = 0; i < 80; i++)
             {
                 float angle = i / 80f * Mathf.PI * 2f + Random.Range(-0.03f, 0.03f);
@@ -1473,11 +1486,21 @@ namespace WoodWorkshop.Game
                 var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
                 int shade = (i * 7) % Materials.Shades;
 
-                var trunk = Meshes.Shape(low, "Fernstamm", Meshes.Trunk(0.5f), at,
+                Meshes.Shape(low, "Fernstamm", Meshes.Trunk(0.5f), at,
                                          new Vector3(0.5f, tall * 0.75f, 0.5f),
                                          Materials.BarkOf(shade));
 
-                Object.Destroy(trunk.GetComponent<Collider>());
+                // The scale sits on the shape, so the hitbox goes on a holder of its own and
+                // keeps the measurements of a trunk instead of the measurements of a mesh
+                // that was pulled into shape.
+                var stem = new GameObject("Fernstamm fest");
+                stem.transform.SetParent(low, false);
+                stem.transform.localPosition = at;
+
+                var hitbox = stem.AddComponent<CapsuleCollider>();
+                hitbox.center = new Vector3(0f, tall * 0.375f, 0f);
+                hitbox.height = tall * 0.75f;
+                hitbox.radius = 0.26f;
 
                 var crown = fir
                     ? Meshes.Shape(low, "Fernwald", Meshes.Cone(),

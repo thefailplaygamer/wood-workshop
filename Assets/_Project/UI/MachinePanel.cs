@@ -61,6 +61,11 @@ namespace WoodWorkshop.UI
             // Input on the left, output on the right, the way the piece travels.
             float column = 4f * (Cell + 4f);
 
+            // The input is the side the pack throws to, the output and the input both throw
+            // back into the pack.
+            Slots.Pair(machine.Input, (int)Holder.MachineIn, runtime.Company.Pack.Items,
+                       (int)Holder.Pack, runtime.Company.CarryLimit, runtime.Company.Pack);
+
             GUI.Label(new Rect(panel.x + 24f, panel.y + 76f, 200f, 22f), Lang.T("machine.in"), _small);
             var inside = new Rect(panel.x + 24f, panel.y + 100f, column, 2f * (Cell + 4f));
             Slots.Grid(inside, machine.Input, 4, Cell, runtime.Content, where: (int)Holder.MachineIn);

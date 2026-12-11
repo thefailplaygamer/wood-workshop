@@ -20,6 +20,16 @@ namespace WoodWorkshop.Game
 
         public string Label = "station.crate";
 
+        /// <summary>
+        /// The one thing this box takes, by item id, or empty for everything. The frame in
+        /// the yard holds logs and nothing else, because what lies on it is also what you
+        /// see from the road.
+        /// </summary>
+        public string Only = "";
+
+        /// <summary>The line to say when something else is put in. A key, not a sentence.</summary>
+        public string OnlyNote = "";
+
         public static Crate Open { get; private set; }
         public static string Notice { get; private set; }
 

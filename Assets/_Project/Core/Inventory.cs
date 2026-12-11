@@ -61,6 +61,27 @@ namespace WoodWorkshop.Core
         }
 
         /// <summary>
+        /// The slot that would take this, a part filled stack before an empty one, and minus
+        /// one when none would. A move has to name a slot, because that is what the host is
+        /// told about it, and a hand that throws a stack across the window names none.
+        /// </summary>
+        public int RoomAt(ItemKey key)
+        {
+            if (key.IsEmpty) return -1;
+
+            int stack = _content != null ? _content.StackSizeOf(key.ItemId) : 1;
+            if (stack < 1) stack = 1;
+
+            for (int i = 0; i < _slots.Length; i++)
+                if (!_slots[i].IsEmpty && _slots[i].Key == key && _slots[i].Count < stack) return i;
+
+            for (int i = 0; i < _slots.Length; i++)
+                if (_slots[i].IsEmpty) return i;
+
+            return -1;
+        }
+
+        /// <summary>
         /// Makes room for more stacks, for a shelf that was bought. Only ever bigger: shrinking
         /// would have to throw something away, and nothing in the workshop does that.
         /// </summary>

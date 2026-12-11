@@ -73,12 +73,106 @@ namespace WoodWorkshop.UI
         }
 
         /// <summary>
+        /// The two sides a window shows, so shift and a click can throw a stack over without
+        /// anybody dragging it across the screen. Said once before the grids are drawn, and
+        /// the grids themselves then know where the other side is.
+        /// </summary>
+        public static void Pair(Inventory here, int hereWhere, Inventory pack, int packWhere,
+                                float weightLimit, PlayerPack carrier, string only = null,
+                                string onlyNote = null)
+        {
+            _here = here;
+            _hereWhere = hereWhere;
+            _hereOnly = only;
+            _hereNote = onlyNote;
+            _pack = pack;
+            _packWhere = packWhere;
+            _limit = weightLimit;
+            _carrier = carrier;
+        }
+
+        static Inventory _here, _pack;
+        static int _hereWhere = -1, _packWhere = -1;
+        static string _hereOnly, _hereNote;
+        static float _limit;
+        static PlayerPack _carrier;
+
+        /// <summary>What a side takes, for a store that holds one kind of thing only.</summary>
+        static bool Fits(string only, ItemKey key) =>
+            string.IsNullOrEmpty(only) || key.ItemId == only;
+
+        /// <summary>
+        /// Shift and a click: the whole stack goes to the other side of the window, into the
+        /// first slot that has room for it. Slot by slot, because every single step is what
+        /// the host is told, and a guest that moves eight at once would say nothing at all.
+        /// </summary>
+        static void Throw(Inventory from, int fromWhere, int index)
+        {
+            if (from == null) return;
+
+            bool mine = from == _pack;
+            var to = mine ? _here : _pack;
+            int toWhere = mine ? _hereWhere : _packWhere;
+            string only = mine ? _hereOnly : null;
+
+            float limit = mine ? 0f : _limit;
+            var carrier = mine ? null : _carrier;
+
+            if (to == null || to == from) return;
+
+            var slot = from.Slot(index);
+            if (slot.IsEmpty) return;
+
+            if (!Fits(only, slot.Key))
+            {
+                Game.Remark.Say(Lang.T(string.IsNullOrEmpty(_hereNote) ? "ui.only" : _hereNote));
+                return;
+            }
+
+            int want = slot.Count;
+            if (limit > 0f && carrier != null)
+            {
+                int room = carrier.RoomFor(slot.Key, limit);
+                if (room < want) want = room;
+
+                if (want <= 0)
+                {
+                    Game.Remark.Say(Lang.T("hand.heavy.much"));
+                    return;
+                }
+            }
+
+            int moved = 0;
+            while (moved < want)
+            {
+                int target = to.RoomAt(slot.Key);
+                if (target < 0) break;
+
+                int over = to.AddAt(target, slot.Key, want - moved);
+                int step = want - moved - over;
+                if (step <= 0) break;
+
+                from.RemoveAt(index, step);
+
+                _fromWhere = fromWhere;
+                _fromSlot = index;
+                Tell(toWhere, target, step);
+
+                moved += step;
+            }
+
+            Clear();
+            if (moved <= 0) Game.Remark.Say(Lang.T("ui.nothing.fits"));
+        }
+
+        /// <summary>
         /// Draws one grid and runs the moves. A limit above zero means the target is weighed,
         /// which is how the pack refuses a stack that is too heavy.
         /// </summary>
         public static void Grid(Rect area, Inventory inventory, int columns, float cell,
                                 ContentDatabase content, float weightLimit = 0f,
-                                PlayerPack pack = null, int selected = -1, int where = -1)
+                                PlayerPack pack = null, int selected = -1, int where = -1,
+                                string only = null, string onlyNote = null)
         {
             _where = where;
             if (inventory == null) return;
@@ -115,22 +209,47 @@ namespace WoodWorkshop.UI
 
                 if (!over) continue;
 
-                if (e.type == EventType.MouseDown && e.button == 0)
+                if (e.type == EventType.MouseDown && e.button == 0 && e.shift && !Dragging)
                 {
-                    if (Dragging) Place(inventory, i, weightLimit, pack);
+                    Throw(inventory, where, i);
+                    e.Use();
+                }
+                else if (e.type == EventType.MouseDown && e.button == 0)
+                {
+                    if (Dragging)
+                    {
+                        if (!Fits(only, Held))
+                        {
+                            Game.Remark.Say(Lang.T(string.IsNullOrEmpty(onlyNote) ? "ui.only" : onlyNote));
+                            e.Use();
+                            continue;
+                        }
+
+                        Place(inventory, i, weightLimit, pack);
+                    }
                     else Lift(inventory, i, false);
                     e.Use();
                 }
                 else if (e.type == EventType.MouseDown && e.button == 1)
                 {
                     // Right hand side of the job: single pieces.
-                    if (Dragging) PlaceOne(inventory, i, weightLimit, pack);
+                    if (Dragging)
+                    {
+                        if (!Fits(only, Held))
+                        {
+                            Game.Remark.Say(Lang.T(string.IsNullOrEmpty(onlyNote) ? "ui.only" : onlyNote));
+                            e.Use();
+                            continue;
+                        }
+
+                        PlaceOne(inventory, i, weightLimit, pack);
+                    }
                     else Lift(inventory, i, true);
                     e.Use();
                 }
                 else if (e.type == EventType.MouseUp && e.button == 0 && Dragging && _from != inventory)
                 {
-                    Place(inventory, i, weightLimit, pack);
+                    if (Fits(only, Held)) Place(inventory, i, weightLimit, pack);
                     e.Use();
                 }
             }

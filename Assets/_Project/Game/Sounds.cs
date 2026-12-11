@@ -240,6 +240,29 @@ namespace WoodWorkshop.Game
             return carry + (sample - carry) * a;
         }
 
+        /// <summary>
+        /// Two poles, which is the cheapest filter that has a shape instead of a lid. One
+        /// pole only ever dulls a noise, and dull noise is what a radio between two stations
+        /// sounds like. A boot in the grass and wind in a crown both need a band.
+        /// </summary>
+        struct Band
+        {
+            float _low, _band;
+
+            /// <summary>One sample through. Resonance from near zero, wide, to one, narrow.</summary>
+            public float Run(float sample, float hertz, float resonance)
+            {
+                float f = 2f * Mathf.Sin(Mathf.PI * Mathf.Min(hertz, Rate * 0.45f) / Rate);
+                float q = 1.4f - Mathf.Clamp(resonance, 0f, 1.35f);
+
+                float high = sample - _low - q * _band;
+                _band += f * high;
+                _low += f * _band;
+
+                return _band;
+            }
+        }
+
         static AudioClip MakeChop()
         {
             var data = Buffer(0.3f);
@@ -307,39 +330,61 @@ namespace WoodWorkshop.Game
         /// </summary>
         static AudioClip MakeStep()
         {
-            var data = Buffer(0.22f);
-            float low = 0f, thump = 0f;
+            var data = Buffer(0.32f);
+            var rustle = new Band();
+            float thud = 0f, grain = 1f;
 
             for (int i = 0; i < data.Length; i++)
             {
                 float t = (float)i / Rate;
-                low = Smooth(low, Hiss(), 1900f);
-                thump = Smooth(thump, Mathf.Sin(2f * Mathf.PI * 70f * t), 300f);
 
-                float envelope = Mathf.Exp(-34f * t);
-                data[i] = (low * 0.8f + thump * 0.5f) * envelope;
+                // Grass is not one noise, it is a few hundred small ones that do not start
+                // together. The grain opens and closes while the boot settles, and that
+                // flicker is the whole difference between grass and radio static.
+                grain = Smooth(grain, Hiss() > 0.3f ? 1f : 0.2f, 260f);
+
+                // The band walks down while the foot rolls off, so the sound closes instead
+                // of simply stopping.
+                float straw = rustle.Run(Hiss(), 1800f - 2600f * t, 0.75f);
+
+                // A slow attack. A step that starts at full loudness is a click.
+                float press = Mathf.Exp(-21f * t) - Mathf.Exp(-130f * t);
+
+                // Under it the weight, which is almost all of what a step is felt as.
+                thud = Smooth(thud, Mathf.Sin(2f * Mathf.PI * 84f * t), 220f);
+
+                data[i] = straw * grain * press * 2.1f + thud * Mathf.Exp(-30f * t) * 0.55f;
             }
-            return Finish("step", data, 0.45f);
+
+            return Finish("step", data, 0.4f);
         }
 
         /// <summary>A step on the concrete floor: harder, shorter, and with a tail in the room.</summary>
         static AudioClip MakeStepFloor()
         {
-            var data = Buffer(0.26f);
-            float high = 0f, body = 0f;
+            var data = Buffer(0.3f);
+            var knock = new Band();
+            var room = new Band();
+            float tail = 0f;
 
             for (int i = 0; i < data.Length; i++)
             {
                 float t = (float)i / Rate;
                 float sample = Hiss();
-                high = Smooth(high, sample, 5200f);
-                body = Smooth(body, sample, 900f);
 
-                float knock = Mathf.Exp(-60f * t);
-                float room = Mathf.Exp(-9f * t) * 0.18f;
-                data[i] = (high - body) * knock + body * room;
+                // The boot itself: short, hard, and ringing a little above a thousand hertz,
+                // which is where a leather sole on a concrete floor sits.
+                float hit = knock.Run(sample, 1150f, 0.6f)
+                            * (Mathf.Exp(-55f * t) - Mathf.Exp(-900f * t));
+
+                // What the hall gives back. Quiet, much longer, and darker than the knock,
+                // because the room swallows the top of everything.
+                tail = Smooth(tail, room.Run(sample, 380f, 0.5f), 900f);
+
+                data[i] = hit * 2.4f + tail * Mathf.Exp(-11f * t) * 0.22f;
             }
-            return Finish("stepfloor", data, 0.45f);
+
+            return Finish("stepfloor", data, 0.4f);
         }
 
         /// <summary>
@@ -353,47 +398,49 @@ namespace WoodWorkshop.Game
 
         static AudioClip Air(string name, bool birds)
         {
-            const float seconds = 10f;
+            const float seconds = 16f;
             var data = Buffer(seconds);
-            float low = 0f, lower = 0f;
+            var crowns = new Band();
+            float body = 0f, deep = 0f, swell = 0.5f;
 
             for (int i = 0; i < data.Length; i++)
             {
                 float t = (float)i / Rate;
+                float turn = 2f * Mathf.PI * t / seconds;
+
+                // Five swells, every one of them a whole number of times in the loop, so the
+                // seam cannot be heard and no two of them line up for long. Two sines sound
+                // like a fan; five sound like weather.
+                float gust = 0.40f + 0.20f * Mathf.Sin(turn)
+                                   + 0.15f * Mathf.Sin(2f * turn + 0.7f)
+                                   + 0.11f * Mathf.Sin(3f * turn + 2.3f)
+                                   + 0.08f * Mathf.Sin(5f * turn + 1.1f)
+                                   + 0.06f * Mathf.Sin(7f * turn + 4.0f);
+
+                swell = Smooth(swell, gust < 0f ? 0f : gust, 1.2f);
+
                 float sample = Hiss();
-                low = Smooth(low, sample, birds ? 1100f : 420f);
-                lower = Smooth(lower, sample, 90f);
 
-                // Two gusts that both fit the loop a whole number of times, so the seam is in
-                // the noise only and the swell never jumps.
-                float gust = 0.55f + 0.25f * Mathf.Sin(2f * Mathf.PI * t / seconds)
-                                   + 0.20f * Mathf.Sin(2f * Mathf.PI * 3f * t / seconds + 1.1f);
+                // Wind has next to nothing above a few hundred hertz. Two lids in a row, or
+                // it stays a hiss out of a loudspeaker and not air over a yard.
+                body = Smooth(body, sample, birds ? 210f : 130f);
+                deep = Smooth(deep, body, 60f);
 
-                data[i] = (low * 0.7f + lower * 1.3f) * gust;
+                // The crowns. Outside only, loud only in a gust, and the band opens with the
+                // gust because leaves get brighter the harder it blows.
+                float leaves = birds
+                    ? crowns.Run(sample, 800f + 2000f * swell, 1.15f) * swell * swell * 0.26f
+                    : 0f;
+
+                data[i] = (deep * 2.6f + body * 0.5f) * swell + leaves;
             }
 
             if (birds)
             {
-                // Three calls, each a short wobble up and down. Where they sit in the loop is
-                // picked so no two land together.
-                float[] when = { 1.6f, 4.9f, 8.2f };
-                float[] pitch = { 2300f, 3100f, 2700f };
-
-                for (int b = 0; b < when.Length; b++)
-                {
-                    int from = (int)(when[b] * Rate);
-                    int length = (int)(0.22f * Rate);
-
-                    for (int i = 0; i < length && from + i < data.Length; i++)
-                    {
-                        float t = (float)i / Rate;
-                        float sweep = pitch[b] * (1f + 0.35f * Mathf.Sin(2f * Mathf.PI * 14f * t));
-                        float envelope = Mathf.Sin(Mathf.PI * i / length);
-                        envelope *= envelope;
-
-                        data[from + i] += Mathf.Sin(2f * Mathf.PI * sweep * t) * envelope * 0.22f;
-                    }
-                }
+                // Three birds, far apart in the loop, and none of them on the beat of a gust.
+                Call(data, 2.4f, 3100f);
+                Call(data, 7.1f, 2550f);
+                Call(data, 12.6f, 3400f);
             }
 
             // The seam. A tenth of a second of the start mixed over the end, so the loop has
@@ -406,7 +453,40 @@ namespace WoodWorkshop.Game
                 data[at] = data[at] * (1f - k) + data[i] * k;
             }
 
-            return Finish(name, data, 0.5f);
+            return Finish(name, data, 0.42f);
+        }
+
+        /// <summary>
+        /// One bird, two syllables, each of them falling. A call that only wobbles sounds
+        /// like a doorbell. What makes it a bird is that the pitch runs downhill while the
+        /// note fades, and that the second syllable sits lower than the first.
+        /// </summary>
+        static void Call(float[] data, float when, float top)
+        {
+            for (int part = 0; part < 2; part++)
+            {
+                int from = (int)((when + part * 0.19f) * Rate);
+                int length = (int)(0.1f * Rate);
+                float phase = 0f;
+
+                for (int i = 0; i < length && from + i < data.Length; i++)
+                {
+                    float k = (float)i / length;
+
+                    float hertz = (top - part * 260f) * (1f - 0.3f * k)
+                                  * (1f + 0.015f * Mathf.Sin(2f * Mathf.PI * 70f * k));
+
+                    // The phase is carried along instead of worked out from the time, or
+                    // every change of pitch would put a step in the wave.
+                    phase += 2f * Mathf.PI * hertz / Rate;
+
+                    float envelope = Mathf.Sin(Mathf.PI * k);
+                    envelope *= envelope;
+
+                    data[from + i] += (Mathf.Sin(phase) + 0.22f * Mathf.Sin(phase * 2f))
+                                      * envelope * 0.13f;
+                }
+            }
         }
 
         static AudioClip MakeChisel()
