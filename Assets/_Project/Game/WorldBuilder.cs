@@ -1027,8 +1027,13 @@ namespace WoodWorkshop.Game
                 Materials.Plaster);
             Box(barn, "Wall west", new Vector3(-side, h / 2f, middle), new Vector3(t, h, deep + 0.2f),
                 Materials.Plaster);
-            Box(barn, "Roof", new Vector3(0f, h + 0.1f, middle), new Vector3(wide + 0.6f, 0.2f, deep + 0.6f),
-                Materials.Plaster);
+            Box(barn, "Decke", new Vector3(0f, h + 0.1f, middle),
+                new Vector3(wide + 0.6f, 0.2f, deep + 0.6f), Materials.Floorboards);
+
+            // The same roof the annex and the hall have, so the four of them read as one
+            // building from the road and not as a garage with sheds around it.
+            Box(barn, "Roof", new Vector3(0f, h + 0.34f, middle),
+                new Vector3(wide + 0.9f, 0.26f, deep + 0.9f), Materials.Sheet);
 
             var lamp = new GameObject("Light");
             lamp.transform.SetParent(barn, false);
@@ -1059,11 +1064,11 @@ namespace WoodWorkshop.Game
             // bench, and a doorway behind a box is a doorway nobody uses.
             Pieces(root, "Wand Ost", true, half, 6.4f, h, t, -1.6f);
 
-            var annex = Shell(root, "Annex", Places[2].Area, "west");
+            var area = Places[2].Area;
+            var annex = Shell(root, "Annex", area, "west", "east south");
 
             // The wall the hall is knocked through later. Whole until then.
-            var area = Places[2].Area;
-            Box(annex, "Wand Nord", new Vector3(area.x, h / 2f, area.y + area.w / 2f + t / 2f),
+            Box(annex, "Wand Nord", new Vector3(0f, h / 2f, area.w / 2f + t / 2f),
                 new Vector3(area.z + 0.4f, h, t), Materials.Plaster);
         }
 
@@ -1087,18 +1092,16 @@ namespace WoodWorkshop.Game
             if (gone != null) Object.DestroyImmediate(gone.gameObject);
 
             var area = Places[2].Area;
-            Pieces(annex, "Wand Nord", false, area.y + area.w / 2f + t / 2f, area.z + 0.4f, h, t,
-                   area.x, area.x);
+            Pieces(annex, "Wand Nord", false, area.w / 2f + t / 2f, area.z + 0.4f, h, t);
 
-            var hall = Shell(root, "Halle", Places[6].Area, "south");
-
-            // The way to the barn, which stands open from the hall's side whether or not the
-            // barn has been bought.
             var mine = Places[6].Area;
-            // Across from the barn's own opening, not across from the middle of the wall,
-            // or the two of them would leave a passage a shoulder wide.
-            Pieces(hall, "Wand West", true, mine.x - mine.z / 2f - t / 2f, mine.w + 0.4f, h, t,
-                   Barn.y, mine.y);
+            var hall = Shell(root, "Halle", mine, "south", "north east");
+
+            // The way to the barn, across from the barn's own opening and not across from
+            // the middle of the wall, or the two of them would leave a passage a shoulder
+            // wide.
+            Pieces(hall, "Wand West", true, -mine.z / 2f - t / 2f, mine.w + 0.4f, h, t,
+                   Barn.y - mine.y);
 
             Through(Named(root, "Barn"));
         }
@@ -1163,46 +1166,56 @@ namespace WoodWorkshop.Game
         /// The side it was knocked through from is left out, because the opening in the old
         /// wall is the way in and a second wall behind it would only be a second wall.
         /// </summary>
-        static Transform Shell(Transform root, string name, Vector4 area, string without)
+        static Transform Shell(Transform root, string name, Vector4 area, string without,
+                               string glass = "")
         {
             const float t = 0.2f;
             float h = WallHeight;
 
+            // The room stands on its own middle, so every wall in it is measured from nought
+            // and a window sits the way it sits in the garage.
             var room = new GameObject(name).transform;
             room.SetParent(root, false);
+            room.localPosition = new Vector3(area.x, 0f, area.y);
 
             float wide = area.z;
             float deep = area.w;
-            var middle = new Vector3(area.x, 0f, area.y);
 
-            Box(room, "Floor", new Vector3(middle.x, -0.03f, middle.z),
+            Box(room, "Floor", new Vector3(0f, -0.03f, 0f),
                 new Vector3(wide + 0.4f, 0.1f, deep + 0.4f), Materials.Concrete);
 
-            if (without != "north")
-                Box(room, "Wall north", new Vector3(middle.x, h / 2f, middle.z + deep / 2f + t / 2f),
-                    new Vector3(wide + 0.4f, h, t), Materials.Plaster);
+            // A wall of the room: glass where it looks outside, plain where the next room is
+            // behind it, and nothing at all where the way in was knocked through.
+            void Side(string side, bool alongZ, float across, float run)
+            {
+                if (without == side) return;
 
-            if (without != "south")
-                Box(room, "Wall south", new Vector3(middle.x, h / 2f, middle.z - deep / 2f - t / 2f),
-                    new Vector3(wide + 0.4f, h, t), Materials.Plaster);
+                if (glass.Contains(side))
+                {
+                    Wall(room, "Wall " + side, alongZ, across, run, h, t, 1.35f, 2.45f,
+                         -1.3f, 1.4f, 1.3f, 1.4f);
+                    return;
+                }
 
-            if (without != "east")
-                Box(room, "Wall east", new Vector3(middle.x + wide / 2f + t / 2f, h / 2f, middle.z),
-                    new Vector3(t, h, deep + 0.2f), Materials.Plaster);
+                Box(room, "Wall " + side,
+                    alongZ ? new Vector3(across, h / 2f, 0f) : new Vector3(0f, h / 2f, across),
+                    alongZ ? new Vector3(t, h, run) : new Vector3(run, h, t), Materials.Plaster);
+            }
 
-            if (without != "west")
-                Box(room, "Wall west", new Vector3(middle.x - wide / 2f - t / 2f, h / 2f, middle.z),
-                    new Vector3(t, h, deep + 0.2f), Materials.Plaster);
+            Side("north", false, deep / 2f + t / 2f, wide + 0.4f);
+            Side("south", false, -deep / 2f - t / 2f, wide + 0.4f);
+            Side("east", true, wide / 2f + t / 2f, deep + 0.2f);
+            Side("west", true, -wide / 2f - t / 2f, deep + 0.2f);
 
-            Box(room, "Decke", new Vector3(middle.x, h + 0.1f, middle.z),
+            Box(room, "Decke", new Vector3(0f, h + 0.1f, 0f),
                 new Vector3(wide + 0.6f, 0.2f, deep + 0.6f), Materials.Floorboards);
 
-            Box(room, "Dach", new Vector3(middle.x, h + 0.34f, middle.z),
+            Box(room, "Dach", new Vector3(0f, h + 0.34f, 0f),
                 new Vector3(wide + 0.9f, 0.26f, deep + 0.9f), Materials.Sheet);
 
             var lamp = new GameObject("Light");
             lamp.transform.SetParent(room, false);
-            lamp.transform.localPosition = new Vector3(middle.x, h - 0.45f, middle.z);
+            lamp.transform.localPosition = new Vector3(0f, h - 0.45f, 0f);
 
             var light = lamp.AddComponent<Light>();
             light.type = LightType.Point;
@@ -1213,7 +1226,7 @@ namespace WoodWorkshop.Game
             Box(lamp.transform, "Birne", Vector3.zero, new Vector3(0.14f, 0.16f, 0.14f),
                 Materials.Glow);
 
-            Haze.Hang(room, new Vector3(middle.x, 1.6f, middle.z),
+            Haze.Hang(room, new Vector3(0f, 1.6f, 0f),
                       new Vector3(wide - 0.4f, 2.6f, deep - 0.4f));
 
             return room;

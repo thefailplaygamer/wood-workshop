@@ -207,12 +207,15 @@ namespace WoodWorkshop.Game
                                          new Vector3(width, 0.08f, length), Materials.BeltFrame);
             _frame = frame.GetComponent<Renderer>();
 
+            // A roller is a bar across the belt, as long as the belt is wide and as thick as
+            // a thumb. It was built the other way round for a while, which is why the line
+            // looked like a row of tyres.
             int rollers = def.Slots;
             for (int i = 0; i < rollers; i++)
             {
                 float along = length * (i + 0.5f) / rollers - length / 2f;
-                var roller = WorldBuilder.Cylinder(transform, "Rolle", new Vector3(0f, -0.01f, along),
-                                                   new Vector3(width - 0.04f, 0.028f, width - 0.04f),
+                var roller = WorldBuilder.Cylinder(transform, "Rolle", new Vector3(0f, 0.01f, along),
+                                                   new Vector3(0.05f, width / 2f - 0.01f, 0.05f),
                                                    Materials.Metal);
                 roller.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                 _rollers.Add(roller.transform);

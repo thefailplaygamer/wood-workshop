@@ -49,3 +49,6 @@ steam_appid.txt
 dist/
 launcher/**/bin/
 launcher/**/obj/
+
+# What a batch run of the play tests leaves behind
+/[Aa]ssets/InitTestScene*

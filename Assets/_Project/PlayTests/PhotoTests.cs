@@ -90,7 +90,9 @@ namespace WoodWorkshop.PlayTests
             company.Cheated = true;
             company.Wallet.Earn(Core.Economy.Money.FromEuro(100000));
 
-            foreach (var id in new[] { "shelves", "extraction", "shipping_ramp", "power_box", "grind_wheel" })
+            foreach (var id in new[] { "shelves", "extraction", "shipping_ramp", "power_box",
+                                       "grind_wheel", "power_strong", WorldBuilder.Annex,
+                                       WorldBuilder.BarnRoom, WorldBuilder.BigHall })
             {
                 company.UnlockedUpgrades.Add(id);
             }
@@ -101,6 +103,33 @@ namespace WoodWorkshop.PlayTests
             company.Factory.Place(Runtime.Content, "bandsaw", -1.6f, 1.4f, 0f, out note);
             company.Factory.Place(Runtime.Content, "tablesaw", 0.6f, 1.4f, 0f, out note);
             company.Factory.Place(Runtime.Content, "belt_sander", 2.0f, -1.6f, 90f, out note);
+
+            // Two machines in the annex with a line between them, which is what the works
+            // are supposed to look like once somebody has understood them.
+            var feeds = company.Factory.Place(Runtime.Content, "bandsaw_feed", 6.3f, 2.2f, 180f, out note);
+            var takes = company.Factory.Place(Runtime.Content, "flute_press", 6.3f, -2.2f, 180f, out note);
+
+            if (feeds != null && takes != null)
+            {
+                var band = Runtime.Content.Belt("motor_belt");
+
+                float fx, fz;
+                feeds.Outlet(Runtime.Content.Machine(feeds.KindId), out fx, out fz);
+
+                company.TryBuyBeltRun(band, fx, fz, fx, fz - 3f, Belts.TableHeight, false, out note);
+
+                // Something to look at on the belt. Four slots of blanks, which is what a
+                // line carries when it is running.
+                int slot = 0;
+                foreach (var belt in company.Conveyors.All)
+                {
+                    company.Conveyors.PutOn(Runtime.Content, belt,
+                                            new ItemKey("blank", slot % 2 == 0 ? "beech" : "spruce"), 4);
+                    slot++;
+                }
+            }
+
+            company.Factory.Place(Runtime.Content, "thru_sander", 6.3f, 6.4f, 90f, out note);
 
             company.Store.Add(new ItemKey("log", "spruce"), 12);
             company.Store.Add(new ItemKey("dowel_8x40", "oak"), 60);
@@ -130,6 +159,9 @@ namespace WoodWorkshop.PlayTests
             Shoot("05_oben", new Vector3(0f, 16f, -9f), new Vector3(0f, 0f, 1f), 1280, 720, 50f);
             Shoot("06_stapel", new Vector3(-2.2f, 1.7f, -7.4f), new Vector3(-4.9f, 0.9f, -5.4f));
             Shoot("07_berge", new Vector3(0f, 6f, -20f), new Vector3(0f, 14f, -90f), 1280, 720, 70f);
+            Shoot("08_anbau", new Vector3(3.6f, 1.7f, -2.4f), new Vector3(7.5f, 1.0f, 2.0f));
+            Shoot("09_halle", new Vector3(4.2f, 1.7f, 4.2f), new Vector3(8.5f, 1.0f, 8.0f));
+            Shoot("10_werk", new Vector3(-6f, 19f, -14f), new Vector3(3.2f, 0f, 4.0f), 1280, 720, 55f);
 
             yield return null;
         }
