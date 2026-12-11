@@ -23,6 +23,9 @@ namespace WoodWorkshop.Game
         public string NetId => "belt_" + Index;
 
         readonly List<Transform> _parcels = new List<Transform>();
+
+        /// <summary>What is riding in each parcel, so a shape is built only when it changes.</summary>
+        readonly List<ItemKey> _carried = new List<ItemKey>();
         Renderer _frame;
 
         public BeltDef Def
@@ -227,6 +230,21 @@ namespace WoodWorkshop.Game
             Object.Destroy(band.GetComponent<Collider>());
             _band = band.GetComponent<Renderer>();
 
+            // A painted edge along both sides. Low enough that nothing is hidden and nothing
+            // is in the way of a hand, high enough that a line of sections reads as one line
+            // across the hall instead of as a row of tables.
+            for (int side = 0; side < 2; side++)
+            {
+                var edge = WorldBuilder.Box(transform, "Kante " + side,
+                                            new Vector3((side == 0 ? -1f : 1f) * (width / 2f - 0.018f),
+                                                        0.02f, 0f),
+                                            new Vector3(0.036f, 0.07f, length),
+                                            Materials.Flat("bandkante", new Color(0.82f, 0.66f, 0.18f)));
+
+                var hit = edge.GetComponent<Collider>();
+                if (hit != null) Object.Destroy(hit);
+            }
+
             Legs(def);
             _dressed = def;
 
@@ -364,8 +382,10 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
-        /// Lays the parcels out along the section. One small block per parcel, made and unmade
-        /// by the manager, because a dowel is not an object with physics.
+        /// Lays the goods out along the section. What rides past is the thing itself, a log
+        /// lying across the belt and a dowel the size of a dowel, because a line of grey
+        /// blocks told nobody what the works were making. Built and taken apart by the
+        /// manager: a parcel is not an object anybody can pick up.
         /// </summary>
         public void Show(BeltDef def, GameRuntime runtime)
         {
@@ -373,13 +393,11 @@ namespace WoodWorkshop.Game
 
             while (_parcels.Count < Data.Load.Count)
             {
-                var block = WorldBuilder.Box(transform, "Paket", Vector3.zero,
-                                             new Vector3(0.26f, 0.16f, 0.26f), Materials.Wood);
+                var holder = new GameObject("Paket");
+                holder.transform.SetParent(transform, false);
 
-                var collider = block.GetComponent<Collider>();
-                if (collider != null) Object.Destroy(collider);
-
-                _parcels.Add(block.transform);
+                _parcels.Add(holder.transform);
+                _carried.Add(ItemKey.None);
             }
 
             for (int i = 0; i < _parcels.Count; i++)
@@ -397,10 +415,23 @@ namespace WoodWorkshop.Game
                 float along = def.Length * (ride.Slot + 0.5f) / def.Slots - def.Length / 2f;
 
                 parcel.gameObject.SetActive(true);
-                parcel.localPosition = new Vector3(0f, 0.11f, along);
+                parcel.localPosition = new Vector3(0f, 0.07f, along);
 
-                var paint = parcel.GetComponent<Renderer>();
-                if (paint != null) paint.sharedMaterial = Paint(runtime, ride.Key);
+                // The shape is built again only when something else is riding there. A line
+                // that is running swaps a slot a few times a second, and building a log every
+                // time would be a stutter you could see.
+                if (!_carried[i].Equals(ride.Key))
+                {
+                    for (int c = parcel.childCount - 1; c >= 0; c--)
+                        Object.Destroy(parcel.GetChild(c).gameObject);
+
+                    // Across the belt, the way a board lies on a roller bed, and low enough
+                    // that the goods do not hide the frame they ride on.
+                    var look = ItemFactory.Look(ride.Key, parcel, Mathf.Min(def.Width, 0.46f));
+                    look.localRotation = Quaternion.Euler(0f, 90f, 0f);
+
+                    _carried[i] = ride.Key;
+                }
             }
         }
 
@@ -418,14 +449,6 @@ namespace WoodWorkshop.Game
                 default:
                     return Materials.Metal;
             }
-        }
-
-        static Material Paint(GameRuntime runtime, ItemKey key)
-        {
-            var wood = runtime != null ? runtime.Content.Wood(key.WoodId) : null;
-            return wood != null && !string.IsNullOrEmpty(wood.ColorHex)
-                   ? Materials.FromHex("holz_" + wood.Id, wood.ColorHex)
-                   : Materials.Wood;
         }
 
         public void Light(bool hauling, bool fits)

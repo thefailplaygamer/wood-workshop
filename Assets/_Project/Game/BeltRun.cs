@@ -28,6 +28,10 @@ namespace WoodWorkshop.Game
         static Vector3 _to;
         static string _notice;
 
+        /// <summary>What the line is tied to at either end, where it is tied to anything.</summary>
+        static Ports.Port _source;
+        static Ports.Port _sink;
+
         static readonly List<Transform> Ghosts = new List<Transform>();
         static Transform _parent;
 
@@ -42,7 +46,15 @@ namespace WoodWorkshop.Game
                 if (!Busy) return null;
                 if (_notice != null) return _notice;
 
-                return Lang.T(Drawing ? "run.end" : "run.start");
+                if (!Drawing)
+                    return _source.Known ? Lang.T("run.at", _source.Name) : Lang.T("run.start");
+
+                if (_source.Known && _sink.Known)
+                    return Lang.T("run.between", _source.Name, _sink.Name);
+
+                if (_sink.Known) return Lang.T("run.into", _sink.Name);
+
+                return Lang.T("run.end");
             }
         }
 
@@ -60,6 +72,8 @@ namespace WoodWorkshop.Game
             Kind = "";
             Drawing = false;
             _notice = null;
+            _source = new Ports.Port();
+            _sink = new Ports.Port();
             Clear();
         }
 
@@ -87,10 +101,13 @@ namespace WoodWorkshop.Game
             }
 
             Vector3 aim;
-            bool found = Aim(out aim);
+            Ports.Port port;
+            bool found = Aim(out aim, !Drawing, out port);
 
             if (!Drawing)
             {
+                _source = port;
+
                 if (found) Show(def, aim, aim);
 
                 if (found && Input.GetKeyDown(Keys.Use))
@@ -104,22 +121,28 @@ namespace WoodWorkshop.Game
                 return;
             }
 
+            _sink = port;
             if (found) _to = aim;
-            Show(def, _from, _to);
+
+            // The line is as long as a whole number of sections, and the preview shows exactly
+            // what the second click buys. A line that stops a hand's width short of the inlet
+            // is the oldest complaint about this build menu.
+            var end = Show(def, _from, _to);
 
             if (!Input.GetKeyDown(Keys.Use)) return;
 
             // The second click buys the run. A guest asks the host for it.
             if (NetGame.IsGuest)
             {
-                NetGame.Ask(IntentKind.Buy, Shop.RunMark + Kind + "|" + Spot(_from) + "|" + Spot(_to));
+                NetGame.Ask(IntentKind.Buy, Shop.RunMark + Kind + "|" + Spot(_from) + "|" + Spot(end));
                 Stop();
                 return;
             }
 
             string note;
-            int placed = runtime.Company.TryBuyBeltRun(def, _from.x, _from.z, _to.x, _to.z,
-                                                       Belts.TableHeight, out note);
+            int placed = runtime.Company.TryBuyBeltRun(def, _from.x, _from.z, end.x, end.z,
+                                                       Belts.TableHeight,
+                                                       Taps(_from), out note);
 
             if (placed <= 0)
             {
@@ -157,10 +180,23 @@ namespace WoodWorkshop.Game
             return true;
         }
 
-        /// <summary>Where the player is looking on the floor.</summary>
-        static bool Aim(out Vector3 at)
+        /// <summary>
+        /// Whether a line that starts here has to help itself. A machine hands its goods over
+        /// on its own; a box, a shelf or a landing has to be tapped, and a player who had to
+        /// find that switch with a wrench first had every right to be annoyed.
+        /// </summary>
+        public static bool Taps(Vector3 from) =>
+            Belts.Ends != null && Belts.Ends.Giving(from.x, from.z, Belts.TableHeight) != null;
+
+        /// <summary>
+        /// Where the player is looking on the floor, and what stands there. A mark within
+        /// reach of the spot pulls the end of the line onto itself, the way a belt in
+        /// Satisfactory snaps onto a port.
+        /// </summary>
+        static bool Aim(out Vector3 at, bool source, out Ports.Port port)
         {
             at = Vector3.zero;
+            port = new Ports.Port();
 
             var player = Bootstrap.Player;
             if (player == null) return false;
@@ -172,6 +208,9 @@ namespace WoodWorkshop.Game
 
             at = hit.point;
             at.y = 0f;
+
+            if (Ports.Nearest(at, source, out port)) at = port.At;
+
             return true;
         }
 
@@ -179,10 +218,14 @@ namespace WoodWorkshop.Game
         /// The ghosts along the line. One box per section, the width and length of the kind,
         /// green where the line still has room and red where it has not.
         /// </summary>
-        static void Show(BeltDef def, Vector3 from, Vector3 to)
+        /// <summary>
+        /// The line, as it will be bought: one axis, a whole number of sections, and the end
+        /// where the last section really stops. Returned so the click buys the drawing.
+        /// </summary>
+        static Vector3 Show(BeltDef def, Vector3 from, Vector3 to)
         {
             var runtime = GameRuntime.Instance;
-            if (runtime == null) return;
+            if (runtime == null) return to;
 
             float dx = to.x - from.x;
             float dz = to.z - from.z;
@@ -190,7 +233,9 @@ namespace WoodWorkshop.Game
             bool alongZ = Mathf.Abs(dz) >= Mathf.Abs(dx);
             float span = alongZ ? Mathf.Abs(dz) : Mathf.Abs(dx);
 
-            int many = Mathf.Clamp((int)(span / def.Length), 1,
+            // Rounded, not cut off: the section the player is pointing at is the section he
+            // gets, and the line reaches the mark it was drawn to.
+            int many = Mathf.Clamp(Mathf.RoundToInt(span / def.Length), 1,
                                    Core.Production.Conveyors.MostInARun);
             float step = alongZ ? (dz < 0f ? -def.Length : def.Length)
                                 : (dx < 0f ? -def.Length : def.Length);
@@ -220,6 +265,12 @@ namespace WoodWorkshop.Game
 
             for (int i = many; i < Ghosts.Count; i++)
                 if (Ghosts[i] != null) Ghosts[i].gameObject.SetActive(false);
+
+            float reach = many * def.Length;
+
+            return alongZ
+                ? new Vector3(from.x, 0f, from.z + (step < 0f ? -reach : reach))
+                : new Vector3(from.x + (step < 0f ? -reach : reach), 0f, from.z);
         }
 
         static void Keep(int many)

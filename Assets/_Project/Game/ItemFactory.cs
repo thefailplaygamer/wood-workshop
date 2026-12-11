@@ -130,6 +130,35 @@ namespace WoodWorkshop.Game
             }
         }
 
+        /// <summary>
+        /// The look of a thing and nothing else: no body, no hitbox, nothing anybody can pick
+        /// up. For the parcels on a belt, where fifty pieces ride past and none of them is an
+        /// object. The shape keeps its proportions, so a log reads as a log and a dowel as a
+        /// dowel, and only the longest side is held to a size.
+        /// </summary>
+        public static Transform Look(ItemKey key, Transform parent, float fit)
+        {
+            var runtime = GameRuntime.Instance;
+            var content = runtime != null ? runtime.Content : null;
+
+            var wood = content != null ? content.Wood(key.WoodId) : null;
+            var material = wood != null
+                ? Materials.FromHex("wood_" + wood.Id, wood.ColorHex)
+                : Materials.Wood;
+
+            var go = new GameObject("Stueck");
+            go.transform.SetParent(parent, false);
+
+            Vector3 size;
+            Quaternion inHand;
+            Build(key.ItemId, go.transform, material, out size, out inHand);
+
+            float longest = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
+            if (longest > fit && longest > 0f) go.transform.localScale = Vector3.one * (fit / longest);
+
+            return go.transform;
+        }
+
         static void Part(Transform root, PrimitiveType shape, Material material,
                          Vector3 at, Vector3 size, Quaternion? turn = null)
         {

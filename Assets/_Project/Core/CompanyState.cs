@@ -390,6 +390,17 @@ namespace WoodWorkshop.Core
         public int TryBuyBeltRun(BeltDef def, float fromX, float fromZ, float toX, float toZ,
                                  float height, out string note)
         {
+            return TryBuyBeltRun(def, fromX, fromZ, toX, toZ, height, false, out note);
+        }
+
+        /// <summary>
+        /// The same run, told whether its first section has to pull out of what it starts at.
+        /// A line out of a machine helps itself; a line out of a box, a shelf or a landing has
+        /// to be tapped, and the one who draws the line should not have to know that.
+        /// </summary>
+        public int TryBuyBeltRun(BeltDef def, float fromX, float fromZ, float toX, float toZ,
+                                 float height, bool tapStart, out string note)
+        {
             note = null;
 
             if (def == null || def.Length <= 0f)
@@ -428,8 +439,12 @@ namespace WoodWorkshop.Core
                 float z = alongZ ? fromZ + along : fromZ;
 
                 string said;
-                if (TryBuyBeltAt(def, x, z, yaw, height, out said) != null)
+                var section = TryBuyBeltAt(def, x, z, yaw, height, out said);
+
+                if (section != null)
                 {
+                    if (placed == 0 && tapStart) section.Tap = true;
+
                     placed++;
                     continue;
                 }

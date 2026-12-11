@@ -175,6 +175,37 @@ namespace WoodWorkshop.Game
                 _axis = Vector3.up;
             }
 
+            // Where the goods come out and where they go in. A belt snaps onto these two
+            // marks, so on a machine nobody has used yet they have to be the first thing the
+            // eye finds. Out at the front, in at the back, on every machine in the hall.
+            float reach = depth / 2f + 0.25f;
+
+            var chute = WorldBuilder.Box(transform, "Auswurf", new Vector3(0f, 0.8f, reach - 0.12f),
+                                         new Vector3(width * 0.5f, 0.05f, 0.4f),
+                                         Materials.Flat("auswurf", new Color(0.86f, 0.52f, 0.14f)));
+
+            for (int side = 0; side < 2; side++)
+            {
+                var cheek = WorldBuilder.Box(chute.transform,
+                                             "Wange " + side,
+                                             new Vector3(side == 0 ? -0.52f : 0.52f, 1.4f, 0f),
+                                             new Vector3(0.06f, 2.4f, 1f),
+                                             Materials.Metal);
+
+                Loose(cheek);
+            }
+
+            var tray = WorldBuilder.Box(transform, "Einwurf", new Vector3(0f, 0.82f, -reach + 0.12f),
+                                        new Vector3(width * 0.5f, 0.05f, 0.4f),
+                                        Materials.Flat("einwurf", new Color(0.44f, 0.5f, 0.58f)));
+
+            var back = WorldBuilder.Box(tray.transform, "Blech", new Vector3(0f, 1.6f, -0.5f),
+                                        new Vector3(1f, 3f, 0.14f), Materials.Metal);
+
+            Loose(chute);
+            Loose(tray);
+            Loose(back);
+
             // The extraction hose, which is what tells a workshop from a garage.
             WorldBuilder.Cylinder(transform, "Absaugung", new Vector3(width / 2f - 0.1f, 0.5f, depth / 2f + 0.06f),
                                   new Vector3(0.14f, 0.26f, 0.14f), Materials.Flat("schlauch", new Color(0.3f, 0.3f, 0.32f)));
@@ -186,6 +217,18 @@ namespace WoodWorkshop.Game
             // Nobody walks through a machine.
             var block = housing.GetComponent<Collider>();
             if (block != null) block.isTrigger = false;
+        }
+
+        /// <summary>
+        /// Takes the hitbox off a part that is only there to be looked at. A chute at hip
+        /// height that a player can walk into is a part that gets in the way.
+        /// </summary>
+        static void Loose(GameObject part)
+        {
+            if (part == null) return;
+
+            var hit = part.GetComponent<Collider>();
+            if (hit != null) Object.Destroy(hit);
         }
 
         Transform _turns;

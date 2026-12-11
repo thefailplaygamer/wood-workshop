@@ -193,6 +193,30 @@ namespace WoodWorkshop.Tests
             }
         }
 
+        /// <summary>
+        /// A line out of a box has to pull on its own. Looking for the switch with a wrench
+        /// first was the oldest thing wrong with transport, and only the first section may
+        /// pull: the rest take what the one in front hands them.
+        /// </summary>
+        [Test]
+        public void NurDerErsteAbschnittZapftDasLagerAn()
+        {
+            var content = Content();
+            var company = new CompanyState(content, new Money(2000));
+
+            string note;
+            int placed = company.TryBuyBeltRun(content.Belt("motor_belt"), 0f, 0f, 0f, 6f, 0.9f,
+                                               true, out note);
+
+            Assert.AreEqual(4, placed, "Nicht die ganze Strecke: " + note);
+
+            int taps = 0;
+            foreach (var belt in company.Conveyors.All) if (belt.Tap) taps++;
+
+            Assert.AreEqual(1, taps, "Nicht genau ein Abschnitt zapft an");
+            Assert.IsTrue(company.Conveyors.At(0).Tap, "Der falsche Abschnitt zapft an");
+        }
+
         [Test]
         public void EineStreckeHoertAufWennDasGeldAusgeht()
         {

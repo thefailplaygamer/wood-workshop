@@ -100,5 +100,52 @@ namespace WoodWorkshop.Core.Production
         public bool WantsService(MachineDef def) => Wear(def) >= 1f;
 
         public void Service() => TicksRun = 0;
+
+        /// <summary>Which way the machine looks, as whole steps. Quarter turns only.</summary>
+        public void Facing(out float dx, out float dz)
+        {
+            int quarters = ((int)(Factory.Quarter(Yaw) / 90f)) & 3;
+
+            switch (quarters)
+            {
+                case 1: dx = 1f; dz = 0f; return;
+                case 2: dx = 0f; dz = -1f; return;
+                case 3: dx = -1f; dz = 0f; return;
+                default: dx = 0f; dz = 1f; return;
+            }
+        }
+
+        /// <summary>
+        /// Where the goods come out. The front, a hand's width clear of the body, which is
+        /// near enough to the middle that the pass still finds the machine from there.
+        /// </summary>
+        public void Outlet(MachineDef def, out float x, out float z)
+        {
+            Side(def, 1f, out x, out z);
+        }
+
+        /// <summary>Where the goods go in. The back, for the same reasons.</summary>
+        public void Inlet(MachineDef def, out float x, out float z)
+        {
+            Side(def, -1f, out x, out z);
+        }
+
+        void Side(MachineDef def, float sign, out float x, out float z)
+        {
+            float dx, dz;
+            Facing(out dx, out dz);
+
+            // Along the way the machine looks, which is its own depth and not the depth of
+            // the box it takes up on the floor. Those two are the same thing only at a
+            // quarter turn of nought.
+            float deep = def != null && def.FootprintZ > 0f ? def.FootprintZ : 1f;
+            float away = deep / 2f + 0.25f;
+
+            x = X + dx * away * sign;
+            z = Z + dz * away * sign;
+        }
+
+        /// <summary>How far a mark may be from the machine and still be its mark.</summary>
+        public const float AtThePort = 0.7f;
     }
 }

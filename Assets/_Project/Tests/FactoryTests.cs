@@ -473,5 +473,45 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(3, machine.Output.CountOf(new ItemKey("blank", "spruce")),
                             "Der Durchgang ist nicht fertig geworden");
         }
+        /// <summary>
+        /// A machine hands its goods out at the front and takes them in at the back, whichever
+        /// way it has been turned. The marks are where a belt ties on, so they have to be a
+        /// quarter turn apart from the body and not from the box it takes up on the floor.
+        /// </summary>
+        [Test]
+        public void AuswurfVorneUndEinwurfHintenBeiJederDrehung()
+        {
+            var content = Content();
+            var def = content.Machine("auto_saw");
+
+            Assert.IsNotNull(def, "Die Maschine fehlt im Inhalt");
+
+            float[] turns = { 0f, 90f, 180f, 270f };
+
+            foreach (var yaw in turns)
+            {
+                var machine = new Machine { KindId = "auto_saw", X = 2f, Z = -1f, Yaw = yaw };
+
+                float dx, dz;
+                machine.Facing(out dx, out dz);
+
+                float ox, oz, ix, iz;
+                machine.Outlet(def, out ox, out oz);
+                machine.Inlet(def, out ix, out iz);
+
+                float away = def.FootprintZ / 2f + 0.25f;
+
+                Assert.AreEqual(machine.X + dx * away, ox, 0.001f, "Der Auswurf liegt falsch");
+                Assert.AreEqual(machine.Z + dz * away, oz, 0.001f, "Der Auswurf liegt falsch");
+                Assert.AreEqual(machine.X - dx * away, ix, 0.001f, "Der Einwurf liegt falsch");
+                Assert.AreEqual(machine.Z - dz * away, iz, 0.001f, "Der Einwurf liegt falsch");
+
+                // Far enough apart that no line can tie onto both by mistake.
+                float gap = (ox - ix) * (ox - ix) + (oz - iz) * (oz - iz);
+                Assert.Greater(gap, Machine.AtThePort * Machine.AtThePort,
+                               "Auswurf und Einwurf liegen zu nah beieinander");
+            }
+        }
+
     }
 }

@@ -584,8 +584,11 @@ namespace WoodWorkshop.Game
                             BeltRun.Spot(parts[2], out tx, out tz))
                         {
                             string pulled;
+                            bool taps = Game.Belts.Ends != null &&
+                                        Game.Belts.Ends.Giving(fx, fz, Game.Belts.TableHeight) != null;
+
                             company.TryBuyBeltRun(runtime.Content.Belt(parts[0]), fx, fz, tx, tz,
-                                                  Game.Belts.TableHeight, out pulled);
+                                                  Game.Belts.TableHeight, taps, out pulled);
                         }
 
                         _dirty = true;
