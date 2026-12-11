@@ -153,14 +153,24 @@ namespace WoodWorkshop.PlayTests
             Assert.IsNotNull(crate, "Keine Kiste in der Halle");
 
             // A machine may be standing on any one side of the box, and then the player ends up
-            // on top of it instead of in front of it. Take a side that is free.
+            // on top of it instead of in front of it. Take a spot that is free, corners
+            // included, because the hall fills up as the firm buys things.
             Vector3 stand = crate.transform.position;
             bool found = false;
 
             foreach (var side in new[] { new Vector3(0f, 0f, -1.6f), new Vector3(0f, 0f, 1.6f),
-                                         new Vector3(-1.6f, 0f, 0f), new Vector3(1.6f, 0f, 0f) })
+                                         new Vector3(-1.6f, 0f, 0f), new Vector3(1.6f, 0f, 0f),
+                                         new Vector3(-1.2f, 0f, -1.2f), new Vector3(-1.2f, 0f, 1.2f),
+                                         new Vector3(1.2f, 0f, -1.2f), new Vector3(1.2f, 0f, 1.2f) })
             {
                 var at = crate.transform.position + side;
+
+                // Inside the hall. Out in the yard the wall stands between the eyes and the
+                // box, and then it is the wall that is doing its job and not the box failing
+                // at its own.
+                if (Mathf.Abs(at.x) > WorldBuilder.HallHalf - 0.5f ||
+                    Mathf.Abs(at.z) > WorldBuilder.HallHalf - 0.5f) continue;
+
                 if (Physics.CheckBox(at + new Vector3(0f, 0.9f, 0f), new Vector3(0.36f, 0.85f, 0.36f)))
                     continue;
 

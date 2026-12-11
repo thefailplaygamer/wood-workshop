@@ -300,17 +300,26 @@ namespace WoodWorkshop.UI
 
         void Options(float w, float h)
         {
-            var card = Card(w, h, 560f, 660f, Lang.T("menu.options"), Lang.T("menu.options.note"));
+            // Everything on this page has to fit on the card, and the card has to fit on a
+            // screen that is only seven hundred and sixty eight high.
+            var card = Card(w, h, 560f, Mathf.Min(700f, h - 20f), Lang.T("menu.options"),
+                            Lang.T("menu.options.note"));
 
             float x = card.x + 34f;
             float width = card.width - 68f;
-            float y = card.y + 96f;
+            float y = card.y + 92f;
+
+            y = Heading(x, y, width, Lang.T("menu.sound"));
 
             Settings.Volume = Row(x, ref y, width, Lang.T("menu.volume"), Settings.Volume, 0f, 1f,
                                   Settings.Volume <= 0.001f ? Lang.T("menu.volume.off")
                                                             : Percent(Settings.Volume));
             Settings.Tools = Row(x, ref y, width, Lang.T("menu.tools"), Settings.Tools, 0f, 1f, Percent(Settings.Tools));
             Settings.Signals = Row(x, ref y, width, Lang.T("menu.signals"), Settings.Signals, 0f, 1f, Percent(Settings.Signals));
+
+            y += 8f;
+            y = Heading(x, y, width, Lang.T("menu.control"));
+
             Settings.MouseSpeed = Row(x, ref y, width, Lang.T("menu.mouse"), Settings.MouseSpeed, 0.4f, 8f,
                                       Settings.MouseSpeed > 6.5f ? Lang.T("menu.mouse.fast")
                                                                  : Settings.MouseSpeed.ToString("0.0"));
@@ -327,14 +336,18 @@ namespace WoodWorkshop.UI
             string[] steps = { Lang.T("menu.picture.low"), Lang.T("menu.picture.mid"),
                                Lang.T("menu.picture.high") };
 
+            // Three across the whole width. At a hundred and ten the longest word broke in
+            // two and stood out over the button under it.
+            float wide = (width - 12f) / 3f;
+
             for (int i = 0; i < steps.Length; i++)
             {
-                var step = new Rect(x + i * 118f, y, 110f, 34f);
+                var step = new Rect(x + i * (wide + 6f), y, wide, 34f);
 
                 bool on = Settings.Quality == i;
                 if (on) Draw.Fill(step, new Color(1f, 1f, 1f, 0.12f));
 
-                if (Button(step, steps[i]))
+                if (Middle(step, steps[i]))
                 {
                     Settings.Quality = i;
                     Settings.Picture();
@@ -350,15 +363,7 @@ namespace WoodWorkshop.UI
                 Settings.Picture();
             }
 
-            y += 46f;
-
-            GUI.color = Quiet;
-            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.name.over"), _small);
-            GUI.color = Color.white;
-            y += 24f;
-            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f),
-                                                Settings.CleanName(Settings.PlayerName), 16, _field);
-            y += 52f;
+            y += 50f;
 
             y = Tongue(x, y, width);
 
@@ -374,7 +379,7 @@ namespace WoodWorkshop.UI
                 Show(Page.Looks);
             }
 
-            y += 58f;
+            y += 54f;
 
             if (Button(new Rect(x, y, 200f, 46f), Lang.T("menu.keep"))) Keep();
             if (Button(new Rect(x + 212f, y, 160f, 46f), Lang.T("ui.back")))
@@ -576,10 +581,11 @@ namespace WoodWorkshop.UI
             float y = card.y + 100f;
 
             GUI.color = Quiet;
-            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.name"), _small);
+            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.name.over"), _small);
             GUI.color = Color.white;
             y += 24f;
-            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f), Settings.PlayerName ?? "", 16, _field);
+            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f),
+                                                Settings.CleanName(Settings.PlayerName), 16, _field);
             y += 50f;
 
             var net = NetGame.Instance;
@@ -641,10 +647,11 @@ namespace WoodWorkshop.UI
             float y = card.y + 100f;
 
             GUI.color = Quiet;
-            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.name"), _small);
+            GUI.Label(new Rect(x, y, width, 22f), Lang.T("menu.name.over"), _small);
             GUI.color = Color.white;
             y += 24f;
-            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f), Settings.PlayerName ?? "", 16, _field);
+            Settings.PlayerName = GUI.TextField(new Rect(x, y, 260f, 34f),
+                                                Settings.CleanName(Settings.PlayerName), 16, _field);
             y += 48f;
 
             GUI.color = Quiet;
@@ -951,6 +958,16 @@ namespace WoodWorkshop.UI
             return card;
         }
 
+        /// <summary>A line over a group, so a slider says what it turns.</summary>
+        float Heading(float x, float y, float width, string text)
+        {
+            GUI.color = Accent;
+            GUI.Label(new Rect(x, y, width, 22f), text, _group);
+            GUI.color = Color.white;
+            Draw.Fill(new Rect(x, y + 22f, width, 1f), new Color(0.45f, 0.33f, 0.20f, 0.6f));
+            return y + 28f;
+        }
+
         float Row(float x, ref float y, float width, string label, float value, float min, float max, string note)
         {
             GUI.color = Cream;
@@ -961,10 +978,20 @@ namespace WoodWorkshop.UI
 
             y += 26f;
             float next = GUI.HorizontalSlider(new Rect(x, y, width, 20f), value, min, max, _bar, _knob);
-            y += 40f;
+            y += 32f;
 
             if (!Mathf.Approximately(next, value)) Settings.Apply();
             return next;
+        }
+
+        /// <summary>A button whose word sits in the middle, for the short ones in a row.</summary>
+        bool Middle(Rect rect, string label)
+        {
+            bool over = rect.Contains(Event.current.mousePosition);
+            Draw.Fill(rect, over ? new Color(0.30f, 0.22f, 0.13f, 0.96f) : new Color(0.20f, 0.15f, 0.10f, 0.92f));
+            Draw.Frame(rect, over ? Accent : new Color(0.42f, 0.31f, 0.19f), 1f);
+
+            return GUI.Button(rect, label, _middle);
         }
 
         bool Button(Rect rect, string label)
@@ -999,7 +1026,7 @@ namespace WoodWorkshop.UI
 
                 if (on) Draw.Fill(box, new Color(1f, 1f, 1f, 0.12f));
 
-                if (Button(box, Lang.T("language." + code)) && !on)
+                if (Middle(box, Lang.T("language." + code)) && !on)
                 {
                     Settings.Language = code;
                     Settings.Save();
@@ -1009,13 +1036,13 @@ namespace WoodWorkshop.UI
                 left += 118f;
             }
 
-            return y + 50f;
+            return y + 48f;
         }
 
         static string Percent(float value) =>
             Lang.T("menu.percent", Mathf.RoundToInt(Mathf.Clamp01(value) * 100f));
 
-        GUIStyle _title2, _label2, _right;
+        GUIStyle _title2, _label2, _right, _group, _middle;
 
         void Styles()
         {
@@ -1032,6 +1059,7 @@ namespace WoodWorkshop.UI
             _label = new GUIStyle(GUI.skin.label) { fontSize = 17 };
             _label2 = new GUIStyle(_label) { fontSize = 26, fontStyle = FontStyle.Bold };
             _right = new GUIStyle(_label) { alignment = TextAnchor.MiddleRight };
+            _group = new GUIStyle(_label) { fontSize = 15, fontStyle = FontStyle.Bold };
             _small = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true };
 
             _button = new GUIStyle(GUI.skin.label)
@@ -1042,6 +1070,12 @@ namespace WoodWorkshop.UI
                 normal = { textColor = Cream },
                 hover = { textColor = Color.white },
                 active = { textColor = Accent }
+            };
+
+            _middle = new GUIStyle(_button)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                padding = new RectOffset(4, 4, 0, 0)
             };
 
             _field = new GUIStyle(GUI.skin.textField)

@@ -107,16 +107,34 @@ namespace WoodWorkshop.Game
                 faces.Add(at + 2);
             }
 
-            // A cap on top, so a felled trunk is not hollow when you look down it.
-            int middle = points.Count;
-            points.Add(new Vector3(0f, 1f, 0f));
-            uv.Add(new Vector2(0.5f, 0.5f));
-
-            for (int i = 0; i < sides; i++)
+            // A cap on each end. A standing trunk never shows its foot, but a log lying on a
+            // stack shows both, and an open end is a black star with the inside of the far
+            // side in it. The caps get their own points on one spot of the picture, because
+            // bark running across the end makes it look painted on instead of cut.
+            for (int end = 0; end < 2; end++)
             {
-                faces.Add(middle);
-                faces.Add(i * 2 + 1);
-                faces.Add(i * 2 + 3);
+                float y = end == 0 ? 0f : 1f;
+                float share = end == 0 ? 1f : topShare;
+
+                int middle = points.Count;
+                points.Add(new Vector3(0f, y, 0f));
+                uv.Add(new Vector2(0.5f, 0.5f));
+
+                for (int i = 0; i <= sides; i++)
+                {
+                    float turn = i / (float)sides * Mathf.PI * 2f;
+
+                    points.Add(new Vector3(Mathf.Cos(turn) * 0.5f * share, y,
+                                           Mathf.Sin(turn) * 0.5f * share));
+                    uv.Add(new Vector2(0.5f, 0.5f));
+                }
+
+                for (int i = 0; i < sides; i++)
+                {
+                    faces.Add(middle);
+                    faces.Add(middle + (end == 0 ? i + 2 : i + 1));
+                    faces.Add(middle + (end == 0 ? i + 1 : i + 2));
+                }
             }
 
             mesh.SetVertices(points);

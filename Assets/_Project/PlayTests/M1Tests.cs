@@ -543,6 +543,78 @@ namespace WoodWorkshop.PlayTests
             yield return null;
         }
 
+        /// <summary>
+        /// A tree with nothing solid on it is a picture. You walk through it, and the axe
+        /// goes through it too, because the ray that finds what you are looking at needs
+        /// something to hit.
+        /// </summary>
+        [Test]
+        public void EinBaumIstFestUndWirdGetroffen()
+        {
+            var tree = OwnTree();
+            Assert.IsNotNull(tree, "Kein Baum im Wald");
+
+            var solid = tree.GetComponent<Collider>();
+            Assert.IsNotNull(solid, "Der Baum hat keine Hitbox");
+            Assert.IsTrue(solid.enabled, "Die Hitbox des Baums ist aus");
+
+            var trunk = tree.transform.position + Vector3.up * 1.2f;
+            var from = trunk + new Vector3(1.4f, 0f, 0f);
+
+            // The tree's own hitbox is asked, not the wood as a whole. In a stand the next
+            // trunk is a metre away and would answer for this one.
+            RaycastHit hit;
+            Assert.IsTrue(solid.Raycast(new Ray(from, Vector3.left), out hit, 3f),
+                          "Der Strahl geht durch den Baum hindurch");
+
+            Assert.AreSame(tree, solid.GetComponentInParent<FellableTree>(),
+                           "Die Hitbox gehoert zu keinem Baum");
+        }
+
+        /// <summary>
+        /// The axe is bought, not given. Until then the first tree has to come down by hand,
+        /// slowly, or the game starts with nothing to do.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator OhneAxtFaelltEinBaumMitDerHand()
+        {
+            var tree = OwnTree();
+            Assert.IsNotNull(tree, "Kein Baum im Wald");
+            Assert.AreEqual(1f, Runtime.Company.ToolBonus("fell_speed", Runtime.Content),
+                            "Fuer den Test darf keine Axt im Rucksack liegen");
+
+            while (tree.Stuck) yield return null;
+
+            float health = tree.Health;
+            tree.Interact(Player);
+
+            Assert.Less(tree.Health, health, "Mit blossen Haenden passiert gar nichts");
+        }
+
+        /// <summary>
+        /// The bar gets harder with every stroke that lands. That is the point while one piece
+        /// is being worked, and it is a wall when the next piece starts where the last one
+        /// ended.
+        /// </summary>
+        [Test]
+        public void JedesStueckFaengtBeimGleichenTaktAn()
+        {
+            var station = Station("bench");
+            Assert.IsNotNull(station, "Keine Werkbank in der Werkstatt");
+
+            Assert.AreEqual(0, Runtime.Company.PickUp(new ItemKey("billet", "spruce"), 1),
+                            "Der Rucksack nimmt nichts an");
+            Runtime.Company.Pack.SelectFilled();
+
+            station.Bar.Overwrite(7, 0.5f);
+            station.BeginHold(Player);
+
+            Assert.AreEqual(0, station.Bar.Level,
+                            "Das neue Stueck faengt da an, wo das letzte aufgehoert hat");
+
+            station.EndHold(Player);
+        }
+
         [UnityTest]
         public IEnumerator ChoppingFellsATreeAndLeavesLogs()
         {

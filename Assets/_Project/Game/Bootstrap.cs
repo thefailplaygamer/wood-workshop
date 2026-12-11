@@ -32,6 +32,9 @@ namespace WoodWorkshop.Game
             root.gameObject.AddComponent<Belts>();
             root.gameObject.AddComponent<Crewmates>();
 
+            // The air. One component for the whole workshop, and it outlives a rebuild.
+            root.gameObject.AddComponent<Ambience>();
+
             // The lobby rides along from the start. Alone it costs nothing and does nothing.
             root.gameObject.AddComponent<NetGame>();
             NetThings.Forget();

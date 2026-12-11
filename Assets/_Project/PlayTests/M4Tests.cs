@@ -347,6 +347,62 @@ namespace WoodWorkshop.PlayTests
             yield return null;
         }
 
+        /// <summary>
+        /// The stack in the yard is the store, and it has to look like it. Logs put away show
+        /// up on the frame, and a frame that stays empty is a frame nobody believes.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DerHolzstapelZeigtWasImLagerLiegt()
+        {
+            var pile = Object.FindFirstObjectByType<LogPile>();
+            Assert.IsNotNull(pile, "Kein Holzstapel im Hof");
+            Assert.Greater(pile.Holds, 4, "Auf dem Stapel ist kaum Platz");
+
+            Runtime.Company.Store.Clear();
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(0, pile.Lying, "Der leere Stapel liegt voll");
+
+            Runtime.Company.Store.Add(new ItemKey("log", "spruce"), 3);
+            yield return new WaitForSeconds(0.4f);
+
+            Assert.AreEqual(3, pile.Lying, "Die Staemme aus dem Lager fehlen auf dem Stapel");
+            Assert.AreEqual(3, Shown(pile), "Es liegen nicht so viele Staemme da wie gezaehlt");
+
+            Runtime.Company.Store.Clear();
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(0, Shown(pile), "Der verkaufte Stapel liegt immer noch da");
+        }
+
+        /// <summary>How many logs are actually lying on the frame.</summary>
+        static int Shown(LogPile pile)
+        {
+            int many = 0;
+            foreach (var child in pile.GetComponentsInChildren<Transform>())
+                if (child.name.StartsWith("Stammholz") && child.gameObject.activeInHierarchy) many++;
+            return many;
+        }
+
+        /// <summary>
+        /// The stack is a way into the store like the box and the shelves, so a belt may end
+        /// there and so may a pair of hands.
+        /// </summary>
+        [Test]
+        public void DerHolzstapelIstEinLagerplatz()
+        {
+            var pile = Object.FindFirstObjectByType<LogPile>();
+            Assert.IsNotNull(pile, "Kein Holzstapel im Hof");
+
+            Crate found = null;
+            foreach (var crate in Object.FindObjectsByType<Crate>(FindObjectsSortMode.None))
+                if (crate.Id == "woodpile") found = crate;
+
+            Assert.IsNotNull(found, "Am Holzstapel laesst sich nichts ablegen");
+
+            var at = found.transform.position;
+            Assert.AreSame(Runtime.Company.Store, Belts.Ends.Taking(at.x, at.z, 0f),
+                           "Am Holzstapel findet ein Band das Lager nicht");
+        }
+
         static HandStation Bench()
         {
             foreach (var station in Object.FindObjectsByType<HandStation>(FindObjectsSortMode.None))

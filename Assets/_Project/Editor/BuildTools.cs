@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -29,6 +30,7 @@ namespace WoodWorkshop.EditorTools
                 Debug.Log("[Build] Version " + version);
             }
 
+            Mark();
             Directory.CreateDirectory(output);
 
             var options = new BuildPlayerOptions
@@ -58,6 +60,31 @@ namespace WoodWorkshop.EditorTools
                               string.IsNullOrEmpty(version) ? PlayerSettings.bundleVersion : version);
 
             EditorApplication.Exit(0);
+        }
+
+        /// <summary>
+        /// The picture on the exe, which is also the one in the task bar. Without it Windows
+        /// shows Unity's own and the game looks like somebody else's.
+        /// </summary>
+        static void Mark()
+        {
+            const string path = "Assets/_Project/Art/icon.png";
+
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (icon == null)
+            {
+                Debug.LogWarning("[Build] Kein Symbol unter " + path);
+                return;
+            }
+
+            var sizes = PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Any);
+            var icons = new Texture2D[sizes.Length];
+            for (int i = 0; i < icons.Length; i++) icons[i] = icon;
+
+            PlayerSettings.SetIcons(NamedBuildTarget.Standalone, icons, IconKind.Any);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log("[Build] Symbol gesetzt, " + icons.Length + " Groessen");
         }
 
         static string[] Scenes()

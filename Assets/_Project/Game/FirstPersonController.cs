@@ -20,11 +20,16 @@ namespace WoodWorkshop.Game
         /// <summary>The body that is seen, if there is one. Posed from how far it has walked.</summary>
         public Figure Body;
 
+        /// <summary>How far apart the steps are, in metres walked.</summary>
+        public float Stride = 1.9f;
+
         CharacterController _body;
         float _pitch;
         float _vertical;
         bool _cursorLocked;
         float _walked;
+        float _stepped;
+        bool _wasGrounded = true;
         PlayerCarry _hands;
 
         void Awake()
@@ -43,7 +48,14 @@ namespace WoodWorkshop.Game
 
             if (!blocked) Look();
             Move(blocked);
+
+            // How far the body has come. The legs and the boots both go by this and not by
+            // the clock, so both keep up when the speed changes.
+            var flat = new Vector2(_body.velocity.x, _body.velocity.z);
+            _walked += flat.magnitude * Time.deltaTime;
+
             Pose();
+            Steps(flat.magnitude);
         }
 
         /// <summary>
@@ -54,13 +66,58 @@ namespace WoodWorkshop.Game
         {
             if (Body == null) return;
 
-            var flat = new Vector2(_body.velocity.x, _body.velocity.z);
-            _walked += flat.magnitude * Time.deltaTime;
-
             if (_hands == null) _hands = GetComponent<PlayerCarry>();
             bool carrying = _hands != null && _hands.IsCarrying;
 
             Body.Pose(_walked, carrying, false, Time.time);
+        }
+
+        /// <summary>
+        /// A step every so many metres walked, so it keeps up with the legs instead of
+        /// running on a clock. What it sounds like depends on what is under the boot: the
+        /// concrete of the hall or the grass outside.
+        /// </summary>
+        void Steps(float speed)
+        {
+            if (!_body.isGrounded)
+            {
+                _wasGrounded = false;
+                return;
+            }
+
+            // Landing is a step of its own, and a loud one.
+            if (!_wasGrounded)
+            {
+                _wasGrounded = true;
+                _stepped = _walked;
+                Fall(0.8f);
+                return;
+            }
+
+            // Standing still still moves the walked distance along a hair, so there is a floor
+            // under this.
+            if (speed < 0.6f)
+            {
+                _stepped = _walked;
+                return;
+            }
+
+            float stride = speed > WalkSpeed * 1.15f ? Stride * 1.25f : Stride;
+            if (_walked - _stepped < stride) return;
+
+            _stepped = _walked;
+            Fall(speed > WalkSpeed * 1.15f ? 0.62f : 0.42f);
+        }
+
+        /// <summary>One boot down, wherever it lands.</summary>
+        void Fall(float loudness)
+        {
+            var at = transform.position;
+            bool indoors = Mathf.Abs(at.x) < WorldBuilder.HallHalf &&
+                           Mathf.Abs(at.z) < WorldBuilder.HallHalf;
+
+            Sounds.Play(indoors ? Sounds.StepFloor : Sounds.Step, at,
+                        loudness, Random.Range(0.9f, 1.1f));
         }
 
         void Look()

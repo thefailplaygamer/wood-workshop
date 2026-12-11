@@ -229,6 +229,15 @@ zwei Klicks, und kostet so viele Abschnitte wie hineinpassen. Ein Schraubenschl�
 Abschnitt um oder schaltet den Anzapf an Kiste, Stand und Sammelplatz. Spielstand Version 19,
 Protokoll 3.
 
+Steht: die Welt hat einen Rand. Eine Bergkette mit Schnee auf den hohen Gipfeln steht um das Tal,
+dahinter eine unsichtbare Wand bei 112 Metern, damit niemand herausfällt. Bäume haben eine Hitbox
+und lassen sich auch ohne Axt fällen. Der Holzstapel im Hof ist ein Lagerplatz und zeigt, was an
+Stämmen da ist. Werkbank und Sägebock sind gebaut statt geklotzt, die Säge bewegt sich mit den
+Zügen. Jedes Stück Holz fängt an der Werkbank beim gleichen Takt an. Schritte und Umgebungston,
+drinnen anders als draußen. Die Einstellungen passen wieder auf ihre Karte, der Spielername wird
+vor dem Hosten oder Beitreten gesetzt. Das Spiel hat ein eigenes Symbol in der Taskleiste. Die
+Konsole liegt in jedem Build, bleibt aber ohne Hinweis auf F3.
+
 Offen: Presets im Editor, Arbeitskleidung mit eigener Wirkung, Licht am Arbeitsplatz.
 
 Vorgezogen: Deutsch und Englisch. Jeder Text liegt als Schlüssel in `content/lang/`, Englisch ist

@@ -119,11 +119,17 @@ namespace WoodWorkshop.PlayTests
             // Let the world settle: machines get their bodies from their own managers.
             for (int i = 0; i < 20; i++) yield return null;
 
+            // Half a second of real time as well: what hangs on the store, like the stack in
+            // the yard, looks at it a few times a second and not every frame.
+            yield return new WaitForSeconds(0.5f);
+
             Shoot("01_halle", new Vector3(-2.6f, 1.7f, -2.6f), new Vector3(1.0f, 0.9f, 1.6f));
             Shoot("02_werkbank", new Vector3(1.4f, 1.6f, -0.2f), new Vector3(-1.6f, 0.9f, 1.4f));
             Shoot("03_hof", new Vector3(6.5f, 2.4f, -7.0f), new Vector3(1.5f, 1.0f, 0.0f));
             Shoot("04_wald", new Vector3(0f, 2.2f, -14f), new Vector3(0f, 1.2f, -24f));
             Shoot("05_oben", new Vector3(0f, 16f, -9f), new Vector3(0f, 0f, 1f), 1280, 720, 50f);
+            Shoot("06_stapel", new Vector3(-2.2f, 1.7f, -7.4f), new Vector3(-4.9f, 0.9f, -5.4f));
+            Shoot("07_berge", new Vector3(0f, 6f, -20f), new Vector3(0f, 14f, -90f), 1280, 720, 70f);
 
             yield return null;
         }

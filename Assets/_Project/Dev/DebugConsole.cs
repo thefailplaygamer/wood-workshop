@@ -31,21 +31,24 @@ namespace WoodWorkshop.Dev
 
     /// <summary>
     /// The console. Without it an incremental game cannot be tested, because nobody plays forty
-    /// hours to check one number. Lives in development builds only, unless the host switches
-    /// sandbox on, and then the save is marked for good.
+    /// hours to check one number. Kept quiet rather than switched off: F3 and nothing else
+    /// opens it, and a save that was helped along is marked for good.
     /// </summary>
     public sealed class DebugConsole : MonoBehaviour
     {
         public static DebugConsole Instance { get; private set; }
 
+        /// <summary>
+        /// Rides along in every build, the finished game included. It has no key in the
+        /// options and no line in the interface, so nobody finds it by accident, and whoever
+        /// knows about F3 is testing something.
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
             var go = new GameObject("DebugKonsole");
             go.AddComponent<DebugConsole>();
             DontDestroyOnLoad(go);
-#endif
         }
 
         readonly List<string> _lines = new List<string>();

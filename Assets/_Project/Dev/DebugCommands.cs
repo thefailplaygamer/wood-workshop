@@ -135,12 +135,12 @@ namespace WoodWorkshop.Dev
                 console.Print("net host, net host steam, net join <adresse oder code>, net code, net leave, net status, net lag <ms>, net fakeclients <n>");
             });
 
-            CommandRegistry.Add("open", "open <kiste|regal|stand|haendler|bau>",
+            CommandRegistry.Add("open", "open <kiste|regal|stapel|stand|haendler|bau>",
                 "Oeffnet ein Fenster von hier aus", (args, console) =>
             {
                 if (args.Length == 0)
                 {
-                    console.Print("open kiste, regal, stand, haendler oder bau");
+                    console.Print("open kiste, regal, stapel, stand, haendler oder bau");
                     return;
                 }
 
@@ -155,6 +155,11 @@ namespace WoodWorkshop.Dev
                         var rack = Box("shelves");
                         if (rack != null) rack.Interact(null);
                         console.Print(rack != null ? "Regal offen" : "Kein Regal da");
+                        return;
+                    case "stapel":
+                        var pile = Box("woodpile");
+                        if (pile != null) pile.Interact(null);
+                        console.Print(pile != null ? "Holzstapel offen" : "Kein Stapel da");
                         return;
                     case "stand":
                         var stand = Object.FindFirstObjectByType<SalesStand>();
@@ -1647,6 +1652,59 @@ namespace WoodWorkshop.Dev
                 console.Print("Duebel:     " + c.DowelsMade + " gemacht, " + c.DowelsSold + " verkauft");
                 console.Print("Baeume:     " + c.TreesFelled);
                 console.Print("Upgrades:   " + c.UnlockedUpgrades.Count + " von " + runtime.Content.Upgrades.Count);
+            });
+
+            CommandRegistry.Add("stapel", "stapel [anzahl]",
+                "Zeigt den Holzstapel im Hof oder legt Staemme ins Lager", (args, console) =>
+            {
+                var stack = Object.FindFirstObjectByType<LogPile>();
+                if (stack == null)
+                {
+                    console.Print("Kein Holzstapel in der Welt");
+                    return;
+                }
+
+                var company = Company(console);
+                if (company == null) return;
+
+                if (args.Length > 0)
+                {
+                    int many;
+                    if (!int.TryParse(args[0], out many) || many < 0)
+                    {
+                        console.Print("stapel <anzahl>");
+                        return;
+                    }
+
+                    // Only the logs go. Whatever else the firm owns stays where it is.
+                    var lying = new System.Collections.Generic.List<InventorySlot>();
+
+                    foreach (var slot in company.Store.Used())
+                        if (slot.Key.ItemId == "log") lying.Add(slot);
+
+                    foreach (var slot in lying) company.Store.Remove(slot.Key, slot.Count);
+
+                    if (many > 0) company.Store.Add(new ItemKey("log", "spruce"), many);
+                    console.Print(many + " Staemme ins Lager gelegt");
+                }
+
+                console.Print("Stapel: " + stack.Lying + " von " + stack.Holds + " Plaetzen belegt");
+            });
+
+            CommandRegistry.Add("rand", "rand", "Setzt den Spieler an die unsichtbare Weltgrenze",
+                (args, console) =>
+            {
+                if (Bootstrap.Player == null) return;
+
+                var body = Bootstrap.Player.GetComponent<CharacterController>();
+                if (body != null) body.enabled = false;
+
+                // Kurz vor der Wand, damit man im Schritt dagegenlaeuft.
+                Bootstrap.Player.transform.position =
+                    new Vector3(0f, 1f, -(WorldBuilder.WorldEdge - 3f));
+
+                if (body != null) body.enabled = true;
+                console.Print("Weltrand bei " + WorldBuilder.WorldEdge + " Metern, du stehst davor");
             });
 
             CommandRegistry.Add("tp", "tp <x> <y> <z>", "Setzt den Spieler um", (args, console) =>

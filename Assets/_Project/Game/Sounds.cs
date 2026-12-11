@@ -31,15 +31,22 @@ namespace WoodWorkshop.Game
             if (clip == null) return 0f;
 
             string name = clip.name ?? "";
+
+            // Steps and the air outside hang on the overall volume alone. They are neither a
+            // tool somebody wants quieter nor a signal somebody wants louder.
+            if (name.Contains("step") || name.Contains("ambient")) return Volume;
+
             bool signal = name.Contains("lid") || name.Contains("coin") || name.Contains("tap");
             return Volume * (signal ? SignalVolume : ToolVolume);
         }
 
         /// <summary>Every name a file may carry, which is also what the console lists.</summary>
         public static readonly string[] Names =
-            { "chop", "clunk", "snap", "crash", "stroke", "chisel", "spin", "lid", "coin", "tap" };
+            { "chop", "clunk", "snap", "crash", "stroke", "chisel", "spin", "lid", "coin", "tap",
+              "step", "stepfloor", "ambient", "ambientroom" };
 
         static AudioClip _chop, _snap, _crash, _stroke, _chisel, _spin, _coin, _tap, _clunk, _lid;
+        static AudioClip _step, _stepFloor, _ambient, _ambientRoom;
 
         public static AudioClip Chop { get { if (_chop == null) _chop = Pick("chop", MakeChop); return _chop; } }
         public static AudioClip Snap { get { if (_snap == null) _snap = Pick("snap", MakeSnap); return _snap; } }
@@ -53,6 +60,27 @@ namespace WoodWorkshop.Game
         /// <summary>A wooden lid. Two knocks, because one sounds like a door.</summary>
         public static AudioClip Lid { get { if (_lid == null) _lid = Pick("lid", MakeLid); return _lid; } }
 
+        /// <summary>A boot in the grass.</summary>
+        public static AudioClip Step { get { if (_step == null) _step = Pick("step", MakeStep); return _step; } }
+
+        /// <summary>The same boot on the concrete of the hall, harder and shorter.</summary>
+        public static AudioClip StepFloor
+        {
+            get { if (_stepFloor == null) _stepFloor = Pick("stepfloor", MakeStepFloor); return _stepFloor; }
+        }
+
+        /// <summary>The air out in the yard: wind in the wood, and now and then a bird.</summary>
+        public static AudioClip Ambient
+        {
+            get { if (_ambient == null) _ambient = Pick("ambient", MakeAmbient); return _ambient; }
+        }
+
+        /// <summary>The same air heard from inside, which is mostly the wind and no birds.</summary>
+        public static AudioClip AmbientRoom
+        {
+            get { if (_ambientRoom == null) _ambientRoom = Pick("ambientroom", MakeAmbientRoom); return _ambientRoom; }
+        }
+
         /// <summary>The file if there is one, otherwise what the code can write.</summary>
         static AudioClip Pick(string name, System.Func<AudioClip> written)
         {
@@ -64,6 +92,7 @@ namespace WoodWorkshop.Game
         public static void Reload()
         {
             _chop = _snap = _crash = _stroke = _chisel = _spin = _coin = _tap = _clunk = _lid = null;
+            _step = _stepFloor = _ambient = _ambientRoom = null;
             Loops.Clear();
         }
 
@@ -81,6 +110,10 @@ namespace WoodWorkshop.Game
                 case "lid": return Lid;
                 case "coin": return Coin;
                 case "tap": return Tap;
+                case "step": return Step;
+                case "stepfloor": return StepFloor;
+                case "ambient": return Ambient;
+                case "ambientroom": return AmbientRoom;
                 default: return null;
             }
         }
@@ -266,6 +299,114 @@ namespace WoodWorkshop.Game
                 data[i] = (low - lower) * envelope;
             }
             return Finish("stroke", data, 0.7f);
+        }
+
+        /// <summary>
+        /// A step in the grass: a short burst of noise with the edge taken off, and a thump
+        /// under it that is the weight coming down.
+        /// </summary>
+        static AudioClip MakeStep()
+        {
+            var data = Buffer(0.22f);
+            float low = 0f, thump = 0f;
+
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                low = Smooth(low, Hiss(), 1900f);
+                thump = Smooth(thump, Mathf.Sin(2f * Mathf.PI * 70f * t), 300f);
+
+                float envelope = Mathf.Exp(-34f * t);
+                data[i] = (low * 0.8f + thump * 0.5f) * envelope;
+            }
+            return Finish("step", data, 0.45f);
+        }
+
+        /// <summary>A step on the concrete floor: harder, shorter, and with a tail in the room.</summary>
+        static AudioClip MakeStepFloor()
+        {
+            var data = Buffer(0.26f);
+            float high = 0f, body = 0f;
+
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float sample = Hiss();
+                high = Smooth(high, sample, 5200f);
+                body = Smooth(body, sample, 900f);
+
+                float knock = Mathf.Exp(-60f * t);
+                float room = Mathf.Exp(-9f * t) * 0.18f;
+                data[i] = (high - body) * knock + body * room;
+            }
+            return Finish("stepfloor", data, 0.45f);
+        }
+
+        /// <summary>
+        /// The yard, as a loop of ten seconds: wind that swells and dies away, and three birds
+        /// that are not in the same place. Written quiet on purpose. Nobody should notice it,
+        /// everybody notices when it is gone.
+        /// </summary>
+        static AudioClip MakeAmbient() => Air("ambient", true);
+
+        static AudioClip MakeAmbientRoom() => Air("ambientroom", false);
+
+        static AudioClip Air(string name, bool birds)
+        {
+            const float seconds = 10f;
+            var data = Buffer(seconds);
+            float low = 0f, lower = 0f;
+
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float sample = Hiss();
+                low = Smooth(low, sample, birds ? 1100f : 420f);
+                lower = Smooth(lower, sample, 90f);
+
+                // Two gusts that both fit the loop a whole number of times, so the seam is in
+                // the noise only and the swell never jumps.
+                float gust = 0.55f + 0.25f * Mathf.Sin(2f * Mathf.PI * t / seconds)
+                                   + 0.20f * Mathf.Sin(2f * Mathf.PI * 3f * t / seconds + 1.1f);
+
+                data[i] = (low * 0.7f + lower * 1.3f) * gust;
+            }
+
+            if (birds)
+            {
+                // Three calls, each a short wobble up and down. Where they sit in the loop is
+                // picked so no two land together.
+                float[] when = { 1.6f, 4.9f, 8.2f };
+                float[] pitch = { 2300f, 3100f, 2700f };
+
+                for (int b = 0; b < when.Length; b++)
+                {
+                    int from = (int)(when[b] * Rate);
+                    int length = (int)(0.22f * Rate);
+
+                    for (int i = 0; i < length && from + i < data.Length; i++)
+                    {
+                        float t = (float)i / Rate;
+                        float sweep = pitch[b] * (1f + 0.35f * Mathf.Sin(2f * Mathf.PI * 14f * t));
+                        float envelope = Mathf.Sin(Mathf.PI * i / length);
+                        envelope *= envelope;
+
+                        data[from + i] += Mathf.Sin(2f * Mathf.PI * sweep * t) * envelope * 0.22f;
+                    }
+                }
+            }
+
+            // The seam. A tenth of a second of the start mixed over the end, so the loop has
+            // no click in it.
+            int blend = Rate / 10;
+            for (int i = 0; i < blend; i++)
+            {
+                float k = (float)i / blend;
+                int at = data.Length - blend + i;
+                data[at] = data[at] * (1f - k) + data[i] * k;
+            }
+
+            return Finish(name, data, 0.5f);
         }
 
         static AudioClip MakeChisel()

@@ -50,7 +50,10 @@ namespace WoodWorkshop.Game
 
         public float Progress => _progress;
 
-        /// <summary>The timing bar. It keeps its level between pieces, like a skill does.</summary>
+        /// <summary>
+        /// The timing bar. Every piece starts it over: a fresh log should ask what the last
+        /// one asked at the beginning, not carry on at the level where the last one ended.
+        /// </summary>
         public RhythmBar Bar { get; } = new RhythmBar();
 
         /// <summary>True while someone is actually working here.</summary>
@@ -119,6 +122,7 @@ namespace WoodWorkshop.Game
         {
             _running = Match(actor);
             _progress = 0f;
+            Bar.Reset();
 
             var runtime = GameRuntime.Instance;
             if (_running != null && _chips == null && runtime != null)
@@ -152,6 +156,10 @@ namespace WoodWorkshop.Game
 
             Produce(actor, _running);
             _progress = 0f;
+
+            // The next piece out of the pack is a new piece of wood, and it starts where the
+            // last one started.
+            Bar.Reset();
             _running = Match(actor);
         }
 

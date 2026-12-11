@@ -200,6 +200,14 @@ namespace WoodWorkshop.Game
         public static Material Planks =>
             Painted("planks", Textures.Planks("wall", new Color(0.66f, 0.48f, 0.30f)), Color.white, 0.12f);
 
+        /// <summary>
+        /// The bench top: beech, glued up out of a few strips the way a worktop is, and
+        /// lighter than the frame under it so the working surface is what you see first.
+        /// </summary>
+        public static Material Worktop =>
+            Painted("worktop", Textures.Planks("bench", new Color(0.82f, 0.64f, 0.40f), 4),
+                    Color.white, 0.26f);
+
         public static Material Floorboards =>
             Painted("floorboards", Textures.Planks("floor", new Color(0.72f, 0.54f, 0.33f), 8),
                     Color.white, 0.18f);
@@ -212,6 +220,16 @@ namespace WoodWorkshop.Game
         public static Material BeltFrame =>
             Painted("beltframe", Textures.Metal("beltframe", new Color(0.38f, 0.40f, 0.43f)),
                     Color.white, 0.35f, 0.6f);
+
+        /// <summary>
+        /// The mountains. Grey with a little brown in it, coarse, and never shiny: a wet
+        /// looking rock face reads as plastic at this distance.
+        /// </summary>
+        public static Material Rock =>
+            Painted("rock", Textures.Gravel("rock", new Color(0.40f, 0.38f, 0.36f)), Color.white, 0.02f);
+
+        /// <summary>Snow on the tops, a touch blue in the shade.</summary>
+        public static Material Snow => Flat("snow", new Color(0.92f, 0.94f, 0.97f), 0.18f);
 
         public static Material Gravel =>
             Painted("gravel", Textures.Gravel("yard", new Color(0.55f, 0.52f, 0.47f)), Color.white, 0.04f);

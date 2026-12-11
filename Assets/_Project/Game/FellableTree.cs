@@ -179,6 +179,11 @@ namespace WoodWorkshop.Game
             // A tree that is coming down is no longer swaying in the wind.
             Wind.Let(transform);
 
+            // The trunk stops being solid the moment it tips. Standing it is something to
+            // walk around, falling it would shove whoever swung the axe through a wall.
+            var solid = GetComponent<Collider>();
+            if (solid != null) solid.enabled = false;
+
             Vector3 pivot = transform.position;
             Vector3 axis = Vector3.Cross(Vector3.up, Random.insideUnitSphere.normalized + Vector3.right * 0.1f).normalized;
             if (axis.sqrMagnitude < 0.01f) axis = Vector3.right;
