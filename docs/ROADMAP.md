@@ -166,6 +166,9 @@ Dübeln pro Stunde, Anteil ohne dich und dem Ziel des laufenden Akts, das Zielbr
 der ganzen Leiter samt gesperrter Einträge, und ein Satz zu jeder Maschine im Baumenü, der sagt,
 was sie tut.
 
+Steht: die Oberfläche. Alle Fenster liegen in UI Toolkit, das alte System ist weg bis auf
+die Konsole, und HUD, Zielbrett und Maschinenbeschreibungen sind drin.
+
 Dann der Ton. Die geschriebenen Töne bleiben als Netz darunter, davor kommen echte Aufnahmen:
 Schritte drinnen und draußen, Wind, Raumton, Säge, Beitel, Motor. Nur frei nutzbares Material,
 Quelle und Lizenz in `CREDITS.md` neben den Dateien.
