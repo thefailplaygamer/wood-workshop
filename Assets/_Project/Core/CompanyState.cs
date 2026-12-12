@@ -111,6 +111,12 @@ namespace WoodWorkshop.Core
         public readonly HashSet<string> UnlockedUpgrades = new HashSet<string>();
         public readonly HashSet<string> UnlockedWoods = new HashSet<string>();
 
+        /// <summary>
+        /// What the workshop finished in the last hour and how much of it ran without a hand
+        /// on it. The two numbers that stand in the picture all the time.
+        /// </summary>
+        public readonly Tally Output = new Tally();
+
         public long DowelsMade;
         public long DowelsSold;
         public long TreesFelled;
@@ -135,7 +141,24 @@ namespace WoodWorkshop.Core
             Stand = new Inventory(12, content);
             Ramp = new Inventory(12, content);
             UnlockedWoods.Add("spruce");
+            Factory.Delivered = (key, count) => Made(key, count, false);
             Fitting();
+        }
+
+        /// <summary>
+        /// Something was finished. Only what the firm sells counts: sawdust and offcuts are not
+        /// what anybody measures a workshop by. By hand means a person stood there and did it,
+        /// which is the half of the work the firm is trying to get rid of.
+        /// </summary>
+        public void Made(ItemKey key, int count, bool byHand)
+        {
+            if (count <= 0 || key.IsEmpty) return;
+
+            var item = _content != null ? _content.Item(key.ItemId) : null;
+            if (item == null || item.Category != ItemCategory.Product) return;
+
+            Output.Made(Clock.Seconds, count, byHand);
+            DowelsMade += count;
         }
 
         /// <summary>How much weight the player manages, with the handcart counted in.</summary>

@@ -84,6 +84,10 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator Fotos()
         {
+            // Out of the title and into the workshop, the way a player gets there.
+            GameFlow.Begin();
+            yield return null;
+
             var company = Runtime.Company;
 
             // A workshop worth looking at: machines, belts, people, the ramp, a full box.
@@ -163,7 +167,97 @@ namespace WoodWorkshop.PlayTests
             Shoot("09_halle", new Vector3(4.2f, 1.7f, 4.2f), new Vector3(8.5f, 1.0f, 8.0f));
             Shoot("10_werk", new Vector3(-6f, 19f, -14f), new Vector3(3.2f, 0f, 4.0f), 1280, 720, 55f);
 
+            yield return Face("11_oberflaeche");
+
+            Board.Show();
+            yield return Face("12_zielbrett");
+            Board.Close();
+
+            BuildMenu.Show();
+            yield return Face("13_baumenue");
+            BuildMenu.Close();
+
+            yield return Window<Shop>("14_katalog");
+            yield return Window<Crate>("15_lager");
+            yield return Window<SalesStand>("16_stand");
+            yield return Window<ShippingRamp>("17_rampe");
+            yield return Window<Noticeboard>("18_auftraege");
+            yield return Window<MachineThing>("19_maschine");
+
+            // The menu last, because the title puts the workshop away again.
+            var menu = UI.MenuSheet.Instance;
+            if (menu != null)
+            {
+                menu.Show(UI.MenuSheet.Page.Options);
+                yield return Face("20_einstellungen");
+
+                menu.Show(UI.MenuSheet.Page.Keys);
+                yield return Face("21_tasten");
+
+                menu.Show(UI.MenuSheet.Page.Looks);
+                yield return Face("22_aussehen");
+
+                menu.Show(UI.MenuSheet.Page.Slots);
+                yield return Face("23_staende");
+
+                menu.Show(UI.MenuSheet.Page.Title);
+                yield return Face("24_titel");
+            }
+
             yield return null;
+        }
+
+        /// <summary>
+        /// Opens the window of the first thing of its kind that stands in the workshop, takes
+        /// its picture and shuts it again.
+        /// </summary>
+        IEnumerator Window<T>(string name) where T : Object, IInteractable, ILocalWindow
+        {
+            var thing = Object.FindFirstObjectByType<T>();
+            if (thing == null)
+            {
+                TestContext.Out.WriteLine("Nichts da: " + name);
+                yield break;
+            }
+
+            thing.Interact(null);
+            yield return Face(name);
+            thing.Close();
+        }
+
+        /// <summary>
+        /// A picture of the interface itself. The panel is pointed at a texture for a few
+        /// frames, then read out of it.
+        /// </summary>
+        IEnumerator Face(string name, int width = 1600, int height = 900)
+        {
+            var ui = UI.Ui.Instance;
+            if (ui == null)
+            {
+                TestContext.Out.WriteLine("Keine Oberflaeche");
+                yield break;
+            }
+
+            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            ui.Aim(target);
+
+            for (int i = 0; i < 4; i++) yield return null;
+
+            var shot = new Texture2D(width, height, TextureFormat.RGB24, false);
+            var was = RenderTexture.active;
+            RenderTexture.active = target;
+            shot.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
+            shot.Apply();
+            RenderTexture.active = was;
+
+            ui.Aim(null);
+
+            string path = System.IO.Path.Combine(Folder, name + ".png");
+            System.IO.File.WriteAllBytes(path, shot.EncodeToPNG());
+            TestContext.Out.WriteLine("Bild: " + path);
+
+            Object.Destroy(target);
+            Object.Destroy(shot);
         }
     }
 }

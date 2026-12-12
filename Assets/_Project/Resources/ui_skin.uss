@@ -1,0 +1,431 @@
+/*
+    The whole look of the game in one file. Dark plate, quiet surfaces, one warm orange, and
+    four spacings that everything is built from: 4, 8, 16, 24. Anything that needs a fifth
+    number is built wrong.
+*/
+
+:root {
+    --ink: rgb(242, 237, 228);
+    --ink-dim: rgba(242, 237, 228, 0.62);
+    --plate: rgba(17, 16, 14, 0.96);
+    --plate-flat: rgb(26, 24, 21);
+    --row: rgba(255, 255, 255, 0.045);
+    --row-hot: rgba(255, 255, 255, 0.09);
+    --line: rgba(255, 255, 255, 0.12);
+    --accent: rgb(219, 133, 35);
+    --accent-soft: rgba(219, 133, 35, 0.10);
+    --good: rgb(127, 176, 105);
+    --bad: rgb(209, 96, 61);
+}
+
+.sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.sheet--quiet {
+    /* The heads up display takes no clicks: everything behind it is the workshop. */
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.veil {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.55);
+    align-items: center;
+    justify-content: center;
+}
+
+/* A card in the middle for a single thing: a machine, a crate, the counter. */
+.card {
+    background-color: var(--plate);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: var(--line);
+    border-right-color: var(--line);
+    border-top-color: var(--line);
+    border-bottom-color: var(--line);
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    padding-left: 24px;
+    padding-right: 24px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+}
+
+/* A list that takes the screen: the catalogue, the build menu, the board. */
+.page {
+    background-color: var(--plate);
+    max-height: 92%;
+    width: 100%;
+    margin-left: 48px;
+    margin-right: 48px;
+    margin-top: 32px;
+    margin-bottom: 32px;
+    padding-left: 24px;
+    padding-right: 24px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+.bar-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+}
+
+.bar-bottom {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 16px;
+    padding-top: 8px;
+    border-top-width: 1px;
+    border-top-color: var(--line);
+}
+
+.row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.grow { flex-grow: 1; }
+.gap { margin-right: 8px; }
+.gap-wide { margin-right: 16px; }
+
+.t {
+    font-size: 15px;
+    color: var(--ink);
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+.t--dim { color: var(--ink-dim); }
+.t--accent { color: var(--accent); }
+.t--good { color: var(--good); }
+.t--bad { color: var(--bad); }
+.t--centre { -unity-text-align: middle-center; }
+.t--right { -unity-text-align: middle-right; }
+
+.t--head {
+    font-size: 22px;
+    color: var(--ink);
+    -unity-font-style: bold;
+}
+
+.t--number {
+    font-size: 30px;
+    color: var(--ink);
+    -unity-font-style: bold;
+}
+
+/* A line of the workshop's own voice, over the crosshair. */
+.t--shout {
+    font-size: 18px;
+    -unity-text-align: middle-center;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.shadow { text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85); }
+
+/* Buttons. One shape, three states, nothing else. */
+.knob {
+    font-size: 15px;
+    color: var(--ink);
+    background-color: rgba(255, 255, 255, 0.07);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: var(--line);
+    border-right-color: var(--line);
+    border-top-color: var(--line);
+    border-bottom-color: var(--line);
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    min-width: 96px;
+    -unity-text-align: middle-center;
+    transition-property: background-color, border-color;
+    transition-duration: 0.09s;
+}
+
+.knob:hover {
+    background-color: var(--accent-soft);
+    border-left-color: var(--accent);
+    border-right-color: var(--accent);
+    border-top-color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+.knob:active { background-color: rgba(219, 133, 35, 0.22); }
+
+.knob:disabled { opacity: 0.4; }
+
+.knob--strong {
+    background-color: var(--accent-soft);
+    border-left-color: var(--accent);
+    border-right-color: var(--accent);
+    border-top-color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+.knob--quiet {
+    min-width: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+    background-color: rgba(255, 255, 255, 0.03);
+    color: var(--ink-dim);
+}
+
+.knob--quiet:hover { color: var(--ink); background-color: rgba(255, 255, 255, 0.07); }
+
+/* One line in a list: a machine for sale, an order, a rung on the ladder. */
+.line {
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--row);
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+    border-left-width: 2px;
+    border-left-color: rgba(0, 0, 0, 0);
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+}
+
+.line:hover { background-color: var(--row-hot); }
+.line--lit { border-left-color: var(--accent); }
+.line--off { opacity: 0.45; }
+
+.group {
+    margin-top: 16px;
+    margin-bottom: 8px;
+    flex-direction: row;
+    align-items: baseline;
+}
+
+/* Slots. The grid everything is carried in. */
+.slot {
+    width: 52px;
+    height: 52px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: var(--line);
+    border-right-color: var(--line);
+    border-top-color: var(--line);
+    border-bottom-color: var(--line);
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+}
+
+.slot:hover { background-color: rgba(255, 255, 255, 0.12); }
+
+.slot--lit {
+    background-color: rgba(219, 133, 35, 0.07);
+    border-left-color: var(--accent);
+    border-right-color: var(--accent);
+    border-top-color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+.slot__count {
+    position: absolute;
+    right: 4px;
+    bottom: 2px;
+    font-size: 13px;
+    color: var(--ink);
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.slot__index {
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    font-size: 11px;
+    color: var(--ink-dim);
+}
+
+.grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+/* A bar. Used for progress, for load, for how far an act has come. */
+.bar {
+    height: 8px;
+    background-color: rgba(0, 0, 0, 0.5);
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
+    border-bottom-left-radius: 2px;
+    border-bottom-right-radius: 2px;
+    overflow: hidden;
+}
+
+.bar__fill {
+    height: 100%;
+    background-color: var(--accent);
+    width: 0;
+}
+
+.bar--thin { height: 4px; }
+.bar__fill--good { background-color: var(--good); }
+.bar__fill--bad { background-color: var(--bad); }
+
+/* The plates top left: money, rate, share, act, and the line of the first day. */
+.hud-left {
+    position: absolute;
+    left: 16px;
+    top: 12px;
+    align-items: flex-start;
+}
+
+.dash {
+    background-color: rgba(10, 9, 8, 0.6);
+    margin-bottom: 8px;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-left-width: 2px;
+    border-left-color: var(--accent);
+    border-top-right-radius: 3px;
+    border-bottom-right-radius: 3px;
+}
+
+.dash__pair {
+    flex-direction: row;
+    align-items: baseline;
+    margin-bottom: 4px;
+}
+
+.dash__unit {
+    font-size: 15px;
+    color: var(--ink-dim);
+    margin-left: 4px;
+}
+
+.unity-scroll-view__content-container { padding-right: 8px; }
+.unity-scroller--vertical { width: 10px; }
+
+/* The title screen: a dark band over the left side, so white letters stay readable
+   over a lit workshop. */
+.menu-band {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 620px;
+    padding-left: 72px;
+    padding-right: 72px;
+    padding-top: 160px;
+    padding-bottom: 48px;
+    background-color: rgba(10, 9, 8, 0.78);
+}
+
+.t--title {
+    font-size: 54px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    margin-bottom: 4px;
+}
+
+/* A button that is on: the one quality step, the one language, the key that waits. */
+.knob--lit {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
+}
+
+.line--lit {
+    border-left-width: 3px;
+    border-left-color: var(--accent);
+}
+
+.line--off {
+    opacity: 0.5;
+}
+
+.slide {
+    margin-top: 2px;
+    margin-bottom: 10px;
+    height: 20px;
+}
+
+.slide .unity-base-slider__tracker {
+    background-color: var(--row);
+    border-width: 0;
+    height: 6px;
+}
+
+.slide .unity-base-slider__dragger {
+    background-color: var(--accent);
+    border-width: 0;
+    width: 14px;
+    height: 18px;
+    margin-top: -6px;
+}
+
+.field {
+    margin-top: 2px;
+    margin-bottom: 4px;
+    width: 320px;
+}
+
+.field .unity-base-text-field__input {
+    background-color: var(--row);
+    border-color: var(--line);
+    border-width: 1px;
+    color: var(--ink);
+    font-size: 15px;
+    padding: 6px 10px;
+}
+
+/* The figure in the settings, with a frame so it does not float in the card. */
+.mirror {
+    background-color: rgb(20, 18, 16);
+    border-width: 1px;
+    border-color: var(--line);
+}

@@ -288,6 +288,12 @@ namespace WoodWorkshop.Core.Content
         public float SetupSeconds;
 
         public float ServiceHours;
+
+        /// <summary>One short line for the build menu: what this machine does.</summary>
+        public string Note;
+
+        /// <summary>The note in the language that is on.</summary>
+        public string Says => Lang.Of("machine." + Id + ".note", Note);
     }
 
     /// <summary>
@@ -389,5 +395,37 @@ namespace WoodWorkshop.Core.Content
         public string Effect;
         public float Value;
         public List<string> Requires = new List<string>();
+    }
+
+    /// <summary>
+    /// One act of the workshop: the chapter the firm is in and what it takes to leave it.
+    /// Which goals those are belongs in acts.json, not in code.
+    /// </summary>
+    public sealed class ActDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("act." + Id, Name);
+        public List<GoalDef> Goals = new List<GoalDef>();
+    }
+
+    /// <summary>
+    /// One line on the board. Kind says what is counted, Value names the thing where the kind
+    /// needs one, and Need is how much of it there has to be.
+    /// </summary>
+    public sealed class GoalDef
+    {
+        public string Id;
+        public string Kind;
+        public string Value;
+        public int Need = 1;
+
+        /// <summary>Which act this belongs to. Filled in when the file is read.</summary>
+        public string ActId;
+
+        /// <summary>The line in the language that is on. It stands in the table, not here.</summary>
+        public string Display => Lang.T("goal." + ActId + "." + Id);
     }
 }

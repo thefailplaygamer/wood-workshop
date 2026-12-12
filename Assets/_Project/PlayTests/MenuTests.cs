@@ -15,7 +15,7 @@ namespace WoodWorkshop.PlayTests
     /// </summary>
     public sealed class MenuTests
     {
-        MainMenu Menu => Object.FindFirstObjectByType<MainMenu>();
+        MenuSheet Menu => MenuSheet.Instance;
 
         float _volume, _tools, _signals;
 
@@ -46,10 +46,10 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator DerTitelHaeltDenSpielerFest()
         {
-            Menu.Show(MainMenu.Page.Title);
+            Menu.Show(MenuSheet.Page.Title);
             yield return null;
 
-            Assert.IsTrue(MainMenu.AtTitle, "Der Titel ist nicht oben");
+            Assert.IsTrue(MenuSheet.AtTitle, "Der Titel ist nicht oben");
             Assert.IsFalse(GameFlow.Started, "Das Spiel laeuft schon");
             Assert.AreEqual(InputGate.State.Menu, InputGate.Mode, "Der Spieler kann losrennen");
 
@@ -61,14 +61,14 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator AufsperrenGibtDieWerkstattFrei()
         {
-            Menu.Show(MainMenu.Page.Title);
+            Menu.Show(MenuSheet.Page.Title);
             yield return null;
 
             GameFlow.Begin();
             yield return null;
 
             Assert.IsTrue(GameFlow.Started);
-            Assert.IsFalse(MainMenu.Blocking, "Das Menue klebt am Bildschirm");
+            Assert.IsFalse(MenuSheet.Blocking, "Das Menue klebt am Bildschirm");
             Assert.AreEqual(InputGate.State.Play, InputGate.Mode, "Der Spieler bleibt eingesperrt");
 
             var camera = Camera.main;
@@ -88,11 +88,11 @@ namespace WoodWorkshop.PlayTests
             yield return null;
 
             var home = Camera.main.transform.parent;
-            Menu.Show(MainMenu.Page.Pause);
+            Menu.Show(MenuSheet.Page.Pause);
             yield return null;
 
-            Assert.IsTrue(MainMenu.Blocking, "Die Pause ist nicht da");
-            Assert.IsFalse(MainMenu.AtTitle, "Die Pause haelt sich fuer den Titel");
+            Assert.IsTrue(MenuSheet.Blocking, "Die Pause ist nicht da");
+            Assert.IsFalse(MenuSheet.AtTitle, "Die Pause haelt sich fuer den Titel");
             Assert.IsTrue(GameFlow.Started, "Die Pause wirft einen aus dem Spiel");
             Assert.AreSame(home, Camera.main.transform.parent, "Die Pause nimmt die Kamera mit");
         }
@@ -140,7 +140,7 @@ namespace WoodWorkshop.PlayTests
             Assert.IsNotNull(Camera.main, "Die Kamera ist mit abgerissen");
             Assert.IsNotNull(Camera.main.transform.parent, "Die Kamera liegt auf dem Boden");
 
-            Assert.IsFalse(MainMenu.Blocking, "Das Menue steht noch im Weg");
+            Assert.IsFalse(MenuSheet.Blocking, "Das Menue steht noch im Weg");
             Assert.AreEqual(InputGate.State.Play, InputGate.Mode, "Der Spieler kann nicht los");
         }
 

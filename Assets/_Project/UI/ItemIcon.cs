@@ -11,8 +11,22 @@ namespace WoodWorkshop.UI
     /// </summary>
     public static class ItemIcon
     {
-        public static void Paint(Rect box, ItemKey key, ContentDatabase content)
+        /// <summary>Whatever can fill a rectangle in a colour. The element does the painting.</summary>
+        public interface ISink
         {
+            void Fill(Rect rect, Color colour);
+        }
+
+        static ISink _into;
+
+        static void Put(Rect rect, Color colour)
+        {
+            if (_into != null) _into.Fill(rect, colour);
+        }
+
+        public static void Paint(ISink into, Rect box, ItemKey key, ContentDatabase content)
+        {
+            _into = into;
             if (string.IsNullOrEmpty(key.ItemId)) return;
 
             Color wood = Colour(key, content);
@@ -40,7 +54,7 @@ namespace WoodWorkshop.UI
             }
 
             if (key.Quality == Quality.Sanded || key.Quality == Quality.Waxed)
-                Draw.Fill(new Rect(area.x + size * 0.08f, area.y + size * 0.08f, size * 0.1f, size * 0.1f),
+                Put(new Rect(area.x + size * 0.08f, area.y + size * 0.08f, size * 0.1f, size * 0.1f),
                           new Color(1f, 0.95f, 0.7f, 0.9f));
         }
 
@@ -49,19 +63,19 @@ namespace WoodWorkshop.UI
 
         static void Axe(Rect a)
         {
-            Draw.Fill(new Rect(a.center.x - a.width * 0.04f, a.y + a.height * 0.2f,
+            Put(new Rect(a.center.x - a.width * 0.04f, a.y + a.height * 0.2f,
                                a.width * 0.08f, a.height * 0.62f), Grip);
-            Draw.Fill(new Rect(a.center.x - a.width * 0.26f, a.y + a.height * 0.2f,
+            Put(new Rect(a.center.x - a.width * 0.26f, a.y + a.height * 0.2f,
                                a.width * 0.26f, a.height * 0.2f), Steel);
-            Draw.Fill(new Rect(a.center.x - a.width * 0.3f, a.y + a.height * 0.24f,
+            Put(new Rect(a.center.x - a.width * 0.3f, a.y + a.height * 0.24f,
                                a.width * 0.06f, a.height * 0.12f), Steel * 1.2f);
         }
 
         static void Chisel(Rect a)
         {
-            Draw.Fill(new Rect(a.center.x - a.width * 0.05f, a.y + a.height * 0.5f,
+            Put(new Rect(a.center.x - a.width * 0.05f, a.y + a.height * 0.5f,
                                a.width * 0.1f, a.height * 0.3f), Grip);
-            Draw.Fill(new Rect(a.center.x - a.width * 0.035f, a.y + a.height * 0.2f,
+            Put(new Rect(a.center.x - a.width * 0.035f, a.y + a.height * 0.2f,
                                a.width * 0.07f, a.height * 0.3f), Steel);
         }
 
@@ -69,13 +83,13 @@ namespace WoodWorkshop.UI
         {
             var blade = new Rect(a.x + a.width * 0.16f, a.center.y - a.height * 0.08f,
                                  a.width * 0.6f, a.height * 0.14f);
-            Draw.Fill(blade, Steel);
-            Draw.Fill(new Rect(blade.xMax, blade.y - a.height * 0.04f,
+            Put(blade, Steel);
+            Put(new Rect(blade.xMax, blade.y - a.height * 0.04f,
                                a.width * 0.16f, blade.height + a.height * 0.08f), Grip);
 
             // Teeth, so it reads as a saw and not as a ruler.
             for (int i = 0; i < 8; i++)
-                Draw.Fill(new Rect(blade.x + i * blade.width / 8f, blade.yMax,
+                Put(new Rect(blade.x + i * blade.width / 8f, blade.yMax,
                                    blade.width / 16f, a.height * 0.05f), Steel * 0.8f);
         }
 
@@ -95,13 +109,13 @@ namespace WoodWorkshop.UI
         {
             float height = a.height * 0.38f;
             var body = new Rect(a.x + a.width * 0.04f, a.center.y - height / 2f, a.width * 0.92f, height);
-            Draw.Fill(body, wood);
-            Draw.Fill(new Rect(body.x, body.y, body.width * 0.12f, body.height), dark);
-            Draw.Fill(new Rect(body.xMax - body.width * 0.12f, body.y, body.width * 0.12f, body.height), dark);
+            Put(body, wood);
+            Put(new Rect(body.x, body.y, body.width * 0.12f, body.height), dark);
+            Put(new Rect(body.xMax - body.width * 0.12f, body.y, body.width * 0.12f, body.height), dark);
 
             // Bark, a couple of lines along the grain.
-            Draw.Fill(new Rect(body.x, body.y + body.height * 0.22f, body.width, 1f), dark);
-            Draw.Fill(new Rect(body.x, body.y + body.height * 0.7f, body.width, 1f), dark);
+            Put(new Rect(body.x, body.y + body.height * 0.22f, body.width, 1f), dark);
+            Put(new Rect(body.x, body.y + body.height * 0.7f, body.width, 1f), dark);
         }
 
         /// <summary>A block with a lighter top face, enough to read as solid.</summary>
@@ -111,9 +125,9 @@ namespace WoodWorkshop.UI
             float height = a.height * tall;
             var face = new Rect(a.center.x - width / 2f, a.center.y - height / 2f + a.height * 0.06f, width, height);
 
-            Draw.Fill(face, wood);
-            Draw.Fill(new Rect(face.x, face.y - a.height * 0.1f, width, a.height * 0.1f), light);
-            Draw.Fill(new Rect(face.xMax - width * 0.16f, face.y, width * 0.16f, face.height), dark);
+            Put(face, wood);
+            Put(new Rect(face.x, face.y - a.height * 0.1f, width, a.height * 0.1f), light);
+            Put(new Rect(face.xMax - width * 0.16f, face.y, width * 0.16f, face.height), dark);
         }
 
         static void Dowels(Rect a, Color wood, Color dark, Color light)
@@ -123,9 +137,9 @@ namespace WoodWorkshop.UI
             {
                 float height = a.height * (0.62f - i * 0.06f);
                 var rod = new Rect(a.x + a.width * (0.26f + i * 0.2f), a.center.y - height / 2f, width, height);
-                Draw.Fill(rod, wood);
-                Draw.Fill(new Rect(rod.x, rod.y, width * 0.3f, rod.height), light);
-                Draw.Fill(new Rect(rod.x, rod.y, width, 2f), dark);
+                Put(rod, wood);
+                Put(new Rect(rod.x, rod.y, width * 0.3f, rod.height), light);
+                Put(new Rect(rod.x, rod.y, width, 2f), dark);
             }
         }
 
@@ -137,7 +151,7 @@ namespace WoodWorkshop.UI
             for (int i = 0; i < rows; i++)
             {
                 float width = a.width * 0.72f * (1f - (float)i / rows);
-                Draw.Fill(new Rect(a.x + a.width * 0.14f, a.center.y - a.height * 0.25f + i * rowHeight,
+                Put(new Rect(a.x + a.width * 0.14f, a.center.y - a.height * 0.25f + i * rowHeight,
                                    width, rowHeight + 0.5f),
                           i == 0 ? dark : wood);
             }
@@ -150,9 +164,9 @@ namespace WoodWorkshop.UI
                 float height = a.height * (0.58f + (i % 2) * 0.08f);
                 var stick = new Rect(a.x + a.width * (0.22f + i * 0.15f), a.center.y - height / 2f,
                                      a.width * 0.1f, height);
-                Draw.Fill(stick, i % 2 == 0 ? wood : wood * 0.85f);
+                Put(stick, i % 2 == 0 ? wood : wood * 0.85f);
             }
-            Draw.Fill(new Rect(a.x + a.width * 0.16f, a.center.y - a.height * 0.04f, a.width * 0.68f,
+            Put(new Rect(a.x + a.width * 0.16f, a.center.y - a.height * 0.04f, a.width * 0.68f,
                                a.height * 0.08f), dark);
         }
 
@@ -171,7 +185,7 @@ namespace WoodWorkshop.UI
                 float x = a.center.x + (u - 0.5f) * a.width * spread * 2f;
                 float y = a.center.y + a.height * 0.26f - v * a.height * 0.42f;
                 float speck = a.width * 0.055f;
-                Draw.Fill(new Rect(x, y, speck, speck), i % 4 == 0 ? dark : wood);
+                Put(new Rect(x, y, speck, speck), i % 4 == 0 ? dark : wood);
             }
         }
     }

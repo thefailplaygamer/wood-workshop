@@ -53,6 +53,7 @@ namespace WoodWorkshop.Core.Content
         public const string OrdersFile = "orders.json";
         public const string CrewFile = "crew.json";
         public const string CosmeticsFile = "cosmetics.json";
+        public const string ActsFile = "acts.json";
 
         /// <summary>The folder with one file per language, inside the content folder.</summary>
         public const string LanguageFolder = "lang";
@@ -139,6 +140,7 @@ namespace WoodWorkshop.Core.Content
             ReadList<OrderDef>(result, directory, OrdersFile, d => d.Id, d => result.Database.Add(d));
             ReadList<CrewDef>(result, directory, CrewFile, d => d.Id, d => result.Database.Add(d));
             ReadList<CosmeticDef>(result, directory, CosmeticsFile, d => d.Id, d => result.Database.Add(d));
+            ReadList<ActDef>(result, directory, ActsFile, d => d.Id, d => result.Database.Add(d));
 
             ContentValidator.Validate(result);
             return result;

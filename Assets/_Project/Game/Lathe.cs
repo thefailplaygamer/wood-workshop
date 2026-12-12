@@ -491,7 +491,7 @@ namespace WoodWorkshop.Game
             }
             else
             {
-                runtime.Company.DowelsMade++;
+                runtime.Company.Made(made, 1, true);
                 Report(seat, quality == Quality.Sanded
                     ? Lang.T("lathe.clean", worth)
                     : Lang.T("lathe.done", worth));

@@ -348,6 +348,8 @@ namespace WoodWorkshop.Game
                 var key = new ItemKey(amount.Item, item != null && item.HasWood ? woodId : null,
                                       amount.KeepsGrade ? grade : amount.Quality);
 
+                runtime.Company.Made(key, amount.Count, true);
+
                 int left = actor.Carry.Add(key, amount.Count);
                 if (left <= 0) continue;
 

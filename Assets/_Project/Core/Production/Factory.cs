@@ -68,6 +68,12 @@ namespace WoodWorkshop.Core.Production
         /// </summary>
         public Inventory Dust;
 
+        /// <summary>
+        /// Called for everything a machine finishes, so the firm can keep count without the
+        /// factory knowing what a firm is.
+        /// </summary>
+        public System.Action<ItemKey, int> Delivered;
+
         bool Sucked(ItemDef item) => Dust != null && item != null && item.Extracted;
 
         public int Count => _machines.Count;
@@ -598,6 +604,8 @@ namespace WoodWorkshop.Core.Production
                 if (Sucked(item)) left = Dust.Add(key, left);
 
                 if (left > 0) machine.Output.Add(key, left);
+
+                if (Delivered != null) Delivered(key, amount.Count);
             }
 
             machine.RecipeId = null;

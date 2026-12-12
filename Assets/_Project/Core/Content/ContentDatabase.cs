@@ -17,6 +17,7 @@ namespace WoodWorkshop.Core.Content
         readonly Dictionary<string, CrewDef> _crew = new Dictionary<string, CrewDef>();
         readonly Dictionary<string, UpgradeDef> _upgrades = new Dictionary<string, UpgradeDef>();
         readonly Dictionary<string, CosmeticDef> _cosmetics = new Dictionary<string, CosmeticDef>();
+        readonly List<ActDef> _acts = new List<ActDef>();
 
         public IReadOnlyDictionary<string, WoodDef> Woods => _woods;
         public IReadOnlyDictionary<string, ItemDef> Items => _items;
@@ -28,6 +29,9 @@ namespace WoodWorkshop.Core.Content
         public IReadOnlyDictionary<string, CrewDef> CrewKinds => _crew;
         public IReadOnlyDictionary<string, UpgradeDef> Upgrades => _upgrades;
         public IReadOnlyDictionary<string, CosmeticDef> Cosmetics => _cosmetics;
+
+        /// <summary>The acts in the order they are played.</summary>
+        public IReadOnlyList<ActDef> Acts => _acts;
 
         ulong _mark = 14695981039346656037UL;
 
@@ -63,6 +67,12 @@ namespace WoodWorkshop.Core.Content
         public void Add(CosmeticDef d) { _cosmetics[d.Id] = d; }
         public void Add(UpgradeDef d) { _upgrades[d.Id] = d; }
 
+        public void Add(ActDef d)
+        {
+            for (int i = 0; i < d.Goals.Count; i++) d.Goals[i].ActId = d.Id;
+            _acts.Add(d);
+        }
+
         public WoodDef Wood(string id) { WoodDef d; return id != null && _woods.TryGetValue(id, out d) ? d : null; }
         public ItemDef Item(string id) { ItemDef d; return id != null && _items.TryGetValue(id, out d) ? d : null; }
         public RecipeDef Recipe(string id) { RecipeDef d; return id != null && _recipes.TryGetValue(id, out d) ? d : null; }
@@ -71,6 +81,14 @@ namespace WoodWorkshop.Core.Content
         public SectorDef Sector(string id) { SectorDef d; return id != null && _sectors.TryGetValue(id, out d) ? d : null; }
         public CrewDef Crew(string id) { CrewDef d; return id != null && _crew.TryGetValue(id, out d) ? d : null; }
         public UpgradeDef Upgrade(string id) { UpgradeDef d; return id != null && _upgrades.TryGetValue(id, out d) ? d : null; }
+
+        public ActDef Act(string id)
+        {
+            for (int i = 0; i < _acts.Count; i++)
+                if (_acts[i].Id == id) return _acts[i];
+
+            return null;
+        }
 
         public int StackSizeOf(string itemId)
         {

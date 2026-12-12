@@ -1,0 +1,41 @@
+[
+  {
+    "Id": "garage",
+    "Name": "Garage",
+    "Goals": [
+      { "Id": "machine", "Kind": "machines", "Need": 1 },
+      { "Id": "belt", "Kind": "belts", "Need": 1 },
+      { "Id": "sold", "Kind": "sold", "Need": 100 }
+    ]
+  },
+  {
+    "Id": "machines",
+    "Name": "First machines",
+    "Goals": [
+      { "Id": "annex", "Kind": "unlock", "Value": "annex", "Need": 1 },
+      { "Id": "power", "Kind": "power", "Need": 7 },
+      { "Id": "sander", "Kind": "kind", "Value": "belt_sander", "Need": 1 },
+      { "Id": "sold", "Kind": "sold", "Need": 1000 }
+    ]
+  },
+  {
+    "Id": "line",
+    "Name": "The line",
+    "Goals": [
+      { "Id": "barn", "Kind": "unlock", "Value": "barn", "Need": 1 },
+      { "Id": "hand", "Kind": "hands", "Need": 1 },
+      { "Id": "machines", "Kind": "machines", "Need": 10 },
+      { "Id": "woods", "Kind": "woods", "Need": 2 }
+    ]
+  },
+  {
+    "Id": "works",
+    "Name": "The works",
+    "Goals": [
+      { "Id": "hall", "Kind": "unlock", "Value": "big_hall", "Need": 1 },
+      { "Id": "machines", "Kind": "machines", "Need": 40 },
+      { "Id": "bundler", "Kind": "kind", "Value": "bundler", "Need": 1 },
+      { "Id": "sold", "Kind": "sold", "Need": 10000 }
+    ]
+  }
+]

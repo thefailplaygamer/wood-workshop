@@ -18,6 +18,8 @@ namespace WoodWorkshop.Game
     /// </summary>
     public interface ILocalWindow
     {
+        /// <summary>Shuts the window again, whoever asks: the key, Escape or a test.</summary>
+        void Close();
     }
 
     /// <summary>
