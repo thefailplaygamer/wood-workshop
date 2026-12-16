@@ -49,6 +49,60 @@ namespace WoodWorkshop.Core
         /// <summary>Everybody the workshop pays.</summary>
         public readonly Workforce Hands = new Workforce();
 
+        /// <summary>Every roof the firm has put up out in the yard.</summary>
+        public readonly Production.Canopies Roofs = new Production.Canopies();
+
+        /// <summary>
+        /// Puts a roof up and pays for it. Snapping happens inside, so wherever the player
+        /// aimed, the roof lands on the grid every other roof is on.
+        /// </summary>
+        public Production.Canopy Roof(string kindId, float x, float z, float yaw, out string note)
+        {
+            note = null;
+
+            var def = _content != null ? _content.Canopy(kindId) : null;
+            if (def == null)
+            {
+                note = "canopy.nokind";
+                return null;
+            }
+
+            if (!Wallet.TrySpend(new Money(def.PriceCents)))
+            {
+                note = "canopy.poor";
+                return null;
+            }
+
+            var canopy = Roofs.Put(_content, kindId, x, z, yaw, out note);
+            if (canopy == null) Wallet.Earn(new Money(def.PriceCents));
+
+            return canopy;
+        }
+
+        /// <summary>Takes a roof down again and pays back half, the same as a machine.</summary>
+        public bool Unroof(Production.Canopy canopy, out string note)
+        {
+            note = null;
+
+            var def = canopy != null && _content != null ? _content.Canopy(canopy.KindId) : null;
+
+            if (!Roofs.Remove(canopy))
+            {
+                note = "canopy.none";
+                return false;
+            }
+
+            if (def != null && def.PriceCents > 0) Wallet.Earn(new Money(def.PriceCents / 2));
+            return true;
+        }
+
+        /// <summary>
+        /// Raises one upgrade line of one machine by a step and pays for it. The steps sit on
+        /// the machine, so this is the only purchase in the game that is not company wide.
+        /// </summary>
+        public bool Raise(Production.Machine machine, string line, out string note) =>
+            Production.Upgrades.Buy(this, _content, machine, line, out note);
+
         /// <summary>Where the box stands. Set once by whoever builds the world.</summary>
         public float StoreX = 2.3f;
         public float StoreZ = 0f;

@@ -187,6 +187,19 @@ solange kein Vordach darüber steht. Das Vordach steht im Katalog, rastet auf de
 und wächst Kante an Kante. Der Hof wächst in gekauften Stufen, die Halle bis vierzig mal
 vierundzwanzig Meter, Zielgröße sechzig bis achtzig Maschinen.
 
+Steht: der Maßstab. Jede Maschine hat drei Linien zu je drei Stufen, Antrieb, Führung und Lager,
+und die Stufen hängen an der einen Maschine, nicht an der Firma. Spielstand 20 mit Migration, eine
+alte Maschine kommt ohne Stufen zurück. Maschinen dürfen in den Hof: dort laufen sie ein Viertel
+langsamer, verschleißen doppelt so schnell und bringen höchstens geschliffen, feinere Arbeit wartet
+auf ein Dach. Das Vordach gibt es in zwei Größen, es rastet auf dem halben Meter und zwei davon
+stoßen ohne Lücke aneinander. Die Halle wächst um Halle II, der Hof um Pflaster und zwei Stücke
+Grund, alles gekaufte Stufen.
+
+Offen bleibt die Zielgröße. Drinnen sind es vierundzwanzig mal vierzehn Meter, mit Hof und Grund
+dreiunddreißig mal vierundzwanzig. Die vierzig Meter Breite aus dem Entwurf fehlen also noch, und
+damit die sechzig bis achtzig Maschinen. Dafür braucht es eine dritte Halle oder eine zweite Reihe
+nach Norden.
+
 Fertig, wenn ein Spieler ohne Nachfrage sagen kann, woran er gerade arbeitet und was er als
 Nächstes kauft.
 

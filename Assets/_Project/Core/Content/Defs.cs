@@ -356,6 +356,82 @@ namespace WoodWorkshop.Core.Content
         public float Width = 0.5f;
     }
 
+    /// <summary>
+    /// A roof on posts for the yard. Two sizes, both whole multiples of the half metre they
+    /// snap to, so a row of them is one roof and not a row of roofs.
+    /// </summary>
+    public sealed class CanopyDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("canopy." + Id, Name);
+
+        public float SizeX = 3f;
+        public float SizeZ = 3f;
+        public long PriceCents;
+
+        /// <summary>One short line for the build menu.</summary>
+        public string Note;
+
+        /// <summary>The note in the language that is on.</summary>
+        public string Says => Lang.Of("canopy." + Id + ".note", Note);
+    }
+
+    /// <summary>
+    /// What standing in the open costs a machine. A saw puts up with it, a wax bath does not,
+    /// and a roof takes all of it away again.
+    /// </summary>
+    public sealed class OutsideDef
+    {
+        public string Id = "open";
+
+        /// <summary>How fast it still runs out there, as a share of what it does inside.</summary>
+        public float Pace = 0.75f;
+
+        /// <summary>How much faster it wears.</summary>
+        public float Wear = 2f;
+
+        /// <summary>The finest grade it can still turn out. Anything above it waits for a roof.</summary>
+        public Quality TopGrade = Quality.Sanded;
+    }
+
+    /// <summary>
+    /// One of the three lines a single machine can be upgraded along. The numbers live here and
+    /// not in the code, so what a step is worth can be tuned without a build.
+    ///
+    /// PerStep means something different in each line, because the lines do different things:
+    /// a share of speed for the drive, a share of the changeover and of the spoiling for the
+    /// guide, and whole slots for the storage. Whoever reads the line knows which it is.
+    /// </summary>
+    public sealed class MachineLineDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("line." + Id, Name);
+
+        /// <summary>How many steps there are above nought.</summary>
+        public int Steps = 3;
+
+        /// <summary>What one step is worth.</summary>
+        public float PerStep;
+
+        /// <summary>What the first step costs, as a share of what the machine itself cost.</summary>
+        public float PriceShare = 0.2f;
+
+        /// <summary>How much dearer every step is than the one before it.</summary>
+        public float PriceRise = 1.7f;
+
+        /// <summary>One short line for the machine window.</summary>
+        public string Note;
+
+        /// <summary>The note in the language that is on.</summary>
+        public string Says => Lang.Of("line." + Id + ".note", Note);
+    }
+
     public sealed class UpgradeDef
     {
         public string Id;

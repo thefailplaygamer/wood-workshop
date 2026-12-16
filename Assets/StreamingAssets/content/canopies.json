@@ -1,0 +1,4 @@
+[
+  { "Id": "canopy_small", "Name": "Small canopy", "SizeX": 3.0, "SizeZ": 3.0, "PriceCents": 2200, "Note": "Three metres by three, on four posts" },
+  { "Id": "canopy_large", "Name": "Large canopy", "SizeX": 6.0, "SizeZ": 4.0, "PriceCents": 5200, "Note": "Six by four, room for two machines under it" }
+]

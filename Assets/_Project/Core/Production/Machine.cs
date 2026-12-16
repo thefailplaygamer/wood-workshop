@@ -16,7 +16,10 @@ namespace WoodWorkshop.Core.Production
         Worn = 6,
 
         /// <summary>Being set up for another recipe, another wood or another grade.</summary>
-        Setup = 7
+        Setup = 7,
+
+        /// <summary>Standing in the open and asked for finer work than the weather allows.</summary>
+        Weather = 8
     }
 
     /// <summary>
@@ -78,8 +81,22 @@ namespace WoodWorkshop.Core.Production
         /// <summary>Set by the game while somebody is within reach.</summary>
         public bool Attended;
 
+        /// <summary>
+        /// Standing in the open with no roof over it. Worked out from the position every tick,
+        /// because a machine that is carried outside is outside from that moment.
+        /// </summary>
+        public bool Rough;
+
         /// <summary>Ticks of work since the last service.</summary>
         public long TicksRun;
+
+        /// <summary>
+        /// The three upgrade lines, nought to three steps each. What they are worth is read out
+        /// of content by Upgrades, which is the only place that knows what a step means.
+        /// </summary>
+        public int Drive;
+        public int Guide;
+        public int Store;
 
         public MachineStop Stop = MachineStop.NoInput;
 
@@ -87,6 +104,19 @@ namespace WoodWorkshop.Core.Production
 
         /// <summary>Between zero and one, for a bar.</summary>
         public float Share => Needed > 0 ? (float)Progress / Needed : 0f;
+
+        /// <summary>
+        /// How much a tick of work wears this machine, in ticks. Out in the open everything
+        /// takes its toll twice as fast, which is the one penalty a service cannot undo.
+        /// </summary>
+        public long Toll(ContentDatabase content)
+        {
+            if (!Rough) return 1;
+
+            var open = content != null ? content.Outside : null;
+            long toll = open != null ? (long)System.Math.Round(open.Wear) : 2;
+            return toll < 1 ? 1 : toll;
+        }
 
         /// <summary>How worn it is, one means it wants a service.</summary>
         public float Wear(MachineDef def) =>

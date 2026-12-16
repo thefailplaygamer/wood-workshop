@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
+using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Core.Production;
 using WoodWorkshop.Game;
 using WoodWorkshop.Net;
@@ -19,6 +21,18 @@ namespace WoodWorkshop.UI
         SlotGrid _in, _out;
         Label _says, _numbers, _who;
         Button _service, _scrap, _next;
+
+        VisualElement _lines;
+        readonly List<Row> _rows = new List<Row>();
+
+        /// <summary>One upgrade line in the window: what it stands at, and the next step.</summary>
+        sealed class Row
+        {
+            public string Id;
+            public Label Says;
+            public Button Buy;
+            public Label Done;
+        }
 
         protected override VisualElement Raise()
         {
@@ -50,6 +64,11 @@ namespace WoodWorkshop.UI
             _numbers = Bits.Dim();
             _numbers.style.marginTop = 8f;
             Body.Add(_numbers);
+
+            _lines = Bits.Box();
+            _lines.style.marginTop = 14f;
+            _lines.Add(Bits.Dim(Lang.T("line.title")));
+            Body.Add(_lines);
 
             var hand = Bits.Row();
             hand.style.marginTop = 8f;
@@ -100,10 +119,104 @@ namespace WoodWorkshop.UI
             Pack();
 
             Bits.Say(_numbers, Numbers(runtime, machine, def));
+            Lines(runtime, machine, def);
             Who(runtime, machine);
 
             Bits.Only(_service, def != null && machine.Wear(def) > 0.5f);
             Says(MachineThing.Notice ?? Lang.T("ui.drag.hint"));
+        }
+
+        /// <summary>
+        /// The three lines this machine can be raised along. Hand work has none of them, so for
+        /// a bench the whole block stays out of the window instead of standing there greyed out.
+        /// </summary>
+        void Lines(GameRuntime runtime, Machine machine, MachineDef def)
+        {
+            bool takes = Upgrades.Takes(def);
+            Bits.Only(_lines, takes);
+            if (!takes) return;
+
+            if (_rows.Count == 0) Build(runtime);
+
+            for (int i = 0; i < _rows.Count; i++)
+            {
+                var row = _rows[i];
+                var line = runtime.Content.MachineLine(row.Id);
+                if (line == null) continue;
+
+                int step = Upgrades.StepOf(machine, row.Id);
+                int top = Upgrades.Top(runtime.Content, row.Id);
+
+                Bits.Say(row.Says, line.Display + "   " + Lang.T("line.step", step, top));
+
+                bool more = step < top;
+                Bits.Only(row.Buy, more);
+                Bits.Only(row.Done, !more);
+
+                if (more)
+                    row.Buy.text = new Money(Upgrades.Price(runtime.Content, def, machine, row.Id))
+                                   .ToString();
+            }
+        }
+
+        /// <summary>The rows, once. The lines come out of content and do not change after that.</summary>
+        void Build(GameRuntime runtime)
+        {
+            foreach (var id in Upgrades.Lines)
+            {
+                var line = runtime.Content.MachineLine(id);
+                if (line == null) continue;
+
+                var row = Bits.Row();
+                row.style.marginTop = 6f;
+                row.style.alignItems = Align.Center;
+
+                var text = Bits.Box();
+                var says = Bits.Text();
+                var note = Bits.Dim(line.Says);
+                text.Add(says);
+                text.Add(note);
+                row.Add(text);
+                row.Add(Bits.Grow());
+
+                string which = id;
+                var buy = Bits.Knob("", () => Raise(which), "knob--quiet");
+                buy.style.minWidth = 118f;
+                row.Add(buy);
+
+                var done = Bits.Dim(Lang.T("line.done"));
+                done.AddToClassList("t--right");
+                done.style.width = 118f;
+                row.Add(done);
+
+                _lines.Add(row);
+                _rows.Add(new Row { Id = id, Says = says, Buy = buy, Done = done });
+            }
+        }
+
+        /// <summary>Buys one step. On a guest the host is asked, like every other purchase.</summary>
+        static void Raise(string line)
+        {
+            var thing = MachineThing.Open;
+            var runtime = GameRuntime.Instance;
+            if (thing == null || runtime == null) return;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, Shop.LineMark + thing.NetId + "|" + line);
+                return;
+            }
+
+            string note;
+            if (!runtime.Company.Raise(thing.Data, line, out note))
+            {
+                MachineThing.Say(note != null ? Lang.T(note) : Lang.T("shop.short"));
+                return;
+            }
+
+            MachineThing.Say(Lang.T("line.raised",
+                                    runtime.Content.MachineLine(line).Display,
+                                    Upgrades.StepOf(thing.Data, line)));
         }
 
         /// <summary>Who stands at this machine, and one button through everybody who is free.</summary>
@@ -182,6 +295,12 @@ namespace WoodWorkshop.UI
             {
                 text += ", " + Lang.T("machine.power.none");
             }
+
+            float pace = Upgrades.Pace(runtime.Content, machine);
+            if (pace > 1.001f) text += ", " + Lang.T("machine.pace", (int)((pace - 1f) * 100f + 0.5f));
+
+            // Where it stands matters as much as what has been put into it.
+            if (machine.Rough) text += ", " + Lang.T("machine.open");
 
             return text;
         }

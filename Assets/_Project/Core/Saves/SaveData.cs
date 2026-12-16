@@ -52,6 +52,14 @@ namespace WoodWorkshop.Core.Saves
         public long Needed;
         public long TicksRun;
 
+        /// <summary>
+        /// The three upgrade lines, nought to three steps each. Version 20. They belong to this
+        /// machine and nowhere else, so moving it takes them along and selling it loses them.
+        /// </summary>
+        public int Drive;
+        public int Guide;
+        public int Store;
+
         public List<SavedStack> Input = new List<SavedStack>();
         public List<SavedStack> Output = new List<SavedStack>();
     }
@@ -92,6 +100,15 @@ namespace WoodWorkshop.Core.Saves
     }
 
     /// <summary>How sharp one kind of tool is. One line per kind that was ever used.</summary>
+    /// <summary>A roof on posts out in the yard. Version 20.</summary>
+    public sealed class SavedCanopy
+    {
+        public string Kind;
+        public float X;
+        public float Z;
+        public float Yaw;
+    }
+
     public sealed class SavedEdge
     {
         public string Item;
@@ -192,6 +209,9 @@ namespace WoodWorkshop.Core.Saves
 
         public long MarketRound;
         public List<SavedGlut> Market = new List<SavedGlut>();
+
+        /// <summary>What stands in the yard as a roof. Version 20.</summary>
+        public List<SavedCanopy> Canopies = new List<SavedCanopy>();
 
         /// <summary>The number the wood is laid out from.</summary>
         public int WorldSeed = 1;

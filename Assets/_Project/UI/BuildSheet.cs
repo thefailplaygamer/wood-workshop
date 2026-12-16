@@ -30,6 +30,7 @@ namespace WoodWorkshop.UI
 
             Machines(runtime);
             Belts(runtime);
+            Roofs(runtime);
             Forest(runtime);
         }
 
@@ -117,6 +118,44 @@ namespace WoodWorkshop.UI
                 Price(right, def.PriceCents, () =>
                 {
                     Shop.BuyBelt(id);
+                    BuildMenu.Say(Shop.Notice);
+                });
+            }
+        }
+
+        /// <summary>
+        /// Roofs for the yard. Bought again and again like a machine, because a canopy is a
+        /// thing standing somewhere and not an unlock.
+        /// </summary>
+        void Roofs(GameRuntime runtime)
+        {
+            if (runtime.Content.Canopies.Count == 0) return;
+
+            Group(Lang.T("shop.roofs"), Lang.T("shop.roofs.note"));
+
+            foreach (var pair in runtime.Content.Canopies)
+            {
+                var def = pair.Value;
+                if (def.PriceCents <= 0) continue;
+
+                VisualElement right;
+                Line(def.Display, def.Says, out right,
+                     Lang.T("canopy.size", def.SizeX.ToString("0.#"), def.SizeZ.ToString("0.#")));
+
+                int standing = 0;
+                for (int i = 0; i < runtime.Company.Roofs.Count; i++)
+                    if (runtime.Company.Roofs.At(i).KindId == def.Id) standing++;
+
+                if (standing > 0)
+                    State(right, standing == 1
+                        ? Lang.T("shop.standing.one")
+                        : Lang.T("shop.standing.many", standing));
+
+                string id = def.Id;
+
+                Price(right, def.PriceCents, () =>
+                {
+                    Shop.BuyCanopy(id);
                     BuildMenu.Say(Shop.Notice);
                 });
             }

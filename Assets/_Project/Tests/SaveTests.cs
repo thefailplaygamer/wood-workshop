@@ -124,6 +124,29 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// A workshop from before the upgrade lines stands in its garage with nothing added to
+        /// any machine. Not a single step comes for free out of a migration.
+        /// </summary>
+        [Test]
+        public void EineAlteMaschineIstNichtAufgeruestet()
+        {
+            WriteRaw(_path,
+                "{\"SchemaVersion\":19,\"CompanyName\":\"Garage\",\"MoneyCents\":500," +
+                "\"WorldSeed\":1,\"Landings\":[],\"GuideStep\":7,\"GuideOff\":false," +
+                "\"Machines\":[{\"Kind\":\"bandsaw\",\"X\":0.0,\"Z\":2.0,\"Yaw\":0.0}]," +
+                "\"Belts\":[]}");
+
+            var data = SaveSystem.Load(_path, new System.Collections.Generic.List<string>());
+
+            Assert.AreEqual(SaveSystem.CurrentSchemaVersion, data.SchemaVersion);
+            Assert.AreEqual(1, data.Machines.Count);
+            Assert.AreEqual(0, data.Machines[0].Drive, "Der Antrieb kommt geschenkt aus der Migration");
+            Assert.AreEqual(0, data.Machines[0].Guide, "Die Fuehrung kommt geschenkt aus der Migration");
+            Assert.AreEqual(0, data.Machines[0].Store, "Das Lager kommt geschenkt aus der Migration");
+            Assert.AreEqual(0, data.Canopies.Count, "Im Hof steht ein Vordach, das nie gebaut wurde");
+        }
+
+        /// <summary>
         /// Nobody had a tap before there were taps, so no old line starts helping itself to
         /// the store.
         /// </summary>
@@ -288,6 +311,33 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(0.42f, back.Edge("axe"), 0.001f, "Der Schliff ist weg");
             Assert.AreEqual(1f, back.Edge("chisel"), 0.001f,
                             "Ein Werkzeug ohne Eintrag ist nicht neu und scharf");
+        }
+
+        /// <summary>
+        /// The roofs in the yard come back where they stood, and the grid they snapped onto is
+        /// kept, or a machine that was dry before the save would stand in the rain after it.
+        /// </summary>
+        [Test]
+        public void DieVordaecherStehenNachDemLadenNochDa()
+        {
+            var content = Content();
+            content.Add(new WoodWorkshop.Core.Content.CanopyDef
+            {
+                Id = "canopy_small", Name = "Klein", SizeX = 3f, SizeZ = 3f, PriceCents = 2200
+            });
+
+            var company = new CompanyState(content, new Money(100000));
+
+            string note;
+            Assert.IsNotNull(company.Roof("canopy_small", 4.2f, -6.1f, 0f, out note), note);
+            Assert.IsNotNull(company.Roof("canopy_small", 7.0f, -6.0f, 0f, out note), note);
+
+            var back = SaveMapper.FromSave(SaveMapper.ToSave(company), content);
+
+            Assert.AreEqual(2, back.Roofs.Count, "Die Daecher sind weg");
+            Assert.AreEqual(4f, back.Roofs.At(0).X, 0.001f, "Das Dach ist verrutscht");
+            Assert.AreEqual(-6f, back.Roofs.At(0).Z, 0.001f);
+            Assert.IsTrue(back.Roofs.Covers(content, 4f, -6f), "Unter dem Dach regnet es wieder");
         }
 
         /// <summary>

@@ -57,6 +57,15 @@ namespace WoodWorkshop.Core.Saves
                 data.Market.Add(new SavedGlut { Item = pair.Key, Pieces = pair.Value });
 
             data.WorldSeed = company.WorldSeed;
+
+            for (int i = 0; i < company.Roofs.Count; i++)
+            {
+                var roof = company.Roofs.At(i);
+                data.Canopies.Add(new SavedCanopy
+                {
+                    Kind = roof.KindId, X = roof.X, Z = roof.Z, Yaw = roof.Yaw
+                });
+            }
             data.GuideStep = (int)company.Guide.Now;
             data.GuideOff = company.Guide.Off;
 
@@ -151,7 +160,10 @@ namespace WoodWorkshop.Core.Saves
                     SetGrade = (int)machine.SetGrade,
                     Progress = machine.Progress,
                     Needed = machine.Needed,
-                    TicksRun = machine.TicksRun
+                    TicksRun = machine.TicksRun,
+                    Drive = machine.Drive,
+                    Guide = machine.Guide,
+                    Store = machine.Store
                 };
 
                 if (machine.Input != null) Write(saved.Input, machine.Input);
@@ -259,9 +271,15 @@ namespace WoodWorkshop.Core.Saves
                     Progress = saved.Progress,
                     Needed = saved.Needed,
                     TicksRun = saved.TicksRun,
+                    Drive = saved.Drive,
+                    Guide = saved.Guide,
+                    Store = saved.Store,
                     Input = new Inventory(def.InputSlots, content),
                     Output = new Inventory(def.OutputSlots, content)
                 };
+
+                // The steps came out of the save, the room they bought did not.
+                Production.Upgrades.Fit(content, def, machine);
 
                 Read(machine.Input, saved.Input);
                 Read(machine.Output, saved.Output);
@@ -307,6 +325,20 @@ namespace WoodWorkshop.Core.Saves
             company.RampTicks = data.RampTicks;
             company.Shipped = data.Shipped;
             company.ShippedCents = data.ShippedCents;
+
+            company.Roofs.Clear();
+            if (data.Canopies != null)
+            {
+                foreach (var roof in data.Canopies)
+                {
+                    if (content != null && content.Canopy(roof.Kind) == null) continue;
+
+                    company.Roofs.Adopt(new Production.Canopy
+                    {
+                        KindId = roof.Kind, X = roof.X, Z = roof.Z, Yaw = roof.Yaw
+                    });
+                }
+            }
 
             company.Market.Clear();
             company.Market.Round = data.MarketRound;

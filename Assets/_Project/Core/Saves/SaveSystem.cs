@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 19;
+        public const int CurrentSchemaVersion = 20;
 
         public static void Save(string path, SaveData data)
         {
@@ -373,6 +373,28 @@ namespace WoodWorkshop.Core.Saves
 
                     foreach (var belt in belts)
                         belt["Tap"] = false;
+                }
+            },
+
+            // Version 20 let the single machine be upgraded and the yard be roofed. A workshop
+            // from before has nothing added to any machine and no roof in the yard, because
+            // there was nothing to build one from. How far the hall and the ground have been
+            // bought out has always been a purchase and stays one.
+            {
+                20, root =>
+                {
+                    var machines = root["Machines"] as JArray;
+                    if (machines != null)
+                    {
+                        foreach (var machine in machines)
+                        {
+                            machine["Drive"] = 0;
+                            machine["Guide"] = 0;
+                            machine["Store"] = 0;
+                        }
+                    }
+
+                    root["Canopies"] = new JArray();
                 }
             },
 

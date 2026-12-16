@@ -1,0 +1,5 @@
+[
+  { "Id": "drive", "Name": "Drive",   "Steps": 3, "PerStep": 0.15, "PriceShare": 0.22, "PriceRise": 1.7, "Note": "Fifteen percent faster for every step" },
+  { "Id": "guide", "Name": "Guide",   "Steps": 3, "PerStep": 0.20, "PriceShare": 0.18, "PriceRise": 1.7, "Note": "Shorter changeover and fewer pieces spoiled on the way in" },
+  { "Id": "store", "Name": "Storage", "Steps": 3, "PerStep": 2.0,  "PriceShare": 0.14, "PriceRise": 1.6, "Note": "Two more slots in and two more out for every step" }
+]

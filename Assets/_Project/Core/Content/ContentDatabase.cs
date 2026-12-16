@@ -11,6 +11,9 @@ namespace WoodWorkshop.Core.Content
         readonly Dictionary<string, ItemDef> _items = new Dictionary<string, ItemDef>();
         readonly Dictionary<string, RecipeDef> _recipes = new Dictionary<string, RecipeDef>();
         readonly Dictionary<string, MachineDef> _machines = new Dictionary<string, MachineDef>();
+        readonly Dictionary<string, MachineLineDef> _lines = new Dictionary<string, MachineLineDef>();
+        readonly Dictionary<string, CanopyDef> _canopies = new Dictionary<string, CanopyDef>();
+        OutsideDef _outside;
         readonly Dictionary<string, BeltDef> _belts = new Dictionary<string, BeltDef>();
         readonly Dictionary<string, SectorDef> _sectors = new Dictionary<string, SectorDef>();
         readonly Dictionary<string, OrderDef> _orderKinds = new Dictionary<string, OrderDef>();
@@ -23,6 +26,12 @@ namespace WoodWorkshop.Core.Content
         public IReadOnlyDictionary<string, ItemDef> Items => _items;
         public IReadOnlyDictionary<string, RecipeDef> Recipes => _recipes;
         public IReadOnlyDictionary<string, MachineDef> Machines => _machines;
+
+        /// <summary>The three lines a single machine is upgraded along.</summary>
+        public IReadOnlyDictionary<string, MachineLineDef> MachineLines => _lines;
+
+        /// <summary>The roofs that can go up in the yard.</summary>
+        public IReadOnlyDictionary<string, CanopyDef> Canopies => _canopies;
         public IReadOnlyDictionary<string, BeltDef> Belts => _belts;
         public IReadOnlyDictionary<string, SectorDef> Sectors => _sectors;
         public IReadOnlyDictionary<string, OrderDef> OrderKinds => _orderKinds;
@@ -60,6 +69,9 @@ namespace WoodWorkshop.Core.Content
         public void Add(ItemDef d) { _items[d.Id] = d; }
         public void Add(RecipeDef d) { _recipes[d.Id] = d; }
         public void Add(MachineDef d) { _machines[d.Id] = d; }
+        public void Add(MachineLineDef d) { _lines[d.Id] = d; }
+        public void Add(OutsideDef d) { if (d.Id == "open") _outside = d; }
+        public void Add(CanopyDef d) { _canopies[d.Id] = d; }
         public void Add(BeltDef d) { _belts[d.Id] = d; }
         public void Add(SectorDef d) { _sectors[d.Id] = d; }
         public void Add(OrderDef d) { _orderKinds[d.Id] = d; }
@@ -77,6 +89,14 @@ namespace WoodWorkshop.Core.Content
         public ItemDef Item(string id) { ItemDef d; return id != null && _items.TryGetValue(id, out d) ? d : null; }
         public RecipeDef Recipe(string id) { RecipeDef d; return id != null && _recipes.TryGetValue(id, out d) ? d : null; }
         public MachineDef Machine(string id) { MachineDef d; return id != null && _machines.TryGetValue(id, out d) ? d : null; }
+        public MachineLineDef MachineLine(string id) { MachineLineDef d; return id != null && _lines.TryGetValue(id, out d) ? d : null; }
+        public CanopyDef Canopy(string id) { CanopyDef d; return id != null && _canopies.TryGetValue(id, out d) ? d : null; }
+
+        /// <summary>
+        /// What the open air costs a machine. Never null: without the file the numbers are the
+        /// ones in the definition, so a test with no content still has an answer.
+        /// </summary>
+        public OutsideDef Outside => _outside ?? (_outside = new OutsideDef());
         public BeltDef Belt(string id) { BeltDef d; return id != null && _belts.TryGetValue(id, out d) ? d : null; }
         public SectorDef Sector(string id) { SectorDef d; return id != null && _sectors.TryGetValue(id, out d) ? d : null; }
         public CrewDef Crew(string id) { CrewDef d; return id != null && _crew.TryGetValue(id, out d) ? d : null; }
@@ -136,6 +156,6 @@ namespace WoodWorkshop.Core.Content
         static string Grade(string key, string plain) => Lang.Knows(key) ? Lang.T(key) : plain;
 
         public int Count => _woods.Count + _items.Count + _recipes.Count + _machines.Count
-                            + _upgrades.Count + _belts.Count;
+                            + _upgrades.Count + _belts.Count + _lines.Count + _canopies.Count;
     }
 }

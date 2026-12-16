@@ -77,6 +77,21 @@ namespace WoodWorkshop.PlayTests
             machine.Input.Add(new ItemKey(item, "spruce"), count);
         }
 
+        /// <summary>
+        /// A roof over this machine. The spots in here are out in the yard, and these tests are
+        /// about automation and not about the weather, so the penalty is taken off.
+        /// </summary>
+        void Roof(Machine machine)
+        {
+            // The fixture keeps its company, so a roof from an earlier test may already be here.
+            if (Runtime.Company.Roofs.Covers(Runtime.Content, machine.X, machine.Z)) return;
+
+            string note;
+            Assert.IsNotNull(Runtime.Company.Roofs.Put(Runtime.Content, "canopy_large",
+                                                       machine.X, machine.Z, 0f, out note),
+                             "Kein Dach ueber der Maschine: " + note);
+        }
+
         /// <summary>A bought machine stands in the yard and has a body you can walk up to.</summary>
         [UnityTest]
         public IEnumerator EineGekaufteMaschineStehtImHof()
@@ -111,6 +126,7 @@ namespace WoodWorkshop.PlayTests
         public IEnumerator DerVollautomatProduziertOhneSpieler()
         {
             var machine = Set("bandsaw_feed", 2.4f, -4.0f);
+            Roof(machine);
             Fill(machine, "log", 2);
 
             Park(new Vector3(0f, 0.2f, 2.9f));
@@ -133,6 +149,7 @@ namespace WoodWorkshop.PlayTests
         public IEnumerator DieBandsaegeBrauchtJemandenDaneben()
         {
             var machine = Set("bandsaw", 2.4f, -4.6f);
+            Roof(machine);
             Fill(machine, "log", 2);
 
             Park(new Vector3(0f, 0.2f, 0f));

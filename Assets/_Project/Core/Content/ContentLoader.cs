@@ -48,6 +48,9 @@ namespace WoodWorkshop.Core.Content
         public const string RecipesFile = "recipes.json";
         public const string MachinesFile = "machines.json";
         public const string UpgradesFile = "upgrades.json";
+        public const string MachineLinesFile = "machine_lines.json";
+        public const string OutsideFile = "outside.json";
+        public const string CanopiesFile = "canopies.json";
         public const string BeltsFile = "belts.json";
         public const string SectorsFile = "sectors.json";
         public const string OrdersFile = "orders.json";
@@ -135,6 +138,9 @@ namespace WoodWorkshop.Core.Content
             ReadList<RecipeDef>(result, directory, RecipesFile, d => d.Id, d => result.Database.Add(d));
             ReadList<MachineDef>(result, directory, MachinesFile, d => d.Id, d => result.Database.Add(d));
             ReadList<UpgradeDef>(result, directory, UpgradesFile, d => d.Id, d => result.Database.Add(d));
+            ReadList<MachineLineDef>(result, directory, MachineLinesFile, d => d.Id, d => result.Database.Add(d));
+            ReadList<OutsideDef>(result, directory, OutsideFile, d => d.Id, d => result.Database.Add(d));
+            ReadList<CanopyDef>(result, directory, CanopiesFile, d => d.Id, d => result.Database.Add(d));
             ReadList<BeltDef>(result, directory, BeltsFile, d => d.Id, d => result.Database.Add(d));
             ReadList<SectorDef>(result, directory, SectorsFile, d => d.Id, d => result.Database.Add(d));
             ReadList<OrderDef>(result, directory, OrdersFile, d => d.Id, d => result.Database.Add(d));

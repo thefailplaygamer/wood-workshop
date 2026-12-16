@@ -26,6 +26,11 @@
   { "Id": "annex",        "Kind": "tool", "Name": "The annex",          "PriceCents": 9000, "Effect": "room",        "Value": 1.00, "Note": "The east wall comes down and the workshop is twice the garage" },
   { "Id": "barn",         "Kind": "tool", "Name": "The barn",           "PriceCents": 18000, "Effect": "room",        "Value": 1.00, "Note": "Opens the north wall, five metres more hall behind it" },
   { "Id": "big_hall",     "Kind": "tool", "Name": "The hall",           "PriceCents": 52000, "Effect": "room",        "Value": 1.00, "Note": "The corner behind annex and barn, room for a line that runs straight", "Requires": [ "annex", "barn" ] },
+  { "Id": "hall_two",     "Kind": "tool", "Name": "Hall two",           "PriceCents": 140000, "Effect": "room",       "Value": 1.00, "Note": "The west wall comes down and twelve metres of hall stand behind it", "Requires": [ "big_hall" ] },
+
+  { "Id": "yard_paved",   "Kind": "tool", "Name": "Paving the yard",    "PriceCents": 7000,  "Effect": "ground",      "Value": 1.00, "Note": "Grass is no ground to build on, concrete is" },
+  { "Id": "ground_north", "Kind": "tool", "Name": "The ground north",   "PriceCents": 26000, "Effect": "ground",      "Value": 1.00, "Note": "The open ground behind the barn, paved and fenced", "Requires": [ "yard_paved" ] },
+  { "Id": "ground_east",  "Kind": "tool", "Name": "The ground east",    "PriceCents": 48000, "Effect": "ground",      "Value": 1.00, "Note": "The open ground beside the hall, paved and fenced", "Requires": [ "ground_north" ] },
 
   { "Id": "grind_wheel",  "Kind": "tool", "Name": "Grinding wheel",     "PriceCents": 2200, "Effect": "grind_speed", "Value": 2.00, "Note": "A real wheel with a crank, sharpening goes twice as fast" },
 

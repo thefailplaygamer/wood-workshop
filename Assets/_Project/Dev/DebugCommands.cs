@@ -3,6 +3,7 @@ using UnityEngine;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Economy;
+using WoodWorkshop.Core.Production;
 using WoodWorkshop.Game;
 
 namespace WoodWorkshop.Dev
@@ -602,7 +603,8 @@ namespace WoodWorkshop.Dev
                 console.Print("Frei: " + args[0]);
             });
 
-            CommandRegistry.Add("raum", "raum anbau|scheune|halle|alles", "Baut eine Ausbaustufe sofort",
+            CommandRegistry.Add("raum", "raum anbau|scheune|halle|halle2|hof|grund|alles",
+                                "Baut eine Ausbaustufe sofort",
                                 (args, console) =>
             {
                 var runtime = GameRuntime.Instance;
@@ -617,15 +619,32 @@ namespace WoodWorkshop.Dev
                     case "halle":
                         wanted = new[] { WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall };
                         break;
+                    case "halle2":
+                        wanted = new[]
+                        {
+                            WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall,
+                            WorldBuilder.HallTwo
+                        };
+                        break;
+                    case "hof":
+                        wanted = new[] { WorldBuilder.YardPaved };
+                        break;
+                    case "grund":
+                        wanted = new[]
+                        {
+                            WorldBuilder.YardPaved, WorldBuilder.GroundNorth, WorldBuilder.GroundEast
+                        };
+                        break;
                     case "alles":
                         wanted = new[]
                         {
                             WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall,
-                            WorldBuilder.Shelves
+                            WorldBuilder.HallTwo, WorldBuilder.Shelves,
+                            WorldBuilder.YardPaved, WorldBuilder.GroundNorth, WorldBuilder.GroundEast
                         };
                         break;
                     default:
-                        console.Print("anbau, scheune, halle oder alles");
+                        console.Print("anbau, scheune, halle, halle2, hof, grund oder alles");
                         return;
                 }
 
@@ -674,7 +693,7 @@ namespace WoodWorkshop.Dev
             });
 
             CommandRegistry.Add("maschine",
-                "maschine [liste|<kennung>|fuellen|wartung|weg|strom <kw>]",
+                "maschine [liste|<kennung>|fuellen|wartung|weg|strom <kw>|ruesten [linie]]",
                 "Stellt Maschinen hin, fuellt sie und prueft Verschleiss",
                 (args, console) =>
                 {
@@ -756,6 +775,70 @@ namespace WoodWorkshop.Dev
                             return;
                         }
 
+                        case "ruesten":
+                        {
+                            if (near == null)
+                            {
+                                console.Print("Keine Maschine in Reichweite");
+                                return;
+                            }
+
+                            var def = runtime.Content.Machine(near.KindId);
+
+                            if (!Upgrades.Takes(def))
+                            {
+                                console.Print("Handarbeit wird nicht aufgeruestet");
+                                return;
+                            }
+
+                            // Without a line it only reports, which is what you want while
+                            // looking at a machine and wondering what it has.
+                            if (args.Length < 3)
+                            {
+                                foreach (var line in Upgrades.Lines)
+                                {
+                                    long next = Upgrades.Price(runtime.Content, def, near, line);
+                                    console.Print("  " + line.PadRight(6) +
+                                                  "Stufe " + Upgrades.StepOf(near, line) +
+                                                  " von " + Upgrades.Top(runtime.Content, line) +
+                                                  (next > 0 ? "   naechste " + next + " Cent" : "   fertig"));
+                                }
+
+                                console.Print("Takt mal " + Upgrades.Pace(runtime.Content, near).ToString("0.00") +
+                                              ", Umruesten mal " + Upgrades.Guided(runtime.Content, near).ToString("0.00") +
+                                              ", Faecher " + Upgrades.Slots(runtime.Content, def, near, false) +
+                                              " / " + Upgrades.Slots(runtime.Content, def, near, true));
+                                return;
+                            }
+
+                            string which = args[2].ToLowerInvariant();
+                            if (System.Array.IndexOf(Upgrades.Lines, which) < 0)
+                            {
+                                console.Print("Linien: " + string.Join(", ", Upgrades.Lines));
+                                return;
+                            }
+
+                            int top = Upgrades.Top(runtime.Content, which);
+                            if (Upgrades.StepOf(near, which) >= top)
+                            {
+                                console.Print(which + " steht schon auf " + top);
+                                return;
+                            }
+
+                            // Free of charge, like everything else in here.
+                            switch (which)
+                            {
+                                case Upgrades.Drive: near.Drive++; break;
+                                case Upgrades.Guide: near.Guide++; break;
+                                default: near.Store++; break;
+                            }
+
+                            Upgrades.Fit(runtime.Content, def, near);
+                            company.Cheated = true;
+                            console.Print(which + " jetzt auf Stufe " + Upgrades.StepOf(near, which));
+                            return;
+                        }
+
                         case "strom":
                         {
                             float kilowatts;
@@ -811,6 +894,87 @@ namespace WoodWorkshop.Dev
                         }
                     }
                 });
+
+            CommandRegistry.Add("vordach", "vordach [liste|klein|gross|weg]",
+                                "Stellt ein Vordach vor den Spieler oder nimmt es weg",
+                                (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                if (runtime == null || runtime.Company == null) return;
+
+                var company = runtime.Company;
+                var roofs = company.Roofs;
+
+                var player = Bootstrap.Player;
+                var at = player != null ? player.transform.position : Vector3.zero;
+
+                string what = args.Length > 0 ? args[0].ToLowerInvariant() : "liste";
+
+                if (what == "liste")
+                {
+                    if (roofs.Count == 0)
+                    {
+                        console.Print("Kein Vordach im Hof");
+                        console.Print("Zu haben: klein, gross");
+                        return;
+                    }
+
+                    for (int i = 0; i < roofs.Count; i++)
+                    {
+                        var one = roofs.At(i);
+                        console.Print("  " + one.KindId + " bei " + one.X.ToString("0.0") + " / " +
+                                      one.Z.ToString("0.0"));
+                    }
+
+                    console.Print("Unter Dach, wo du stehst: " +
+                                  (WorldBuilder.Shelters(at.x, at.z) ? "ja" : "nein"));
+                    return;
+                }
+
+                if (what == "weg")
+                {
+                    var near = roofs.Nearest(at.x, at.z, 6f);
+                    if (near == null)
+                    {
+                        console.Print("Kein Vordach in Reichweite");
+                        return;
+                    }
+
+                    string note;
+                    console.Print(company.Unroof(near, out note) ? "Weggenommen" : note);
+                    WorldBuilder.Fit(runtime);
+                    return;
+                }
+
+                string kind = what == "gross" ? "canopy_large" : "canopy_small";
+                var def = runtime.Content.Canopy(kind);
+                if (def == null)
+                {
+                    console.Print("So ein Dach gibt es nicht");
+                    return;
+                }
+
+                var head = player != null ? player.transform.forward : Vector3.forward;
+                head.y = 0f;
+                if (head.sqrMagnitude < 0.01f) head = Vector3.forward;
+                head.Normalize();
+
+                var spot = at + head * (Mathf.Max(def.SizeX, def.SizeZ) / 2f + 1f);
+
+                // Free of charge, like everything else in here.
+                string put;
+                var raised = roofs.Put(runtime.Content, kind, spot.x, spot.z, 0f, out put);
+                if (raised == null)
+                {
+                    console.Print(put);
+                    return;
+                }
+
+                company.Cheated = true;
+                WorldBuilder.Fit(runtime);
+                console.Print(kind + " steht bei " + raised.X.ToString("0.0") + " / " +
+                              raised.Z.ToString("0.0"));
+            });
 
             CommandRegistry.Add("band",
                 "band [liste|<kennung>|auflegen|sortieren <item>|weg|kette]",

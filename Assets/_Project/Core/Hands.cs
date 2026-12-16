@@ -365,7 +365,12 @@ namespace WoodWorkshop.Core
 
                     if (take > 0 && company.Store.Remove(key, take))
                     {
-                        int spoiled = Spoil(def, hand, take, company.Multiplier("mistake", content));
+                        // The guide line of the machine it goes to counts as well: a better fence
+                        // is what keeps a piece from being ruined on the way in.
+                        float care = company.Multiplier("mistake", content)
+                                     * Production.Upgrades.Guided(content, machine);
+
+                        int spoiled = Spoil(def, hand, take, care);
 
                         hand.Load = key;
                         hand.Carried = take - spoiled;

@@ -123,6 +123,60 @@ namespace WoodWorkshop.Game
         /// <summary>Marks putting a harvester on one.</summary>
         public const string HarvestMark = "x:";
 
+        /// <summary>
+        /// A step on one upgrade line of one machine. The mark carries the machine and the
+        /// line, because this is the one purchase that belongs to a single thing.
+        /// </summary>
+        public const string LineMark = "l:";
+
+        /// <summary>A roof carries the spot it goes up on, because it does not get delivered.</summary>
+        public const string RoofMark = "d:";
+
+        /// <summary>
+        /// Puts a canopy up a few steps in front of whoever pressed the button. There is no
+        /// delivery for a roof: it stands where you were looking, snapped onto the grid every
+        /// other roof is on.
+        /// </summary>
+        public static bool BuyCanopy(string kindId)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            var def = runtime.Content.Canopy(kindId);
+            if (def == null) return false;
+
+            var player = Bootstrap.Player;
+            var at = player != null ? player.transform.position : Vector3.zero;
+            var head = player != null ? player.transform.forward : Vector3.forward;
+
+            head.y = 0f;
+            if (head.sqrMagnitude < 0.01f) head = Vector3.forward;
+            head.Normalize();
+
+            var spot = at + head * (Mathf.Max(def.SizeX, def.SizeZ) / 2f + 1f);
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, RoofMark + kindId + "|" +
+                            Mathf.RoundToInt(spot.x * 100f) + "," + Mathf.RoundToInt(spot.z * 100f));
+                Notice = null;
+                return true;
+            }
+
+            string note;
+            var canopy = runtime.Company.Roof(kindId, spot.x, spot.z, 0f, out note);
+
+            if (canopy == null)
+            {
+                Notice = note != null ? Lang.T(note) : Lang.T("shop.short");
+                return false;
+            }
+
+            WorldBuilder.Fit(runtime);
+            Notice = Lang.T("canopy.up", def.Display);
+            return true;
+        }
+
         /// <summary>Builds a collection point out in the wood, if the right is there.</summary>
         public static bool BuildLanding(string standId)
         {

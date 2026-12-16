@@ -42,6 +42,11 @@ namespace WoodWorkshop.Game
             Settings.Load();
 
             ReloadContent();
+
+            // The core asks the world whether a spot has a roof. Said once here, because the
+            // world is one and the company is swapped out on every load.
+            Core.Production.Factory.Sheltered = WorldBuilder.Shelters;
+
             Company = new CompanyState(Content, Money.FromEuro(0));
 
             Slot = Chosen();

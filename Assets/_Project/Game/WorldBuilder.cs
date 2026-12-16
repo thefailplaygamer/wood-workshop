@@ -882,6 +882,25 @@ namespace WoodWorkshop.Game
         /// <summary>The purchase that puts the hall in the corner behind annex and barn.</summary>
         public const string BigHall = "big_hall";
 
+        /// <summary>The purchase that breaks through the west wall and puts the second hall there.</summary>
+        public const string HallTwo = "hall_two";
+
+        /// <summary>
+        /// The three purchases that turn grass into ground somebody can build on. Paving comes
+        /// first because it is the yard itself, the other two are land next to it.
+        /// </summary>
+        public const string YardPaved = "yard_paved";
+        public const string GroundNorth = "ground_north";
+        public const string GroundEast = "ground_east";
+
+        /// <summary>The second hall, mirrored onto the annex so the opening lines up.</summary>
+        public static readonly Vector4 HallTwoArea = new Vector4(-9.3f, 0f, 12.0f, 6.2f);
+
+        /// <summary>The three pieces of ground, as places to stand things.</summary>
+        public static readonly Vector4 YardWide = new Vector4(0f, -5.5f, 15.0f, 5.0f);
+        public static readonly Vector4 GroundN = new Vector4(0f, 12.5f, 22.0f, 8.0f);
+        public static readonly Vector4 GroundE = new Vector4(14.5f, 3.0f, 8.0f, 22.0f);
+
         /// <summary>
         /// One rectangle of floor the firm owns, and what has to be bought for it. A room, or
         /// the way through a wall into the next one, which is a place in its own right: a
@@ -921,8 +940,35 @@ namespace WoodWorkshop.Game
 
             new Place { Needs = BigHall, Area = new Vector4(6.3f, 6.4f, 6.0f, 6.0f) },
             new Place { Needs = BigHall, Area = new Vector4(6.3f, 3.15f, 2.0f, 12.5f) },
-            new Place { Needs = BigHall, Also = BarnRoom, Area = new Vector4(3.1f, 5.8f, 12.4f, 2.0f) }
+            new Place { Needs = BigHall, Also = BarnRoom, Area = new Vector4(3.1f, 5.8f, 12.4f, 2.0f) },
+
+            new Place { Needs = HallTwo, Area = HallTwoArea },
+            new Place { Needs = HallTwo, Area = new Vector4(-3.2f, 0f, 0.8f, 6.2f) },
+
+            new Place { Needs = YardPaved, Area = YardWide, Outside = true },
+            new Place { Needs = GroundNorth, Area = GroundN, Outside = true },
+            new Place { Needs = GroundEast, Area = GroundE, Outside = true }
         };
+
+        /// <summary>
+        /// Whether a spot is out in the open, where a machine works slower and wears faster
+        /// unless somebody puts a roof over it. Anything not on a bought piece of ground counts
+        /// as outside too, because grass is as open as a yard.
+        /// </summary>
+        public static bool InTheOpen(float x, float z)
+        {
+            for (int i = 0; i < Places.Length; i++)
+            {
+                if (Places[i].Outside) continue;
+
+                var area = Places[i].Area;
+                if (x > area.x - area.z / 2f && x < area.x + area.z / 2f &&
+                    z > area.y - area.w / 2f && z < area.y + area.w / 2f)
+                    return false;
+            }
+
+            return true;
+        }
 
         /// <summary>
         /// Whether a spot lies on a piece of floor, bought or not. The wood asks this before
@@ -940,6 +986,19 @@ namespace WoodWorkshop.Game
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Whether a spot has a roof over it: inside the works, or under a canopy out in the
+        /// yard. Everything else is open sky, and a machine standing there pays for it.
+        /// </summary>
+        public static bool Shelters(float x, float z)
+        {
+            if (!InTheOpen(x, z)) return true;
+
+            var runtime = GameRuntime.Instance;
+            return runtime != null && runtime.Company != null &&
+                   runtime.Company.Roofs.Covers(runtime.Content, x, z);
         }
 
         /// <summary>
@@ -965,6 +1024,18 @@ namespace WoodWorkshop.Game
             if (runtime.Company.IsUnlocked(BigHall) && Named(root, "Halle") == null)
                 Corner(root);
 
+            if (runtime.Company.IsUnlocked(HallTwo) && Named(root, "Halle II") == null)
+                West(root);
+
+            if (runtime.Company.IsUnlocked(YardPaved) && Named(root, "Hof") == null)
+                Pave(root, "Hof", YardWide, false);
+
+            if (runtime.Company.IsUnlocked(GroundNorth) && Named(root, "Grund Nord") == null)
+                Pave(root, "Grund Nord", GroundN, true);
+
+            if (runtime.Company.IsUnlocked(GroundEast) && Named(root, "Grund Ost") == null)
+                Pave(root, "Grund Ost", GroundE, true);
+
             // The two rooms at the back are joined as soon as both of them stand, whichever
             // one was bought first.
             if (runtime.Company.IsUnlocked(BigHall) && runtime.Company.IsUnlocked(BarnRoom))
@@ -975,6 +1046,75 @@ namespace WoodWorkshop.Game
 
             if (runtime.Company.HasRamp && Named(root, "Ramp") == null)
                 Ramp(root);
+
+            Roofs(root, runtime);
+        }
+
+        static int _roofsBuilt = -1;
+
+        /// <summary>
+        /// The canopies in the yard, all of them at once. Built again whenever one goes up or
+        /// comes down, which is rare enough that throwing the lot away is cheaper than keeping
+        /// track of which post belongs to which roof.
+        /// </summary>
+        static void Roofs(Transform root, GameRuntime runtime)
+        {
+            var roofs = runtime.Company.Roofs;
+            var had = Named(root, "Vordaecher");
+
+            if (had != null && _roofsBuilt == roofs.Layout) return;
+            if (had != null) Object.DestroyImmediate(had.gameObject);
+
+            _roofsBuilt = roofs.Layout;
+            if (roofs.Count == 0) return;
+
+            var all = new GameObject("Vordaecher").transform;
+            all.SetParent(root, false);
+
+            for (int i = 0; i < roofs.Count; i++)
+            {
+                var canopy = roofs.At(i);
+                var def = runtime.Content.Canopy(canopy.KindId);
+                if (def == null) continue;
+
+                float wide, deep;
+                Core.Production.Canopies.Span(def, canopy.Yaw, out wide, out deep);
+                Awning(all, canopy, wide, deep);
+            }
+        }
+
+        /// <summary>
+        /// One canopy: a sheet on four posts, high enough to walk a machine in under it. The
+        /// roof is a hair narrower than the span it covers, or two of them edge to edge would
+        /// fight over the same millimetre and flicker.
+        /// </summary>
+        static void Awning(Transform all, Core.Production.Canopy canopy, float wide, float deep)
+        {
+            const float head = 3.2f;
+
+            var one = new GameObject("Vordach").transform;
+            one.SetParent(all, false);
+            one.localPosition = new Vector3(canopy.X, 0f, canopy.Z);
+
+            Box(one, "Dach", new Vector3(0f, head, 0f),
+                new Vector3(wide - 0.02f, 0.16f, deep - 0.02f), Materials.Sheet);
+
+            // A beam along each long side, so the sheet has something to lie on.
+            foreach (var side in new[] { -1f, 1f })
+                Box(one, "Pfette", new Vector3(0f, head - 0.16f, (deep / 2f - 0.2f) * side),
+                    new Vector3(wide - 0.4f, 0.16f, 0.14f), Materials.DarkWood);
+
+            foreach (var ex in new[] { -1f, 1f })
+                foreach (var ez in new[] { -1f, 1f })
+                {
+                    var at = new Vector3((wide / 2f - 0.2f) * ex, head / 2f, (deep / 2f - 0.2f) * ez);
+                    Box(one, "Pfosten", at, new Vector3(0.16f, head, 0.16f), Materials.DarkWood);
+
+                    // A small foot, because a post standing on concrete without one looks
+                    // like it was dropped there.
+                    Box(one, "Fuss", new Vector3(at.x, 0.06f, at.z),
+                        new Vector3(0.34f, 0.12f, 0.34f), Materials.Concrete);
+                }
         }
 
         /// <summary>A child of the world by name, so a part is built only once.</summary>
@@ -1129,6 +1269,73 @@ namespace WoodWorkshop.Game
         /// because that is what a man with a board on his shoulder needs, and the opening sits
         /// where it is asked for along the wall.
         /// </summary>
+        /// <summary>
+        /// The second hall, through the west wall. Mirrors the annex: the same depth as the
+        /// garage, so the opening lines up and the two rooms read as one.
+        /// </summary>
+        static void West(Transform root)
+        {
+            const float t = 0.2f;
+            float h = WallHeight;
+            float half = HallHalf + t / 2f;
+
+            var old = Named(root, "Wand West");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+
+            // North of the middle this time. The second bench stands at the south end of that
+            // wall, and a doorway behind a bench is a doorway nobody uses.
+            Pieces(root, "Wand West", true, -half, 6.4f, h, t, 1.6f);
+
+            Shell(root, "Halle II", HallTwoArea, "east", "west north south");
+        }
+
+        /// <summary>
+        /// A piece of the yard with a hard surface on it. Grass is no ground to build on, so a
+        /// stage of the yard is a slab and an edge, and nothing else: no walls, no roof, no
+        /// lamp. A machine standing here works in the open until a canopy goes over it.
+        /// </summary>
+        static void Pave(Transform root, string name, Vector4 area, bool fenced)
+        {
+            var ground = new GameObject(name).transform;
+            ground.SetParent(root, false);
+            ground.localPosition = new Vector3(area.x, 0f, area.y);
+
+            // A finger above the grass, so the edge is visible from inside the hall.
+            Box(ground, "Floor", new Vector3(0f, 0.02f, 0f),
+                new Vector3(area.z, 0.1f, area.w), Materials.Concrete);
+
+            foreach (var along in new[] { true, false })
+            {
+                float run = along ? area.w : area.z;
+                float across = (along ? area.z : area.w) / 2f + 0.05f;
+
+                foreach (var side in new[] { -1f, 1f })
+                {
+                    Box(ground, "Kante", along
+                            ? new Vector3(across * side, 0.07f, 0f)
+                            : new Vector3(0f, 0.07f, across * side),
+                        along ? new Vector3(0.1f, 0.1f, run) : new Vector3(run, 0.1f, 0.1f),
+                        Materials.Weathered);
+
+                    if (!fenced) continue;
+
+                    // Bought land gets a fence along it, so what the firm owns can be seen
+                    // from the yard without reading a menu.
+                    for (float at = -run / 2f + 1f; at < run / 2f; at += 2.5f)
+                        Box(ground, "Pfosten", along
+                                ? new Vector3(across * side, 0.6f, at)
+                                : new Vector3(at, 0.6f, across * side),
+                            new Vector3(0.1f, 1.2f, 0.1f), Materials.DarkWood);
+
+                    Box(ground, "Riegel", along
+                            ? new Vector3(across * side, 1.05f, 0f)
+                            : new Vector3(0f, 1.05f, across * side),
+                        along ? new Vector3(0.06f, 0.08f, run) : new Vector3(run, 0.08f, 0.06f),
+                        Materials.DarkWood);
+                }
+            }
+        }
+
         static void Pieces(Transform root, string name, bool alongZ, float across, float length,
                            float h, float t, float middle = 0f, float centre = 0f)
         {

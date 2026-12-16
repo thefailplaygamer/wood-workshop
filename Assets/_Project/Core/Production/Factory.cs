@@ -74,6 +74,13 @@ namespace WoodWorkshop.Core.Production
         /// </summary>
         public System.Action<ItemKey, int> Delivered;
 
+        /// <summary>
+        /// Whether a spot has a roof over it. The world knows this and the core does not, so
+        /// whoever builds the world leaves the answer here. Nothing set means everything is
+        /// under a roof, which is what a test without a world should see.
+        /// </summary>
+        public static System.Func<float, float, bool> Sheltered;
+
         bool Sucked(ItemDef item) => Dust != null && item != null && item.Extracted;
 
         public int Count => _machines.Count;
@@ -347,6 +354,8 @@ namespace WoodWorkshop.Core.Production
                     continue;
                 }
 
+                machine.Rough = Sheltered != null && !Sheltered(machine.X, machine.Z);
+
                 if (machine.WantsService(def))
                 {
                     machine.Stop = MachineStop.Worn;
@@ -396,6 +405,29 @@ namespace WoodWorkshop.Core.Production
             for (int i = 0; i < _machines.Count; i++) _machines[i].Helper = false;
         }
 
+        /// <summary>
+        /// Whether this cycle would turn out something finer than the open air allows. Asked of
+        /// the grade the cycle really runs at, not of the recipe, because a recipe that keeps
+        /// the grade it is given is as fine as whatever went in.
+        /// </summary>
+        static bool TooFine(ContentDatabase content, RecipeDef recipe, Quality grade)
+        {
+            if (content == null || recipe == null) return false;
+
+            var open = content.Outside;
+            if (open == null) return false;
+
+            for (int i = 0; i < recipe.Output.Count; i++)
+            {
+                var amount = recipe.Output[i];
+                var made = amount.TakesAnyGrade || amount.KeepsGrade ? grade : amount.Quality;
+
+                if (made > open.TopGrade) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Seconds as whole ticks, and never less than one for anything above zero.</summary>
         static long Ticks(float seconds)
         {
@@ -439,7 +471,7 @@ namespace WoodWorkshop.Core.Production
 
             machine.Stop = MachineStop.Runs;
             machine.Progress++;
-            machine.TicksRun++;
+            machine.TicksRun += machine.Toll(content);
 
             if (machine.Progress >= machine.Needed) Deliver(content, machine);
         }
@@ -466,6 +498,14 @@ namespace WoodWorkshop.Core.Production
                 return false;
             }
 
+            // Fine work wants a roof. The parts stay in the box, so carrying the machine back
+            // inside starts the cycle that the weather stopped.
+            if (machine.Rough && TooFine(content, recipe, grade))
+            {
+                machine.Stop = MachineStop.Weather;
+                return false;
+            }
+
             for (int i = 0; i < recipe.Input.Count; i++)
                 machine.Input.Remove(KeyOf(content, recipe.Input[i], wood, grade), recipe.Input[i].Count);
 
@@ -473,12 +513,14 @@ namespace WoodWorkshop.Core.Production
             machine.WoodId = wood;
             machine.Grade = grade;
             machine.Progress = 0;
-            machine.Needed = Length(content, recipe, wood);
+            machine.Needed = Length(content, recipe, wood, machine);
 
             bool same = machine.SetRecipe == recipe.Id && machine.SetWood == wood
                         && machine.SetGrade == grade;
 
-            machine.Setup = same ? 0 : Ticks(def.SetupSeconds * SetupFactor);
+            machine.Setup = same
+                ? 0
+                : Ticks(def.SetupSeconds * SetupFactor * Upgrades.Guided(content, machine));
             machine.SetRecipe = recipe.Id;
             machine.SetWood = wood;
             machine.SetGrade = grade;
@@ -669,7 +711,8 @@ namespace WoodWorkshop.Core.Production
         /// How long one cycle takes, in ticks. Hard wood takes longer, the same way it does in
         /// the hand stations, and the result is whole ticks so nothing drifts.
         /// </summary>
-        public static long Length(ContentDatabase content, RecipeDef recipe, string woodId)
+        public static long Length(ContentDatabase content, RecipeDef recipe, string woodId,
+                                  Machine machine = null)
         {
             if (recipe == null) return 1;
 
@@ -678,6 +721,17 @@ namespace WoodWorkshop.Core.Production
             // Hard wood takes longer, the same factor the hand stations use.
             var wood = content != null ? content.Wood(woodId) : null;
             if (wood != null && wood.Hardness > 0f) seconds *= wood.Hardness;
+
+            // The drive line of this machine alone. Without a machine the question is about the
+            // kind and not about a thing standing somewhere, so nothing is divided.
+            if (machine != null) seconds /= Upgrades.Pace(content, machine);
+
+            // And the weather. A quarter slower in the open, by the numbers in content.
+            if (machine != null && machine.Rough && content != null)
+            {
+                float pace = content.Outside.Pace;
+                if (pace > 0.05f) seconds /= pace;
+            }
 
             long ticks = (long)System.Math.Round(seconds * Machine.SimulationRate);
             return ticks < 1 ? 1 : ticks;

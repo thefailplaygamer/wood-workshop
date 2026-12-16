@@ -595,6 +595,39 @@ namespace WoodWorkshop.Game
                         break;
                     }
 
+                    // A step on one machine, so the mark carries the machine and the line.
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.LineMark))
+                    {
+                        var parts = intent.Target.Substring(Shop.LineMark.Length).Split('|');
+
+                        if (parts.Length == 2)
+                        {
+                            var machine = Machine(parts[0]);
+                            string raised;
+                            if (machine != null && Reaches(avatar, machine.X, machine.Z))
+                                company.Raise(machine, parts[1], out raised);
+                        }
+
+                        _dirty = true;
+                        break;
+                    }
+
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.RoofMark))
+                    {
+                        var parts = intent.Target.Substring(Shop.RoofMark.Length).Split('|');
+
+                        float rx, rz;
+                        if (parts.Length == 2 && BeltRun.Spot(parts[1], out rx, out rz))
+                        {
+                            string raised;
+                            company.Roof(parts[0], rx, rz, 0f, out raised);
+                            WorldBuilder.Fit(runtime);
+                        }
+
+                        _dirty = true;
+                        break;
+                    }
+
                     if (intent.Target != null && intent.Target.StartsWith(Shop.BeltMark))
                     {
                         string kind = intent.Target.Substring(Shop.BeltMark.Length);
