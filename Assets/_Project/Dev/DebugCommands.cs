@@ -190,8 +190,14 @@ namespace WoodWorkshop.Dev
                 {
                     console.Print("Ordner: " + SoundFiles.Folder);
                     foreach (var name in Sounds.Names)
-                        console.Print("  " + name.PadRight(10) +
-                                      (SoundFiles.Load(name) != null ? "aus Datei" : "geschrieben"));
+                    {
+                        var from = Sounds.Where(name);
+                        console.Print("  " + name.PadRight(12) +
+                                      (from == Sounds.From.File ? "eigene Datei"
+                                       : from == Sounds.From.Shipped ? "Aufnahme" : "geschrieben"));
+                    }
+                    console.Print("  " + "werk".PadRight(12) + "Maschinen: " +
+                                  (Sounds.Where("work") == Sounds.From.Written ? "geschrieben" : "Aufnahme"));
                     return;
                 }
 
@@ -202,7 +208,7 @@ namespace WoodWorkshop.Dev
                     return;
                 }
 
-                var clip = Sounds.ByName(args[0]);
+                var clip = args[0] == "werk" ? Sounds.Work("machine", 3) : Sounds.ByName(args[0]);
                 if (clip == null)
                 {
                     console.Print("Kein Ton mit dem Namen");

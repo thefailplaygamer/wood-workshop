@@ -173,6 +173,12 @@ Dann der Ton. Die geschriebenen Töne bleiben als Netz darunter, davor kommen ec
 Schritte drinnen und draußen, Wind, Raumton, Säge, Beitel, Motor. Nur frei nutzbares Material,
 Quelle und Lizenz in `CREDITS.md` neben den Dateien.
 
+Steht: der Ton. Sieben Aufnahmen liegen im Build, drei davon von Mixkit und vier unter CC0, mit
+Quelle und Lizenz in `CREDITS.md` im Hauptordner. Der Hallenton ist der Hofton hinter einem
+Tiefpass, alle Maschinen teilen sich eine Motorschleife und laufen je Art in eigener Tonhöhe.
+Offen bleiben Bruch, Sturz, Anlauf, Deckel, Kasse und Aufnehmen, und für drei alte Dateien im
+Streaming-Ordner fehlt der Lizenznachweis.
+
 Dann der Maßstab. Durchsatz kommt über die Anzahl der Maschinen, nicht über ihr Tempo, also
 bleibt der Preis je Maschine gleich und die Grenze sind Fläche, Strom und Wege. Jede einzelne
 Maschine bekommt drei Upgradelinien zu je drei Stufen, Antrieb, Führung und Lager, Spielstand

@@ -246,6 +246,7 @@ namespace WoodWorkshop.Game
             if (def == null || _voice != null) return;
 
             _voice = Sounds.Loop(Sounds.Work(def.Id, def.Stage), transform.position, transform);
+            if (_voice != null) _voice.pitch = Sounds.Tone(def.Id, def.Stage);
         }
 
         /// <summary>

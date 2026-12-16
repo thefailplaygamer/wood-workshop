@@ -21,6 +21,20 @@ namespace WoodWorkshop.Game
         {
             _yard = Source("Hofton", Sounds.Ambient);
             _room = Source("Hallenton", Sounds.AmbientRoom);
+
+            // Inside, the same air is heard through a wall. A wall takes the top off a sound
+            // and leaves the body, which is one low pass and nothing else.
+            if (Sounds.RoomIsYard) Damp(_room, 620f);
+        }
+
+        /// <summary>A wall in front of a sound, as far as a loudspeaker can tell.</summary>
+        static void Damp(AudioSource source, float hertz)
+        {
+            if (source == null) return;
+
+            var wall = source.gameObject.AddComponent<AudioLowPassFilter>();
+            wall.cutoffFrequency = hertz;
+            wall.lowpassResonanceQ = 1f;
         }
 
         AudioSource Source(string name, AudioClip clip)

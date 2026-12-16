@@ -75,18 +75,67 @@ namespace WoodWorkshop.Game
             get { if (_ambient == null) _ambient = Pick("ambient", MakeAmbient); return _ambient; }
         }
 
-        /// <summary>The same air heard from inside, which is mostly the wind and no birds.</summary>
+        /// <summary>
+        /// The same air heard from inside. There is no second recording for it: the hall tone is
+        /// the yard tone with a wall in front of it, which Ambience does with a filter. A file
+        /// named ambientroom still wins, for anyone who records the real room.
+        /// </summary>
         public static AudioClip AmbientRoom
         {
-            get { if (_ambientRoom == null) _ambientRoom = Pick("ambientroom", MakeAmbientRoom); return _ambientRoom; }
+            get
+            {
+                if (_ambientRoom == null)
+                {
+                    _ambientRoom = SoundFiles.Load("ambientroom") ?? Shipped("ambientroom") ?? Ambient;
+                }
+                return _ambientRoom;
+            }
         }
 
-        /// <summary>The file if there is one, otherwise what the code can write.</summary>
+        /// <summary>True while the hall tone is the yard tone, which is when it needs damping.</summary>
+        public static bool RoomIsYard => AmbientRoom == Ambient;
+
+        /// <summary>
+        /// Where a sound comes from. A wav in StreamingAssets wins, so anybody can swap a sound
+        /// without a build. Then comes the recording that ships inside the build, and last the
+        /// one written out in code.
+        /// </summary>
+        public enum From { Written, Shipped, File }
+
+        /// <summary>A recording that ships inside the build.</summary>
+        static AudioClip Shipped(string name) => Resources.Load<AudioClip>("sounds/" + name);
+
+        /// <summary>The file, else the shipped recording, else what the code can write.</summary>
         static AudioClip Pick(string name, System.Func<AudioClip> written)
         {
             var file = SoundFiles.Load(name);
-            return file != null ? file : written();
+            if (file != null) return file;
+
+            var shipped = Shipped(name);
+            return shipped != null ? shipped : written();
         }
+
+        /// <summary>Which of the three a name falls back to. The console and the tests ask this.</summary>
+        public static From Where(string name)
+        {
+            if (SoundFiles.Load(name) != null) return From.File;
+            return Shipped(name) != null ? From.Shipped : From.Written;
+        }
+
+        /// <summary>Same number for the same name on every machine. Work and Tone share it.</summary>
+        static int Hash(string text)
+        {
+            int hash = 7;
+            for (int i = 0; i < (text ?? "").Length; i++) hash = hash * 31 + text[i];
+            return hash < 0 ? -hash : hash;
+        }
+
+        /// <summary>
+        /// The pitch a kind of machine runs at. One recording serves every machine, so without
+        /// this a hall full of them would hum as a single voice. Heavier machines sit lower.
+        /// </summary>
+        public static float Tone(string kindId, int stage) =>
+            0.95f - Mathf.Clamp(stage, 1, 10) * 0.012f + (Hash(kindId) % 9) * 0.02f;
 
         /// <summary>Forgets every clip, so a new file is picked up without a restart.</summary>
         public static void Reload()
@@ -155,6 +204,11 @@ namespace WoodWorkshop.Game
             source.maxDistance = 22f;
             source.rolloffMode = AudioRolloffMode.Linear;
             source.Play();
+
+            // Several machines share one recording. Starting them all at the same sample would
+            // make two of them next to each other cancel instead of add.
+            if (clip.length > 0.2f) source.time = Random.Range(0f, clip.length * 0.9f);
+
             return source;
         }
 
@@ -388,15 +442,11 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
-        /// The yard, as a loop of ten seconds: wind that swells and dies away, and three birds
+        /// The yard, as a loop of sixteen seconds: wind that swells and dies away, and three birds
         /// that are not in the same place. Written quiet on purpose. Nobody should notice it,
         /// everybody notices when it is gone.
         /// </summary>
-        static AudioClip MakeAmbient() => Air("ambient", true);
-
-        static AudioClip MakeAmbientRoom() => Air("ambientroom", false);
-
-        static AudioClip Air(string name, bool birds)
+        static AudioClip MakeAmbient()
         {
             const float seconds = 16f;
             var data = Buffer(seconds);
@@ -423,25 +473,20 @@ namespace WoodWorkshop.Game
 
                 // Wind has next to nothing above a few hundred hertz. Two lids in a row, or
                 // it stays a hiss out of a loudspeaker and not air over a yard.
-                body = Smooth(body, sample, birds ? 210f : 130f);
+                body = Smooth(body, sample, 210f);
                 deep = Smooth(deep, body, 60f);
 
                 // The crowns. Outside only, loud only in a gust, and the band opens with the
                 // gust because leaves get brighter the harder it blows.
-                float leaves = birds
-                    ? crowns.Run(sample, 800f + 2000f * swell, 1.15f) * swell * swell * 0.26f
-                    : 0f;
+                float leaves = crowns.Run(sample, 800f + 2000f * swell, 1.15f) * swell * swell * 0.26f;
 
                 data[i] = (deep * 2.6f + body * 0.5f) * swell + leaves;
             }
 
-            if (birds)
-            {
-                // Three birds, far apart in the loop, and none of them on the beat of a gust.
-                Call(data, 2.4f, 3100f);
-                Call(data, 7.1f, 2550f);
-                Call(data, 12.6f, 3400f);
-            }
+            // Three birds, far apart in the loop, and none of them on the beat of a gust.
+            Call(data, 2.4f, 3100f);
+            Call(data, 7.1f, 2550f);
+            Call(data, 12.6f, 3400f);
 
             // The seam. A tenth of a second of the start mixed over the end, so the loop has
             // no click in it.
@@ -453,7 +498,7 @@ namespace WoodWorkshop.Game
                 data[at] = data[at] * (1f - k) + data[i] * k;
             }
 
-            return Finish(name, data, 0.42f);
+            return Finish("ambient", data, 0.42f);
         }
 
         /// <summary>
@@ -527,13 +572,16 @@ namespace WoodWorkshop.Game
             AudioClip found;
             if (Loops.TryGetValue(kindId, out found) && found != null) return found;
 
-            // A file beats anything written here, as everywhere else.
+            // A file beats anything written here, as everywhere else. After that the recording
+            // that ships with the game, either one for this kind alone or the one every machine
+            // shares. MachineThing pitches them apart so a hall does not hum as one voice.
             var file = SoundFiles.Load("work_" + kindId);
             if (file != null) { Loops[kindId] = file; return file; }
 
-            int hash = 7;
-            for (int i = 0; i < kindId.Length; i++) hash = hash * 31 + kindId[i];
-            hash = hash < 0 ? -hash : hash;
+            var shipped = Shipped("work_" + kindId) ?? Shipped("work");
+            if (shipped != null) { Loops[kindId] = shipped; return shipped; }
+
+            int hash = Hash(kindId);
 
             // One and a fifth seconds, long enough not to sound like a buzzer.
             var data = Buffer(1.2f);
