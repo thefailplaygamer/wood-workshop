@@ -94,21 +94,22 @@ du nicht bewusst daneben zielst. Das ist Aufräumhilfe, kein Raster.
 
 Die Halle wächst in Stufen, Vorbild ist Waterpark Simulator.
 
-| Stufe | Raum | Fläche | Freischaltung |
-|---|---|---|---|
-| 1 | Garage | 6 x 6 m | Start |
-| 2 | Werkstatt | 10 x 8 m | Wanddurchbruch |
-| 3 | Scheune | 16 x 12 m | Nachbargrundstück |
-| 4 | Halle I | 24 x 16 m | Neubau |
-| 5 | Zwischenboden | plus 50 Prozent | Stahlbau |
-| 6 | Halle II und Außenlager | 40 x 24 m | Großauftrag |
-| 7 | Sägewerk-Annex | eigenes Gebäude | Endgame |
+Die Maße sind die gebauten, von außen gemessen, und die Fläche ist das, worauf eine Maschine
+wirklich stehen kann. Eine Maschine braucht mit Gasse und Kistenanteil etwa fünf Quadratmeter.
 
-Gebaut sind davon Garage, Anbau, Scheune, Halle, Halle II und Halle III, dazu der Hof und zwei
-Stücke Grund ohne Dach. Drinnen sind das vierundzwanzig mal zweiundzwanzig Meter und rund
-dreihundertachtzig Quadratmeter, also Platz für etwa achtzig Maschinen. Die vierzig Meter Breite
-aus Stufe 6 sind damit nicht erreicht, die Maschinenzahl schon. Zwischenboden und Sägewerk-Annex
-stehen noch aus.
+| Stufe | Raum | Werkstatt danach | Fläche | Maschinen | Freischaltung |
+|---|---|---|---|---|---|
+| 1 | Garage | 6 x 6 m | 38 m² | 7 | Start |
+| 2 | Anbau | 12 x 6 m | 76 m² | 15 | Wanddurchbruch |
+| 3 | Scheune | 12 x 11 m | 107 m² | 21 | Nachbargrundstück |
+| 4 | Halle | 12 x 12 m | 144 m² | 28 | Neubau |
+| 5 | Halle II | 24 x 12 m | 220 m² | 44 | Westwand |
+| 6 | Halle III | 24 x 22 m | 380 m² | 76 | Großauftrag |
+| 7 | Zwischenboden | plus 50 Prozent | offen | offen | Stahlbau |
+| 8 | Sägewerk-Annex | eigenes Gebäude | offen | offen | Endgame |
+
+Dazu kommen draußen der Hof und zwei Stücke Grund, gepflastert und ohne Dach, auf denen eine
+Maschine mit Abschlag arbeitet. Die Stufen eins bis sechs stehen, sieben und acht nicht.
 
 Platzmangel ist ein echter Widerstand. Eine Blockbandsäge frisst drei auf sechs Meter, also muss
 man umbauen und nicht nur dazukaufen. Abriss gibt achtzig Prozent zurück, später lassen sich
