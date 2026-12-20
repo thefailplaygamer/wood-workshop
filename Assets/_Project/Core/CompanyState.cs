@@ -119,7 +119,9 @@ namespace WoodWorkshop.Core
         {
             get
             {
-                if (_floor == null) _floor = new Simulation.Walk(-9f, -9f, 11f, 13f);
+                if (_floor == null)
+                    _floor = new Simulation.Walk(Simulation.Walk.WorksMinX, Simulation.Walk.WorksMinZ,
+                                                 Simulation.Walk.WorksMaxX, Simulation.Walk.WorksMaxZ);
 
                 if (_floorFrom != Factory.Layout)
                 {

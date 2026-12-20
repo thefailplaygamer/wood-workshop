@@ -603,7 +603,7 @@ namespace WoodWorkshop.Dev
                 console.Print("Frei: " + args[0]);
             });
 
-            CommandRegistry.Add("raum", "raum anbau|scheune|halle|halle2|hof|grund|alles",
+            CommandRegistry.Add("raum", "raum anbau|scheune|halle|halle2|halle3|hof|grund|alles",
                                 "Baut eine Ausbaustufe sofort",
                                 (args, console) =>
             {
@@ -626,6 +626,14 @@ namespace WoodWorkshop.Dev
                             WorldBuilder.HallTwo
                         };
                         break;
+                    case "halle3":
+                        wanted = new[]
+                        {
+                            WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall,
+                            WorldBuilder.HallTwo, WorldBuilder.YardPaved, WorldBuilder.GroundNorth,
+                            WorldBuilder.HallThree
+                        };
+                        break;
                     case "hof":
                         wanted = new[] { WorldBuilder.YardPaved };
                         break;
@@ -640,11 +648,12 @@ namespace WoodWorkshop.Dev
                         {
                             WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall,
                             WorldBuilder.HallTwo, WorldBuilder.Shelves,
-                            WorldBuilder.YardPaved, WorldBuilder.GroundNorth, WorldBuilder.GroundEast
+                            WorldBuilder.YardPaved, WorldBuilder.GroundNorth, WorldBuilder.GroundEast,
+                            WorldBuilder.HallThree
                         };
                         break;
                     default:
-                        console.Print("anbau, scheune, halle, halle2, hof, grund oder alles");
+                        console.Print("anbau, scheune, halle, halle2, halle3, hof, grund oder alles");
                         return;
                 }
 

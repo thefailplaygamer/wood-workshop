@@ -614,5 +614,12 @@
   "canopy.none": "Da steht kein Dach",
   "line.raised": "{0} steht auf Stufe {1}",
   "line.done": "Fertig",
-  "machine.pace": "{0} Prozent schneller"
+  "machine.pace": "{0} Prozent schneller",
+
+  "upgrade.hall_three": "Halle III",
+  "upgrade.hall_three.note": "Sechzehn Meter mal zehn nördlich der Halle, damit hat die Werkstatt ihre volle Größe",
+  "upgrade.power_battery": "Akkuraum",
+  "upgrade.power_battery.note": "Die Platten behalten, was sie mittags gemacht haben, und abends zieht es die Halle",
+  "upgrade.power_chp": "Späneheizkraftwerk",
+  "upgrade.power_chp.note": "Was die Absaugung aus den Maschinen holt, kommt als Strom und Wärme zurück"
 }

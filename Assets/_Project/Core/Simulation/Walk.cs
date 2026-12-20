@@ -16,6 +16,19 @@ namespace WoodWorkshop.Core.Simulation
     {
         public const float Cell = 0.5f;
 
+        /// <summary>
+        /// The corners the grid spans. Every room and every piece of ground the firm can ever
+        /// buy has to lie inside it, or the people walk to the edge and stand there. A play
+        /// test compares these four numbers against the world, so a new room cannot forget it.
+        ///
+        /// Half a metre a cell, so the whole thing is about seven thousand cells, which is
+        /// still nothing to search.
+        /// </summary>
+        public const float WorksMinX = -28f;
+        public const float WorksMinZ = -10f;
+        public const float WorksMaxX = 20f;
+        public const float WorksMaxZ = 24f;
+
         /// <summary>The corner the grid starts at, and how many cells it has.</summary>
         public readonly float MinX;
         public readonly float MinZ;

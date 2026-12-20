@@ -614,5 +614,12 @@
   "canopy.none": "No roof there",
   "line.raised": "{0} is at step {1}",
   "line.done": "Done",
-  "machine.pace": "{0} percent faster"
+  "machine.pace": "{0} percent faster",
+
+  "upgrade.hall_three": "Third hall",
+  "upgrade.hall_three.note": "Sixteen metres by ten north of the hall, and the works are finally full size",
+  "upgrade.power_battery": "Battery room",
+  "upgrade.power_battery.note": "The panels keep what they made at noon, and the hall draws it in the evening",
+  "upgrade.power_chp": "Sawdust plant",
+  "upgrade.power_chp.note": "What the extraction pulls out of the machines goes back in as current and heat"
 }

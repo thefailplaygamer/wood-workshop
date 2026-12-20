@@ -81,6 +81,10 @@ hin, wo sie stehen soll. Das Design gilt, die Zeile hier war älter. Dazugekomme
 Einrasten an der Nachbarmaschine und an der Bandrichtung, das sich übergehen lässt. Das ist
 Aufräumhilfe und kein Raster, der Unterschied ist, dass nichts erzwungen wird.
 
+Ein hartes Raster gibt es trotzdem an einer Stelle, beim Vordach im Hof. Das rastet auf dem
+halben Meter, weil zwei Dächer nur so ohne Lücke aneinanderstoßen. Ein Dach ist ein Bauwerk und
+keine Maschine, und was einmal steht, steht, also widerspricht das der Zeile darüber nicht.
+
 Steht: Maschinen sind Einträge in einer Liste, die in einem Durchlauf getaktet wird, mit
 Eingangs- und Ausgangsfächern, Taktzeit aus Rezept und Holzhärte, Strombedarf, Verschleiß und
 Wartung. Platz wird über Grundflächen geprüft, nicht über Felder. Maschinen stehen im
@@ -101,10 +105,14 @@ Halle, und in der Tür darf ein Band quer stehen.
 Steht auch: die Ausbaustufen. Neunzig Euro für den Anbau hinter der Ostwand, hundertachtzig für
 die Scheune, fünfhundertzwanzig für die Halle in der Ecke dahinter, die beide Räume voraussetzt.
 Jeder Raum ist ein Rechteck in einer Tabelle, und dieselbe Tabelle entscheidet, wo eine Maschine
-stehen darf und wo kein Baum wächst. Vier Räume und der Hof, mit Konsolenbefehl `raum`.
+stehen darf und wo kein Baum wächst. Sechs Räume, der Hof und zwei Stücke Grund, mit
+Konsolenbefehl `raum`. Halle II liegt hinter der Westwand für vierzehnhundert, Halle III nördlich
+der Halle für zweiunddreißighundert, und die beiden Stücke Grund sind Pflaster ohne Dach.
 
-Steht auch: der Stromausbau. Starkstrom, Trafo, Generator und ein Dach voll Module bauen auf dem
-Stromkasten auf und tragen zusammen neunundfünfzig Kilowatt.
+Steht auch: der Stromausbau. Starkstrom, Trafo, Generator, ein Dach voll Module, ein Akkuraum und
+zuletzt ein Heizkraftwerk, das die eigenen Späne verbrennt, bauen auf dem Stromkasten auf. Voll
+ausgebaut tragen sie hunderteinundvierzig Kilowatt, genug für zweiundachtzig Maschinen
+gleichzeitig.
 
 Fertig, wenn die erste Maschine ohne Spieler weiterproduziert.
 

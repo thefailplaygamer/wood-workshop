@@ -104,6 +104,12 @@ Die Halle wächst in Stufen, Vorbild ist Waterpark Simulator.
 | 6 | Halle II und Außenlager | 40 x 24 m | Großauftrag |
 | 7 | Sägewerk-Annex | eigenes Gebäude | Endgame |
 
+Gebaut sind davon Garage, Anbau, Scheune, Halle, Halle II und Halle III, dazu der Hof und zwei
+Stücke Grund ohne Dach. Drinnen sind das vierundzwanzig mal zweiundzwanzig Meter und rund
+dreihundertachtzig Quadratmeter, also Platz für etwa achtzig Maschinen. Die vierzig Meter Breite
+aus Stufe 6 sind damit nicht erreicht, die Maschinenzahl schon. Zwischenboden und Sägewerk-Annex
+stehen noch aus.
+
 Platzmangel ist ein echter Widerstand. Eine Blockbandsäge frisst drei auf sechs Meter, also muss
 man umbauen und nicht nur dazukaufen. Abriss gibt achtzig Prozent zurück, später lassen sich
 fertige Linien als Bauplan speichern und für Material wieder aufstellen.

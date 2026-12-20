@@ -884,6 +884,7 @@ namespace WoodWorkshop.Game
 
         /// <summary>The purchase that breaks through the west wall and puts the second hall there.</summary>
         public const string HallTwo = "hall_two";
+        public const string HallThree = "hall_three";
 
         /// <summary>
         /// The three purchases that turn grass into ground somebody can build on. Paving comes
@@ -895,6 +896,13 @@ namespace WoodWorkshop.Game
 
         /// <summary>The second hall, mirrored onto the annex so the opening lines up.</summary>
         public static readonly Vector4 HallTwoArea = new Vector4(-9.3f, 0f, 12.0f, 6.2f);
+
+        /// <summary>
+        /// The third hall, north of everything. Sixteen by ten, which is what the works still
+        /// needed to hold the sixty to eighty machines the design asks for: with this one the
+        /// floor inside is three hundred and eighty square metres.
+        /// </summary>
+        public static readonly Vector4 HallThreeArea = new Vector4(0f, 14.4f, 16.0f, 10.0f);
 
         /// <summary>The three pieces of ground, as places to stand things.</summary>
         public static readonly Vector4 YardWide = new Vector4(0f, -5.5f, 15.0f, 5.0f);
@@ -944,6 +952,8 @@ namespace WoodWorkshop.Game
 
             new Place { Needs = HallTwo, Area = HallTwoArea },
             new Place { Needs = HallTwo, Area = new Vector4(-3.2f, 0f, 0.8f, 6.2f) },
+
+            new Place { Needs = HallThree, Area = HallThreeArea },
 
             new Place { Needs = YardPaved, Area = YardWide, Outside = true },
             new Place { Needs = GroundNorth, Area = GroundN, Outside = true },
@@ -1026,6 +1036,9 @@ namespace WoodWorkshop.Game
 
             if (runtime.Company.IsUnlocked(HallTwo) && Named(root, "Halle II") == null)
                 West(root);
+
+            if (runtime.Company.IsUnlocked(HallThree) && Named(root, "Halle III") == null)
+                North(root);
 
             if (runtime.Company.IsUnlocked(YardPaved) && Named(root, "Hof") == null)
                 Pave(root, "Hof", YardWide, false);
@@ -1290,6 +1303,41 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// The third hall, north of the big one. Sixteen metres by ten, with the way in through
+        /// the hall window, which stops being a window the day somebody builds behind it.
+        /// </summary>
+        static void North(Transform root)
+        {
+            const float t = 0.2f;
+            float h = WallHeight;
+
+            var hall = Named(root, "Halle");
+            if (hall != null)
+            {
+                var pane = Named(hall, "Wall north");
+                if (pane != null) Object.DestroyImmediate(pane.gameObject);
+
+                var mine = Places[6].Area;
+
+                // Half a metre west of the hall middle, so the doorway lines up with the one
+                // on the other side and the two of them read as one passage.
+                Pieces(hall, "Wall north", false, mine.w / 2f + t / 2f, mine.z + 0.4f, h, t,
+                       5.5f - mine.x);
+            }
+
+            var room = Shell(root, "Halle III", HallThreeArea, "south", "north east west");
+
+            // The south side faces the big hall over six metres and open ground over the other
+            // ten, so it is a wall with a doorway and not an open side.
+            Pieces(room, "Wall south", false, -HallThreeArea.w / 2f - t / 2f,
+                   HallThreeArea.z + 0.4f, h, t, 5.5f - HallThreeArea.x);
+
+            // One bulb lights thirteen metres, and this room is sixteen across.
+            Lamp(room, new Vector3(-5.5f, h - 0.45f, 0f));
+            Lamp(room, new Vector3(5.5f, h - 0.45f, 0f));
+        }
+
+        /// <summary>
         /// A piece of the yard with a hard surface on it. Grass is no ground to build on, so a
         /// stage of the yard is a slab and an edge, and nothing else: no walls, no roof, no
         /// lamp. A machine standing here works in the open until a canopy goes over it.
@@ -1420,9 +1468,20 @@ namespace WoodWorkshop.Game
             Box(room, "Dach", new Vector3(0f, h + 0.34f, 0f),
                 new Vector3(wide + 0.9f, 0.26f, deep + 0.9f), Materials.Sheet);
 
+            Lamp(room, new Vector3(0f, h - 0.45f, 0f));
+
+            Haze.Hang(room, new Vector3(0f, 1.6f, 0f),
+                      new Vector3(wide - 0.4f, 2.6f, deep - 0.4f));
+
+            return room;
+        }
+
+        /// <summary>A bulb under the ceiling, with the glow of a bulb and the reach of one.</summary>
+        static void Lamp(Transform room, Vector3 at)
+        {
             var lamp = new GameObject("Light");
             lamp.transform.SetParent(room, false);
-            lamp.transform.localPosition = new Vector3(0f, h - 0.45f, 0f);
+            lamp.transform.localPosition = at;
 
             var light = lamp.AddComponent<Light>();
             light.type = LightType.Point;
@@ -1432,11 +1491,6 @@ namespace WoodWorkshop.Game
 
             Box(lamp.transform, "Birne", Vector3.zero, new Vector3(0.14f, 0.16f, 0.14f),
                 Materials.Glow);
-
-            Haze.Hang(room, new Vector3(0f, 1.6f, 0f),
-                      new Vector3(wide - 0.4f, 2.6f, deep - 0.4f));
-
-            return room;
         }
 
         /// <summary>
