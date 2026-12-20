@@ -17,8 +17,15 @@ Welcher Ton wann spielt, steht in `Assets/StreamingAssets/sounds/README.md`.
 | `work.mp3` | laufende Maschine, als Schleife | opengameart.org/content/generator-loop | YCbCr | CC0 1.0 |
 | `step.ogg` | Schritt im Hof | opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud | TinyWorlds | CC0 1.0 |
 | `stepfloor.ogg` | Schritt in der Halle | dieselbe Sammlung | TinyWorlds | CC0 1.0 |
+| `snap.ogg` | Holz bricht | opengameart.org/content/75-cc0-breaking-falling-hit-sfx | rubberduck | CC0 1.0 |
+| `crash.ogg` | der Baum schlägt auf | opengameart.org/content/tree-chop-fall-thud | kheetor | CC0 1.0 |
+| `spin.wav` | ein Motor läuft an | opengameart.org/content/68-workshop-sounds | bart | CC0 1.0 |
+| `tap.wav` | etwas aufnehmen | dieselbe Sammlung | bart | CC0 1.0 |
+| `clunk.wav` | etwas hinstellen | mixkit.co, "Small wood plank pile drop" | Mixkit | Mixkit Sound Effects Free License |
+| `lid.wav` | Kiste auf und zu | mixkit.co, "Creaky closing wood door" | Mixkit | Mixkit Sound Effects Free License |
 
-Alle sieben Dateien wurden am 13. Dezember 2026 geladen.
+Die ersten sieben Dateien wurden am 13. Dezember 2026 geladen, die sechs darunter am
+20. Dezember 2026.
 
 ### Was an den Aufnahmen geändert wurde
 
@@ -28,6 +35,14 @@ der Aufnahme, von 0,65 bis 1,75 Sekunden, mit übergeblendetem Nahtpunkt, damit 
 klickt. `ambient.wav` hat denselben Übergang über 0,8 Sekunden. Die drei Töne, die im Raum stehen,
 wurden auf einen Kanal gelegt, weil Stereo sich nicht orten lässt. Alle vier wav-Dateien liegen als
 unkomprimiertes PCM mit 16 Bit vor, der Import im Editor macht daraus Vorbis.
+
+Aus der zweiten Runde ist `spin.wav` die erste Sekunde einer Bohrmaschine, also der Anlauf ohne
+das Laufen danach. `tap.wav` ist der Anschlag aus einer Aufnahme mit Stille davor und danach, von
+0,22 bis 0,60 Sekunden. `clunk.wav` ist der Aufprall von 0,02 bis 0,60 Sekunden, der Rest der
+Aufnahme sind weitere Bretter. `lid.wav` ist von 1,45 bis 2,35 Sekunden, davor knarrt die Tür
+anderthalb Sekunden, und so lange dauert kein Kistendeckel. Alle vier liegen auf einem Kanal.
+`snap.ogg` und `crash.ogg` sind unverändert, sie sind als Stereo-Vorbis so kurz, dass sich ein
+Eingriff nicht lohnt, und werden beim Import auf einen Kanal gelegt.
 
 ### Mixkit
 
@@ -45,6 +60,11 @@ CC0 1.0 verlangt keine Namensnennung. Die Urheber stehen trotzdem oben, weil es 
 
 ## Noch ohne Nachweis
 
-In `Assets/StreamingAssets/sounds/` liegen drei Aufnahmen, deren Herkunft nicht festgehalten
-wurde: `coin.wav`, `crash.wav` und `lid.wav`. Bevor das Spiel verkauft wird, müssen sie entweder
-hier mit Quelle und Lizenz stehen oder ersetzt werden.
+In `Assets/StreamingAssets/sounds/` liegt noch eine Aufnahme, deren Herkunft nicht festgehalten
+wurde: `coin.wav`, das Geld bei Auftrag und Verkauf. Sie bleibt auf Wunsch im Spiel, weil keine
+der gesuchten Alternativen so klang. `crash.wav` und `lid.wav` lagen daneben und sind durch
+`crash.ogg` und `lid.wav` unter `Resources` ersetzt.
+
+Bevor das Spiel verkauft wird, muss `coin.wav` hier mit Quelle und Lizenz stehen oder ersetzt
+werden. Geprüft ist bereits, dass sie nicht aus dem RPG Sound Pack von artisticdude stammt: die
+dortige Münze ist 0,60 Sekunden lang, diese 1,68.

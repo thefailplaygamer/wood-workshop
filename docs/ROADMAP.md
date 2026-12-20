@@ -184,8 +184,14 @@ Quelle und Lizenz in `CREDITS.md` neben den Dateien.
 Steht: der Ton. Sieben Aufnahmen liegen im Build, drei davon von Mixkit und vier unter CC0, mit
 Quelle und Lizenz in `CREDITS.md` im Hauptordner. Der Hallenton ist der Hofton hinter einem
 Tiefpass, alle Maschinen teilen sich eine Motorschleife und laufen je Art in eigener Tonhöhe.
-Offen bleiben Bruch, Sturz, Anlauf, Deckel, Kasse und Aufnehmen, und für drei alte Dateien im
-Streaming-Ordner fehlt der Lizenznachweis.
+Sechs weitere Aufnahmen kamen nach: Bruch, Sturz, Anlauf, Aufnehmen, Ablegen und Deckel, vier
+davon CC0 und zwei von Mixkit. Der Sturz ist eine Aufnahme, die beim Urheber "tree chop fall
+thud" heißt, also Rauschen im Geäst und dann der Aufschlag. Damit kommt jeder Ton im Spiel aus
+einer Aufnahme, bis auf die Maschinenart-Schleifen, die sich eine teilen.
+
+Offen bleibt die Kasse. Die `coin.wav` im Streaming-Ordner klingt besser als alles, was sich
+unter CC0 finden ließ, und bleibt deshalb drin, obwohl ihre Herkunft nicht festgehalten ist. Sie
+ist die letzte Datei ohne Nachweis, `crash.wav` und `lid.wav` sind ersetzt.
 
 Dann der Maßstab. Durchsatz kommt über die Anzahl der Maschinen, nicht über ihr Tempo, also
 bleibt der Preis je Maschine gleich und die Grenze sind Fläche, Strom und Wege. Jede einzelne

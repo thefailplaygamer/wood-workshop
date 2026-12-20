@@ -15,12 +15,12 @@ Diese Namen werden gesucht:
 | Datei              | Wann                                         |
 |--------------------|----------------------------------------------|
 | `chop.wav`         | Axt trifft den Baum                          |
-| `clunk.wav`        | Fehlschlag, Werkzeug klemmt, etwas fällt hin |
+| `clunk.wav`        | etwas hinstellen, Bandabschnitt, Station     |
 | `snap.wav`         | Rohling bricht, Baum knackt                  |
 | `crash.wav`        | Baum fällt                                   |
 | `stroke.wav`       | ein Sägezug                                  |
 | `chisel.wav`       | Beitel am Holz, läuft in einer Schleife      |
-| `spin.wav`         | Drechselbank läuft an                        |
+| `spin.wav`         | Drechselbank und Schleifstein laufen an      |
 | `lid.wav`          | Kiste und Stand gehen auf                    |
 | `coin.wav`         | Verkauf                                      |
 | `tap.wav`          | etwas aufgenommen                            |
@@ -31,6 +31,7 @@ Diese Namen werden gesucht:
 | `work.wav`         | jede laufende Maschine, als Schleife         |
 | `work_<art>.wav`   | eine Maschinenart allein, zum Beispiel `work_saw.wav` |
 
+Für jeden Namen in der Tabelle liegt eine Aufnahme bei, nur `work_<art>` nicht.
 Fehlt `ambientroom`, ist der Hallenton der Hofton hinter einem Tiefpass. Fehlt `work_<art>`, nimmt
 jede Maschine `work` und läuft dabei in ihrer eigenen Tonhöhe.
 

@@ -13,7 +13,11 @@ namespace WoodWorkshop.PlayTests
     /// </summary>
     public sealed class SoundTests
     {
-        static readonly string[] Recorded = { "chop", "stroke", "chisel", "step", "stepfloor", "ambient" };
+        static readonly string[] Recorded =
+        {
+            "chop", "stroke", "chisel", "step", "stepfloor", "ambient",
+            "snap", "crash", "spin", "tap", "clunk", "lid"
+        };
 
         [UnitySetUp]
         public IEnumerator Prepare()
@@ -29,6 +33,17 @@ namespace WoodWorkshop.PlayTests
             foreach (var name in Recorded)
                 Assert.AreNotEqual(Sounds.From.Written, Sounds.Where(name),
                                    "Fuer " + name + " gibt es keine Aufnahme, nur den geschriebenen Ton");
+        }
+
+        /// <summary>
+        /// The money still comes from the loose file under StreamingAssets, which is the one
+        /// recording in the game whose origin is not written down. It stays until it is either
+        /// traced or replaced, and this test says where it comes from while it does.
+        /// </summary>
+        [Test]
+        public void Die_Kasse_kommt_aus_einer_losen_Datei()
+        {
+            Assert.AreEqual(Sounds.From.File, Sounds.Where("coin"));
         }
 
         [Test]
