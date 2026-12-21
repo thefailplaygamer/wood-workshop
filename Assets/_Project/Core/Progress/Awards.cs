@@ -77,6 +77,17 @@ namespace WoodWorkshop.Core.Progress
         }
 
         /// <summary>
+        /// Hands out everything the workshop has already reached and says nothing about it. A
+        /// save from before the awards existed has earned a dozen of them, and reading its whole
+        /// life out one line at a time is no way to come back to work.
+        /// </summary>
+        public void Settle(CompanyState company, ContentDatabase content)
+        {
+            Watch(company, content);
+            _fresh.Clear();
+        }
+
+        /// <summary>
         /// Looks at the workshop and hands out what has been reached. Runs once per batch of
         /// ticks, so it has to be cheap and must change nothing but itself.
         /// </summary>

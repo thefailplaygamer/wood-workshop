@@ -28,6 +28,11 @@ namespace WoodWorkshop.PlayTests
 
             Assert.IsNotNull(Menu, "Kein Hauptmenue im Spiel");
 
+            // Diese Tests drehen an der Firma, und der Spielstand auf der Platte gehoert
+            // jemandem.
+            var runtime = GameRuntime.Instance;
+            if (runtime != null) runtime.Persistence = false;
+
             _volume = Sounds.Volume;
             _tools = Sounds.ToolVolume;
             _signals = Sounds.SignalVolume;
@@ -215,6 +220,57 @@ namespace WoodWorkshop.PlayTests
 
             Menu.Show(MenuSheet.Page.None);
             yield return null;
+        }
+
+        /// <summary>
+        /// The line in the picture when an award falls. It is the only place the player hears
+        /// about it while playing, so it has to come up on its own and go again by itself.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EinErfolgStehtKurzImBild()
+        {
+            GameFlow.Begin();
+            Menu.Show(MenuSheet.Page.None);
+            yield return null;
+
+            var runtime = GameRuntime.Instance;
+            Assert.IsNotNull(runtime, "Kein GameRuntime");
+
+            // Verschnitt zaehlt nur ein einziger Erfolg, also faellt genau einer und nicht
+            // gleich eine Reihe. Was vor diesem Test gefallen ist, steht vielleicht noch im
+            // Bild, und eine Meldung haelt ein paar Sekunden, also wird gewartet.
+            var awards = runtime.Company.Awards;
+            runtime.Company.Accidents = 200;
+            awards.Watch(runtime.Company, runtime.Content);
+
+            Assert.IsTrue(awards.Has("spoiled_200"), "Der Verschnitt zaehlt nicht");
+
+            string line = Lang.T("award.spoiled_200");
+            float until = Time.time + 14f;
+
+            while (Time.time < until && !OnScreen(line)) yield return null;
+
+            Assert.IsTrue(OnScreen(line), "Der Erfolg steht nicht im Bild");
+            Assert.IsTrue(OnScreen(Lang.T("hud.award")), "Es steht da ohne Ueberschrift");
+        }
+
+        /// <summary>Whether this text stands anywhere on the screen right now.</summary>
+        static bool OnScreen(string text)
+        {
+            var root = Ui.Instance != null ? Ui.Instance.Root : null;
+            if (root == null || string.IsNullOrEmpty(text)) return false;
+
+            foreach (var label in root.Query<Label>().ToList())
+            {
+                if (label.text != text) continue;
+
+                for (VisualElement at = label; at != null; at = at.parent)
+                    if (at.resolvedStyle.display == DisplayStyle.None) return false;
+
+                return true;
+            }
+
+            return false;
         }
     }
 }

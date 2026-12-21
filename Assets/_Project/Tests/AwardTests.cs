@@ -142,5 +142,29 @@ namespace WoodWorkshop.Tests
 
             Assert.AreEqual(2, Scores.Of(_company, Scores.Rooms), "Ein Paar Schuhe ist kein Raum");
         }
+
+        [Test]
+        public void EinAlterSpielstandSagtSeineErfolgeNichtAuf()
+        {
+            _company.DowelsMade = 600;
+            _company.DowelsSold = 3;
+            _company.TreesFelled = 2;
+
+            // Ein Spielstand von vor den Erfolgen: die Zahlen stehen drin, die Liste ist leer.
+            var data = SaveMapper.ToSave(_company);
+            data.Awards.Clear();
+
+            var back = SaveMapper.FromSave(data, _content);
+
+            Assert.IsTrue(back.Awards.Has("dowels_500"), "Was erreicht ist, wird nicht nachgetragen");
+            Assert.IsTrue(back.Awards.Has("first_sale"));
+            Assert.IsNull(back.Awards.Take(), "Der Spielstand liest beim Laden seine Erfolge vor");
+
+            back.TreesFelled = 200;
+            back.Awards.Watch(back, _content);
+
+            Assert.AreEqual("trees_200", back.Awards.Take(),
+                            "Nach dem Laden faellt kein Erfolg mehr auf");
+        }
     }
 }

@@ -466,6 +466,10 @@ namespace WoodWorkshop.Core.Saves
                 company.Crew.Replace(members);
             }
 
+            // What this workshop had already reached before anybody counted it. Quietly, or a
+            // save from an older version would read its whole life out on the way in.
+            company.Awards.Settle(company, content);
+
             return company;
         }
     }
