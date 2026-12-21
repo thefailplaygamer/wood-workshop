@@ -13,10 +13,14 @@ Steam-Lobbycode oder direkt über Adresse und Port.
 
 ## Stand
 
-Frühe Entwicklung. Die Kette von Hand läuft: Baum fällen, Stamm am Sägebock ablängen, an der
-Werkbank Rohlinge sägen, an der Drechselbank einen Dübel drehen, am Stand verkaufen, im Katalog
-Werkzeug kaufen. Dazu Simulationskern, Spielstand mit Migration, Debug-Konsole und Tests, die
-ohne Unity laufen.
+Frühe Entwicklung, aber spielbar. Die Kette von Hand läuft: Baum fällen, Stamm am Sägebock
+ablängen, an der Werkbank Rohlinge sägen, an der Drechselbank einen Dübel drehen, am Stand
+verkaufen, im Katalog Werkzeug kaufen.
+
+Darüber liegt der Rest der Werkstatt: Maschinen in vier Stufen von Hand bis Vollautomatik, jede
+einzeln aufrüstbar, Förderbänder, die man in der Welt zieht, Lehrlinge, die zu Fuß nachlegen,
+Aufträge, die Rampe, Strom und sechs Räume samt Hof, in denen das alles steht. Dazu
+Simulationskern, Spielstand mit Migration, Debug-Konsole und Tests, die ohne Unity laufen.
 
 Im Katalog steht als früher Kauf eine zweite Drechselbank. Sie ist keine Zahl, sondern eine
 Maschine: nach dem Kauf steht sie an der Westwand und zwei Leute drechseln nebeneinander.
@@ -80,7 +84,7 @@ der Hand. Ohne Axt fällst du mit der Faust, und das dauert.
 
 ## Zu mehreren
 
-Noch ohne Menü, über die Konsole mit F3:
+Hosten und Beitreten stehen im Menü. In der Konsole mit F3 geht dasselbe und etwas mehr:
 
 ```
 net host                  Werkstatt aufmachen, zeigt Adresse und Code
