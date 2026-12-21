@@ -1,0 +1,43 @@
+[
+  { "Id": "first_dowel",     "Name": "The first dowel",       "Need": "dowels",     "Amount": 1,      "Note": "One piece of wood, turned round" },
+  { "Id": "dowels_500",      "Name": "Five hundred dowels",   "Need": "dowels",     "Amount": 500,    "Note": "A shelf full, and the day is not over" },
+  { "Id": "dowels_10000",    "Name": "Ten thousand dowels",   "Need": "dowels",     "Amount": 10000,  "Note": "The hall has paid for itself" },
+  { "Id": "dowels_200000",   "Name": "The big number",        "Need": "dowels",     "Amount": 200000, "Note": "Two hundred thousand, and nobody counted along" },
+
+  { "Id": "hand_100",        "Name": "A hundred by hand",     "Need": "hand",       "Amount": 100,    "Note": "Every one of them off your own lathe" },
+  { "Id": "hand_2000",       "Name": "Two thousand by hand",  "Need": "hand",       "Amount": 2000,   "Note": "The machines stood there and watched" },
+
+  { "Id": "machine_5000",    "Name": "Five thousand without you", "Need": "machine", "Amount": 5000,  "Note": "The machines have earned their price" },
+  { "Id": "machine_100000",  "Name": "The works run themselves",  "Need": "machine", "Amount": 100000, "Note": "A hundred thousand while you were elsewhere" },
+
+  { "Id": "first_sale",      "Name": "The first sale",        "Need": "sold",       "Amount": 1,      "Note": "Somebody paid for your work" },
+  { "Id": "sold_2000",       "Name": "Two thousand sold",     "Need": "sold",       "Amount": 2000,   "Note": "The stand is never empty for long" },
+  { "Id": "sold_50000",      "Name": "Fifty thousand sold",   "Need": "sold",       "Amount": 50000,  "Note": "Half the valley builds with your dowels" },
+
+  { "Id": "orders_1",        "Name": "The first order out",   "Need": "orders",     "Amount": 1,      "Note": "Packed, loaded, gone" },
+  { "Id": "orders_50",       "Name": "Fifty orders",          "Need": "orders",     "Amount": 50,     "Note": "The ramp knows the way by now" },
+  { "Id": "orders_300",      "Name": "Three hundred orders",  "Need": "orders",     "Amount": 300,    "Note": "A name that people call back" },
+
+  { "Id": "trees_1",         "Name": "The first tree",        "Need": "trees",      "Amount": 1,      "Note": "One swing at a time" },
+  { "Id": "trees_200",       "Name": "Two hundred trees",     "Need": "trees",      "Amount": 200,    "Note": "The slope is getting thin up there" },
+
+  { "Id": "earned_2000",     "Name": "Two thousand euro",     "Need": "earned",     "Amount": 200000, "Note": "Everything the firm has ever taken in" },
+  { "Id": "earned_50000",    "Name": "Fifty thousand euro",   "Need": "earned",     "Amount": 5000000, "Note": "A workshop that carries itself" },
+
+  { "Id": "machines_5",      "Name": "Five machines",         "Need": "machines",   "Amount": 5,      "Note": "The garage is getting full" },
+  { "Id": "machines_20",     "Name": "Twenty machines",       "Need": "machines",   "Amount": 20,     "Note": "Somebody has to oil all of them" },
+
+  { "Id": "belts_1",         "Name": "The first belt",        "Need": "belts",      "Amount": 1,      "Note": "Wood that walks by itself" },
+  { "Id": "belts_120",       "Name": "A hundred and twenty sections", "Need": "belts", "Amount": 120, "Note": "No piece gets carried twice" },
+
+  { "Id": "rooms_5",         "Name": "Every room",            "Need": "rooms",      "Amount": 5,      "Note": "Annex, barn and three halls" },
+  { "Id": "crew_3",          "Name": "Three apprentices",     "Need": "crew",       "Amount": 3,      "Note": "Somebody else sweeps up" },
+  { "Id": "fame_30",         "Name": "Known in the valley",   "Need": "reputation", "Amount": 30,     "Note": "Thirty points of a good name" },
+
+  { "Id": "hours_1",         "Name": "An hour in the workshop", "Need": "ticks",    "Amount": 36000,  "Note": "The dust has settled on you" },
+  { "Id": "hours_5",         "Name": "Five hours in the workshop", "Need": "ticks", "Amount": 180000, "Note": "Long enough to call it a trade" },
+
+  { "Id": "lamps_6",         "Name": "Six lamps",             "Need": "lamps",      "Amount": 6,      "Note": "No dark corner left to work in" },
+  { "Id": "roofs_1",         "Name": "A roof in the yard",    "Need": "roofs",      "Amount": 1,      "Note": "Rain is somebody else's problem" },
+  { "Id": "spoiled_200",     "Name": "Two hundred ruined",    "Need": "spoiled",    "Amount": 200,    "Note": "Firewood is a product too" }
+]

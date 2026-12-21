@@ -383,6 +383,29 @@ namespace WoodWorkshop.Core.Content
     /// A lamp the firm can put up where it works. The reach is what the floor gets, not what
     /// the bulb throws: a lamp that lights a wall is no use to anybody standing at a machine.
     /// </summary>
+    /// <summary>
+    /// One thing a workshop can have achieved. A number it has to reach and a name for having
+    /// reached it. Nothing is locked behind one, and nothing is lost when the number falls
+    /// again: an award says what happened once.
+    /// </summary>
+    public sealed class AwardDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>Which of the numbers in <see cref="Progress.Scores"/> this one watches.</summary>
+        public string Need;
+
+        /// <summary>How far that number has to get. Money in cents, time in ticks.</summary>
+        public long Amount;
+
+        /// <summary>One short line, shown under the name.</summary>
+        public string Note;
+
+        public string Display => Lang.Of("award." + Id, Name);
+        public string Says => Lang.Of("award." + Id + ".note", Note);
+    }
+
     public sealed class LampDef
     {
         public string Id;

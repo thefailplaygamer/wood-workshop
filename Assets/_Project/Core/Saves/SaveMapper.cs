@@ -14,10 +14,14 @@ namespace WoodWorkshop.Core.Saves
                 Tick = company.Clock.Tick,
                 Cheated = company.Cheated,
                 DowelsMade = company.DowelsMade,
+                HandMade = company.HandMade,
                 DowelsSold = company.DowelsSold,
                 TreesFelled = company.TreesFelled,
                 Accidents = company.Accidents
             };
+
+            foreach (var got in company.Awards.All)
+                data.Awards.Add(new SavedAward { Id = got.Key, Tick = got.Value });
 
             foreach (var id in company.UnlockedUpgrades) data.UnlockedUpgrades.Add(id);
             foreach (var id in company.UnlockedWoods) data.UnlockedWoods.Add(id);
@@ -308,10 +312,21 @@ namespace WoodWorkshop.Core.Saves
                 CompanyName = data.CompanyName,
                 Cheated = data.Cheated,
                 DowelsMade = data.DowelsMade,
+                HandMade = data.HandMade,
                 DowelsSold = data.DowelsSold,
                 TreesFelled = data.TreesFelled,
                 Accidents = data.Accidents
             };
+
+            company.Awards.Clear();
+            if (data.Awards != null)
+            {
+                for (int i = 0; i < data.Awards.Count; i++)
+                {
+                    var got = data.Awards[i];
+                    if (got != null) company.Awards.Adopt(got.Id, got.Tick);
+                }
+            }
 
             company.Clock.ResetTo(data.Tick);
             company.UnlockedUpgrades.Clear();

@@ -200,6 +200,9 @@ namespace WoodWorkshop.Core
         /// the company, because what has been done once stays done.
         /// </summary>
         public readonly FirstDay Guide = new FirstDay();
+
+        /// <summary>What the workshop has achieved. Earned once, never lost.</summary>
+        public readonly Progress.Awards Awards = new Progress.Awards();
         public SimClock Clock = new SimClock();
 
         /// <summary>Everybody who works here, each with their own pack.</summary>
@@ -221,8 +224,14 @@ namespace WoodWorkshop.Core
         public readonly Tally Output = new Tally();
 
         public long DowelsMade;
+
+        /// <summary>How many of those somebody turned themselves. The rest came off a machine.</summary>
+        public long HandMade;
+
         public long DowelsSold;
         public long TreesFelled;
+
+        /// <summary>Pieces spoiled on the way to a machine, counted since the firm began.</summary>
         public long Accidents;
         /// <summary>Marks a save that was touched by the debug console. Never cleared again.</summary>
         public bool Cheated;
@@ -262,6 +271,7 @@ namespace WoodWorkshop.Core
 
             Output.Made(Clock.Seconds, count, byHand);
             DowelsMade += count;
+            if (byHand) HandMade += count;
         }
 
         /// <summary>How much weight the player manages, with the handcart counted in.</summary>

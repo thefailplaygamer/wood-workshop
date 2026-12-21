@@ -20,7 +20,7 @@ Der Host ist autoritativ. Clients senden Absichten, nie Ergebnisse.
 Maschinen, Förderbänder und Gegenstände sind Daten in Arrays. Keine NetworkObjects, keine
 MonoBehaviours mit eigenem `Update`.
 
-Steam ist optional. Außerhalb von `SteamTransport` und der Erfolgs-Anbindung kennt kein Code
+Steam ist optional und wird nicht verkauft. Außerhalb von `SteamTransport` kennt kein Code
 Steam-Typen. Das Spiel muss ohne laufenden Steam-Client starten, spielen und speichern.
 
 Zahlen, Rezepte, Preise und Freischaltungen liegen als JSON in `StreamingAssets/content/`,

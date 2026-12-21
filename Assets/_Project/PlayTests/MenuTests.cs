@@ -2,6 +2,7 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Game;
@@ -175,6 +176,45 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual("Jonas", Settings.CleanName(" Jonas "));
             Assert.AreEqual(16, Settings.CleanName(new string('a', 40)).Length,
                             "Ein Namensschild ist nicht beliebig breit");
+        }
+
+        /// <summary>
+        /// The book. It has to show the numbers and every award, earned or not, or the page is
+        /// a heading with nothing under it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DasBuchZeigtZahlenUndErfolge()
+        {
+            GameFlow.Begin();
+            yield return null;
+
+            var runtime = GameRuntime.Instance;
+            Assert.IsNotNull(runtime, "Kein GameRuntime");
+            Assert.IsNotNull(runtime.Company, "Keine Firma");
+
+            runtime.Company.DowelsMade = 1;
+            runtime.Company.Awards.Watch(runtime.Company, runtime.Content);
+            Assert.IsTrue(runtime.Company.Awards.Has("first_dowel"), "Der erste Duebel zaehlt nicht");
+
+            Menu.Show(MenuSheet.Page.Book);
+            yield return null;
+
+            var words = new System.Collections.Generic.List<string>();
+
+            foreach (var label in Menu.Root.Query<Label>().ToList())
+                if (!string.IsNullOrEmpty(label.text)) words.Add(label.text);
+
+            string all = string.Join(" | ", words);
+
+            Assert.IsTrue(all.Contains(Lang.T("book.numbers")), "Die Zahlen fehlen: " + all);
+            Assert.IsTrue(all.Contains(Lang.T("score.dowels")), "Die Duebel fehlen");
+            Assert.IsTrue(all.Contains(Lang.T("award.first_dowel")), "Der Erfolg steht nicht im Buch");
+            Assert.IsTrue(all.Contains(Lang.T("award.dowels_500")),
+                          "Ein Erfolg, der noch aussteht, fehlt ganz");
+            Assert.IsTrue(all.Contains(Lang.T("book.earned")), "Nichts ist als geschafft markiert");
+
+            Menu.Show(MenuSheet.Page.None);
+            yield return null;
         }
     }
 }

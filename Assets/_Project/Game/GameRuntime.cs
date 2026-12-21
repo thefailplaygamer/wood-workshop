@@ -116,6 +116,7 @@ namespace WoodWorkshop.Game
             Company.Market.Refresh(Company.Clock);
 
             Company.Guide.Watch(Company);
+            Company.Awards.Watch(Company, Content);
         }
 
         /// <summary>Which languages lie in the content folder.</summary>

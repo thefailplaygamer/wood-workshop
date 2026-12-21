@@ -78,6 +78,7 @@ namespace WoodWorkshop.UI
             var page = Card(Lang.T("menu.pause"), Lang.T("menu.pause.note"), 420f, out body);
 
             Wide(body, Lang.T("menu.back.game"), Hide, true);
+            Wide(body, Lang.T("menu.book"), () => Show(Page.Book));
             Wide(body, Lang.T("menu.options"), () => Show(Page.Options));
             _pauseCrew = Wide(body, Lang.T("menu.host"), Crew);
             Wide(body, Lang.T("menu.mainmenu"), ToTitle);
@@ -701,6 +702,130 @@ namespace WoodWorkshop.UI
             bool online = net != null && NetGame.Online;
             Bits.Only(_joinStatus, online);
             if (online) Bits.Say(_joinStatus, net.Status());
+        }
+
+        VisualElement _bookList;
+
+        /// <summary>
+        /// The book: what the workshop has done, in numbers, and what it has achieved. Both on
+        /// one page, because an award without the number behind it is a riddle and a number
+        /// without an award is a column of digits.
+        /// </summary>
+        VisualElement Book()
+        {
+            VisualElement body;
+            var page = Card(Lang.T("menu.book"), Lang.T("menu.book.note"), 620f, out body);
+
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.style.maxHeight = 520f;
+            _bookList = scroll.contentContainer;
+            body.Add(scroll);
+
+            var foot = Foot(page);
+            foot.Add(Bits.Grow());
+            foot.Add(Bits.Knob(Lang.T("ui.back"), () => Show(Page.Pause)));
+
+            return page;
+        }
+
+        void FillBook()
+        {
+            if (_bookList == null) return;
+
+            _bookList.Clear();
+
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || runtime.Company == null) return;
+
+            var company = runtime.Company;
+            var awards = runtime.Content != null ? runtime.Content.Awards : null;
+
+            int got = company.Awards.Count;
+            int all = awards != null ? awards.Count : 0;
+
+            Group(_bookList, Lang.T("book.numbers"));
+
+            var names = Core.Progress.Scores.All;
+            for (int i = 0; i < names.Length; i++)
+                Line(_bookList, Lang.T("score." + names[i]),
+                     Figure(company, names[i]));
+
+            Group(_bookList, Lang.T("book.awards", got, all));
+
+            for (int i = 0; awards != null && i < awards.Count; i++)
+            {
+                var def = awards[i];
+                if (def == null) continue;
+
+                bool earned = company.Awards.Has(def.Id);
+
+                var row = Bits.Row("line");
+                if (earned) row.AddToClassList("line--lit");
+
+                var words = Bits.Box();
+                words.style.flexGrow = 1f;
+                words.Add(Bits.Text(def.Display, earned ? "t--accent" : null));
+                words.Add(Bits.Dim(def.Says));
+                row.Add(words);
+
+                row.Add(Bits.Dim(earned
+                    ? Lang.T("book.earned")
+                    : Lang.T("book.towards", Count(Core.Progress.Scores.Of(company, def.Need)),
+                             Count(def.Amount))));
+
+                _bookList.Add(row);
+            }
+        }
+
+        /// <summary>One line of the book: what it is on the left, how much of it on the right.</summary>
+        static void Line(VisualElement into, string label, string value)
+        {
+            var row = Bits.Row();
+            row.Add(Bits.Text(label));
+            row.Add(Bits.Grow());
+            row.Add(Bits.Dim(value));
+            into.Add(row);
+        }
+
+        /// <summary>
+        /// One number, written the way it is meant: money as money, the clock as hours, and
+        /// everything else as a count.
+        /// </summary>
+        static string Figure(CompanyState company, string name)
+        {
+            long value = Core.Progress.Scores.Of(company, name);
+
+            if (Core.Progress.Scores.IsMoney(name))
+                return new Core.Economy.Money(value).ToString();
+
+            if (name == Core.Progress.Scores.Ticks)
+            {
+                long minutes = value / (10 * 60);
+                return Lang.T("book.time", minutes / 60, minutes % 60);
+            }
+
+            return Count(value);
+        }
+
+        /// <summary>
+        /// A count with a dot every three digits, built by hand like the money, so no culture
+        /// setting can turn a hundred thousand dowels into something else.
+        /// </summary>
+        static string Count(long value)
+        {
+            string digits = System.Math.Abs(value)
+                .ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+            var sb = new System.Text.StringBuilder();
+            if (value < 0) sb.Append('-');
+
+            for (int i = 0; i < digits.Length; i++)
+            {
+                if (i > 0 && (digits.Length - i) % 3 == 0) sb.Append('.');
+                sb.Append(digits[i]);
+            }
+
+            return sb.ToString();
         }
 
         Label _freshText;

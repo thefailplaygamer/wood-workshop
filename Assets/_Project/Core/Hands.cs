@@ -375,6 +375,7 @@ namespace WoodWorkshop.Core
                         if (machine.Dark) care *= content.Dark.Mistake;
 
                         int spoiled = Spoil(def, hand, take, care);
+                        company.Accidents += spoiled;
 
                         hand.Load = key;
                         hand.Carried = take - spoiled;

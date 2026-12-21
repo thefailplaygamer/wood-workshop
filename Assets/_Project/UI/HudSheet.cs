@@ -60,6 +60,7 @@ namespace WoodWorkshop.UI
             var left = Bits.Box("hud-left");
             left.Add(Dash());
             left.Add(Guide());
+            left.Add(Won());
             sheet.Add(left);
             sheet.Add(Crewed());
             sheet.Add(Middle());
@@ -122,6 +123,62 @@ namespace WoodWorkshop.UI
             row.Add(tail);
 
             return row;
+        }
+
+        VisualElement _award;
+        Label _awardName, _awardNote;
+        string _awardShown;
+        float _awardAt;
+
+        /// <summary>How long one award stands in the picture, in seconds.</summary>
+        const float AwardHolds = 5f;
+
+        /// <summary>
+        /// What the workshop just managed. One at a time and only for a moment: an award is
+        /// news and not a thing to read later, the book has them all.
+        /// </summary>
+        VisualElement Won()
+        {
+            _award = Bits.Box("dash");
+            _award.Add(Bits.Dim(Lang.T("hud.award")));
+
+            _awardName = Bits.Text("", "t--accent");
+            _awardName.style.maxWidth = 300f;
+            _award.Add(_awardName);
+
+            _awardNote = Bits.Dim();
+            _awardNote.style.maxWidth = 300f;
+            _award.Add(_awardNote);
+
+            return _award;
+        }
+
+        void Winning(CompanyState company)
+        {
+            var runtime = GameRuntime.Instance;
+            bool over = _awardShown == null || Time.time - _awardAt >= AwardHolds;
+
+            if (company != null && over)
+            {
+                string next = company.Awards.Take();
+                var def = next != null && runtime != null && runtime.Content != null
+                          ? runtime.Content.Award(next) : null;
+
+                if (def != null)
+                {
+                    _awardShown = def.Id;
+                    _awardAt = Time.time;
+
+                    Bits.Say(_awardName, def.Display);
+                    Bits.Say(_awardNote, def.Says);
+
+                    var ear = Bootstrap.Player;
+                    Sounds.Play(Sounds.Tap, ear != null ? ear.transform.position : Vector3.zero,
+                                0.7f, 1.4f);
+                }
+            }
+
+            Bits.Only(_award, _awardShown != null && Time.time - _awardAt < AwardHolds);
         }
 
         /// <summary>The first day, one line at a time, with a dot per step.</summary>
@@ -233,6 +290,7 @@ namespace WoodWorkshop.UI
             Numbers(runtime, company);
             Crewed(company);
             Guided(company);
+            Winning(company);
 
             bool free = Lathe.Active == null && Shop.Open == null && Crate.Open == null
                         && SalesStand.Open == null;

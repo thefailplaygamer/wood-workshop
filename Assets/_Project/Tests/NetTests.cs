@@ -384,6 +384,37 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// The awards belong to the firm, so a guest reads the same list. Only what fell while
+        /// they were in the room gets a line, or joining a grown workshop would be one long
+        /// parade of old news.
+        /// </summary>
+        [Test]
+        public void DieErfolgeKommenBeimGastAn()
+        {
+            var company = _host.Company;
+            company.Clock.ResetTo(500);
+            company.HandMade = 42;
+            company.Awards.Adopt("first_dowel", 10);
+
+            var writer = new NetWriter();
+            WorldState.Write(company, writer);
+            WorldState.Read(_guest.Company, new NetReader(writer.ToArray()));
+
+            var copy = _guest.Company;
+            Assert.IsTrue(copy.Awards.Has("first_dowel"), "Der Erfolg ist unterwegs geblieben");
+            Assert.AreEqual(42, copy.HandMade, "Die Handarbeit ist unterwegs geblieben");
+            Assert.IsNull(copy.Awards.Take(), "Beim Beitritt rauscht die ganze Liste durch");
+
+            company.Awards.Adopt("trees_1", 495);
+
+            var again = new NetWriter();
+            WorldState.Write(company, again);
+            WorldState.Read(copy, new NetReader(again.ToArray()));
+
+            Assert.AreEqual("trees_1", copy.Awards.Take(), "Der frische Erfolg kommt beim Gast nicht an");
+        }
+
+        /// <summary>
         /// The same lobby over a real socket. Everything else here runs on a loopback queue, so
         /// without this nothing would prove that two computers ever talk.
         /// </summary>

@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 21;
+        public const int CurrentSchemaVersion = 22;
 
         public static void Save(string path, SaveData data)
         {
@@ -404,6 +404,17 @@ namespace WoodWorkshop.Core.Saves
                 21, root =>
                 {
                     root["Lamps"] = new JArray();
+                }
+            },
+
+            // Version 22 keeps the awards and counts the dowels somebody turned themselves. An
+            // old save has neither, and what it already made counts as machine work: guessing
+            // the other way round would hand out awards nobody earned.
+            {
+                22, root =>
+                {
+                    root["Awards"] = new JArray();
+                    root["HandMade"] = 0;
                 }
             },
 

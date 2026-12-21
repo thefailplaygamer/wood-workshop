@@ -104,6 +104,20 @@ namespace WoodWorkshop.Core.Content
                     result.Error("looks.json", p.Id + ": unbekannter Hut " + look.Hat);
             }
 
+            for (int i = 0; i < db.Awards.Count; i++)
+            {
+                var a = db.Awards[i];
+
+                if (!Progress.Scores.Known(a.Need))
+                {
+                    result.Error("awards.json", a.Id + ": unbekannte Zahl " + a.Need);
+                    continue;
+                }
+
+                if (a.Amount <= 0)
+                    result.Error("awards.json", a.Id + ": " + a.Need + " ohne Ziel");
+            }
+
             foreach (var pair in db.Upgrades)
             {
                 var u = pair.Value;

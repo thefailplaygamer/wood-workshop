@@ -15,6 +15,13 @@ namespace WoodWorkshop.Core.Content
         readonly Dictionary<string, CanopyDef> _canopies = new Dictionary<string, CanopyDef>();
         readonly Dictionary<string, LookDef> _presets = new Dictionary<string, LookDef>();
         readonly Dictionary<string, LampDef> _lamps = new Dictionary<string, LampDef>();
+        readonly Dictionary<string, AwardDef> _awards = new Dictionary<string, AwardDef>();
+
+        /// <summary>
+        /// The awards in the order they stand in the file, because that is the order the book
+        /// shows them in and a list that sorts itself would put the first dowel at the end.
+        /// </summary>
+        readonly List<AwardDef> _inOrder = new List<AwardDef>();
         DarkDef _dark;
         OutsideDef _outside;
         readonly Dictionary<string, BeltDef> _belts = new Dictionary<string, BeltDef>();
@@ -37,6 +44,7 @@ namespace WoodWorkshop.Core.Content
         public IReadOnlyDictionary<string, CanopyDef> Canopies => _canopies;
         public IReadOnlyDictionary<string, LookDef> Presets => _presets;
         public IReadOnlyDictionary<string, LampDef> Lamps => _lamps;
+        public IReadOnlyList<AwardDef> Awards => _inOrder;
         public IReadOnlyDictionary<string, BeltDef> Belts => _belts;
         public IReadOnlyDictionary<string, SectorDef> Sectors => _sectors;
         public IReadOnlyDictionary<string, OrderDef> OrderKinds => _orderKinds;
@@ -80,6 +88,16 @@ namespace WoodWorkshop.Core.Content
         public void Add(LookDef d) { _presets[d.Id] = d; }
         public void Add(LampDef d) { _lamps[d.Id] = d; }
 
+        public void Add(AwardDef d)
+        {
+            if (d == null || string.IsNullOrEmpty(d.Id)) return;
+
+            if (!_awards.ContainsKey(d.Id)) _inOrder.Add(d);
+            else _inOrder[_inOrder.FindIndex(one => one.Id == d.Id)] = d;
+
+            _awards[d.Id] = d;
+        }
+
         /// <summary>Only the one entry. A second rule about the dark would be two answers.</summary>
         public void Add(DarkDef d) { if (d != null && d.Id == "dark") _dark = d; }
         public void Add(BeltDef d) { _belts[d.Id] = d; }
@@ -104,6 +122,7 @@ namespace WoodWorkshop.Core.Content
         public CosmeticDef Cosmetic(string id) { CosmeticDef d; return id != null && _cosmetics.TryGetValue(id, out d) ? d : null; }
         public LookDef Preset(string id) { LookDef d; return id != null && _presets.TryGetValue(id, out d) ? d : null; }
         public LampDef Lamp(string id) { LampDef d; return id != null && _lamps.TryGetValue(id, out d) ? d : null; }
+        public AwardDef Award(string id) { AwardDef d; return id != null && _awards.TryGetValue(id, out d) ? d : null; }
 
         /// <summary>
         /// What the dark costs. Never null, the same as the open air, so a test without content

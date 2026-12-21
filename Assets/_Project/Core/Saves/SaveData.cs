@@ -110,6 +110,13 @@ namespace WoodWorkshop.Core.Saves
     }
 
     /// <summary>A lamp standing where somebody works. Version 21.</summary>
+    /// <summary>One award and the tick the workshop earned it on.</summary>
+    public sealed class SavedAward
+    {
+        public string Id;
+        public long Tick;
+    }
+
     public sealed class SavedLamp
     {
         public string Kind;
@@ -194,9 +201,13 @@ namespace WoodWorkshop.Core.Saves
         public long WrittenAt;
 
         public long DowelsMade;
+        public long HandMade;
         public long DowelsSold;
         public long TreesFelled;
         public long Accidents;
+
+        /// <summary>What the workshop has achieved, each with the tick it happened on.</summary>
+        public List<SavedAward> Awards = new List<SavedAward>();
 
         public List<string> UnlockedUpgrades = new List<string>();
         public List<string> UnlockedWoods = new List<string>();

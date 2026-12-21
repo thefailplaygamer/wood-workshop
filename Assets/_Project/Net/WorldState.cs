@@ -18,6 +18,7 @@ namespace WoodWorkshop.Net
             writer.Long(company.Wallet.Balance.Cents);
             writer.Long(company.Clock.Tick);
             writer.Long(company.DowelsMade);
+            writer.Long(company.HandMade);
             writer.Long(company.DowelsSold);
             writer.Long(company.TreesFelled);
 
@@ -39,6 +40,7 @@ namespace WoodWorkshop.Net
 
             WriteForest(company, writer);
             WriteYard(company, writer);
+            WriteAwards(company, writer);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -60,6 +62,7 @@ namespace WoodWorkshop.Net
             company.Wallet.SetBalance(new Money(reader.Long()));
             company.Clock.ResetTo(reader.Long());
             company.DowelsMade = reader.Long();
+            company.HandMade = reader.Long();
             company.DowelsSold = reader.Long();
             company.TreesFelled = reader.Long();
 
@@ -88,6 +91,7 @@ namespace WoodWorkshop.Net
 
             ReadForest(company, reader);
             ReadYard(company, reader);
+            ReadAwards(company, reader);
 
             int count = reader.Byte();
             var members = new List<CrewMember>();
@@ -434,6 +438,49 @@ namespace WoodWorkshop.Net
         }
 
         static bool Apart(float a, float b) => System.Math.Abs(a - b) > 0.01f;
+
+        /// <summary>
+        /// What the workshop has achieved. It belongs to the firm, so everybody in it sees the
+        /// same list, and whoever is in the room when one falls reads the same line.
+        /// </summary>
+        static void WriteAwards(CompanyState company, NetWriter writer)
+        {
+            var awards = company.Awards;
+            int count = awards.Count < 255 ? awards.Count : 255;
+
+            writer.Byte((byte)count);
+
+            int at = 0;
+            foreach (var got in awards.All)
+            {
+                if (at >= count) break;
+                at++;
+
+                writer.Text(got.Key);
+                writer.Long(got.Value);
+            }
+        }
+
+        static void ReadAwards(CompanyState company, NetReader reader)
+        {
+            int count = reader.Byte();
+
+            var ids = new List<string>();
+            var ticks = new List<long>();
+
+            for (int i = 0; i < count; i++)
+            {
+                ids.Add(reader.Text());
+                ticks.Add(reader.Long());
+            }
+
+            // Awards are never lost, so a shorter list than our own can only come from the
+            // console. Then the guest starts over with it as well.
+            if (company.Awards.Count > ids.Count) company.Awards.Clear();
+
+            for (int i = 0; i < ids.Count; i++)
+                company.Awards.Arrive(ids[i], ticks[i], company.Clock.Tick);
+        }
 
         static void WriteForest(CompanyState company, NetWriter writer)
         {

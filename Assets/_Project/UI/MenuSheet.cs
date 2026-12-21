@@ -17,7 +17,7 @@ namespace WoodWorkshop.UI
     /// </summary>
     public sealed partial class MenuSheet : Sheet
     {
-        public enum Page { None, Title, Pause, Options, Keys, Looks, Host, Join, Fresh, Slots }
+        public enum Page { None, Title, Pause, Options, Keys, Looks, Book, Host, Join, Fresh, Slots }
 
         public static MenuSheet Instance { get; private set; }
 
@@ -79,6 +79,7 @@ namespace WoodWorkshop.UI
                 case "einstellungen": Show(Page.Options); return true;
                 case "tasten": Show(Page.Keys); return true;
                 case "aussehen": Show(Page.Looks); return true;
+                case "buch": Show(Page.Book); return true;
                 case "hosten": Show(Page.Host); return true;
                 case "anheuern": Show(Page.Join); return true;
                 case "neu": Show(Page.Fresh); return true;
@@ -199,6 +200,7 @@ namespace WoodWorkshop.UI
             _pages[Page.Options] = Options();
             _pages[Page.Keys] = Binding();
             _pages[Page.Looks] = Looks();
+            _pages[Page.Book] = Book();
             _pages[Page.Host] = Host();
             _pages[Page.Join] = Join();
             _pages[Page.Fresh] = Fresh();
@@ -226,6 +228,7 @@ namespace WoodWorkshop.UI
             if (Where == Page.Keys) FillKeys();
             if (Where == Page.Looks) FillLooks();
             if (Where == Page.Options) FillOptions();
+            if (Where == Page.Book) FillBook();
         }
 
         protected override void Paint()

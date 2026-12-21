@@ -1070,6 +1070,78 @@ namespace WoodWorkshop.Dev
                               lit.Z.ToString("0.0"));
             });
 
+            CommandRegistry.Add("erfolge", "erfolge [liste|zahlen|alles|<kennung>|weg]",
+                                "Zeigt die Erfolge und die Zahlen dahinter, haengt einen an oder raeumt alle weg",
+                                (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                if (runtime == null || runtime.Company == null) return;
+
+                var company = runtime.Company;
+                var awards = runtime.Content != null ? runtime.Content.Awards : null;
+
+                string what = args.Length > 0 ? args[0].ToLowerInvariant() : "liste";
+
+                if (what == "zahlen")
+                {
+                    var names = Core.Progress.Scores.All;
+
+                    for (int i = 0; i < names.Length; i++)
+                        console.Print("  " + names[i] + ": " +
+                                      Core.Progress.Scores.Of(company, names[i]));
+
+                    return;
+                }
+
+                if (what == "liste")
+                {
+                    console.Print("Erfolge: " + company.Awards.Count + " von " +
+                                  (awards != null ? awards.Count : 0));
+
+                    for (int i = 0; awards != null && i < awards.Count; i++)
+                    {
+                        var def = awards[i];
+                        if (def == null) continue;
+
+                        console.Print("  " + (company.Awards.Has(def.Id) ? "x " : "  ") + def.Id +
+                                      "  " + Core.Progress.Scores.Of(company, def.Need) + " / " +
+                                      def.Amount + " " + def.Need);
+                    }
+
+                    console.Print("Zu haben: zahlen, alles, weg, <kennung>");
+                    return;
+                }
+
+                if (what == "weg")
+                {
+                    company.Awards.Clear();
+                    company.Cheated = true;
+                    console.Print("Alle Erfolge weggeraeumt");
+                    return;
+                }
+
+                if (what == "alles")
+                {
+                    for (int i = 0; awards != null && i < awards.Count; i++)
+                        if (awards[i] != null) company.Awards.Adopt(awards[i].Id, company.Clock.Tick);
+
+                    company.Cheated = true;
+                    console.Print("Alle Erfolge angehaengt");
+                    return;
+                }
+
+                var one = runtime.Content != null ? runtime.Content.Award(args[0]) : null;
+                if (one == null)
+                {
+                    console.Print("So einen Erfolg gibt es nicht");
+                    return;
+                }
+
+                company.Awards.Adopt(one.Id, company.Clock.Tick);
+                company.Cheated = true;
+                console.Print(one.Id + " angehaengt");
+            });
+
             CommandRegistry.Add("wege", "wege [hier|kiste|<x> <z>]",
                                 "Sagt, ob der Platz begehbar ist, und laeuft einen Weg zur Probe ab",
                                 (args, console) =>

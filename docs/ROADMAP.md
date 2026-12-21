@@ -366,11 +366,24 @@ vor, weil jeder Satz, der später dazukommt, sonst zweimal geschrieben werden m�
 
 Dauer: Monate.
 
-## M8 Richtung Steam
+## M8 Fertig werden
 
-Halle II, Zwischenboden, Endgame-Inhalte, Erfolge, Statistiken. Store-Seite, eigene AppID,
-Trailer, Demo. Geschlossener Playtest, Balancing, öffentlicher Playtest. Mod-Ordner und
-Workshop, wenn das Spiel steht.
+Steht: das Buch. In der Pause liegt eine Seite mit allem, was die Werkstatt getan hat, und
+darunter dreißig Erfolge. Die Zahlen stehen unter Namen in `Scores`, und Buch wie Erfolg fragen
+dieselbe Stelle, damit eine Zahl an beiden Orten dasselbe heißt. Ein Erfolg fällt, sobald seine
+Zahl erreicht ist, und bleibt liegen, auch wenn die Zahl wieder sinkt: er sagt, was war. Er
+gehört der Firma und nicht der Person, reist im Weltzustand mit, und wer gerade im Raum ist,
+liest dieselbe Zeile. Ein Gast, der einer gewachsenen Werkstatt beitritt, liest die alten nicht
+nach. Die Erfolge liegen in `awards.json`, Spielstand Version 22.
+
+Kein Verkauf über Steam. Eine eigene AppID kostet einmalig hundert Dollar, eine Store-Seite
+kostet Arbeit und Geld obendrauf, und das ist nicht das Ziel. Das Spiel bleibt kostenlos, wird
+über GitHub verteilt und spielt über die öffentliche Test-App oder den direkten Beitritt. Die
+Erfolge liegen deshalb im Spielstand und nicht bei Valve, wo sie ohne eigene AppID gar nicht
+liegen könnten.
+
+Offen: Zwischenboden, Sägewerk-Annex, Inhalte für die Zeit nach der Vollautomatik, Balancing,
+Playtests mit Freunden, Mod-Ordner.
 
 Dauer: Monate.
 

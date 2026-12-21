@@ -43,8 +43,7 @@ ITransport
 
 Das Spiel startet und speichert ohne Steam. Steamworks wird erst initialisiert, wenn jemand eine
 Steam-Lobby öffnet oder betritt. Scheitert das, bleibt der Menüpunkt ausgegraut und alles andere
-funktioniert weiter. Kein Code außerhalb von `SteamTransport` und der Erfolgs-Anbindung darf
-Steam-Typen kennen.
+funktioniert weiter. Kein Code außerhalb von `SteamTransport` darf Steam-Typen kennen.
 
 Die wichtigste Entscheidung in diesem Dokument: Maschinen, Kisten, Förderbänder und Dübel sind
 keine NetworkObjects. Sie sind Daten in Arrays auf dem Host und gehen als komprimierte
@@ -258,11 +257,16 @@ Store-Eintrag. Jeder, der Steam installiert hat, kann mitspielen.
 Weil AppID 480 von vielen Testprojekten benutzt wird, filtert die Lobby-Suche über einen eigenen
 Metadaten-Schlüssel, sonst landet man in fremden Lobbys.
 
-Die eigene AppID über Steam Direct kostet einmalig hundert Dollar und wird erst in M8 gebraucht,
-wenn Store-Seite, Erfolge und Workshop dazukommen. Bis dahin entstehen keine Kosten. Wer gar
-kein Steam benutzen will, nimmt den direkten Beitritt über Adresse und Port.
+Eine eigene AppID über Steam Direct kostet einmalig hundert Dollar und ist nicht geplant. Das
+Spiel wird nicht verkauft, es läuft über die Test-App und wird über GitHub verteilt, also
+entstehen keine Kosten. Wer gar kein Steam benutzen will, nimmt den direkten Beitritt über
+Adresse und Port.
 
-Facepunch.Steamworks deckt Lobby, P2P, Freundesliste und später Erfolge und Cloud ab.
+Die Erfolge liegen deshalb im Spielstand und nicht bei Valve. Ohne eigene AppID gäbe es dort
+nichts, wohin sie gehen könnten, und ein Erfolg, der nur auf einem Rechner mit Steam zählt, wäre
+in einem Spiel, das ohne Steam läuft, die Hälfte wert.
+
+Facepunch.Steamworks deckt Lobby, P2P und Freundesliste ab.
 
 Der Transport dafür steht in `SteamTransport.cs` und ist der einzige Ort im Projekt mit
 Steam-Typen. Ohne das Symbol `WW_STEAM` kompiliert dieselbe Datei eine Fassung, die nur sagt,

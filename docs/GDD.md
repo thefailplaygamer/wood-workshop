@@ -588,6 +588,20 @@ Daneben bleibt der direkte Beitritt über Adresse und Port. Er ist für LAN, fü
 Spieler ohne laufendes Steam. Das Spiel startet, läuft und speichert ohne Steam, ein fehlender
 Client bedeutet nie mehr als eine ausgegraute Schaltfläche im Menü.
 
+## Das Buch
+
+In der Pause liegt ein Buch. Oben stehen die Zahlen der Werkstatt: gespielte Zeit, Dübel von
+Hand und von der Maschine, verkauft, geliefert, gefällt, eingenommen, verschnitten, dazu was an
+Maschinen, Bändern, Räumen, Lampen und Lehrlingen da ist. Darunter stehen dreißig Erfolge, jeder
+mit einer Zeile dazu und entweder als geschafft markiert oder mit dem Stand davor, damit sichtbar
+ist, wie weit es noch ist.
+
+Ein Erfolg verlangt nie, etwas auf eine bestimmte Art zu tun. Er zählt mit, was ohnehin passiert,
+und die Reihen gehen von Handarbeit bis Vollautomatik: der erste Dübel, hundert von Hand,
+fünftausend ohne dich, hunderttausend, während du woanders warst. Geschafft wird einmal und bleibt
+geschafft, auch wenn alle Maschinen wieder verkauft sind. Wenn einer fällt, steht er für ein paar
+Sekunden im Bild, danach nur noch im Buch.
+
 ## Was nicht ins Spiel kommt
 
 Kein PvP, kein Permadeath, keine Gegner, kein Hunger, Durst oder Schlaf, keine
