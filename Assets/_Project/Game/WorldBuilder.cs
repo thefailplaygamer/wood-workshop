@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using WoodWorkshop.Core;
 
@@ -16,6 +17,7 @@ namespace WoodWorkshop.Game
         {
             Random.InitState(1);
             _treeNumber = 0;
+            _bulbs.Clear();
 
             Ground(root);
             Mountains(root);
@@ -481,6 +483,8 @@ namespace WoodWorkshop.Game
                 lamp.transform.SetParent(root, false);
                 lamp.transform.localPosition = new Vector3(0f, h - 0.45f, z);
 
+                Bulb(lamp.transform);
+
                 var light = lamp.AddComponent<Light>();
                 light.type = LightType.Point;
                 light.color = new Color(1f, 0.94f, 0.82f);
@@ -886,6 +890,9 @@ namespace WoodWorkshop.Game
         public const string HallTwo = "hall_two";
         public const string HallThree = "hall_three";
 
+        /// <summary>The purchase that wires every room for light instead of one lamp each.</summary>
+        public const string HallLights = "hall_lights";
+
         /// <summary>
         /// The three purchases that turn grass into ground somebody can build on. Paving comes
         /// first because it is the yard itself, the other two are land next to it.
@@ -999,6 +1006,50 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// Every lamp built into the works. Light is a question the core asks about a spot, and
+        /// this list answers it: a lamp that is built counts, one that is taken down again
+        /// stops counting, and nothing else has to be kept in step.
+        /// </summary>
+        static readonly List<Transform> _bulbs = new List<Transform>();
+
+        static void Bulb(Transform lamp)
+        {
+            if (lamp != null) _bulbs.Add(lamp);
+        }
+
+        /// <summary>
+        /// Whether somebody can see what they are doing at this spot. Daylight counts, so the
+        /// yard never needs a lamp. Indoors it is the lamps: the ones the rooms were built with
+        /// and the ones the firm has put up, each with its own reach.
+        /// </summary>
+        public static bool Lamplit(float x, float z)
+        {
+            if (InTheOpen(x, z)) return true;
+
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || runtime.Company == null) return true;
+
+            if (runtime.Company.Lights.Lights(runtime.Content, x, z)) return true;
+
+            float reach = runtime.Content.Dark.Reach;
+            if (reach <= 0f) return true;
+
+            for (int i = 0; i < _bulbs.Count; i++)
+            {
+                var bulb = _bulbs[i];
+                if (bulb == null) continue;
+
+                var where = bulb.position;
+                float dx = where.x - x;
+                float dz = where.z - z;
+
+                if (dx * dx + dz * dz <= reach * reach) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Whether a spot has a roof over it: inside the works, or under a canopy out in the
         /// yard. Everything else is open sky, and a machine standing there pays for it.
         /// </summary>
@@ -1060,7 +1111,47 @@ namespace WoodWorkshop.Game
             if (runtime.Company.HasRamp && Named(root, "Ramp") == null)
                 Ramp(root);
 
+            if (runtime.Company.IsUnlocked(HallLights) && Named(root, "Hallenbeleuchtung") == null)
+                Wire(root, runtime);
+
             Roofs(root, runtime);
+            Lanterns(root, runtime);
+        }
+
+        /// <summary>
+        /// Light in every room at once, which is what the wiring is bought for. A lamp every
+        /// few metres under the ceiling, worked out from the same table the walls come from, so
+        /// a room that is added later gets its own when the works are fitted again.
+        /// </summary>
+        static void Wire(Transform root, GameRuntime runtime)
+        {
+            float reach = runtime.Content.Dark.Reach;
+            if (reach < 2f) reach = 2f;
+
+            var all = new GameObject("Hallenbeleuchtung").transform;
+            all.SetParent(root, false);
+
+            for (int i = 0; i < Places.Length; i++)
+            {
+                var place = Places[i];
+                if (place.Outside) continue;
+                if (!string.IsNullOrEmpty(place.Needs) && !runtime.Company.IsUnlocked(place.Needs)) continue;
+                if (!string.IsNullOrEmpty(place.Also) && !runtime.Company.IsUnlocked(place.Also)) continue;
+
+                var area = place.Area;
+
+                int across = Mathf.Max(1, Mathf.CeilToInt(area.z / reach));
+                int along = Mathf.Max(1, Mathf.CeilToInt(area.w / reach));
+
+                for (int a = 0; a < across; a++)
+                    for (int b = 0; b < along; b++)
+                    {
+                        float x = area.x - area.z / 2f + area.z * (a + 0.5f) / across;
+                        float z = area.y - area.w / 2f + area.w * (b + 0.5f) / along;
+
+                        Lamp(all, new Vector3(x, WallHeight - 0.45f, z));
+                    }
+            }
         }
 
         static int _roofsBuilt = -1;
@@ -1094,6 +1185,74 @@ namespace WoodWorkshop.Game
                 Core.Production.Canopies.Span(def, canopy.Yaw, out wide, out deep);
                 Awning(all, canopy, wide, deep);
             }
+        }
+
+        static int _lampsBuilt = -1;
+
+        /// <summary>
+        /// The lamps the firm has put up, all of them at once, the same way as the canopies:
+        /// a lamp goes up rarely, and throwing the lot away is cheaper than keeping track.
+        /// </summary>
+        static void Lanterns(Transform root, GameRuntime runtime)
+        {
+            var lamps = runtime.Company.Lights;
+            var had = Named(root, "Lampen");
+
+            if (had != null && _lampsBuilt == lamps.Layout) return;
+            if (had != null) Object.DestroyImmediate(had.gameObject);
+
+            _lampsBuilt = lamps.Layout;
+            if (lamps.Count == 0) return;
+
+            var all = new GameObject("Lampen").transform;
+            all.SetParent(root, false);
+
+            for (int i = 0; i < lamps.Count; i++)
+            {
+                var lamp = lamps.At(i);
+                var def = runtime.Content.Lamp(lamp.KindId);
+                if (def == null) continue;
+
+                Lantern(all, lamp, def);
+            }
+        }
+
+        /// <summary>
+        /// One lamp on its post: a foot, a mast and a shade with the bulb under it. What the
+        /// content calls the reach is the floor somebody can work on, and the light itself
+        /// throws further than that, because a lamp that stops at a line looks like a bug.
+        /// </summary>
+        static void Lantern(Transform all, Core.Production.Lamp lamp, Core.Content.LampDef def)
+        {
+            float head = def.Height > 0.6f ? def.Height : 0.6f;
+
+            var one = new GameObject("Lampe").transform;
+            one.SetParent(all, false);
+            one.localPosition = new Vector3(lamp.X, 0f, lamp.Z);
+
+            Box(one, "Fuss", new Vector3(0f, 0.05f, 0f), new Vector3(0.42f, 0.1f, 0.42f),
+                Materials.Concrete);
+
+            Box(one, "Mast", new Vector3(0f, head / 2f, 0f), new Vector3(0.09f, head, 0.09f),
+                Materials.Metal);
+
+            Meshes.Shape(one, "Schirm", Meshes.Trunk(0.4f), new Vector3(0f, head + 0.1f, 0f),
+                         new Vector3(0.38f, 0.22f, 0.38f), Materials.Metal,
+                         Quaternion.Euler(180f, 0f, 0f));
+
+            Box(one, "Birne", new Vector3(0f, head - 0.02f, 0f), new Vector3(0.12f, 0.14f, 0.12f),
+                Materials.Glow);
+
+            var bulb = new GameObject("Light");
+            bulb.transform.SetParent(one, false);
+            bulb.transform.localPosition = new Vector3(0f, head - 0.05f, 0f);
+
+            var light = bulb.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.95f, 0.85f);
+            light.intensity = 2.4f;
+            light.range = Mathf.Max(def.Reach * 1.8f, 6f);
+            light.shadows = LightShadows.None;
         }
 
         /// <summary>
@@ -1188,15 +1347,7 @@ namespace WoodWorkshop.Game
             Box(barn, "Roof", new Vector3(0f, h + 0.34f, middle),
                 new Vector3(wide + 0.9f, 0.26f, deep + 0.9f), Materials.Sheet);
 
-            var lamp = new GameObject("Light");
-            lamp.transform.SetParent(barn, false);
-            lamp.transform.localPosition = new Vector3(0f, 2.7f, middle);
-
-            var light = lamp.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(1f, 0.93f, 0.8f);
-            light.intensity = 2f;
-            light.range = 13f;
+            Lamp(barn, new Vector3(0f, 2.7f, middle));
         }
 
         /// <summary>
@@ -1483,11 +1634,17 @@ namespace WoodWorkshop.Game
             lamp.transform.SetParent(room, false);
             lamp.transform.localPosition = at;
 
+            Bulb(lamp.transform);
+
             var light = lamp.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.93f, 0.8f);
             light.intensity = 2.6f;
             light.range = 13f;
+
+            // A wired workshop has dozens of these. None of them casts a shadow, or the big
+            // halls would cost more to light than to build.
+            light.shadows = LightShadows.None;
 
             Box(lamp.transform, "Birne", Vector3.zero, new Vector3(0.14f, 0.16f, 0.14f),
                 Materials.Glow);

@@ -628,6 +628,22 @@ namespace WoodWorkshop.Game
                         break;
                     }
 
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.LampMark))
+                    {
+                        var parts = intent.Target.Substring(Shop.LampMark.Length).Split('|');
+
+                        float lx, lz;
+                        if (parts.Length == 2 && BeltRun.Spot(parts[1], out lx, out lz))
+                        {
+                            string lit;
+                            company.Light(parts[0], lx, lz, out lit);
+                            WorldBuilder.Fit(runtime);
+                        }
+
+                        _dirty = true;
+                        break;
+                    }
+
                     if (intent.Target != null && intent.Target.StartsWith(Shop.BeltMark))
                     {
                         string kind = intent.Target.Substring(Shop.BeltMark.Length);

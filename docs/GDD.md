@@ -126,6 +126,12 @@ Das Vordach hebt alle drei Nachteile auf. Es steht auf Pfosten, gibt es in zwei 
 wenig und rastet auf dem halben Meter: Kante an Kante mit dem nächsten Vordach, bündig an die
 Hallenwand. Aus mehreren wird so ein durchgehendes Dach.
 
+Drinnen ist dafür das Licht ein Thema. Jeder Raum hat seine Lampen, draußen scheint die Sonne,
+aber die hintere Ecke einer großen Halle liegt im Dunkeln. Dort verschneidet eine Hand doppelt
+so viel und von Hand arbeitet es sich langsamer. Eine Arbeitslampe auf dem Mast kostet so gut
+wie nichts, ein Strahler leuchtet eine ganze Ecke aus, und wer die Werkstatt einmal verkabeln
+lässt, hat das Thema für immer erledigt.
+
 Gras ist kein Baugrund. Die Fläche draußen wächst wie die Halle in gekauften Stufen.
 
 | Stufe | Fläche | Freischaltung |
@@ -507,6 +513,11 @@ Der Editor startet mit Presets: vier Körpertypen, acht Gesichter, Haut-, Haar- 
 Frisuren, Bärte. Darauf lässt sich frei feinjustieren. Kleidung hat Slots für Oberteil, Hose,
 Schürze, Handschuhe, Stiefel, Kopf, Augen und Ohren, alles einfärbbar. Freigeschaltet wird über
 Meilensteine der Firma, gekauft wird nichts.
+
+Arbeitskleidung tut etwas, aber wenig. Taschen tragen ein paar Kilo mehr, der Gehörschutz nimmt
+dem verhauenen Hieb die Sperre, der Helm bringt Biss am Baum, die Meisterschürze ein paar
+Prozent an der Hand. Keines dieser Stücke entscheidet ein Spiel. Sie sind der Grund, die
+verdiente Schürze auch anzuziehen statt sie im Spind zu lassen.
 
 Stil: stilisiert-realistisch. Echte PBR-Holztexturen, bei denen man Fichte von Eiche
 unterscheidet, dazu vereinfachte Formen, warmes Licht, Staub in der Luft, Späne auf dem Boden.

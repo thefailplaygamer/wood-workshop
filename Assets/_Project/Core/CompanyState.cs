@@ -52,6 +52,53 @@ namespace WoodWorkshop.Core
         /// <summary>Every roof the firm has put up out in the yard.</summary>
         public readonly Production.Canopies Roofs = new Production.Canopies();
 
+        /// <summary>Every lamp the firm has put up where it works.</summary>
+        public readonly Production.Lamps Lights = new Production.Lamps();
+
+        /// <summary>
+        /// Puts a lamp up and pays for it. Where it stands is where it was aimed at: a lamp is
+        /// a point and has nothing to line up with.
+        /// </summary>
+        public Production.Lamp Light(string kindId, float x, float z, out string note)
+        {
+            note = null;
+
+            var def = _content != null ? _content.Lamp(kindId) : null;
+            if (def == null)
+            {
+                note = "lamp.nokind";
+                return null;
+            }
+
+            if (!Wallet.TrySpend(new Money(def.PriceCents)))
+            {
+                note = "lamp.poor";
+                return null;
+            }
+
+            var lamp = Lights.Put(_content, kindId, x, z, out note);
+            if (lamp == null) Wallet.Earn(new Money(def.PriceCents));
+
+            return lamp;
+        }
+
+        /// <summary>Takes a lamp down again and pays back half, the same as a roof.</summary>
+        public bool Unlight(Production.Lamp lamp, out string note)
+        {
+            note = null;
+
+            var def = lamp != null && _content != null ? _content.Lamp(lamp.KindId) : null;
+
+            if (!Lights.Remove(lamp))
+            {
+                note = "lamp.none";
+                return false;
+            }
+
+            if (def != null && def.PriceCents > 0) Wallet.Earn(new Money(def.PriceCents / 2));
+            return true;
+        }
+
         /// <summary>
         /// Puts a roof up and pays for it. Snapping happens inside, so wherever the player
         /// aimed, the roof lands on the grid every other roof is on.
@@ -220,8 +267,17 @@ namespace WoodWorkshop.Core
         /// <summary>How much weight the player manages, with the handcart counted in.</summary>
         public float CarryLimit => LimitFor(Crew.Me);
 
-        public float LimitFor(CrewMember member) =>
-            (member ?? Crew.Me).Pack.BaseLimit * Multiplier("carry_limit", _content);
+        /// <summary>
+        /// What one person manages. The apron goes on before the handcart: pockets are kilos
+        /// the person carries themselves, and the cart carries whatever it is given.
+        /// </summary>
+        public float LimitFor(CrewMember member)
+        {
+            var who = member ?? Crew.Me;
+            float kilos = WoodWorkshop.Core.Content.Workwear.Kilos(_content, this, who.Appearance);
+
+            return (who.Pack.BaseLimit + kilos) * Multiplier("carry_limit", _content);
+        }
 
         /// <summary>Puts something in the pack and returns what did not fit.</summary>
         public int PickUp(ItemKey key, int count) => PickUp(Crew.Me, key, count);

@@ -13,6 +13,9 @@ namespace WoodWorkshop.Core.Content
         readonly Dictionary<string, MachineDef> _machines = new Dictionary<string, MachineDef>();
         readonly Dictionary<string, MachineLineDef> _lines = new Dictionary<string, MachineLineDef>();
         readonly Dictionary<string, CanopyDef> _canopies = new Dictionary<string, CanopyDef>();
+        readonly Dictionary<string, LookDef> _presets = new Dictionary<string, LookDef>();
+        readonly Dictionary<string, LampDef> _lamps = new Dictionary<string, LampDef>();
+        DarkDef _dark;
         OutsideDef _outside;
         readonly Dictionary<string, BeltDef> _belts = new Dictionary<string, BeltDef>();
         readonly Dictionary<string, SectorDef> _sectors = new Dictionary<string, SectorDef>();
@@ -32,6 +35,8 @@ namespace WoodWorkshop.Core.Content
 
         /// <summary>The roofs that can go up in the yard.</summary>
         public IReadOnlyDictionary<string, CanopyDef> Canopies => _canopies;
+        public IReadOnlyDictionary<string, LookDef> Presets => _presets;
+        public IReadOnlyDictionary<string, LampDef> Lamps => _lamps;
         public IReadOnlyDictionary<string, BeltDef> Belts => _belts;
         public IReadOnlyDictionary<string, SectorDef> Sectors => _sectors;
         public IReadOnlyDictionary<string, OrderDef> OrderKinds => _orderKinds;
@@ -72,6 +77,11 @@ namespace WoodWorkshop.Core.Content
         public void Add(MachineLineDef d) { _lines[d.Id] = d; }
         public void Add(OutsideDef d) { if (d.Id == "open") _outside = d; }
         public void Add(CanopyDef d) { _canopies[d.Id] = d; }
+        public void Add(LookDef d) { _presets[d.Id] = d; }
+        public void Add(LampDef d) { _lamps[d.Id] = d; }
+
+        /// <summary>Only the one entry. A second rule about the dark would be two answers.</summary>
+        public void Add(DarkDef d) { if (d != null && d.Id == "dark") _dark = d; }
         public void Add(BeltDef d) { _belts[d.Id] = d; }
         public void Add(SectorDef d) { _sectors[d.Id] = d; }
         public void Add(OrderDef d) { _orderKinds[d.Id] = d; }
@@ -91,6 +101,15 @@ namespace WoodWorkshop.Core.Content
         public MachineDef Machine(string id) { MachineDef d; return id != null && _machines.TryGetValue(id, out d) ? d : null; }
         public MachineLineDef MachineLine(string id) { MachineLineDef d; return id != null && _lines.TryGetValue(id, out d) ? d : null; }
         public CanopyDef Canopy(string id) { CanopyDef d; return id != null && _canopies.TryGetValue(id, out d) ? d : null; }
+        public CosmeticDef Cosmetic(string id) { CosmeticDef d; return id != null && _cosmetics.TryGetValue(id, out d) ? d : null; }
+        public LookDef Preset(string id) { LookDef d; return id != null && _presets.TryGetValue(id, out d) ? d : null; }
+        public LampDef Lamp(string id) { LampDef d; return id != null && _lamps.TryGetValue(id, out d) ? d : null; }
+
+        /// <summary>
+        /// What the dark costs. Never null, the same as the open air, so a test without content
+        /// still gets an answer instead of a crash.
+        /// </summary>
+        public DarkDef Dark => _dark ?? (_dark = new DarkDef());
 
         /// <summary>
         /// What the open air costs a machine. Never null: without the file the numbers are the

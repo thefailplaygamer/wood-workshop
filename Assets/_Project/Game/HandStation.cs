@@ -44,6 +44,9 @@ namespace WoodWorkshop.Game
 
         float _progress;
         RecipeDef _running;
+
+        /// <summary>Who is working here, so their clothes count even on a guest's stroke.</summary>
+        PlayerActor _hands;
         Inventory _tray;
         float _lockout;
         ParticleSystem _chips;
@@ -120,6 +123,7 @@ namespace WoodWorkshop.Game
 
         public void BeginHold(PlayerActor actor)
         {
+            _hands = actor;
             _running = Match(actor);
             _progress = 0f;
             Bar.Reset();
@@ -136,6 +140,8 @@ namespace WoodWorkshop.Game
         public void Hold(PlayerActor actor, float deltaTime)
         {
             if (_running == null || !actor.Carry.IsCarrying) return;
+
+            _hands = actor;
 
             float duration = Duration(actor, _running);
 
@@ -184,7 +190,7 @@ namespace WoodWorkshop.Game
             if (side == was || gap < MinGap)
             {
                 _progress = Mathf.Max(0f, _progress - 0.2f / duration);
-                _lockout = Time.time + MissLock;
+                _lockout = Time.time + Jam();
                 _lastStrokeAt = Time.time;
                 LastStroke = 0f;
                 return;
@@ -209,7 +215,7 @@ namespace WoodWorkshop.Game
 
             // A bad stroke jams the tool and costs a little of what was done.
             _progress = Mathf.Max(0f, _progress - 0.25f / duration);
-            _lockout = Time.time + MissLock;
+            _lockout = Time.time + Jam();
             Sounds.Play(Sounds.Clunk, Where(), 0.55f);
         }
 
@@ -261,6 +267,7 @@ namespace WoodWorkshop.Game
         {
             _progress = 0f;
             _running = null;
+            _hands = null;
             if (_chips != null) Destroy(_chips.gameObject);
             _chips = null;
         }
@@ -306,20 +313,38 @@ namespace WoodWorkshop.Game
         float Duration(PlayerActor actor, RecipeDef recipe)
         {
             var runtime = GameRuntime.Instance;
+            var who = actor ?? _hands;
             float hardness = 1f;
             float tool = 1f;
 
             if (runtime != null)
             {
-                var pack = actor != null ? actor.Pack : runtime.Company.Pack;
+                var pack = who != null ? who.Pack : runtime.Company.Pack;
                 var wood = runtime.Content.Wood(pack != null ? pack.SelectedKey.WoodId : null);
                 if (wood != null) hardness = wood.Hardness;
                 if (!string.IsNullOrEmpty(SpeedEffect))
                     tool = runtime.Company.Power(SpeedEffect, runtime.Content);
+
+                // And what the person has on. A master's apron is worth a little here.
+                tool *= Wearing.Factor(Core.Content.Workwear.Hand, who);
+
+                // And the light. Hand work in a dark corner goes slower, which is the one
+                // place the player feels a lamp instead of reading about it.
+                if (!WorldBuilder.Lamplit(transform.position.x, transform.position.z))
+                {
+                    float dim = runtime.Content.Dark.Pace;
+                    if (dim > 0.05f) tool *= dim;
+                }
             }
 
             return Mathf.Max(recipe.Seconds * hardness / Mathf.Max(tool, 0.05f), 0.2f);
         }
+
+        /// <summary>
+        /// How long a bad stroke blocks the next one. Ear defenders halve it: what throws
+        /// somebody off at a bench is the noise, not the wood.
+        /// </summary>
+        float Jam() => MissLock * Wearing.Factor(Core.Content.Workwear.Steady, _hands);
 
         void Produce(PlayerActor actor, RecipeDef recipe)
         {

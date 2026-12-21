@@ -380,6 +380,67 @@ namespace WoodWorkshop.Core.Content
     }
 
     /// <summary>
+    /// A lamp the firm can put up where it works. The reach is what the floor gets, not what
+    /// the bulb throws: a lamp that lights a wall is no use to anybody standing at a machine.
+    /// </summary>
+    public sealed class LampDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>How far from the post it is still bright enough to work, in metres.</summary>
+        public float Reach = 4.5f;
+
+        /// <summary>How high the shade hangs.</summary>
+        public float Height = 2.3f;
+
+        public long PriceCents;
+
+        /// <summary>One short line for the build menu.</summary>
+        public string Note;
+
+        public string Display => Lang.Of("lamp." + Id, Name);
+        public string Says => Lang.Of("lamp." + Id + ".note", Note);
+    }
+
+    /// <summary>
+    /// What working in the dark costs. The daylight in the yard counts as light, a lamp under
+    /// the ceiling lights what is near it, and the far corner of a big hall is where this
+    /// starts to matter.
+    /// </summary>
+    public sealed class DarkDef
+    {
+        public string Id = "dark";
+
+        /// <summary>
+        /// How far a lamp lights the floor around it, in metres. A bulb under a three metre
+        /// ceiling throws further than this, but not far enough to work by.
+        /// </summary>
+        public float Reach = 4.5f;
+
+        /// <summary>What a dark workstation does to the pieces a hand spoils on the way in.</summary>
+        public float Mistake = 2f;
+
+        /// <summary>How fast hand work goes in the dark, as a share of what it is in the light.</summary>
+        public float Pace = 0.9f;
+    }
+
+    /// <summary>
+    /// A ready made figure for the editor. Nine numbers in one line, the same line the look
+    /// travels in, so a template is content and not a case in a switch.
+    /// </summary>
+    public sealed class LookDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>The packed look. Clothes nobody earned are dropped when it is put on.</summary>
+        public string Line = "";
+
+        public string Display => Lang.Of("preset." + Id, Name);
+    }
+
+    /// <summary>
     /// What standing in the open costs a machine. A saw puts up with it, a wax bath does not,
     /// and a roof takes all of it away again.
     /// </summary>

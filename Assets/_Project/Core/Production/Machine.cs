@@ -87,6 +87,12 @@ namespace WoodWorkshop.Core.Production
         /// </summary>
         public bool Rough;
 
+        /// <summary>
+        /// Whether no lamp reaches this spot. Worked out every tick from where it stands, the
+        /// same as the weather, and nobody writes it into a save.
+        /// </summary>
+        public bool Dark;
+
         /// <summary>Ticks of work since the last service.</summary>
         public long TicksRun;
 

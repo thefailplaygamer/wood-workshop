@@ -443,7 +443,11 @@ namespace WoodWorkshop.Game
         float Sharpness()
         {
             var runtime = GameRuntime.Instance;
-            return runtime != null ? runtime.Company.Power("lathe_speed", runtime.Content) : 1f;
+            if (runtime == null) return 1f;
+
+            // The chisel and what the person at the bank has on, which is hand work too.
+            return runtime.Company.Power("lathe_speed", runtime.Content)
+                   * Wearing.Factor(Core.Content.Workwear.Hand, _user);
         }
 
         void Finish()

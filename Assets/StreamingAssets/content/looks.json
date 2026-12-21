@@ -1,0 +1,8 @@
+[
+  { "Id": "apprentice", "Name": "Apprentice", "Line": "2,0,1,1,0,0,3,apron_canvas,cap_wool" },
+  { "Id": "sawyer",     "Name": "Sawyer",     "Line": "1,2,0,3,1,1,5,apron_canvas,cap_hard" },
+  { "Id": "turner",     "Name": "Turner",     "Line": "0,5,3,2,0,7,0,apron_leather,cap_ear" },
+  { "Id": "forester",   "Name": "Forester",   "Line": "3,3,0,0,2,6,1,,cap_hard" },
+  { "Id": "summer",     "Name": "Summer day", "Line": "2,4,2,1,1,4,2,,cap_straw" },
+  { "Id": "master",     "Name": "The master", "Line": "3,1,5,0,2,5,4,apron_master," }
+]

@@ -328,7 +328,27 @@ Konsole liegt in jedem Build, bleibt aber ohne Hinweis auf F3.
 Vorgezogen: die Oberfläche. Sie stand hier als Politur, aber poliert ist nichts, solange jedes
 Fenster wie ein Editorwerkzeug aussieht. Der Umbau nach UI Toolkit liegt deshalb in M4.5.
 
-Offen: Presets im Editor, Arbeitskleidung mit eigener Wirkung, Licht am Arbeitsplatz.
+Steht: Vorlagen im Figureneditor. Sechs fertige Figuren liegen in `content/looks.json`, dazu
+drei Plätze, in die man sein eigenes Aussehen legt. Die Plätze stehen in den Einstellungen des
+Rechners und nicht im Spielstand, weil das Gesicht zur Person gehört und nicht zur Firma. Was
+eine Vorlage an Kleidung nennt, die Werkstatt aber noch nicht verdient hat, bleibt beim
+Anziehen weg.
+
+Steht: Arbeitskleidung wirkt. Jedes Stück trägt eine Wirkung aus `cosmetics.json`.
+Leinenschürze und Lederschürze tragen zwei und fünf Kilo mehr, die Meisterschürze macht
+Handarbeit zwölf Prozent schneller, der Gehörschutz halbiert die Sperre nach einem verhauenen
+Hieb, der Schutzhelm bringt ein Fünftel mehr Biss am Baum, der Strohhut fünf Prozent an der
+Hand. Gezählt wird nur, was die Firma erreicht hat: eine Meisterschürze ohne Ruf sieht gut aus
+und tut nichts.
+
+Steht: Licht am Arbeitsplatz. Jeder Raum bringt seine Lampen mit, und viereinhalb Meter um eine
+Lampe herum sieht man genug zum Arbeiten. In Garage, Anbau, Scheune und Halle reicht das, die
+beiden großen Hallen haben dunkle Enden. Draußen reicht der Tag. Wer weiter weg steht, steht
+im Dunkeln, und das kostet: eine Hand verschneidet dort doppelt so viel auf dem Weg zur
+Maschine, Handarbeit geht ein Zehntel langsamer, und die Maschinenkarte sagt es. Dagegen steht
+die Arbeitslampe für sechzehn Euro, der Strahler für achtundvierzig, beide frei aufstellbar,
+und am Ende die Verkabelung für neunhundertfünfzig, nach der in jedem Raum alle paar Meter eine
+Lampe hängt. Die Zahlen liegen in `lamps.json` und `light.json`, Spielstand Version 21.
 
 Vorgezogen: Deutsch und Englisch. Jeder Text liegt als Schlüssel in `content/lang/`, Englisch ist
 der Standard, Deutsch die zweite Tabelle. Das stand hier, weil Politur am Ende kommt, ging aber

@@ -146,6 +146,9 @@ namespace WoodWorkshop.Game
                 var wood = runtime.Content.Wood(WoodId);
                 if (wood != null) hardness = wood.Hardness;
                 tool = runtime.Company.Power("fell_speed", runtime.Content);
+
+                // A hard hat is forest clothing, and whoever wears one swings like it.
+                tool *= Wearing.Factor(Core.Content.Workwear.Fell, actor);
             }
 
             // The first swing just lands and wakes the bar up. After that a hit in the green

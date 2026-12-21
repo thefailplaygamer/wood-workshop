@@ -66,6 +66,12 @@ namespace WoodWorkshop.Core.Saves
                     Kind = roof.KindId, X = roof.X, Z = roof.Z, Yaw = roof.Yaw
                 });
             }
+
+            for (int i = 0; i < company.Lights.Count; i++)
+            {
+                var lamp = company.Lights.At(i);
+                data.Lamps.Add(new SavedLamp { Kind = lamp.KindId, X = lamp.X, Z = lamp.Z });
+            }
             data.GuideStep = (int)company.Guide.Now;
             data.GuideOff = company.Guide.Off;
 
@@ -336,6 +342,20 @@ namespace WoodWorkshop.Core.Saves
                     company.Roofs.Adopt(new Production.Canopy
                     {
                         KindId = roof.Kind, X = roof.X, Z = roof.Z, Yaw = roof.Yaw
+                    });
+                }
+            }
+
+            company.Lights.Clear();
+            if (data.Lamps != null)
+            {
+                foreach (var lamp in data.Lamps)
+                {
+                    if (content != null && content.Lamp(lamp.Kind) == null) continue;
+
+                    company.Lights.Adopt(new Production.Lamp
+                    {
+                        KindId = lamp.Kind, X = lamp.X, Z = lamp.Z
                     });
                 }
             }

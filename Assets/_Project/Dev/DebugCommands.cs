@@ -985,6 +985,91 @@ namespace WoodWorkshop.Dev
                               raised.Z.ToString("0.0"));
             });
 
+            CommandRegistry.Add("licht", "licht [liste|lampe|strahler|weg|halle]",
+                                "Stellt eine Lampe vor den Spieler, nimmt sie weg oder verkabelt alle Raeume",
+                                (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                if (runtime == null || runtime.Company == null) return;
+
+                var company = runtime.Company;
+                var lamps = company.Lights;
+
+                var player = Bootstrap.Player;
+                var at = player != null ? player.transform.position : Vector3.zero;
+
+                string what = args.Length > 0 ? args[0].ToLowerInvariant() : "liste";
+
+                if (what == "liste")
+                {
+                    if (lamps.Count == 0) console.Print("Keine Lampe aufgestellt");
+
+                    for (int i = 0; i < lamps.Count; i++)
+                    {
+                        var one = lamps.At(i);
+                        console.Print("  " + one.KindId + " bei " + one.X.ToString("0.0") + " / " +
+                                      one.Z.ToString("0.0"));
+                    }
+
+                    console.Print("Hell, wo du stehst: " +
+                                  (WorldBuilder.Lamplit(at.x, at.z) ? "ja" : "nein"));
+                    console.Print("Zu haben: lampe, strahler, halle");
+                    return;
+                }
+
+                if (what == "weg")
+                {
+                    var near = lamps.Nearest(at.x, at.z, 6f);
+                    if (near == null)
+                    {
+                        console.Print("Keine Lampe in Reichweite");
+                        return;
+                    }
+
+                    string note;
+                    console.Print(company.Unlight(near, out note) ? "Weggenommen" : note);
+                    WorldBuilder.Fit(runtime);
+                    return;
+                }
+
+                if (what == "halle")
+                {
+                    company.UnlockedUpgrades.Add(WorldBuilder.HallLights);
+                    company.Cheated = true;
+                    WorldBuilder.Fit(runtime);
+                    console.Print("Alle Raeume sind verkabelt");
+                    return;
+                }
+
+                string kind = what == "strahler" ? "lamp_flood" : "lamp_work";
+                if (runtime.Content.Lamp(kind) == null)
+                {
+                    console.Print("So eine Lampe gibt es nicht");
+                    return;
+                }
+
+                var head = player != null ? player.transform.forward : Vector3.forward;
+                head.y = 0f;
+                if (head.sqrMagnitude < 0.01f) head = Vector3.forward;
+                head.Normalize();
+
+                var spot = at + head * 1.2f;
+
+                // Free of charge, like everything else in here.
+                string put;
+                var lit = lamps.Put(runtime.Content, kind, spot.x, spot.z, out put);
+                if (lit == null)
+                {
+                    console.Print(put);
+                    return;
+                }
+
+                company.Cheated = true;
+                WorldBuilder.Fit(runtime);
+                console.Print(kind + " steht bei " + lit.X.ToString("0.0") + " / " +
+                              lit.Z.ToString("0.0"));
+            });
+
             CommandRegistry.Add("band",
                 "band [liste|<kennung>|auflegen|sortieren <item>|weg|kette]",
                 "Legt Transportabschnitte hin und baut eine Linie zum Ausprobieren",
@@ -1437,8 +1522,8 @@ namespace WoodWorkshop.Dev
                 });
 
             CommandRegistry.Add("aussehen",
-                "aussehen [<zeile>|wuerfel|alles]",
-                "Zeigt oder setzt das Aussehen, oder schaltet alle Kleidung frei",
+                "aussehen [<zeile>|wuerfel|alles|vorlagen|vorlage <id>|wirkung]",
+                "Zeigt oder setzt das Aussehen, nennt die Wirkung der Kleidung oder schaltet alles frei",
                 (args, console) =>
                 {
                     var runtime = GameRuntime.Instance;
@@ -1466,6 +1551,71 @@ namespace WoodWorkshop.Dev
                         company.Cheated = true;
 
                         console.Print("Alle Kleidung offen");
+                        return;
+                    }
+
+                    if (args[0] == "vorlagen")
+                    {
+                        if (runtime == null)
+                        {
+                            console.Print("Keine Welt da");
+                            return;
+                        }
+
+                        foreach (var pair in runtime.Content.Presets)
+                            console.Print(pair.Key + "  " + pair.Value.Line);
+
+                        return;
+                    }
+
+                    if (args[0] == "wirkung")
+                    {
+                        if (runtime == null)
+                        {
+                            console.Print("Keine Welt da");
+                            return;
+                        }
+
+                        string worn = Settings.Look.Pack();
+                        var pieces = Core.Content.Workwear.Worn(runtime.Content, company, worn);
+
+                        if (pieces.Count == 0)
+                        {
+                            console.Print("Die Kleidung tut nichts");
+                            return;
+                        }
+
+                        foreach (var piece in pieces)
+                            console.Print(piece.Id + ": " + piece.Effect + " " + piece.Value);
+
+                        return;
+                    }
+
+                    if (args[0] == "vorlage")
+                    {
+                        if (runtime == null || args.Length < 2)
+                        {
+                            console.Print("aussehen vorlage <id>");
+                            return;
+                        }
+
+                        var preset = runtime.Content.Preset(args[1]);
+                        if (preset == null)
+                        {
+                            console.Print("Keine Vorlage " + args[1]);
+                            return;
+                        }
+
+                        Settings.Look = Core.Content.Cosmetics.Of(runtime.Content, company, preset);
+                        Settings.Save();
+
+                        if (company != null && company.Crew.Me != null)
+                            company.Crew.Me.Appearance = Settings.Look.Pack();
+
+                        var wearer = Bootstrap.Player;
+                        if (wearer != null) wearer.Rebuild(Settings.Look);
+
+                        console.Print("Aussehen: " + Settings.Look.Pack());
                         return;
                     }
 

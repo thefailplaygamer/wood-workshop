@@ -75,6 +75,33 @@ namespace WoodWorkshop.Core.Content
                                  c.Need);
                 if (c.Need != "none" && c.Amount <= 0)
                     result.Warn("cosmetics.json", c.Id + ": Bedingung ohne Zahl");
+
+                if (!string.IsNullOrEmpty(c.Effect) && c.Effect != Workwear.Carry &&
+                    c.Effect != Workwear.Hand && c.Effect != Workwear.Steady &&
+                    c.Effect != Workwear.Fell)
+                    result.Error("cosmetics.json", c.Id + ": unbekannte Wirkung " + c.Effect);
+
+                if (!string.IsNullOrEmpty(c.Effect) && c.Value <= 0f)
+                    result.Error("cosmetics.json", c.Id + ": Wirkung " + c.Effect + " ohne Zahl");
+            }
+
+            foreach (var pair in db.Presets)
+            {
+                var p = pair.Value;
+
+                if (string.IsNullOrEmpty(p.Line))
+                {
+                    result.Error("looks.json", p.Id + ": keine Zeile");
+                    continue;
+                }
+
+                var look = Look.Unpack(p.Line);
+
+                if (!string.IsNullOrEmpty(look.Apron) && db.Cosmetic(look.Apron) == null)
+                    result.Error("looks.json", p.Id + ": unbekannte Schuerze " + look.Apron);
+
+                if (!string.IsNullOrEmpty(look.Hat) && db.Cosmetic(look.Hat) == null)
+                    result.Error("looks.json", p.Id + ": unbekannter Hut " + look.Hat);
             }
 
             foreach (var pair in db.Upgrades)
@@ -159,7 +186,7 @@ namespace WoodWorkshop.Core.Content
         /// </summary>
         static bool Multiplies(string effect) =>
             effect != "forest" && effect != "landing" && effect != "dust" && effect != "ramp" &&
-            effect != "room" && !Shrinks(effect);
+            effect != "room" && effect != "light" && !Shrinks(effect);
 
         /// <summary>An effect where a smaller number is the better one.</summary>
         static bool Shrinks(string effect) =>

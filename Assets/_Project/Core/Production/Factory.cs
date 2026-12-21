@@ -81,6 +81,13 @@ namespace WoodWorkshop.Core.Production
         /// </summary>
         public static System.Func<float, float, bool> Sheltered;
 
+        /// <summary>
+        /// Whether a lamp reaches a spot. Left here by whoever builds the world, the same way
+        /// as the roof. Nothing set means every spot is lit, which is what a test without a
+        /// world should see.
+        /// </summary>
+        public static System.Func<float, float, bool> Lamplit;
+
         bool Sucked(ItemDef item) => Dust != null && item != null && item.Extracted;
 
         public int Count => _machines.Count;
@@ -355,6 +362,7 @@ namespace WoodWorkshop.Core.Production
                 }
 
                 machine.Rough = Sheltered != null && !Sheltered(machine.X, machine.Z);
+                machine.Dark = Lamplit != null && !Lamplit(machine.X, machine.Z);
 
                 if (machine.WantsService(def))
                 {

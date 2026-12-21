@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 20;
+        public const int CurrentSchemaVersion = 21;
 
         public static void Save(string path, SaveData data)
         {
@@ -395,6 +395,15 @@ namespace WoodWorkshop.Core.Saves
                     }
 
                     root["Canopies"] = new JArray();
+                }
+            },
+
+            // Version 21 let lamps be put up where the work happens. A workshop from before
+            // has none, and what its rooms were lit by was never written down anyway.
+            {
+                21, root =>
+                {
+                    root["Lamps"] = new JArray();
                 }
             },
 

@@ -31,6 +31,7 @@ namespace WoodWorkshop.UI
             Machines(runtime);
             Belts(runtime);
             Roofs(runtime);
+            Lanterns(runtime);
             Forest(runtime);
         }
 
@@ -156,6 +157,44 @@ namespace WoodWorkshop.UI
                 Price(right, def.PriceCents, () =>
                 {
                     Shop.BuyCanopy(id);
+                    BuildMenu.Say(Shop.Notice);
+                });
+            }
+        }
+
+        /// <summary>
+        /// Lamps for the works. The same sort of purchase as a roof: a thing that stands
+        /// somewhere, bought as often as there are dark corners.
+        /// </summary>
+        void Lanterns(GameRuntime runtime)
+        {
+            if (runtime.Content.Lamps.Count == 0) return;
+
+            Group(Lang.T("shop.lamps"), Lang.T("shop.lamps.note"));
+
+            foreach (var pair in runtime.Content.Lamps)
+            {
+                var def = pair.Value;
+                if (def.PriceCents <= 0) continue;
+
+                VisualElement right;
+                Line(def.Display, def.Says, out right,
+                     Lang.T("lamp.reach", def.Reach.ToString("0.#")));
+
+                int standing = 0;
+                for (int i = 0; i < runtime.Company.Lights.Count; i++)
+                    if (runtime.Company.Lights.At(i).KindId == def.Id) standing++;
+
+                if (standing > 0)
+                    State(right, standing == 1
+                        ? Lang.T("shop.standing.one")
+                        : Lang.T("shop.standing.many", standing));
+
+                string id = def.Id;
+
+                Price(right, def.PriceCents, () =>
+                {
+                    Shop.BuyLamp(id);
                     BuildMenu.Say(Shop.Notice);
                 });
             }

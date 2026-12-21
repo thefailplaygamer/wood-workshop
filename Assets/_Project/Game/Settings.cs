@@ -21,6 +21,7 @@ namespace WoodWorkshop.Game
         const string QualityKey = "ww_quality";
         const string ViewKey = "ww_view";
         const string LookKey = "ww_look";
+        const string KeptKey = "ww_kept";
 
         public static float Volume = 0.55f;
         public static float Tools = 1f;
@@ -57,6 +58,31 @@ namespace WoodWorkshop.Game
         /// </summary>
         public static Core.Look Look = new Core.Look();
 
+        /// <summary>How many looks can be kept aside.</summary>
+        public const int Places = 3;
+
+        /// <summary>
+        /// Looks kept aside, as packed lines. They belong to the person and not to the save,
+        /// the same as the look itself, so a figure built once turns up in every workshop.
+        /// </summary>
+        public static readonly string[] Kept = new string[Places];
+
+        /// <summary>Puts what is worn right now into one of the places.</summary>
+        public static void Store(int place)
+        {
+            if (place < 0 || place >= Places) return;
+
+            Kept[place] = (Look ?? new Core.Look()).Pack();
+            Save();
+        }
+
+        /// <summary>What is in one of the places, or nothing when it was never filled.</summary>
+        public static Core.Look Stored(int place)
+        {
+            if (place < 0 || place >= Places) return null;
+            return string.IsNullOrEmpty(Kept[place]) ? null : Core.Look.Unpack(Kept[place]);
+        }
+
         static bool _read;
 
         public static void Load()
@@ -77,6 +103,9 @@ namespace WoodWorkshop.Game
             ViewDistance = PlayerPrefs.GetFloat(ViewKey, ViewDistance);
             Look = Core.Look.Unpack(PlayerPrefs.GetString(LookKey, ""));
 
+            var kept = PlayerPrefs.GetString(KeptKey, "").Split(';');
+            for (int i = 0; i < Places; i++) Kept[i] = i < kept.Length ? kept[i] : "";
+
             Apply();
         }
 
@@ -94,6 +123,10 @@ namespace WoodWorkshop.Game
             PlayerPrefs.SetInt(QualityKey, Quality);
             PlayerPrefs.SetFloat(ViewKey, ViewDistance);
             PlayerPrefs.SetString(LookKey, (Look ?? new Core.Look()).Pack());
+
+            for (int i = 0; i < Places; i++) if (Kept[i] == null) Kept[i] = "";
+            PlayerPrefs.SetString(KeptKey, string.Join(";", Kept));
+
             PlayerPrefs.Save();
 
             Apply();

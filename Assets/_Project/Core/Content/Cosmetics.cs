@@ -3,8 +3,9 @@ using System.Collections.Generic;
 namespace WoodWorkshop.Core.Content
 {
     /// <summary>
-    /// Something to wear. Nothing it does changes the work: it is what the firm has to show
-    /// for itself, and the only thing it costs is having got there.
+    /// Something to wear. What it costs is having got there, and what it gives is small: an
+    /// apron with pockets takes a few kilos more, a hard hat makes nobody swing an axe twice
+    /// as fast. Clothes are the reward, the effect is the reason to put them on.
     /// </summary>
     public sealed class CosmeticDef
     {
@@ -20,7 +21,19 @@ namespace WoodWorkshop.Core.Content
 
         public long Amount;
 
+        /// <summary>What wearing it does: carry, hand, steady, fell, or nothing at all.</summary>
+        public string Effect = "";
+
+        /// <summary>
+        /// The number that belongs to the effect. Kilos for carry, a factor for the rest, so
+        /// one and a tenth is a tenth faster and a half is half as long.
+        /// </summary>
+        public float Value;
+
         public string Display => Lang.Of("cosmetic." + Id, Name);
+
+        /// <summary>One line for the editor, or nothing when this one only looks good.</summary>
+        public string Says => string.IsNullOrEmpty(Effect) ? "" : Workwear.Says(this);
     }
 
     /// <summary>
@@ -59,6 +72,40 @@ namespace WoodWorkshop.Core.Content
             }
 
             return list;
+        }
+
+        /// <summary>
+        /// Whether this person may wear this. An empty slot is allowed, a garment of the wrong
+        /// kind is not, and neither is one the firm has not got to yet.
+        /// </summary>
+        public static bool Allowed(ContentDatabase content, CompanyState company, string id,
+                                   string kind)
+        {
+            if (string.IsNullOrEmpty(id)) return true;
+
+            var def = content != null ? content.Cosmetic(id) : null;
+            return def != null && def.Kind == kind && Earned(def, company);
+        }
+
+        /// <summary>
+        /// The same look with what nobody earned taken off. A template may name a master's
+        /// apron, and a workshop that has not earned one wears the rest of it.
+        /// </summary>
+        public static Look Fit(ContentDatabase content, CompanyState company, Look look)
+        {
+            var fitted = look != null ? look.Copy() : new Look();
+
+            if (!Allowed(content, company, fitted.Apron, "apron")) fitted.Apron = "";
+            if (!Allowed(content, company, fitted.Hat, "hat")) fitted.Hat = "";
+
+            return fitted;
+        }
+
+        /// <summary>One template, ready to wear in this workshop.</summary>
+        public static Look Of(ContentDatabase content, CompanyState company, LookDef preset)
+        {
+            if (preset == null) return new Look();
+            return Fit(content, company, Look.Unpack(preset.Line));
         }
 
         /// <summary>What is still to come, so the editor can say what it is for.</summary>

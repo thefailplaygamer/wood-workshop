@@ -132,6 +132,9 @@ namespace WoodWorkshop.Game
         /// <summary>A roof carries the spot it goes up on, because it does not get delivered.</summary>
         public const string RoofMark = "d:";
 
+        /// <summary>A lamp carries its spot the same way, for the same reason.</summary>
+        public const string LampMark = "f:";
+
         /// <summary>
         /// Puts a canopy up a few steps in front of whoever pressed the button. There is no
         /// delivery for a roof: it stands where you were looking, snapped onto the grid every
@@ -174,6 +177,50 @@ namespace WoodWorkshop.Game
 
             WorldBuilder.Fit(runtime);
             Notice = Lang.T("canopy.up", def.Display);
+            return true;
+        }
+
+        /// <summary>
+        /// Puts a lamp up a step in front of whoever pressed the button, so it lights the spot
+        /// they are standing at and not the one behind them.
+        /// </summary>
+        public static bool BuyLamp(string kindId)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            var def = runtime.Content.Lamp(kindId);
+            if (def == null) return false;
+
+            var player = Bootstrap.Player;
+            var at = player != null ? player.transform.position : Vector3.zero;
+            var head = player != null ? player.transform.forward : Vector3.forward;
+
+            head.y = 0f;
+            if (head.sqrMagnitude < 0.01f) head = Vector3.forward;
+            head.Normalize();
+
+            var spot = at + head * 1.2f;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, LampMark + kindId + "|" +
+                            Mathf.RoundToInt(spot.x * 100f) + "," + Mathf.RoundToInt(spot.z * 100f));
+                Notice = null;
+                return true;
+            }
+
+            string note;
+            var lamp = runtime.Company.Light(kindId, spot.x, spot.z, out note);
+
+            if (lamp == null)
+            {
+                Notice = note != null ? Lang.T(note) : Lang.T("shop.short");
+                return false;
+            }
+
+            WorldBuilder.Fit(runtime);
+            Notice = Lang.T("lamp.up", def.Display);
             return true;
         }
 

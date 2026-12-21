@@ -301,6 +301,7 @@ namespace WoodWorkshop.UI
 
             // Where it stands matters as much as what has been put into it.
             if (machine.Rough) text += ", " + Lang.T("machine.open");
+            if (machine.Dark) text += ", " + Lang.T("machine.dark");
 
             return text;
         }

@@ -430,6 +430,77 @@ namespace WoodWorkshop.UI
 
             Worn(Lang.T("look.apron"), look.Apron, "apron", content, company, v => look.Apron = v);
             Worn(Lang.T("look.hat"), look.Hat, "hat", content, company, v => look.Hat = v);
+
+            Templates(content, company);
+            Places();
+        }
+
+        /// <summary>
+        /// The ready made figures out of the content files. One tap puts a whole person on,
+        /// clothes and all, and what this workshop has not earned stays off.
+        /// </summary>
+        void Templates(Core.Content.ContentDatabase content, CompanyState company)
+        {
+            if (content == null || content.Presets.Count == 0) return;
+
+            var row = Bits.Row("line");
+            row.Add(Bits.Text(Lang.T("look.presets")));
+            row.Add(Bits.Grow());
+
+            var knobs = Bits.Row();
+            knobs.style.flexWrap = Wrap.Wrap;
+            knobs.style.justifyContent = Justify.FlexEnd;
+            row.Add(knobs);
+
+            foreach (var pair in content.Presets)
+            {
+                var def = pair.Value;
+                knobs.Add(Bits.Knob(def.Display, () =>
+                {
+                    Settings.Look = Core.Content.Cosmetics.Of(content, company, def);
+                    Wear();
+                    FillLooks();
+                }, "knob--quiet"));
+            }
+
+            _lookRows.Add(row);
+        }
+
+        /// <summary>
+        /// Three places to keep a figure in. They sit in the preferences of this computer, so
+        /// somebody who built a face once has it in every workshop they visit.
+        /// </summary>
+        void Places()
+        {
+            for (int i = 0; i < Settings.Places; i++)
+            {
+                int place = i;
+                var kept = Settings.Stored(place);
+
+                var row = Bits.Row("line");
+                row.Add(Bits.Text(Lang.T("look.place", place + 1)));
+                row.Add(Bits.Grow());
+                row.Add(Bits.Dim(Lang.T(kept == null ? "look.place.empty" : "look.place.full")));
+
+                row.Add(Bits.Knob(Lang.T("look.store"), () =>
+                {
+                    Settings.Store(place);
+                    FillLooks();
+                }, "knob--quiet"));
+
+                if (kept != null)
+                    row.Add(Bits.Knob(Lang.T("look.recall"), () =>
+                    {
+                        var runtime = GameRuntime.Instance;
+                        Settings.Look = Core.Content.Cosmetics.Fit(
+                            runtime != null ? runtime.Content : null,
+                            runtime != null ? runtime.Company : null, kept);
+                        Wear();
+                        FillLooks();
+                    }, "knob--quiet"));
+
+                _lookRows.Add(row);
+            }
         }
 
         /// <summary>One line with an arrow either side, for something there are a few of.</summary>
@@ -473,7 +544,16 @@ namespace WoodWorkshop.UI
             int at = ids.IndexOf(worn ?? "");
             if (at < 0) at = 0;
 
-            string says = at == 0 ? Lang.T("look.nothing") : open[at - 1].Display;
+            string says = Lang.T("look.nothing");
+
+            if (at > 0)
+            {
+                says = open[at - 1].Display;
+
+                // What it does, next to its name, because a garment that works has to say so.
+                string does = open[at - 1].Says;
+                if (!string.IsNullOrEmpty(does)) says = says + "   " + does;
+            }
 
             int locked = Core.Content.Cosmetics.Locked(content, company, kind).Count;
             if (locked > 0) says = says + "   " + Lang.T("look.locked", locked);

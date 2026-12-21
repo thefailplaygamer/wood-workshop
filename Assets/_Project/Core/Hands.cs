@@ -370,6 +370,10 @@ namespace WoodWorkshop.Core
                         float care = company.Multiplier("mistake", content)
                                      * Production.Upgrades.Guided(content, machine);
 
+                        // And the light over the machine. More goes wrong in a dark corner, and
+                        // that is the whole reason to hang a lamp there.
+                        if (machine.Dark) care *= content.Dark.Mistake;
+
                         int spoiled = Spoil(def, hand, take, care);
 
                         hand.Load = key;

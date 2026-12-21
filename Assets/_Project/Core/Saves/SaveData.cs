@@ -109,6 +109,14 @@ namespace WoodWorkshop.Core.Saves
         public float Yaw;
     }
 
+    /// <summary>A lamp standing where somebody works. Version 21.</summary>
+    public sealed class SavedLamp
+    {
+        public string Kind;
+        public float X;
+        public float Z;
+    }
+
     public sealed class SavedEdge
     {
         public string Item;
@@ -212,6 +220,9 @@ namespace WoodWorkshop.Core.Saves
 
         /// <summary>What stands in the yard as a roof. Version 20.</summary>
         public List<SavedCanopy> Canopies = new List<SavedCanopy>();
+
+        /// <summary>What lamps have been put up in the works. Version 21.</summary>
+        public List<SavedLamp> Lamps = new List<SavedLamp>();
 
         /// <summary>The number the wood is laid out from.</summary>
         public int WorldSeed = 1;
