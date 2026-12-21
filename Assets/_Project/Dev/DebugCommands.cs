@@ -1070,6 +1070,77 @@ namespace WoodWorkshop.Dev
                               lit.Z.ToString("0.0"));
             });
 
+            CommandRegistry.Add("wege", "wege [hier|kiste|<x> <z>]",
+                                "Sagt, ob der Platz begehbar ist, und laeuft einen Weg zur Probe ab",
+                                (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                if (runtime == null || runtime.Company == null) return;
+
+                var floor = runtime.Company.Floor;
+
+                var player = Bootstrap.Player;
+                var at = player != null ? player.transform.position : Vector3.zero;
+
+                string what = args.Length > 0 ? args[0].ToLowerInvariant() : "hier";
+
+                if (what == "hier")
+                {
+                    int open = 0;
+
+                    for (int row = 0; row < floor.Rows; row++)
+                        for (int column = 0; column < floor.Columns; column++)
+                            if (floor.Open(column, row)) open++;
+
+                    console.Print("Gitter: " + floor.Columns + " mal " + floor.Rows + ", davon " +
+                                  open + " begehbar");
+                    console.Print("Begehbar, wo du stehst: " +
+                                  (floor.Open(floor.ColumnOf(at.x), floor.RowOf(at.z)) ? "ja" : "nein"));
+
+                    float spotX, spotZ;
+                    if (floor.Spot(at.x, at.z, out spotX, out spotZ))
+                    {
+                        console.Print("Naechster Standplatz: " + spotX.ToString("0.0") + " / " +
+                                      spotZ.ToString("0.0"));
+                    }
+
+                    console.Print("Zu haben: kiste, <x> <z>");
+                    return;
+                }
+
+                float toX = 2.3f;
+                float toZ = 0f;
+
+                if (what != "kiste")
+                {
+                    if (args.Length < 2 ||
+                        !float.TryParse(args[0], System.Globalization.NumberStyles.Float,
+                                        System.Globalization.CultureInfo.InvariantCulture, out toX) ||
+                        !float.TryParse(args[1], System.Globalization.NumberStyles.Float,
+                                        System.Globalization.CultureInfo.InvariantCulture, out toZ))
+                    {
+                        console.Print("Zwei Zahlen, zum Beispiel: wege -14.5 0");
+                        return;
+                    }
+                }
+
+                var way = floor.Find(at.x, at.z, toX, toZ);
+
+                if (way == null)
+                {
+                    console.Print("Kein Weg dorthin");
+                    return;
+                }
+
+                console.Print("Weg ueber " + way.Count + " Punkte nach " + toX.ToString("0.0") +
+                              " / " + toZ.ToString("0.0"));
+
+                for (int i = 0; i < way.Count; i++)
+                {
+                    console.Print("  " + way[i].X.ToString("0.0") + " / " + way[i].Z.ToString("0.0"));
+                }
+            });
+
             CommandRegistry.Add("band",
                 "band [liste|<kennung>|auflegen|sortieren <item>|weg|kette]",
                 "Legt Transportabschnitte hin und baut eine Linie zum Ausprobieren",

@@ -242,6 +242,19 @@ namespace WoodWorkshop.Core.Production
         /// <summary>Forgets the furniture. The world is being built again.</summary>
         public void ClearReserved() => _taken.Clear();
 
+        /// <summary>
+        /// Shuts every cell the furniture stands on. The rectangles belong to the factory, the
+        /// grid belongs to the floor, and this is the one line where the two meet: a workbench
+        /// is no more walkable than a machine.
+        /// </summary>
+        public void BlockFurniture(Simulation.Walk walk)
+        {
+            if (walk == null) return;
+
+            for (int i = 0; i < _taken.Count; i++)
+                walk.Block(_taken[i].X, _taken[i].Z, _taken[i].Width, _taken[i].Depth);
+        }
+
         struct Spot
         {
             public float X;

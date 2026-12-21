@@ -78,12 +78,24 @@ namespace WoodWorkshop.Core.Simulation
         public float ZOf(int row) => MinZ + row * Cell;
 
         /// <summary>
-        /// Punches the machines out of the grid. Called again whenever a machine is put down or
-        /// taken away, and that is counted, so nobody rebuilds it every tick.
+        /// What the world has standing in it that nobody walks through: walls above all. The
+        /// core has no walls, the world has them, so whoever builds the world leaves the answer
+        /// here. Nothing set means bare floor, which is what a test without a world should see.
+        /// </summary>
+        public static System.Action<Walk> Solid;
+
+        /// <summary>
+        /// Punches out of the grid what nobody can walk through: the machines, the furniture
+        /// the world has put down, and the walls. Called again whenever a machine is put down
+        /// or taken away or the building itself changes, and that is counted, so nobody
+        /// rebuilds it every tick.
         /// </summary>
         public void Build(ContentDatabase content, Factory factory)
         {
             for (int i = 0; i < _open.Length; i++) _open[i] = true;
+
+            var walls = Solid;
+            if (walls != null) walls(this);
 
             if (content == null || factory == null) return;
 
@@ -97,6 +109,8 @@ namespace WoodWorkshop.Core.Simulation
 
                 Block(machine.X, machine.Z, width, depth);
             }
+
+            factory.BlockFurniture(this);
         }
 
         /// <summary>

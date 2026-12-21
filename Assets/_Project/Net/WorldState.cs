@@ -38,6 +38,7 @@ namespace WoodWorkshop.Net
             writer.Long(company.ShippedCents);
 
             WriteForest(company, writer);
+            WriteYard(company, writer);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -86,6 +87,7 @@ namespace WoodWorkshop.Net
             company.ShippedCents = reader.Long();
 
             ReadForest(company, reader);
+            ReadYard(company, reader);
 
             int count = reader.Byte();
             var members = new List<CrewMember>();
@@ -316,6 +318,123 @@ namespace WoodWorkshop.Net
         /// the seed a guest would stand in a different forest, and a landing would be a box in
         /// a field.
         /// </summary>
+        /// <summary>
+        /// What the firm has put up in the works: the roofs out in the yard and the lamps. A
+        /// guest needs both, or a machine under a roof looks to them like one standing in the
+        /// rain and a lit corner like a dark one.
+        /// </summary>
+        static void WriteYard(CompanyState company, NetWriter writer)
+        {
+            var roofs = company.Roofs;
+            int count = roofs.Count < 200 ? roofs.Count : 200;
+
+            writer.Byte((byte)count);
+            for (int i = 0; i < count; i++)
+            {
+                var roof = roofs.At(i);
+
+                writer.Text(roof.KindId);
+                writer.Float(roof.X);
+                writer.Float(roof.Z);
+                writer.Float(roof.Yaw);
+            }
+
+            var lamps = company.Lights;
+            int lit = lamps.Count < 200 ? lamps.Count : 200;
+
+            writer.Byte((byte)lit);
+            for (int i = 0; i < lit; i++)
+            {
+                var lamp = lamps.At(i);
+
+                writer.Text(lamp.KindId);
+                writer.Float(lamp.X);
+                writer.Float(lamp.Z);
+            }
+        }
+
+        /// <summary>
+        /// The same, read over the guest's own copy. Only when something really differs is the
+        /// list taken apart: every roof that is read again would otherwise be built again in
+        /// the world, and that happens with every packet.
+        /// </summary>
+        static void ReadYard(CompanyState company, NetReader reader)
+        {
+            int count = reader.Byte();
+            var roofs = new List<Canopy>();
+
+            for (int i = 0; i < count; i++)
+            {
+                string kind = reader.Text();
+                float x = reader.Float();
+                float z = reader.Float();
+                float yaw = reader.Float();
+
+                if (company.Content != null && company.Content.Canopy(kind) == null) continue;
+
+                roofs.Add(new Canopy { KindId = kind, X = x, Z = z, Yaw = yaw });
+            }
+
+            if (Differs(company.Roofs, roofs))
+            {
+                company.Roofs.Clear();
+                for (int i = 0; i < roofs.Count; i++) company.Roofs.Adopt(roofs[i]);
+            }
+
+            int lit = reader.Byte();
+            var lamps = new List<Lamp>();
+
+            for (int i = 0; i < lit; i++)
+            {
+                string kind = reader.Text();
+                float x = reader.Float();
+                float z = reader.Float();
+
+                if (company.Content != null && company.Content.Lamp(kind) == null) continue;
+
+                lamps.Add(new Lamp { KindId = kind, X = x, Z = z });
+            }
+
+            if (Differs(company.Lights, lamps))
+            {
+                company.Lights.Clear();
+                for (int i = 0; i < lamps.Count; i++) company.Lights.Adopt(lamps[i]);
+            }
+        }
+
+        static bool Differs(Canopies have, List<Canopy> got)
+        {
+            if (have.Count != got.Count) return true;
+
+            for (int i = 0; i < got.Count; i++)
+            {
+                var mine = have.At(i);
+
+                if (mine.KindId != got[i].KindId) return true;
+                if (Apart(mine.X, got[i].X) || Apart(mine.Z, got[i].Z)) return true;
+                if (Apart(mine.Yaw, got[i].Yaw)) return true;
+            }
+
+            return false;
+        }
+
+        static bool Differs(Lamps have, List<Lamp> got)
+        {
+            if (have.Count != got.Count) return true;
+
+            for (int i = 0; i < got.Count; i++)
+            {
+                var mine = have.At(i);
+
+                if (mine.KindId != got[i].KindId) return true;
+                if (Apart(mine.X, got[i].X) || Apart(mine.Z, got[i].Z)) return true;
+            }
+
+            return false;
+        }
+
+        static bool Apart(float a, float b) => System.Math.Abs(a - b) > 0.01f;
+
         static void WriteForest(CompanyState company, NetWriter writer)
         {
             writer.Int(company.WorldSeed);

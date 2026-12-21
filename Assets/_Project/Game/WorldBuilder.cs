@@ -1017,6 +1017,46 @@ namespace WoodWorkshop.Game
             if (lamp != null) _bulbs.Add(lamp);
         }
 
+        /// <summary>How low and how high a wall has to reach to be in somebody's way.</summary>
+        const float Shin = 0.4f;
+        const float Shoulder = 1.2f;
+
+        /// <summary>
+        /// Shuts every cell a wall stands on, so the crew walk through the doorways instead of
+        /// through the plaster. Walls are the boxes with wall in the name, and what decides is
+        /// how high one reaches: the lintel over a doorway is a wall by name and a way through
+        /// by height, so a doorway stays open without anybody listing the doorways.
+        /// </summary>
+        public static void BlockWalls(Core.Simulation.Walk walk)
+        {
+            var root = Bootstrap.WorldRoot;
+            if (walk == null || root == null) return;
+
+            var parts = root.GetComponentsInChildren<Transform>(true);
+
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var part = parts[i];
+                string name = part.name;
+
+                if (name.IndexOf("Wall", System.StringComparison.Ordinal) < 0 &&
+                    name.IndexOf("Wand", System.StringComparison.Ordinal) < 0) continue;
+
+                // The group a wall with windows hangs in has no box of its own.
+                if (part.GetComponent<MeshFilter>() == null) continue;
+
+                var size = part.lossyScale;
+                var at = part.position;
+
+                float bottom = at.y - size.y / 2f;
+                float top = at.y + size.y / 2f;
+
+                if (bottom > Shoulder || top < Shin) continue;
+
+                walk.Block(at.x, at.z, size.x, size.z);
+            }
+        }
+
         /// <summary>
         /// Whether somebody can see what they are doing at this spot. Daylight counts, so the
         /// yard never needs a lamp. Indoors it is the lamps: the ones the rooms were built with
@@ -1073,6 +1113,8 @@ namespace WoodWorkshop.Game
         {
             if (root == null || runtime == null || runtime.Company == null) return;
 
+            int had = root.childCount;
+
             if (runtime.Company.IsUnlocked(SecondBench) && Find("lathe2") == null)
                 Bank(root, "lathe2", "Zweite Drechselbank", new Vector3(-2.2f, 0.4f, -2.0f));
 
@@ -1116,6 +1158,11 @@ namespace WoodWorkshop.Game
 
             Roofs(root, runtime);
             Lanterns(root, runtime);
+
+            // A bought room takes a wall down, and the ways through the works are a different
+            // shape after that. Whatever was built hangs in the world as one more child, so
+            // that is what says whether the walking grid has to be built again.
+            if (root.childCount != had) runtime.Company.Factory.Moved();
         }
 
         /// <summary>

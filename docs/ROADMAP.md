@@ -350,6 +350,16 @@ die Arbeitslampe für sechzehn Euro, der Strahler für achtundvierzig, beide fre
 und am Ende die Verkabelung für neunhundertfünfzig, nach der in jedem Raum alle paar Meter eine
 Lampe hängt. Die Zahlen liegen in `lamps.json` und `light.json`, Spielstand Version 21.
 
+Steht: die Mannschaft läuft um die Wände herum. Das Laufgitter stanzt neben den Maschinen auch
+die Wände und die Möbel aus, und was eine Wand ist, entscheidet ihre Höhe: der Sturz über einer
+Tür heißt Wand und ist trotzdem ein Weg, also bleibt jede Tür offen, ohne dass jemand die Türen
+aufzählt. Ein gekaufter Raum nimmt eine Wand weg, danach wird das Gitter neu gebaut. Der Befehl
+`wege` sagt, ob der Platz begehbar ist, und läuft einen Weg zur Probe ab.
+
+Steht: Vordächer und Lampen reisen im Weltzustand mit. Ein Gast sah vorher weder das eine noch
+das andere und las zu einer Maschine unter dem Dach, sie stehe im Freien. Gelesen wird nur, was
+sich geändert hat, sonst würde bei jedem Paket jedes Dach abgerissen und neu gebaut.
+
 Vorgezogen: Deutsch und Englisch. Jeder Text liegt als Schlüssel in `content/lang/`, Englisch ist
 der Standard, Deutsch die zweite Tabelle. Das stand hier, weil Politur am Ende kommt, ging aber
 vor, weil jeder Satz, der später dazukommt, sonst zweimal geschrieben werden müsste.

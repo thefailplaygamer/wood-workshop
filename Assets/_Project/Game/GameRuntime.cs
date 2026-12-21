@@ -47,6 +47,7 @@ namespace WoodWorkshop.Game
             // world is one and the company is swapped out on every load.
             Core.Production.Factory.Sheltered = WorldBuilder.Shelters;
             Core.Production.Factory.Lamplit = WorldBuilder.Lamplit;
+            Core.Simulation.Walk.Solid = WorldBuilder.BlockWalls;
 
             Company = new CompanyState(Content, Money.FromEuro(0));
 

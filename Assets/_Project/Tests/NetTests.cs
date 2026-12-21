@@ -108,6 +108,8 @@ namespace WoodWorkshop.Tests
             db.Add(new WoodDef { Id = "spruce", Name = "Fichte", ColorHex = "#D9C08A" });
             db.Add(new ItemDef { Id = "log", Name = "Stamm", Weight = 10f, StackSize = 1 });
             db.Add(new ItemDef { Id = "dowel_8x40", Name = "Duebel", Weight = 0.02f, StackSize = 200 });
+            db.Add(new CanopyDef { Id = "canopy_small", Name = "Vordach", SizeX = 3f, SizeZ = 3f });
+            db.Add(new LampDef { Id = "lamp_work", Name = "Arbeitslampe", Reach = 4.5f });
             return db;
         }
 
@@ -340,6 +342,45 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual("Jonas", there.Name);
             Assert.AreEqual(4, there.Pack.Selected, "Die Hand sitzt auf dem falschen Fach");
             Assert.AreEqual(1, there.Pack.Items.Slot(4).Count, "Der Stamm liegt im falschen Fach");
+        }
+
+        /// <summary>
+        /// A roof and a lamp belong in the picture a guest gets. Read twice over, because the
+        /// state arrives again every few frames and nothing may be taken apart and built again
+        /// when it has not changed.
+        /// </summary>
+        [Test]
+        public void DerHofKommtBeimGastAn()
+        {
+            var company = _host.Company;
+
+            string note;
+            Assert.IsNotNull(company.Roofs.Put(company.Content, "canopy_small", 2f, -5.5f, 0f, out note),
+                             note);
+            Assert.IsNotNull(company.Lights.Put(company.Content, "lamp_work", -14.5f, 0f, out note),
+                             note);
+
+            var writer = new NetWriter();
+            WorldState.Write(company, writer);
+            WorldState.Read(_guest.Company, new NetReader(writer.ToArray()));
+
+            var copy = _guest.Company;
+            Assert.AreEqual(1, copy.Roofs.Count, "Das Vordach ist unterwegs geblieben");
+            Assert.AreEqual("canopy_small", copy.Roofs.At(0).KindId);
+            Assert.AreEqual(2f, copy.Roofs.At(0).X, 0.01f);
+
+            Assert.AreEqual(1, copy.Lights.Count, "Die Lampe ist unterwegs geblieben");
+            Assert.AreEqual(-14.5f, copy.Lights.At(0).X, 0.01f);
+
+            int turn = copy.Roofs.Layout;
+            int lit = copy.Lights.Layout;
+
+            var again = new NetWriter();
+            WorldState.Write(company, again);
+            WorldState.Read(copy, new NetReader(again.ToArray()));
+
+            Assert.AreEqual(turn, copy.Roofs.Layout, "Das Vordach wird jedes Mal neu gebaut");
+            Assert.AreEqual(lit, copy.Lights.Layout, "Die Lampe wird jedes Mal neu gebaut");
         }
 
         /// <summary>
