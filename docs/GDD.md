@@ -423,9 +423,12 @@ Vier Akte. Richtwerte für den Spielstand des Hosts solo, im Coop geht es entspr
 | III Die Linie | 15 bis 40 h | Förderbänder, Vollautomaten, Lehrlinge, Eiche, Aufträge | Ich baue, statt zu arbeiten |
 | IV Das Werk | ab 40 h | CNC, Palettierer, Harvester, Exoten, Großhandel, Halle II | Ich optimiere mein Werk |
 
-Jede Upgradestufe kostet mehr als das Doppelte der vorherigen, vorne steiler als hinten: Strom
-und Räume steigen um das 2,2- bis 2,9-fache, die späten Stufen um das 1,75- bis 1,9-fache. Der
-Ertrag wächst nicht über
+Jede Upgradestufe kostet mehr als die vorherige, am Ende am deutlichsten. Die frühen Stufen
+liegen dicht beieinander, zwischen dem 1,1- und dem 2-fachen, weil dort viele kleine Käufe
+hintereinander kommen. Die letzten drei springen um das 2,1-, 2,4- und 1,4-fache und kosten
+zusammen einundsechzigtausend Euro: Stahlboden, Blockheizkraftwerk und Sägewerk tragen Akt IV
+allein. Ein Werk mit voller Linie verdient zweieinhalbtausend Euro die Stunde, in Eiche das
+Dreifache, und hätte sonst nach vier Stunden nichts mehr zu kaufen. Der Ertrag wächst nicht über
 Klicktempo, sondern über Qualität, Holzart, Durchmesser und Verpackung. So bleiben die Zahlen
 lesbar, niemand jongliert mit Quadrillionen, und Vertiefung zahlt sich mehr aus als Wiederholung.
 
@@ -433,8 +436,9 @@ Kein Prestige-Reset. Der würde Coop-Spielstände zerstören. Endlos skaliert wi
 Exportmärkte und Meisterbrief-Perks, also kleine dauerhafte Boni für erreichte Meilensteine.
 
 Drei harte Taktvorgaben: Der erste verkaufte Dübel liegt unter drei Minuten nach Spielstart. Die
-erste Maschine, die ohne Spieler arbeitet, unter fünfundvierzig Minuten. Danach darf zwischen
-zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei Stunden liegen.
+erste Maschine, die mitarbeitet, unter zwei Stunden, der erste Vollautomat vor dem Ende von Akt
+II. Danach darf zwischen zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei
+Stunden liegen.
 
 Holz kaufen statt holen wird in Akt III freigeschaltet, bleibt aber immer teurer als selbst
 fällen. Es ist eine Bequemlichkeit für Spieler, die lieber in der Halle bleiben, keine Abkürzung.
@@ -497,7 +501,8 @@ das man in Portionen abgibt, oder über einen Auftrag, der seinen Preis schon zu
 Der zweite Ausweg ist das Bündel. Fünfzig Dübel werden ein Stück, und der Handel zählt Stücke:
 ein Werk, das bündelt, legt dem Markt ein Fünfzigstel der Menge hin und bekommt obendrein mehr
 als die Summe der einzelnen Dübel. Deshalb steht die Bündelmaschine am Ende der Kette und nicht
-als Beiwerk daneben.
+als Beiwerk daneben. Sie verdreifacht den Ertrag eines Werks, das an der Marktgrenze
+produziert, und kostet mit neunhundert Euro mehr als jede andere Maschine in der Halle.
 
 ## Leute, die man bezahlt
 

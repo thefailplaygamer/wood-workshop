@@ -24,5 +24,5 @@
 
   { "Id": "wax_bath",     "Name": "Wax bath",         "Stage": 8, "Level": "FullAuto", "PriceCents": 21000, "PowerKw": 1.8, "FootprintX": 1.6, "FootprintZ": 1.2, "InputSlots": 4, "OutputSlots": 4, "SetupSeconds": 15.0, "ServiceHours": 20, "Recipes": [ "wax_dowel" ], "Note": "Waxes ten dowels alone, the last grade before the bundle" },
 
-  { "Id": "bundler",      "Name": "Bundling machine",  "Stage": 9, "Level": "FullAuto", "PriceCents": 24000, "PowerKw": 1.4, "FootprintX": 1.4, "FootprintZ": 1.0, "InputSlots": 4, "OutputSlots": 2, "SetupSeconds": 9.0, "ServiceHours": 24, "Recipes": [ "bundle_dowels" ], "Note": "Ties fifty dowels into a bundle that keeps their grade" }
+  { "Id": "bundler",      "Name": "Bundling machine",  "Stage": 9, "Level": "FullAuto", "PriceCents": 90000, "PowerKw": 1.4, "FootprintX": 1.4, "FootprintZ": 1.0, "InputSlots": 4, "OutputSlots": 2, "SetupSeconds": 9.0, "ServiceHours": 24, "Recipes": [ "bundle_dowels" ], "Note": "Ties fifty dowels into a bundle that keeps their grade" }
 ]

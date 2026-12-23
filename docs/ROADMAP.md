@@ -422,8 +422,15 @@ danach noch einmal neu hochzieht. Drinnen stehen Blockbandsäge und Gattersäge,
 Maschinen, für die anderswo kein Platz ist, und sie holen fünf und sechs Kanthölzer aus dem
 Stamm statt drei.
 
-Offen: Inhalte für die Zeit nach der Vollautomatik, weiteres Balancing, Playtests mit Freunden,
-Mod-Ordner.
+Steht: das obere Ende der Preisleiter. Alles Kaufbare zusammen kostete fünfzigtausend Euro, und
+ein Werk mit voller Linie verdient das in sechs Stunden. Stahlboden, Blockheizkraftwerk und
+Sägewerk kosten jetzt neun-, zweiundzwanzig- und dreißigtausend statt vier-, acht- und
+neuntausend, und die Bündelmaschine neunhundert statt zweihundertvierzig, weil sie den Ertrag
+eines großen Werks allein verdreifacht. Akt IV dauert damit rund vierundzwanzig Stunden statt
+vier.
+
+Offen: Inhalte für die Zeit nach der Vollautomatik, eine Geldsenke, die nicht endet, Playtests
+mit Freunden, Mod-Ordner.
 
 Dauer: Monate.
 
