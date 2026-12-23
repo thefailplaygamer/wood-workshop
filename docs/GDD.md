@@ -106,10 +106,10 @@ wirklich stehen kann. Eine Maschine braucht mit Gasse und Kistenanteil etwa fün
 | 5 | Halle II | 24 x 12 m | 220 m² | 44 | Westwand |
 | 6 | Halle III | 24 x 22 m | 380 m² | 76 | Großauftrag |
 | 7 | Zwischenboden | 24 x 22 m auf zwei Ebenen | 492 m² | 98 | Stahlbau |
-| 8 | Sägewerk-Annex | eigenes Gebäude | offen | offen | Endgame |
+| 8 | Sägewerk | eigenes Gebäude, 9 x 9 m | 575 m² | 115 | Endgame |
 
 Dazu kommen draußen der Hof und zwei Stücke Grund, gepflastert und ohne Dach, auf denen eine
-Maschine mit Abschlag arbeitet. Die Stufen eins bis sieben stehen, acht nicht.
+Maschine mit Abschlag arbeitet. Alle acht Stufen stehen.
 
 Der Zwischenboden ist die einzige Stufe, die nicht in die Breite geht. Halle III wird dafür doppelt
 so hoch, und über ihre nördliche Hälfte kommt ein Bretterboden mit Geländer und einer Treppe an
@@ -117,6 +117,14 @@ der Westwand. Unten bleibt alles begehbar, oben stehen Maschinen, und wer hinauf
 Treppe. Material kommt mit dem Aufzug nach oben: ein Abschnitt, der nicht in die Länge trägt,
 sondern in die Höhe, unten angenommen und oben abgegeben. Ohne ihn stehen zwei Linien
 übereinander, die nichts voneinander wissen.
+
+Das Sägewerk ist die einzige Stufe, die kein Durchbruch ist. Es steht als eigenes Gebäude in der
+Ecke zwischen Halle III und dem östlichen Grund, fünf Meter hoch, mit einem Tor von drei Metern
+sechzig und einem überdachten Weg zur Halle. Drinnen stehen die beiden Maschinen, für die
+anderswo kein Platz ist: die Blockbandsäge auf drei mal sechs Metern und die Gattersäge auf vier
+mal sechs. Sie sind nicht nur schneller, sie holen mehr aus demselben Stamm, fünf und sechs
+Kanthölzer statt drei. Das ist die Antwort auf den Wald, der langsamer nachwächst, als ein Werk
+mit Drehautomaten ihn verbraucht.
 
 Platzmangel ist ein echter Widerstand. Eine Blockbandsäge frisst drei auf sechs Meter, also muss
 man umbauen und nicht nur dazukaufen. Abriss gibt achtzig Prozent zurück, später lassen sich

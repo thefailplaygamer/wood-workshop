@@ -932,6 +932,20 @@ namespace WoodWorkshop.Game
         public static float LevelHeight(int level) =>
             level == Core.Simulation.Walk.Deck ? DeckTop : 0f;
 
+        /// <summary>The purchase that puts the sawmill into the corner behind the works.</summary>
+        public const string Sawmill = "sawmill";
+
+        /// <summary>
+        /// The sawmill. The only room that is not knocked through a wall: it stands by itself
+        /// in the corner between the third hall and the east ground, nine metres by nine, and
+        /// five to the ceiling, because a frame saw is taller than anything that ever stood in
+        /// the works. A roofed way joins it to the hall, with a gate at each end wide enough to
+        /// carry a log through.
+        /// </summary>
+        public static readonly Vector4 MillArea = new Vector4(14.0f, 18.8f, 9.0f, 9.2f);
+        public static readonly Vector4 MillWay = new Vector4(8.75f, 16.8f, 1.5f, 4.0f);
+        public const float MillHeight = 5.0f;
+
         /// <summary>The three pieces of ground, as places to stand things.</summary>
         public static readonly Vector4 YardWide = new Vector4(0f, -5.5f, 15.0f, 5.0f);
         public static readonly Vector4 GroundN = new Vector4(0f, 12.5f, 22.0f, 8.0f);
@@ -982,6 +996,9 @@ namespace WoodWorkshop.Game
             new Place { Needs = HallTwo, Area = new Vector4(-3.2f, 0f, 0.8f, 6.2f) },
 
             new Place { Needs = HallThree, Area = HallThreeArea },
+
+            new Place { Needs = Sawmill, Area = MillArea },
+            new Place { Needs = Sawmill, Also = HallThree, Area = MillWay },
 
             new Place { Needs = YardPaved, Area = YardWide, Outside = true },
             new Place { Needs = GroundNorth, Area = GroundN, Outside = true },
@@ -1180,11 +1197,18 @@ namespace WoodWorkshop.Game
                 {
                     Object.DestroyImmediate(standing.gameObject);
                     North(root, true);
+
+                    // The new hall stands with all its walls closed, and if the sawmill is
+                    // already out there, its way in has just been bricked up.
+                    if (runtime.Company.IsUnlocked(Sawmill)) MillDoor(root, true);
                 }
             }
 
             if (runtime.Company.IsUnlocked(HallThree) && Named(root, "Halle III") == null)
                 North(root, runtime.Company.Deckbuilt);
+
+            if (runtime.Company.IsUnlocked(Sawmill) && Named(root, "Saegewerk") == null)
+                Mill(root, runtime.Company.Deckbuilt);
 
             if (runtime.Company.IsUnlocked(YardPaved) && Named(root, "Hof") == null)
                 Pave(root, "Hof", YardWide, false);
@@ -1592,6 +1616,75 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// The sawmill in the corner. Its own building, so nothing of the works comes down for
+        /// it: the hall keeps its wall, a doorway goes through it, and a roofed way leads over.
+        /// </summary>
+        static void Mill(Transform root, bool tall)
+        {
+            const float t = 0.2f;
+
+            MillDoor(root, tall);
+
+            var room = Shell(root, "Saegewerk", MillArea, "west", "north east", MillHeight);
+
+            // The gate towards the works, three metres sixty, which is a log on a belt with
+            // room to spare. The rest of that side stays a wall.
+            Pieces(room, "Wand West", true, -MillArea.z / 2f - t / 2f, MillArea.w + 0.2f,
+                   MillHeight, t, MillWay.y - MillArea.y, 0f, 3.6f, 3.4f);
+
+            // Nine metres across is two bulbs, and the one in the middle of the shell makes
+            // three, which is what a room this tall needs.
+            Lamp(room, new Vector3(-2.8f, MillHeight - 0.45f, 0f));
+            Lamp(room, new Vector3(2.8f, MillHeight - 0.45f, 0f));
+
+            Crossing(root);
+        }
+
+        /// <summary>
+        /// The doorway in the east wall of the third hall. That wall was glass, and a window is
+        /// no way through, so it comes down and goes up again with an opening in it. The steel
+        /// puts the hall up again from scratch, and then this has to run a second time.
+        /// </summary>
+        static void MillDoor(Transform root, bool tall)
+        {
+            const float t = 0.2f;
+
+            var hall = Named(root, "Halle III");
+            if (hall == null) return;
+
+            var pane = Named(hall, "Wall east");
+            if (pane != null) Object.DestroyImmediate(pane.gameObject);
+
+            Pieces(hall, "Wall east", true, HallThreeArea.z / 2f + t / 2f,
+                   HallThreeArea.w + 0.2f, tall ? SteelHeight : WallHeight, t,
+                   MillWay.y - HallThreeArea.y, 0f, 2.4f);
+        }
+
+        /// <summary>
+        /// The way between hall and sawmill. Concrete, a sheet roof on four posts, and no wall,
+        /// because what goes through here is six metres long.
+        /// </summary>
+        static void Crossing(Transform root)
+        {
+            var way = new GameObject("Weg zum Saegewerk").transform;
+            way.SetParent(root, false);
+            way.localPosition = new Vector3(MillWay.x, 0f, MillWay.y);
+
+            Box(way, "Floor", new Vector3(0f, -0.03f, 0f),
+                new Vector3(MillWay.z + 0.8f, 0.1f, MillWay.w + 0.4f), Materials.Concrete);
+
+            Box(way, "Dach", new Vector3(0f, 3.5f, 0f),
+                new Vector3(MillWay.z + 1.2f, 0.2f, MillWay.w + 0.6f), Materials.Sheet);
+
+            foreach (float along in new[] { -1f, 1f })
+                foreach (float across in new[] { -1f, 1f })
+                    Box(way, "Pfosten",
+                        new Vector3(across * (MillWay.z / 2f + 0.3f), 1.7f,
+                                    along * (MillWay.w / 2f + 0.1f)),
+                        new Vector3(0.14f, 3.4f, 0.14f), Materials.Metal);
+        }
+
+        /// <summary>
         /// The mezzanine: posts, a beam, the deck itself and the stair up to it. The hall is
         /// twice as tall as the others once the steel is bought, so the floor goes in at head
         /// height and the works grow upwards instead of sideways.
@@ -1755,10 +1848,9 @@ namespace WoodWorkshop.Game
         }
 
         static void Pieces(Transform root, string name, bool alongZ, float across, float length,
-                           float h, float t, float middle = 0f, float centre = 0f)
+                           float h, float t, float middle = 0f, float centre = 0f,
+                           float door = 2f, float head = 2.3f)
         {
-            const float door = 2f;
-
             float from = centre - length / 2f;
             float to = centre + length / 2f;
             float left = middle - door / 2f;
@@ -1783,7 +1875,10 @@ namespace WoodWorkshop.Game
                 Box(wall, name + " rechts", At((right + to) / 2f, h / 2f),
                     Size(to - right, h), Materials.Plaster);
 
-            Box(wall, name + " Sturz", At(middle, 2.65f), Size(door, 0.7f), Materials.Plaster);
+            // Above the opening the wall carries on to the ceiling, however high that is.
+            if (h - head > 0.05f)
+                Box(wall, name + " Sturz", At(middle, (head + h) / 2f), Size(door, h - head),
+                    Materials.Plaster);
         }
 
         /// <summary>

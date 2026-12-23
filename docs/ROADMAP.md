@@ -414,8 +414,16 @@ halben Stunde Handarbeit auf dem Boden und blieb dort für den Rest des Spiels, 
 der Handel bis hinauf zu fünftausend Stück die Stunde. Die Aufträge nehmen das Vier- bis
 Fünffache ab, damit das besser zahlende Ventil nicht nur Zierde ist.
 
-Offen: Sägewerk-Annex, Inhalte für die Zeit nach der Vollautomatik, weiteres Balancing, Playtests
-mit Freunden, Mod-Ordner.
+Steht: das Sägewerk. Die achte und letzte Ausbaustufe, und die einzige, die keine Wand
+durchbricht: ein eigenes Gebäude in der Ecke zwischen Halle III und dem östlichen Grund, neun mal
+neun, fünf Meter hoch, mit einem Tor und einem überdachten Weg hinüber. Die Ostwand der dritten
+Halle bekommt dafür eine Tür, und sie bekommt sie auch dann wieder, wenn der Stahlbau die Halle
+danach noch einmal neu hochzieht. Drinnen stehen Blockbandsäge und Gattersäge, die einzigen
+Maschinen, für die anderswo kein Platz ist, und sie holen fünf und sechs Kanthölzer aus dem
+Stamm statt drei.
+
+Offen: Inhalte für die Zeit nach der Vollautomatik, weiteres Balancing, Playtests mit Freunden,
+Mod-Ordner.
 
 Dauer: Monate.
 

@@ -238,5 +238,85 @@ namespace WoodWorkshop.PlayTests
 
             Assert.IsNotNull(found.transform.Find("Korb"), "Der Aufzug hat keinen Korb");
         }
+
+        /// <summary>
+        /// The sawmill is a building of its own, and a building nobody can walk into is a
+        /// picture. The way goes out of the third hall, across the covered strip and in through
+        /// the gate, and the people have to find it without being told where it is.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DasSaegewerkIstVomWerkAusBegehbar()
+        {
+            yield return null;
+
+            var company = Runtime.Company;
+            company.Cheated = true;
+
+            company.UnlockedUpgrades.Add(WorldBuilder.Annex);
+            company.UnlockedUpgrades.Add(WorldBuilder.BarnRoom);
+            company.UnlockedUpgrades.Add(WorldBuilder.BigHall);
+            company.UnlockedUpgrades.Add(WorldBuilder.HallThree);
+            company.UnlockedUpgrades.Add(WorldBuilder.GroundEast);
+            company.UnlockedUpgrades.Add(WorldBuilder.Sawmill);
+
+            WorldBuilder.Fit(Runtime);
+            company.Factory.Moved();
+
+            yield return null;
+            yield return null;
+
+            Assert.IsNotNull(Bootstrap.WorldRoot.Find("Saegewerk"), "Das Saegewerk steht nicht");
+            Assert.IsNotNull(Bootstrap.WorldRoot.Find("Weg zum Saegewerk"), "Der Weg fehlt");
+
+            var floor = company.Floor;
+            var mill = WorldBuilder.MillArea;
+
+            var way = floor.Find(0f, WorldBuilder.HallThreeArea.y, mill.x, mill.y);
+
+            Assert.IsNotNull(way, "Aus der Halle kommt niemand ins Saegewerk");
+
+            // A frame saw is four metres by six, and if that does not fit the room is for show.
+            string note;
+            var saw = company.Factory.Place(Runtime.Content, "gang_saw", mill.x, mill.y, 0f, out note);
+            Assert.IsNotNull(saw, "Das Gatter passt nicht hinein: " + note);
+        }
+
+        /// <summary>
+        /// The steel builds the third hall again from scratch, and the sawmill's way in is a
+        /// hole in one of its walls. Bought in the other order, the works would end with a
+        /// building nobody can reach.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DerStahlMauertDenWegInsSaegewerkNichtZu()
+        {
+            yield return null;
+
+            var company = Runtime.Company;
+            company.Cheated = true;
+
+            company.UnlockedUpgrades.Add(WorldBuilder.Annex);
+            company.UnlockedUpgrades.Add(WorldBuilder.BarnRoom);
+            company.UnlockedUpgrades.Add(WorldBuilder.BigHall);
+            company.UnlockedUpgrades.Add(WorldBuilder.HallThree);
+            company.UnlockedUpgrades.Add(WorldBuilder.GroundEast);
+            company.UnlockedUpgrades.Add(WorldBuilder.Sawmill);
+
+            WorldBuilder.Fit(Runtime);
+            yield return null;
+
+            // And now the steel, which pulls the hall down and puts it up twice as tall.
+            company.UnlockedUpgrades.Add(Core.Production.Upgrades.Deck);
+            WorldBuilder.Fit(Runtime);
+            company.Factory.Moved();
+
+            yield return null;
+            yield return null;
+
+            var floor = company.Floor;
+            var mill = WorldBuilder.MillArea;
+
+            Assert.IsNotNull(floor.Find(0f, WorldBuilder.HallThreeArea.y, mill.x, mill.y),
+                             "Nach dem Stahlbau ist das Saegewerk abgeschnitten");
+        }
     }
 }

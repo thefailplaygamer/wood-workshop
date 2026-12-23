@@ -603,7 +603,8 @@ namespace WoodWorkshop.Dev
                 console.Print("Frei: " + args[0]);
             });
 
-            CommandRegistry.Add("raum", "raum anbau|scheune|halle|halle2|halle3|hof|grund|alles",
+            CommandRegistry.Add("raum",
+                                "raum anbau|scheune|halle|halle2|halle3|saegewerk|hof|grund|alles",
                                 "Baut eine Ausbaustufe sofort",
                                 (args, console) =>
             {
@@ -634,6 +635,15 @@ namespace WoodWorkshop.Dev
                             WorldBuilder.HallThree
                         };
                         break;
+                    case "saegewerk":
+                        wanted = new[]
+                        {
+                            WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall,
+                            WorldBuilder.HallTwo, WorldBuilder.YardPaved, WorldBuilder.GroundNorth,
+                            WorldBuilder.HallThree, WorldBuilder.GroundEast,
+                            Upgrades.Deck, WorldBuilder.Sawmill
+                        };
+                        break;
                     case "hof":
                         wanted = new[] { WorldBuilder.YardPaved };
                         break;
@@ -649,11 +659,12 @@ namespace WoodWorkshop.Dev
                             WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall,
                             WorldBuilder.HallTwo, WorldBuilder.Shelves,
                             WorldBuilder.YardPaved, WorldBuilder.GroundNorth, WorldBuilder.GroundEast,
-                            WorldBuilder.HallThree
+                            WorldBuilder.HallThree, Upgrades.Deck, WorldBuilder.Sawmill
                         };
                         break;
                     default:
-                        console.Print("anbau, scheune, halle, halle2, halle3, hof, grund oder alles");
+                        console.Print("anbau, scheune, halle, halle2, halle3, saegewerk, hof, " +
+                                      "grund oder alles");
                         return;
                 }
 

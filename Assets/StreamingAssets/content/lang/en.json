@@ -752,5 +752,11 @@
   "machine.rod_mill": "Rod mill",
   "machine.rod_mill.note": "Pushes blank after blank through the cutter head, nobody holds anything",
   "machine.cnc_lathe": "CNC lathe",
-  "machine.cnc_lathe.note": "Four at a time, and it wants nothing but current and blanks"
+  "machine.cnc_lathe.note": "Four at a time, and it wants nothing but current and blanks",
+  "upgrade.sawmill": "The sawmill",
+  "upgrade.sawmill.note": "A building of its own behind the works, nine by nine, high enough for a frame saw",
+  "machine.log_bandsaw": "Log band saw",
+  "machine.log_bandsaw.note": "Takes the log apart in one pass and gets five squares out of it",
+  "machine.gang_saw": "Frame saw",
+  "machine.gang_saw.note": "A frame of blades through four logs at once, and nothing is left over"
 }

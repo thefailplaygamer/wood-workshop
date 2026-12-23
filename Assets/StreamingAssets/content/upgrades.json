@@ -12,7 +12,7 @@
   { "Id": "power_diesel", "Kind": "tool", "Name": "Generator",        "PriceCents": 110000, "Effect": "power_kw",   "Value": 1.60, "Note": "Loud, thirsty, and it carries the night shift on its own", "Requires": [ "power_trafo" ] },
   { "Id": "power_sun",    "Kind": "tool", "Name": "Roof of panels",   "PriceCents": 240000, "Effect": "power_kw",   "Value": 1.50, "Note": "The whole south roof, and the meter runs backwards at noon", "Requires": [ "power_diesel" ] },
   { "Id": "power_battery", "Kind": "tool", "Name": "Battery room", "PriceCents": 420000, "Effect": "power_kw", "Value": 1.5, "Note": "The panels keep what they made at noon, and the hall draws it in the evening", "Requires": ["power_sun"] },
-  { "Id": "power_chp", "Kind": "tool", "Name": "Sawdust plant", "PriceCents": 780000, "Effect": "power_kw", "Value": 1.6, "Note": "What the extraction pulls out of the machines goes back in as current and heat", "Requires": ["power_battery", "extraction"] },
+  { "Id": "power_chp", "Kind": "tool", "Name": "Sawdust plant", "PriceCents": 780000, "Effect": "power_kw", "Value": 1.75, "Note": "What the extraction pulls out of the machines goes back in as current and heat", "Requires": ["power_battery", "extraction"] },
   { "Id": "handcart",     "Kind": "tool", "Name": "Handcart",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Twice as much in one go" },
 
   { "Id": "forest_ridge", "Kind": "right", "Name": "Logging right, ridge",  "PriceCents": 4500,  "Effect": "forest", "Value": 1.00, "Note": "Birch and beech, a short walk uphill" },
@@ -35,6 +35,7 @@
   { "Id": "hall_three", "Kind": "tool", "Name": "Third hall", "PriceCents": 320000, "Effect": "room", "Value": 1, "Note": "Sixteen metres by ten north of the hall, and the works are finally full size", "Requires": ["hall_two", "ground_north"] },
   { "Id": "ground_east",  "Kind": "tool", "Name": "The ground east",    "PriceCents": 48000, "Effect": "ground",      "Value": 1.00, "Note": "The open ground beside the hall, paved and fenced", "Requires": [ "ground_north" ] },
   { "Id": "steel_deck", "Kind": "tool", "Name": "Steel for a mezzanine", "PriceCents": 420000, "Effect": "deck", "Value": 1.00, "Note": "Posts, beams and a plank floor over the two big halls, with a stair in each", "Requires": [ "hall_three" ] },
+  { "Id": "sawmill", "Kind": "tool", "Name": "The sawmill", "PriceCents": 900000, "Effect": "room", "Value": 1.00, "Note": "A building of its own behind the works, nine by nine, high enough for a frame saw", "Requires": [ "steel_deck", "ground_east" ] },
   { "Id": "hall_lights", "Kind": "tool", "Name": "Lights in every room", "PriceCents": 95000, "Effect": "light", "Value": 1.00, "Note": "Lamps every few metres under every ceiling, and no corner is dark again", "Requires": [ "big_hall" ] },
 
   { "Id": "grind_wheel",  "Kind": "tool", "Name": "Grinding wheel",     "PriceCents": 2200, "Effect": "grind_speed", "Value": 2.00, "Note": "A real wheel with a crank, sharpening goes twice as fast" },

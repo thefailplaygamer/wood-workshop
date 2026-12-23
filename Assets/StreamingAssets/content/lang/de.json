@@ -752,5 +752,11 @@
   "machine.rod_mill": "Rundstabfräse",
   "machine.rod_mill.note": "Schiebt Rohling um Rohling durch den Fräskopf, niemand hält etwas",
   "machine.cnc_lathe": "CNC-Drehautomat",
-  "machine.cnc_lathe.note": "Vier auf einmal, und er will nichts als Strom und Rohlinge"
+  "machine.cnc_lathe.note": "Vier auf einmal, und er will nichts als Strom und Rohlinge",
+  "upgrade.sawmill": "Das Sägewerk",
+  "upgrade.sawmill.note": "Ein eigenes Gebäude hinter dem Werk, neun mal neun, hoch genug für ein Gatter",
+  "machine.log_bandsaw": "Blockbandsäge",
+  "machine.log_bandsaw.note": "Nimmt den Stamm in einem Durchgang auseinander und holt fünf Kanthölzer heraus",
+  "machine.gang_saw": "Gattersäge",
+  "machine.gang_saw.note": "Ein Rahmen voller Blätter durch vier Stämme auf einmal, und es bleibt nichts übrig"
 }

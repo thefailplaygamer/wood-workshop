@@ -15,6 +15,18 @@
     "Output": [ { "Item": "dowel_8x40", "Count": 1 }, { "Item": "sawdust", "Count": 1 } ]
   },
   {
+    "Id": "blockband_log", "Station": "log_bandsaw", "Seconds": 6.0, "MinLevel": "FullAuto",
+    "Input":  [ { "Item": "log", "Count": 1 } ],
+    "Output": [ { "Item": "billet", "Count": 5 }, { "Item": "offcut", "Count": 3 },
+                { "Item": "sawdust", "Count": 2 } ]
+  },
+  {
+    "Id": "gang_log", "Station": "gang_saw", "Seconds": 20.0, "MinLevel": "FullAuto",
+    "Input":  [ { "Item": "log", "Count": 4 } ],
+    "Output": [ { "Item": "billet", "Count": 24 }, { "Item": "offcut", "Count": 10 },
+                { "Item": "sawdust", "Count": 8 } ]
+  },
+  {
     "Id": "lathe_semi_dowel", "Station": "lathe_semi", "Seconds": 5.0, "MinLevel": "SemiAuto",
     "Input":  [ { "Item": "blank", "Count": 1 } ],
     "Output": [ { "Item": "dowel_8x40", "Count": 1 }, { "Item": "sawdust", "Count": 1 } ]
