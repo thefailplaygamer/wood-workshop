@@ -2116,6 +2116,101 @@ namespace WoodWorkshop.Dev
                     }
                 });
 
+            CommandRegistry.Add("zeichen",
+                "zeichen [liste|setzen <art>|weg]",
+                "Setzt Zeichen im Raum und raeumt sie wieder weg",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    var player = Bootstrap.Player;
+                    string what = args.Length > 1 ? args[1] : "liste";
+
+                    if (what == "weg")
+                    {
+                        company.Marks.Clear();
+                        console.Print("Alle Zeichen weg");
+                        return;
+                    }
+
+                    if (what == "setzen")
+                    {
+                        if (player == null) return;
+
+                        string kind = args.Length > 2
+                                      ? args[2]
+                                      : (runtime.Content.MarkKinds.Count > 0
+                                         ? runtime.Content.MarkKinds[0].Id : "here");
+
+                        var at = player.transform.position;
+                        int level = at.y > WorldBuilder.DeckTop - 1f
+                                    ? Core.Simulation.Walk.Deck : Core.Simulation.Walk.Ground;
+
+                        var put = company.Marks.Put(company.Clock, runtime.Content, kind,
+                                                    company.Crew.Me.Key, at.x, at.y, at.z, level);
+
+                        console.Print(put != null ? "Zeichen steht: " + kind
+                                                  : "Die Art kenne ich nicht: " + kind);
+                        return;
+                    }
+
+                    var kinds = runtime.Content.MarkKinds;
+                    var ids = new string[kinds.Count];
+                    for (int i = 0; i < kinds.Count; i++) ids[i] = kinds[i].Id;
+
+                    console.Print("Arten: " + string.Join(", ", ids));
+                    console.Print(company.Marks.Count + " Zeichen stehen, hoechstens " +
+                                  Core.Marks.Most + ", je Person " + Core.Marks.Each);
+
+                    var marks = company.Marks.All;
+                    for (int i = 0; i < marks.Count; i++)
+                    {
+                        long left = marks[i].Until - company.Clock.Tick;
+                        console.Print("  " + marks[i].Kind.PadRight(8) + marks[i].By.PadRight(10) +
+                                      (int)(left / 600L) + " Minuten");
+                    }
+                });
+
+            CommandRegistry.Add("anpacken",
+                "anpacken",
+                "Stellt einen Gesellen neben dich, der mit anfasst",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    var def = runtime.Content.Crew("apprentice");
+                    var player = Bootstrap.Player;
+
+                    if (def == null || player == null)
+                    {
+                        console.Print("Niemand da, der mit anfassen koennte");
+                        return;
+                    }
+
+                    company.Cheated = true;
+                    company.Wallet.Earn(new Core.Economy.Money(def.HirePriceCents));
+
+                    var hired = company.Hands.Hire(def, company);
+                    if (hired == null)
+                    {
+                        console.Print("Geht nicht");
+                        return;
+                    }
+
+                    // Right where the player stands, so the next tick counts the hand.
+                    var at = player.transform.position;
+                    hired.X = at.x + 1f;
+                    hired.Z = at.z;
+                    hired.Level = 0;
+
+                    console.Print(hired.Name + " steht neben dir, Last jetzt " +
+                                  (int)company.CarryLimit + " Kilo");
+                });
+
             CommandRegistry.Add("lehrling",
                 "lehrling [liste|anstellen <art>|posten <id> <maschine>|weg <id>]",
                 "Stellt Leute an und stellt sie an Maschinen",

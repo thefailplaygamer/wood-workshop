@@ -31,6 +31,7 @@ namespace WoodWorkshop.Game
             root.gameObject.AddComponent<Machines>();
             root.gameObject.AddComponent<Belts>();
             root.gameObject.AddComponent<Crewmates>();
+            root.gameObject.AddComponent<Signs>();
 
             // The air. One component for the whole workshop, and it outlives a rebuild.
             root.gameObject.AddComponent<Ambience>();

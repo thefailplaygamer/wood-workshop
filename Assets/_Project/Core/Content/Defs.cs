@@ -47,6 +47,24 @@ namespace WoodWorkshop.Core.Content
         public AutomationLevel MinLevel = AutomationLevel.Hand;
     }
 
+    /// <summary>
+    /// One kind of sign somebody can leave in the room: the word on it, the colour of its head
+    /// and how long it stands before it goes away by itself.
+    /// </summary>
+    public sealed class MarkDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>Six hex digits, the colour of the head. The world reads them.</summary>
+        public string Colour = "ffffff";
+
+        /// <summary>How long it stands. Minutes, because that is how long a job takes.</summary>
+        public float Minutes = 5f;
+
+        public string Display => Lang.Of("mark." + Id, Name);
+    }
+
     public sealed class WoodDef
     {
         public string Id;

@@ -432,7 +432,16 @@ namespace WoodWorkshop.Game
         public void Forget(int player)
         {
             var company = Company;
-            if (company != null) company.Crew.Clear(player);
+
+            // Their signs go with them. A sign is a word to the others, and somebody who left
+            // the workshop has nothing more to say in it.
+            if (company != null)
+            {
+                var who = company.Crew.At(player);
+                if (who != null) company.Marks.Forget(who.Key);
+
+                company.Crew.Clear(player);
+            }
 
             var avatar = Avatar(player);
             if (avatar != null)
@@ -496,6 +505,19 @@ namespace WoodWorkshop.Game
 
                     var thing = NetThings.Find(intent.Target) ?? LookingAt(avatar);
                     if (thing != null && thing.CanInteract(actor)) thing.Interact(actor);
+                    _dirty = true;
+                    break;
+                }
+
+                case IntentKind.Mark:
+                {
+                    // Where the guest says it stands, but the height comes from the body the
+                    // host has for it. A guest cannot sign the ceiling.
+                    var who = Company.Crew.At(player) ?? Company.Crew.Me;
+                    float height = avatar != null ? avatar.transform.position.y : 0f;
+
+                    Signs.Leave(GameRuntime.Instance, who,
+                                new Vector3(intent.A / 100f, height, intent.B / 100f));
                     _dirty = true;
                     break;
                 }
@@ -1010,6 +1032,24 @@ namespace WoodWorkshop.Game
                 return null;
             if (hit.transform.IsChildOf(avatar.transform)) return null;
             return hit.collider.GetComponentInParent<IInteractable>();
+        }
+
+        /// <summary>
+        /// Everybody else's body and where it stands, for the core. A guest asks nothing here:
+        /// the host counts the hands and sends the answer with the rest of the world.
+        /// </summary>
+        public void Standing(List<CrewMember> who, List<float> x, List<float> z)
+        {
+            foreach (var pair in _avatars)
+            {
+                var avatar = pair.Value;
+                if (avatar == null || avatar.Member == null) continue;
+
+                var at = avatar.transform.position;
+                who.Add(avatar.Member);
+                x.Add(at.x);
+                z.Add(at.z);
+            }
         }
 
         public void CollectFrames(List<PlayerFrame> into)

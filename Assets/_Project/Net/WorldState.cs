@@ -38,6 +38,7 @@ namespace WoodWorkshop.Net
             writer.Int(company.Shipped);
             writer.Long(company.ShippedCents);
 
+            WriteMarks(company, writer);
             WriteForest(company, writer);
             WriteYard(company, writer);
             WriteAwards(company, writer);
@@ -51,6 +52,7 @@ namespace WoodWorkshop.Net
                 writer.Text(member.Name);
                 writer.Text(member.Appearance ?? "");
                 writer.Short((short)member.Seat);
+                writer.Byte((byte)(member.Helpers < 255 ? member.Helpers : 255));
                 writer.Byte((byte)member.Pack.Selected);
                 writer.Float(member.Pack.BaseLimit);
                 WriteInventory(member.Pack.Items, writer);
@@ -89,6 +91,7 @@ namespace WoodWorkshop.Net
             company.Shipped = reader.Int();
             company.ShippedCents = reader.Long();
 
+            ReadMarks(company, reader);
             ReadForest(company, reader);
             ReadYard(company, reader);
             ReadAwards(company, reader);
@@ -101,6 +104,7 @@ namespace WoodWorkshop.Net
                 string name = reader.Text();
                 string appearance = reader.Text();
                 int seat = reader.Short();
+                int helpers = reader.Byte();
                 int selected = reader.Byte();
                 float limit = reader.Float();
 
@@ -108,6 +112,7 @@ namespace WoodWorkshop.Net
                 member.Name = name;
                 member.Appearance = appearance;
                 member.Seat = seat;
+                member.Helpers = helpers;
                 member.Pack.BaseLimit = limit;
                 ReadInventory(member.Pack.Items, reader);
                 member.Pack.Selected = selected;
@@ -122,6 +127,50 @@ namespace WoodWorkshop.Net
         /// it stands, what is in it, how far the cycle got and why it is standing still. A
         /// guest never steps the factory itself, which is why the host's numbers are enough.
         /// </summary>
+        /// <summary>
+        /// The signs in the room. They are small and few, so they go out whole every time
+        /// instead of being tracked one by one.
+        /// </summary>
+        static void WriteMarks(CompanyState company, NetWriter writer)
+        {
+            var marks = company.Marks.All;
+            int count = marks.Count < 255 ? marks.Count : 255;
+
+            writer.Byte((byte)count);
+
+            for (int i = 0; i < count; i++)
+            {
+                var mark = marks[i];
+
+                writer.Text(mark.Kind);
+                writer.Text(mark.By);
+                writer.Short((short)(mark.X * 100f));
+                writer.Short((short)(mark.Y * 100f));
+                writer.Short((short)(mark.Z * 100f));
+                writer.Byte((byte)mark.Level);
+                writer.Long(mark.Until);
+            }
+        }
+
+        static void ReadMarks(CompanyState company, NetReader reader)
+        {
+            int count = reader.Byte();
+            company.Marks.Clear();
+
+            for (int i = 0; i < count; i++)
+            {
+                string kind = reader.Text();
+                string by = reader.Text();
+                float x = reader.Short() / 100f;
+                float y = reader.Short() / 100f;
+                float z = reader.Short() / 100f;
+                int level = reader.Byte();
+                long until = reader.Long();
+
+                company.Marks.Adopt(kind, by, x, y, z, level, until);
+            }
+        }
+
         static void WriteMachines(CompanyState company, NetWriter writer)
         {
             var factory = company.Factory;
@@ -143,6 +192,8 @@ namespace WoodWorkshop.Net
                 writer.Byte((byte)machine.Stop);
                 writer.Text(machine.RecipeId);
                 writer.Text(machine.WoodId);
+                writer.Text(machine.SizeId);
+                writer.Text(machine.SetSize);
                 writer.Byte((byte)machine.Grade);
                 writer.Long(machine.Setup);
                 writer.Long(machine.Progress);
@@ -173,6 +224,8 @@ namespace WoodWorkshop.Net
                 var stop = (MachineStop)reader.Byte();
                 string recipe = reader.Text();
                 string wood = reader.Text();
+                string sizeId = reader.Text();
+                string setSize = reader.Text();
                 var grade = (Quality)reader.Byte();
                 long setup = reader.Long();
                 long progress = reader.Long();
@@ -204,6 +257,8 @@ namespace WoodWorkshop.Net
                 machine.Stop = stop;
                 machine.RecipeId = recipe;
                 machine.WoodId = wood;
+                machine.SizeId = sizeId;
+                machine.SetSize = setSize;
                 machine.Grade = grade;
                 machine.Setup = setup;
                 machine.Progress = progress;

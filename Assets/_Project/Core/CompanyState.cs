@@ -49,6 +49,9 @@ namespace WoodWorkshop.Core
         /// <summary>Everybody the workshop pays.</summary>
         public readonly Workforce Hands = new Workforce();
 
+        /// <summary>The signs standing in the room right now. They are nobody's property.</summary>
+        public readonly Marks Marks = new Marks();
+
         /// <summary>Every roof the firm has put up out in the yard.</summary>
         public readonly Production.Canopies Roofs = new Production.Canopies();
 
@@ -282,14 +285,62 @@ namespace WoodWorkshop.Core
 
         /// <summary>
         /// What one person manages. The apron goes on before the handcart: pockets are kilos
-        /// the person carries themselves, and the cart carries whatever it is given.
+        /// the person carries themselves, and the cart carries whatever it is given. Somebody
+        /// at the other end of the trunk doubles it, which is the plainest reason in the game
+        /// to work with somebody else instead of beside them.
         /// </summary>
         public float LimitFor(CrewMember member)
         {
             var who = member ?? Crew.Me;
             float kilos = WoodWorkshop.Core.Content.Workwear.Kilos(_content, this, who.Appearance);
+            float hands = who.Helpers > 0 ? 2f : 1f;
 
-            return (who.Pack.BaseLimit + kilos) * Multiplier("carry_limit", _content);
+            return (who.Pack.BaseLimit + kilos) * Multiplier("carry_limit", _content) * hands;
+        }
+
+        /// <summary>
+        /// How close two have to stand for one to take the other end. Two metres is an arm and
+        /// a trunk, and far enough apart that nobody has to stand in somebody else.
+        /// </summary>
+        public const float Reach = 2.4f;
+
+        /// <summary>
+        /// Who stands next to whom. The host calls this with everybody's place, in the same
+        /// order as the crew, and the answer goes out with the rest of the world.
+        /// </summary>
+        public void Shoulders(IReadOnlyList<CrewMember> who, IReadOnlyList<float> x,
+                              IReadOnlyList<float> z)
+        {
+            if (who == null || x == null || z == null) return;
+
+            for (int i = 0; i < who.Count; i++)
+            {
+                if (who[i] == null) continue;
+
+                int near = 0;
+
+                for (int o = 0; o < who.Count; o++)
+                {
+                    if (o == i || who[o] == null || !who[o].Here) continue;
+
+                    float dx = x[i] - x[o];
+                    float dz = z[i] - z[o];
+                    if (dx * dx + dz * dz <= Reach * Reach) near++;
+                }
+
+                // A hired hand that happens to stand there takes the other end too. Somebody
+                // who plays alone has hands to hire, so the rule is not a rule for guests only.
+                var hands = Hands.All;
+
+                for (int h = 0; h < hands.Count; h++)
+                {
+                    float dx = x[i] - hands[h].X;
+                    float dz = z[i] - hands[h].Z;
+                    if (dx * dx + dz * dz <= Reach * Reach) near++;
+                }
+
+                who[i].Helpers = near;
+            }
         }
 
         /// <summary>Puts something in the pack and returns what did not fit.</summary>

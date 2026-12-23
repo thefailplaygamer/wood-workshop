@@ -157,6 +157,7 @@ namespace WoodWorkshop.UI
             {
                 Board.Watch();
                 BuildMenu.Watch();
+                Signs.Watch();
             }
 
             bool away = Input.GetKeyDown(KeyCode.Escape);

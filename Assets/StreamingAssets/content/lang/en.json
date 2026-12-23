@@ -915,5 +915,16 @@
   "machine.carton_press": "Carton press",
   "machine.carton_press.note": "Packs ten bundles into a carton the trade counts as one piece",
   "machine.palletizer": "Palletiser",
-  "machine.palletizer.note": "Stacks twenty cartons on a pallet, which only a belt can move"
+  "machine.palletizer.note": "Stacks twenty cartons on a pallet, which only a belt can move",
+  "ui.pack.together": "two of you",
+  "hand.together": "{0} takes the other end, two of you carry twice as much",
+  "crew.somebody": "Somebody",
+  "mark.here": "Here",
+  "mark.fetch": "Fetch this",
+  "mark.broken": "Broken",
+  "mark.mine": "My corner",
+  "mark.set": "Sign up: {0}",
+  "mark.gone": "Sign taken away",
+  "mark.full": "No room for another sign",
+  "key.mark": "Leave a sign"
 }

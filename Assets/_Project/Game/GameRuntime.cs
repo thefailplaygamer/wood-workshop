@@ -111,12 +111,79 @@ namespace WoodWorkshop.Game
                 Company.Conveyors.Step(Content, Company.Factory, Belts.Ends, 1);
             }
 
+            Shoulders();
+            Company.Marks.Step(Company.Clock);
+
             // Both of these look at the clock themselves, so asking once per batch is enough.
             Company.Orders.Refresh(Company, Content);
             Company.Market.Refresh(Company.Clock);
 
             Company.Guide.Watch(Company);
             Company.Awards.Watch(Company, Content);
+        }
+
+        readonly List<CrewMember> _standing = new List<CrewMember>();
+        readonly List<float> _standX = new List<float>();
+        readonly List<float> _standZ = new List<float>();
+
+        /// <summary>
+        /// Who stands next to whom, told to the core once a batch. Where a body is belongs to
+        /// the world, so the world is the one that says it, and the host says it for everybody.
+        /// </summary>
+        void Shoulders()
+        {
+            _standing.Clear();
+            _standX.Clear();
+            _standZ.Clear();
+
+            var me = Company.Crew.Me;
+            var player = Bootstrap.Player;
+
+            if (me != null && player != null)
+            {
+                var at = player.transform.position;
+                _standing.Add(me);
+                _standX.Add(at.x);
+                _standZ.Add(at.z);
+            }
+
+            var net = NetGame.Instance;
+            if (net != null) net.Standing(_standing, _standX, _standZ);
+
+            Company.Shoulders(_standing, _standX, _standZ);
+
+            // Said once, when it happens. A number in the corner that changes by itself is
+            // something nobody reads.
+            bool helped = me != null && me.Helpers > 0;
+
+            if (helped && !_wasHelped) Remark.Say(Lang.T("hand.together", Beside(me)));
+            _wasHelped = helped;
+        }
+
+        bool _wasHelped;
+
+        /// <summary>Who is standing closest, to be named in the line about it.</summary>
+        string Beside(CrewMember me)
+        {
+            for (int i = 1; i < _standing.Count; i++)
+                if (_standing[i] != null && Close(_standX[0], _standZ[0], _standX[i], _standZ[i]))
+                    return _standing[i].Name;
+
+            var hands = Company.Hands.All;
+
+            for (int i = 0; i < hands.Count; i++)
+                if (Close(_standX[0], _standZ[0], hands[i].X, hands[i].Z))
+                    return hands[i].Name;
+
+            return Lang.T("crew.somebody");
+        }
+
+        static bool Close(float ax, float az, float bx, float bz)
+        {
+            float dx = ax - bx;
+            float dz = az - bz;
+
+            return dx * dx + dz * dz <= CompanyState.Reach * CompanyState.Reach;
         }
 
         /// <summary>Which languages lie in the content folder.</summary>

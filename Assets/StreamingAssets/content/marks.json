@@ -1,0 +1,6 @@
+[
+  { "Id": "here",    "Name": "Here",        "Colour": "f2c14e", "Minutes": 5.0 },
+  { "Id": "fetch",   "Name": "Fetch this",  "Colour": "63b3d6", "Minutes": 8.0 },
+  { "Id": "broken",  "Name": "Broken",      "Colour": "d1544f", "Minutes": 12.0 },
+  { "Id": "mine",    "Name": "My corner",   "Colour": "7ab648", "Minutes": 20.0 }
+]

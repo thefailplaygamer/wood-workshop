@@ -118,8 +118,13 @@ namespace WoodWorkshop.UI
             float limit = runtime.Company.CarryLimit;
             float load = pack.Load(limit);
 
+            // Who takes the other end stands in the same line as the weight, because that is
+            // the line somebody looks at when the trunk will not go in.
+            var me = runtime.Company.Crew.Me;
+            string helping = me != null && me.Helpers > 0 ? "  " + Lang.T("ui.pack.together") : "";
+
             Bits.Say(_load, Lang.T("ui.pack.load", Mathf.RoundToInt(pack.Weight),
-                                   Mathf.RoundToInt(limit)));
+                                   Mathf.RoundToInt(limit)) + helping);
             _bar.Set(load);
             _bar.Tone(load < 0.6f ? "bar__fill--good" : (load < 0.95f ? null : "bar__fill--bad"));
         }

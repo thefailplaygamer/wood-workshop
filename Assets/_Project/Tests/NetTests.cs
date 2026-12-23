@@ -3,6 +3,7 @@ using NUnit.Framework;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Economy;
+using WoodWorkshop.Core.Production;
 using WoodWorkshop.Net;
 
 namespace WoodWorkshop.Tests
@@ -108,6 +109,18 @@ namespace WoodWorkshop.Tests
             db.Add(new WoodDef { Id = "spruce", Name = "Fichte", ColorHex = "#D9C08A" });
             db.Add(new ItemDef { Id = "log", Name = "Stamm", Weight = 10f, StackSize = 1 });
             db.Add(new ItemDef { Id = "dowel_8x40", Name = "Duebel", Weight = 0.02f, StackSize = 200 });
+            db.Add(new SizeDef { Id = "12x60", Name = "Duebel 12x60", Diameter = 12, Length = 60 });
+            db.Add(new ItemDef { Id = "blank", Name = "Rohling", Weight = 1f, StackSize = 24 });
+            db.Add(new ItemDef
+            {
+                Id = "dowel_12x60", Name = "Duebel 12x60", Weight = 0.05f, StackSize = 200,
+                Family = "dowel", Size = "12x60"
+            });
+            db.Add(new MachineDef
+            {
+                Id = "rod_mill", Name = "Rundstabfraese", InputSlots = 2, OutputSlots = 2
+            });
+            db.Add(new MarkDef { Id = "broken", Name = "Kaputt", Colour = "d1544f", Minutes = 12f });
             db.Add(new CanopyDef { Id = "canopy_small", Name = "Vordach", SizeX = 3f, SizeZ = 3f });
             db.Add(new LampDef { Id = "lamp_work", Name = "Arbeitslampe", Reach = 4.5f });
             return db;
@@ -168,6 +181,63 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(5000, _guest.Company.Wallet.Balance.Cents, "Das Geld kam nicht an");
             // The host keeps the roster, so the name a guest sees is the one the host filed.
             Assert.AreEqual("Lucas", _guest.Company.Crew.Me.Name);
+        }
+
+        /// <summary>
+        /// The whole workshop comes through the door, not only the money. A guest that joins
+        /// in the middle of a shift has to see the hall as it stands: the machines with what
+        /// they are set to, the box, the signs in the room and everybody who works here. This
+        /// is the picture that stands in for the save a guest never gets.
+        /// </summary>
+        [Test]
+        public void DerGanzeSpielstandKommtBeimBeitrittMit()
+        {
+            var company = _host.Company;
+            var content = company.Content;
+
+            company.UnlockedUpgrades.Add("hall_two");
+            company.Fitting();
+
+            var machine = new Machine
+            {
+                KindId = "rod_mill",
+                X = 2f,
+                Z = 2f,
+                Input = new Inventory(2, content),
+                Output = new Inventory(2, content)
+            };
+
+            company.Factory.Adopt(machine);
+
+            machine.SizeId = "12x60";
+            machine.WoodId = "oak";
+            machine.Input.Add(new ItemKey("blank", "oak"), 3);
+
+            company.Store.Add(new ItemKey("dowel_12x60", "oak", Quality.Waxed), 40);
+            company.Reputation = 7;
+            company.DowelsSold = 1234;
+
+            company.Marks.Put(company.Clock, content, "broken", company.Crew.Me.Key,
+                              4f, 0.1f, 5f, 0);
+
+            Join();
+
+            var seen = _guest.Company;
+
+            Assert.AreEqual(1, seen.Factory.Count, "Die Maschine fehlt beim Gast");
+            Assert.AreEqual("12x60", seen.Factory.At(0).SizeId, "Die Groesse kam nicht mit");
+            Assert.AreEqual("oak", seen.Factory.At(0).WoodId, "Das Holz kam nicht mit");
+            Assert.AreEqual(3, seen.Factory.At(0).Input.TotalItems, "Der Kasten kam leer an");
+
+            Assert.AreEqual(40, seen.Store.CountOf(new ItemKey("dowel_12x60", "oak", Quality.Waxed)),
+                            "Die Kiste kam nicht mit");
+            Assert.AreEqual(7, seen.Reputation, "Der Ruf kam nicht mit");
+            Assert.AreEqual(1234, seen.DowelsSold, "Die Zahlen kamen nicht mit");
+
+            Assert.AreEqual(1, seen.Marks.Count, "Das Zeichen im Raum kam nicht mit");
+            Assert.AreEqual("broken", seen.Marks.All[0].Kind, "Das falsche Zeichen kam an");
+
+            Assert.IsTrue(seen.UnlockedUpgrades.Contains("hall_two"), "Die Halle kam nicht mit");
         }
 
         [Test]

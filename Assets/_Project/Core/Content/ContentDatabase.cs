@@ -61,6 +61,26 @@ namespace WoodWorkshop.Core.Content
         /// <summary>The acts in the order they are played.</summary>
         public IReadOnlyList<ActDef> Acts => _acts;
 
+        readonly Dictionary<string, MarkDef> _marks = new Dictionary<string, MarkDef>();
+        readonly List<MarkDef> _markOrder = new List<MarkDef>();
+
+        /// <summary>The kinds of sign, in the order one key walks through them.</summary>
+        public IReadOnlyList<MarkDef> MarkKinds => _markOrder;
+
+        public void Add(MarkDef def)
+        {
+            if (def == null || string.IsNullOrEmpty(def.Id)) return;
+
+            _marks[def.Id] = def;
+            _markOrder.Add(def);
+        }
+
+        public MarkDef Mark(string id)
+        {
+            MarkDef def;
+            return id != null && _marks.TryGetValue(id, out def) ? def : null;
+        }
+
         /// <summary>The dowel sizes in the order they stand in the file, thin ones first.</summary>
         public IReadOnlyList<SizeDef> Sizes => _sizeOrder;
 

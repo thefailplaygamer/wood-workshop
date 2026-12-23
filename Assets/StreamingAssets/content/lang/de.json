@@ -915,5 +915,16 @@
   "machine.carton_press": "Kartonpresse",
   "machine.carton_press.note": "Packt zehn Bündel in einen Karton, den der Handel als ein Stück zählt",
   "machine.palletizer": "Palettierer",
-  "machine.palletizer.note": "Stapelt zwanzig Kartons auf eine Palette, die nur ein Band bewegt"
+  "machine.palletizer.note": "Stapelt zwanzig Kartons auf eine Palette, die nur ein Band bewegt",
+  "ui.pack.together": "zu zweit",
+  "hand.together": "{0} fasst mit an, zu zweit trägt man das Doppelte",
+  "crew.somebody": "Jemand",
+  "mark.here": "Hier",
+  "mark.fetch": "Das hier holen",
+  "mark.broken": "Kaputt",
+  "mark.mine": "Meine Ecke",
+  "mark.set": "Zeichen steht: {0}",
+  "mark.gone": "Zeichen weggenommen",
+  "mark.full": "Kein Platz mehr für ein Zeichen",
+  "key.mark": "Zeichen setzen"
 }

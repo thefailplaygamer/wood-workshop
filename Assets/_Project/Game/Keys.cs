@@ -47,6 +47,7 @@ namespace WoodWorkshop.Game
         static readonly Bind _let = Add("let", KeyCode.G);
         static readonly Bind _build = Add("build", KeyCode.B);
         static readonly Bind _wrench = Add("wrench", KeyCode.V);
+        static readonly Bind _mark = Add("mark", KeyCode.M);
         static readonly Bind _board = Add("board", KeyCode.Tab);
 
         public static IReadOnlyList<Bind> Bindings => All;
@@ -71,6 +72,7 @@ namespace WoodWorkshop.Game
         public static KeyCode Wrench => _wrench.Key;
         /// <summary>Opens the board: the act, what it takes, and the whole ladder.</summary>
         public static KeyCode Board => _board.Key;
+        public static KeyCode Mark => _mark.Key;
 
         public static float Sideways => Axis(_left.Key, KeyCode.LeftArrow, _right.Key, KeyCode.RightArrow);
         public static float Forward => Axis(_back.Key, KeyCode.DownArrow, _forward.Key, KeyCode.UpArrow);

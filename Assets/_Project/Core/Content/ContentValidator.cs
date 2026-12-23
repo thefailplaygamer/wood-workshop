@@ -11,6 +11,49 @@ namespace WoodWorkshop.Core.Content
         /// size is the worst of the lot: the machine would quietly keep making the size its
         /// recipe names, and nobody would see why.
         /// </summary>
+        /// <summary>
+        /// The signs in the room. A colour that is not six hex digits would be read as black,
+        /// and a sign that stands for no time at all is gone before anybody sees it.
+        /// </summary>
+        static void CheckMarks(ContentLoadResult result, ContentDatabase db)
+        {
+            var kinds = db.MarkKinds;
+
+            // A workshop without signs still works, so this is a word and not a stop.
+            if (kinds.Count == 0) result.Warn(ContentLoader.MarksFile, "keine Art von Zeichen");
+
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                var def = kinds[i];
+
+                if (def.Minutes < 0.5f || def.Minutes > 120f)
+                    result.Error(ContentLoader.MarksFile, def.Id +
+                                 ": Minuten muessen zwischen 0,5 und 120 liegen, nicht " + def.Minutes);
+
+                string colour = def.Colour ?? "";
+
+                if (colour.Length != 6)
+                {
+                    result.Error(ContentLoader.MarksFile, def.Id +
+                                 ": Farbe braucht sechs Hexziffern, nicht " + colour);
+                    continue;
+                }
+
+                for (int c = 0; c < colour.Length; c++)
+                {
+                    char ch = char.ToLowerInvariant(colour[c]);
+                    bool hex = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f');
+
+                    if (!hex)
+                    {
+                        result.Error(ContentLoader.MarksFile, def.Id +
+                                     ": Farbe ist keine Hexzahl: " + colour);
+                        break;
+                    }
+                }
+            }
+        }
+
         static void CheckSizes(ContentLoadResult result, ContentDatabase db)
         {
             var families = new System.Collections.Generic.HashSet<string>();
@@ -88,6 +131,7 @@ namespace WoodWorkshop.Core.Content
 
             CheckMarket(result, db.Market);
             CheckSizes(result, db);
+            CheckMarks(result, db);
 
             foreach (var pair in db.Items)
             {

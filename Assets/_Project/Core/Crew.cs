@@ -22,6 +22,13 @@ namespace WoodWorkshop.Core
         public readonly PlayerPack Pack;
         public long TicksWorked;
 
+        /// <summary>
+        /// How many of the others stand close enough to take the other end. The host counts
+        /// this every tick, because where somebody stands is a question about the world.
+        /// Nobody near means one pair of hands, and that is the normal day.
+        /// </summary>
+        public int Helpers;
+
         /// <summary>Which net player this is right now, or minus one when nobody sits here.</summary>
         public int Seat = -1;
         public bool Here => Seat >= 0;
