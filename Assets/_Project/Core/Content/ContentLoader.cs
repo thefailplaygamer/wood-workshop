@@ -54,6 +54,7 @@ namespace WoodWorkshop.Core.Content
         public const string LooksFile = "looks.json";
         public const string LampsFile = "lamps.json";
         public const string LightFile = "light.json";
+        public const string MarketFile = "market.json";
         public const string AwardsFile = "awards.json";
         public const string BeltsFile = "belts.json";
         public const string SectorsFile = "sectors.json";
@@ -148,6 +149,7 @@ namespace WoodWorkshop.Core.Content
             ReadList<LookDef>(result, directory, LooksFile, d => d.Id, d => result.Database.Add(d));
             ReadList<LampDef>(result, directory, LampsFile, d => d.Id, d => result.Database.Add(d));
             ReadList<DarkDef>(result, directory, LightFile, d => d.Id, d => result.Database.Add(d));
+            ReadList<MarketDef>(result, directory, MarketFile, d => d.Id, d => result.Database.Add(d));
             ReadList<AwardDef>(result, directory, AwardsFile, d => d.Id, d => result.Database.Add(d));
             ReadList<BeltDef>(result, directory, BeltsFile, d => d.Id, d => result.Database.Add(d));
             ReadList<SectorDef>(result, directory, SectorsFile, d => d.Id, d => result.Database.Add(d));

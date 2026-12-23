@@ -438,6 +438,49 @@ namespace WoodWorkshop.Core.Content
     /// the ceiling lights what is near it, and the far corner of a big hall is where this
     /// starts to matter.
     /// </summary>
+    /// <summary>
+    /// What the trade pays and what it takes off. Every number here is a price or a bound on
+    /// one, so none of them belongs in the code.
+    /// </summary>
+    public sealed class MarketDef
+    {
+        /// <summary>The numbers as they stand without a file, for tests and tools.</summary>
+        public static readonly MarketDef Plain = new MarketDef();
+
+        public string Id = "market";
+
+        /// <summary>
+        /// How many pieces of one kind it takes to push its price down by half. Counted across
+        /// rounds, so dumping everything at once is the expensive way to sell.
+        /// </summary>
+        public int GlutPieces = 6000;
+
+        /// <summary>What the trade will not go below, however much it is offered.</summary>
+        public float Floor = 0.35f;
+
+        /// <summary>How far prices move on their own, down and up.</summary>
+        public float Low = 0.82f;
+        public float High = 1.24f;
+
+        /// <summary>What the ramp pays, against what the same piece fetches at the counter.</summary>
+        public float RampCut = 0.86f;
+
+        /// <summary>
+        /// What the yard adds to the worth of the logs it drives over. Buying wood is
+        /// convenience, so whoever walks into the forest should always be better off.
+        /// </summary>
+        public float DeliveryMarkup = 1.8f;
+
+        /// <summary>How many logs one delivery brings.</summary>
+        public int LogsPerDelivery = 5;
+
+        /// <summary>What a grade does to the price. Plain is one and stands nowhere.</summary>
+        public float Scrap = 0.30f;
+        public float Sanded = 1.35f;
+        public float Fluted = 1.70f;
+        public float Waxed = 2.10f;
+    }
+
     public sealed class DarkDef
     {
         public string Id = "dark";

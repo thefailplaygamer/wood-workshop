@@ -23,6 +23,7 @@ namespace WoodWorkshop.Core.Content
         /// </summary>
         readonly List<AwardDef> _inOrder = new List<AwardDef>();
         DarkDef _dark;
+        MarketDef _market;
         OutsideDef _outside;
         readonly Dictionary<string, BeltDef> _belts = new Dictionary<string, BeltDef>();
         readonly Dictionary<string, SectorDef> _sectors = new Dictionary<string, SectorDef>();
@@ -100,6 +101,7 @@ namespace WoodWorkshop.Core.Content
 
         /// <summary>Only the one entry. A second rule about the dark would be two answers.</summary>
         public void Add(DarkDef d) { if (d != null && d.Id == "dark") _dark = d; }
+        public void Add(MarketDef d) { if (d != null && d.Id == "market") _market = d; }
         public void Add(BeltDef d) { _belts[d.Id] = d; }
         public void Add(SectorDef d) { _sectors[d.Id] = d; }
         public void Add(OrderDef d) { _orderKinds[d.Id] = d; }
@@ -129,6 +131,9 @@ namespace WoodWorkshop.Core.Content
         /// still gets an answer instead of a crash.
         /// </summary>
         public DarkDef Dark => _dark ?? (_dark = new DarkDef());
+
+        /// <summary>What the trade pays. Never null: without a file the plain numbers stand.</summary>
+        public MarketDef Market => _market ?? MarketDef.Plain;
 
         /// <summary>
         /// What the open air costs a machine. Never null: without the file the numbers are the

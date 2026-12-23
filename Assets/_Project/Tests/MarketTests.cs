@@ -34,10 +34,12 @@ namespace WoodWorkshop.Tests
             foreach (var pair in _content.Items)
                 for (long round = 0; round < 200; round++)
                 {
-                    float factor = Market.Mood(pair.Key, round);
+                    float factor = Market.Mood(pair.Key, round, _content.Market);
 
-                    Assert.GreaterOrEqual(factor, Market.Low, pair.Key + " faellt unter den Rahmen");
-                    Assert.LessOrEqual(factor, Market.High, pair.Key + " steigt ueber den Rahmen");
+                    Assert.GreaterOrEqual(factor, _content.Market.Low,
+                                          pair.Key + " faellt unter den Rahmen");
+                    Assert.LessOrEqual(factor, _content.Market.High,
+                                       pair.Key + " steigt ueber den Rahmen");
                 }
         }
 
@@ -81,15 +83,16 @@ namespace WoodWorkshop.Tests
             float before = market.Factor("dowel_8x40", _company.Clock);
             float other = market.Factor("board", _company.Clock);
 
-            market.Took("dowel_8x40", Market.GlutPieces);
+            market.Took("dowel_8x40", _content.Market.GlutPieces);
 
             Assert.Less(market.Factor("dowel_8x40", _company.Clock), before, "Der Preis haelt");
             Assert.AreEqual(before / 2f, market.Factor("dowel_8x40", _company.Clock), 0.01f,
                             "Die Haelfte ist nicht die Haelfte");
             Assert.AreEqual(other, market.Factor("board", _company.Clock), "Das Brett wird mitgezogen");
 
-            market.Took("dowel_8x40", Market.GlutPieces * 100);
-            Assert.GreaterOrEqual(market.Factor("dowel_8x40", _company.Clock), Market.Floor,
+            market.Took("dowel_8x40", _content.Market.GlutPieces * 100);
+            Assert.GreaterOrEqual(market.Factor("dowel_8x40", _company.Clock, _content),
+                                  _content.Market.Floor,
                                   "Der Preis faellt unter den Boden");
         }
 
@@ -98,7 +101,7 @@ namespace WoodWorkshop.Tests
         public void DerPreisErholtSichVonAllein()
         {
             var market = _company.Market;
-            market.Took("dowel_8x40", Market.GlutPieces * 4);
+            market.Took("dowel_8x40", _content.Market.GlutPieces * 4);
 
             int sold = market.Glut("dowel_8x40");
 

@@ -20,7 +20,10 @@ namespace WoodWorkshop.UI
         {
             var veil = Card(Lang.T("ui.ramp.title"));
 
-            Body.Add(Bits.Dim(Lang.T("ui.ramp.note", (int)(Shipping.Cut * 100f))));
+            Body.Add(Bits.Dim(Lang.T("ui.ramp.note",
+                                    (int)(Pricing.Rules(GameRuntime.Instance != null
+                                                        ? GameRuntime.Instance.Content : null)
+                                          .RampCut * 100f))));
 
             var row = Bits.Row();
             row.style.alignItems = Align.FlexStart;

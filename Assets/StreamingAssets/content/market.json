@@ -1,0 +1,16 @@
+[
+  {
+    "Id": "market",
+    "GlutPieces": 6000,
+    "Floor": 0.35,
+    "Low": 0.82,
+    "High": 1.24,
+    "RampCut": 0.86,
+    "DeliveryMarkup": 1.80,
+    "LogsPerDelivery": 5,
+    "Scrap": 0.30,
+    "Sanded": 1.35,
+    "Fluted": 1.70,
+    "Waxed": 2.10
+  }
+]

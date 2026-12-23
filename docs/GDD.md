@@ -258,6 +258,13 @@ haben sein, und zwar vor jedem anderen Ausbau, sonst stehen bei vier Spielern zw
 und schauen zu. Jede weitere Station danach wird nach derselben Rechnung eingeplant statt nach
 Gefühl.
 
+Zwei Bänke sind aber auch das Ende der Handarbeit, und bei zwölfhundert Dübeln die Stunde wäre
+das Werk fertig, bevor es angefangen hat. Deshalb geht die Leiter am Drehen weiter: Halbautomat
+für fünfundneunzig Euro, der dreht und nur noch eingelegt werden will, Rundstabfräse für
+zweihundertzwanzig, die niemanden mehr braucht, und der CNC-Drehautomat für vierhundertachtzig,
+der vier auf einmal nimmt. Erst damit hängt die Decke des Werks an Fläche, Strom und Holz statt
+an zwei Paar Händen.
+
 ### Tragen
 
 Der Spieler hat neun Fächer und ein Traggewicht. Was hineinpasst, entscheidet das Gewicht, nicht
@@ -408,7 +415,9 @@ Vier Akte. Richtwerte für den Spielstand des Hosts solo, im Coop geht es entspr
 | III Die Linie | 15 bis 40 h | Förderbänder, Vollautomaten, Lehrlinge, Eiche, Aufträge | Ich baue, statt zu arbeiten |
 | IV Das Werk | ab 40 h | CNC, Palettierer, Harvester, Exoten, Großhandel, Halle II | Ich optimiere mein Werk |
 
-Jede Upgradestufe kostet das 1,65- bis 1,9-fache der vorherigen. Der Ertrag wächst nicht über
+Jede Upgradestufe kostet mehr als das Doppelte der vorherigen, vorne steiler als hinten: Strom
+und Räume steigen um das 2,2- bis 2,9-fache, die späten Stufen um das 1,75- bis 1,9-fache. Der
+Ertrag wächst nicht über
 Klicktempo, sondern über Qualität, Holzart, Durchmesser und Verpackung. So bleiben die Zahlen
 lesbar, niemand jongliert mit Quadrillionen, und Vertiefung zahlt sich mehr aus als Wiederholung.
 
@@ -466,11 +475,21 @@ und damit läuft der Betrieb zum ersten Mal von der Säge bis zum Geld ohne eine
 
 Der Preis steht nicht fest. Jede Ware hat eine Laune, die alle zwei Stunden neu ist, zwischen
 82 und 124 Prozent, und am Stand steht, wie es gerade aussieht. Das allein wäre nur Rauschen,
-deshalb gibt es den zweiten Teil: wer zweitausend Dübel auf einmal abgibt, bekommt für die
-letzten davon die Hälfte. Der Handel vergisst das wieder, Runde um Runde, aber nicht sofort.
+deshalb gibt es den zweiten Teil: wer sechstausend Dübel auf einmal abgibt, bekommt für die
+letzten davon die Hälfte. Unter fünfunddreißig Prozent geht es nie, und der Handel vergisst die
+Menge wieder, Runde um Runde, aber nicht sofort.
+
+Die Zahl ist mit Absicht so hoch, dass ein ganzes Werk sie erreicht und eine Werkstatt nicht.
+Wer von Hand dreht, verkauft zum Tagespreis. Wer vier Automaten laufen lässt, drückt den Preis
+selbst und muss etwas dagegen tun.
 
 Damit ist Lagern eine Entscheidung. Eine Kiste voll Ware ist kein toter Bestand, sondern etwas,
 das man in Portionen abgibt, oder über einen Auftrag, der seinen Preis schon zugesagt hat.
+
+Der zweite Ausweg ist das Bündel. Fünfzig Dübel werden ein Stück, und der Handel zählt Stücke:
+ein Werk, das bündelt, legt dem Markt ein Fünfzigstel der Menge hin und bekommt obendrein mehr
+als die Summe der einzelnen Dübel. Deshalb steht die Bündelmaschine am Ende der Kette und nicht
+als Beiwerk daneben.
 
 ## Leute, die man bezahlt
 

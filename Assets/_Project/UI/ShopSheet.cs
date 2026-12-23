@@ -54,7 +54,8 @@ namespace WoodWorkshop.UI
                 if (!runtime.Company.UnlockedWoods.Contains(def.Id)) continue;
 
                 VisualElement right;
-                Line(Lang.T("shop.wood.logs", Pricing.LogsPerDelivery, def.Display), null, out right);
+                Line(Lang.T("shop.wood.logs", Pricing.LogsPerDelivery(runtime.Content), def.Display),
+                     null, out right);
 
                 string id = def.Id;
                 Price(right, Pricing.Delivery(def.Id, runtime.Content).Cents, () => Shop.BuyWood(id));

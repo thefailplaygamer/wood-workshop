@@ -869,7 +869,8 @@ namespace WoodWorkshop.PlayTests
 
             int after = Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None).Length;
 
-            Assert.AreEqual(before + Pricing.LogsPerDelivery, after, "Es liegen keine fuenf Staemme da");
+            Assert.AreEqual(before + Pricing.LogsPerDelivery(Runtime.Content), after,
+                            "Es liegen keine fuenf Staemme da");
             Assert.Less(Runtime.Company.Wallet.Balance.Cents, purse, "Die Lieferung war umsonst");
 
             // Wood that is not yours yet cannot be ordered either.

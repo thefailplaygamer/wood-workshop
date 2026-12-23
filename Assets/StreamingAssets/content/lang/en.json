@@ -746,5 +746,11 @@
   "menu.friends.none": "Nobody has one open right now",
   "menu.friends.join": "Walk in",
   "note.net.invited": "An invitation, walking in",
-  "note.net.invited.busy": "You have your own open, the invitation waits"
+  "note.net.invited.busy": "You have your own open, the invitation waits",
+  "machine.lathe_semi": "Semi automatic lathe",
+  "machine.lathe_semi.note": "Turns the dowel by itself while somebody lays the next blank in",
+  "machine.rod_mill": "Rod mill",
+  "machine.rod_mill.note": "Pushes blank after blank through the cutter head, nobody holds anything",
+  "machine.cnc_lathe": "CNC lathe",
+  "machine.cnc_lathe.note": "Four at a time, and it wants nothing but current and blanks"
 }

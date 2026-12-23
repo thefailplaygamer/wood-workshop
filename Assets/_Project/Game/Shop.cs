@@ -377,7 +377,7 @@ namespace WoodWorkshop.Game
             var price = Core.Economy.Pricing.Delivery(woodId, runtime.Content);
             if (!runtime.Company.Wallet.TrySpend(price)) return false;
 
-            for (int i = 0; i < Core.Economy.Pricing.LogsPerDelivery; i++)
+            for (int i = 0; i < Core.Economy.Pricing.LogsPerDelivery(runtime.Content); i++)
             {
                 var at = new Vector3(-2.2f + i * 1.1f, 0.4f, -8.6f);
                 ItemFactory.SpawnOnGround(new ItemKey("log", woodId), at, Bootstrap.WorldRoot);

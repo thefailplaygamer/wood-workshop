@@ -19,19 +19,6 @@ namespace WoodWorkshop.Core.Economy
         /// </summary>
         public const double RoundSeconds = 2.0 * 3600.0;
 
-        /// <summary>How far prices move on their own, down and up.</summary>
-        public const float Low = 0.82f;
-        public const float High = 1.24f;
-
-        /// <summary>
-        /// How many pieces of one kind it takes to push its price down by half. Counted across
-        /// rounds, so dumping everything at once is the expensive way to sell.
-        /// </summary>
-        public const int GlutPieces = 600;
-
-        /// <summary>What the trade will not go below, however much it is offered.</summary>
-        public const float Floor = 0.45f;
-
         /// <summary>Which round the piles below belong to.</summary>
         public long Round;
 
@@ -89,31 +76,33 @@ namespace WoodWorkshop.Core.Economy
         /// What the trade pays for this kind right now, as a factor on the plain value. The
         /// kind, not the piece: wood and grade are already in the value itself.
         /// </summary>
-        public float Factor(string itemId, SimClock clock)
+        public float Factor(string itemId, SimClock clock, ContentDatabase content = null)
         {
             if (string.IsNullOrEmpty(itemId)) return 1f;
 
-            float factor = Mood(itemId, RoundOf(clock));
+            var rules = Pricing.Rules(content);
+            float factor = Mood(itemId, RoundOf(clock), rules);
 
             int sold;
             if (_sold.TryGetValue(itemId, out sold) && sold > 0)
-                factor *= (float)GlutPieces / (GlutPieces + sold);
+                factor *= (float)rules.GlutPieces / (rules.GlutPieces + sold);
 
-            return factor < Floor ? Floor : factor;
+            return factor < rules.Floor ? rules.Floor : factor;
         }
 
         /// <summary>
         /// How the trade feels about this kind this round. Out of the round and the name, so
         /// every table in the world quotes the same number without asking anybody.
         /// </summary>
-        public static float Mood(string itemId, long round)
+        public static float Mood(string itemId, long round, MarketDef rules = null)
         {
             if (string.IsNullOrEmpty(itemId)) return 1f;
 
+            var how = rules ?? MarketDef.Plain;
             uint roll = Roll(Hash(itemId), round);
-            float span = High - Low;
+            float span = how.High - how.Low;
 
-            return Low + span * (roll % 1000) / 999f;
+            return how.Low + span * (roll % 1000) / 999f;
         }
 
         /// <summary>
@@ -126,7 +115,7 @@ namespace WoodWorkshop.Core.Economy
 
             var plain = Pricing.ValueOf(key, content, count);
 
-            return new Money((long)System.Math.Round(plain.Cents * Factor(key.ItemId, clock)));
+            return new Money((long)System.Math.Round(plain.Cents * Factor(key.ItemId, clock, content)));
         }
 
         /// <summary>

@@ -8,29 +8,32 @@ namespace WoodWorkshop.Core.Economy
     /// </summary>
     public static class Pricing
     {
-        /// <summary>How many logs one delivery brings.</summary>
-        public const int LogsPerDelivery = 5;
+        /// <summary>The numbers the trade runs on, out of the content or plain.</summary>
+        public static MarketDef Rules(ContentDatabase content) =>
+            content != null ? content.Market : MarketDef.Plain;
 
-        /// <summary>
-        /// What a delivery of logs costs. Buying wood is convenience and nothing else, so the
-        /// yard pays well over what the same logs are worth: whoever walks into the forest
-        /// should always be better off.
-        /// </summary>
+        /// <summary>How many logs one delivery brings.</summary>
+        public static int LogsPerDelivery(ContentDatabase content) => Rules(content).LogsPerDelivery;
+
+        /// <summary>What a delivery of logs costs, the yard's markup included.</summary>
         public static Money Delivery(string woodId, ContentDatabase content)
         {
-            var logs = ValueOf(new ItemKey("log", woodId), content, LogsPerDelivery);
+            var rules = Rules(content);
+            var logs = ValueOf(new ItemKey("log", woodId), content, rules.LogsPerDelivery);
 
-            return new Money((long)(logs.Cents * 1.8f));
+            return new Money((long)(logs.Cents * rules.DeliveryMarkup));
         }
 
-        public static float QualityFactor(Quality quality)
+        public static float QualityFactor(Quality quality, ContentDatabase content = null)
         {
+            var rules = Rules(content);
+
             switch (quality)
             {
-                case Quality.Scrap: return 0.30f;
-                case Quality.Sanded: return 1.35f;
-                case Quality.Fluted: return 1.70f;
-                case Quality.Waxed: return 2.10f;
+                case Quality.Scrap: return rules.Scrap;
+                case Quality.Sanded: return rules.Sanded;
+                case Quality.Fluted: return rules.Fluted;
+                case Quality.Waxed: return rules.Waxed;
                 default: return 1.00f;
             }
         }
@@ -43,7 +46,7 @@ namespace WoodWorkshop.Core.Economy
             double value = item.BaseValueCents;
             var wood = content.Wood(key.WoodId);
             if (wood != null) value *= wood.ValueFactor;
-            value *= QualityFactor(key.Quality);
+            value *= QualityFactor(key.Quality, content);
 
             return new Money((long)System.Math.Round(value)) * count;
         }

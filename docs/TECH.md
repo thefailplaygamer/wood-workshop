@@ -460,6 +460,22 @@ Nacht. Ist kein Geld da, geht derjenige, und `Unpaid` zählt mit, damit es nicht
 Was verschnitten wird, kommt aus dem eigenen Zähler der Hand und nicht aus Zufall: derselbe
 Durchlauf verschneidet dieselben Stücke. Spielstand Version 13.
 
+## Was der Handel zahlt
+
+Jede Zahl, die einen Preis bildet, steht in `market.json`: die Güte-Faktoren für Ausschuss,
+geschliffen, geriffelt und gewachst, der Rahmen, in dem die Tageslaune schwankt, die Menge bis
+zur Halbierung und der Boden darunter, der Abschlag der Rampe, der Aufschlag des Holzhandels und
+wie viele Stämme eine Lieferung bringt. Vorher standen sie als Konstanten in `Pricing`,
+`Market` und `Shipping`, und damit an der einen Stelle, an der sich Preise nicht ändern
+lassen, ohne neu zu übersetzen.
+
+Der Prüfer sieht die Datei durch: ein Boden über dem unteren Rand der Laune würde nie greifen,
+eine Güte, die weniger zahlt als die darunter, würde die Kette umdrehen, und ein Aufschlag unter
+eins würde gekauftes Holz billiger machen als geholtes.
+
+Ohne Datei gelten die Zahlen aus `MarketDef`, damit Tests und Werkzeuge ohne Inhaltsordner
+dieselben Preise rechnen wie das Spiel.
+
 ## Aufträge
 
 Die Tafel hängt neben der Tür. Welche Arten von Auftrag es gibt, steht in `orders.json`: Ware,

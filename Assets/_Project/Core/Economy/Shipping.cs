@@ -10,9 +10,6 @@ namespace WoodWorkshop.Core.Economy
     /// </summary>
     public static class Shipping
     {
-        /// <summary>What the ramp pays, against what the same piece fetches at the counter.</summary>
-        public const float Cut = 0.86f;
-
         /// <summary>Ticks between two pieces leaving. A lorry, not a drain.</summary>
         public const int TicksPerPiece = 3;
 
@@ -68,7 +65,7 @@ namespace WoodWorkshop.Core.Economy
             if (company == null || count <= 0) return Money.Zero;
 
             var full = company.Market.Value(key, content, company.Clock, count);
-            float share = Cut * company.Multiplier("ramp_cut", content);
+            float share = Pricing.Rules(content).RampCut * company.Multiplier("ramp_cut", content);
             if (share > 1f) share = 1f;
 
             return new Money((long)System.Math.Round(full.Cents * share));

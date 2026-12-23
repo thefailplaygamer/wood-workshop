@@ -36,6 +36,8 @@ namespace WoodWorkshop.Core.Content
                     result.Error("sectors.json", s.Id + ": unbekanntes Recht " + s.Right);
             }
 
+            CheckMarket(result, db.Market);
+
             foreach (var pair in db.Items)
             {
                 var it = pair.Value;
@@ -162,6 +164,30 @@ namespace WoodWorkshop.Core.Content
         /// is worth a third, waxed twice as much, and a step that takes scrap and gives back
         /// something whole is exactly the step that should exist.
         /// </summary>
+        /// <summary>
+        /// The trade's own numbers. A floor above the frame or a grade that pays less than the
+        /// one below it would quietly turn the whole economy upside down.
+        /// </summary>
+        static void CheckMarket(ContentLoadResult result, MarketDef m)
+        {
+            const string file = "market.json";
+
+            if (m.GlutPieces < 1) result.Error(file, "GlutPieces unter eins");
+            if (m.Floor <= 0f || m.Floor > 1f) result.Error(file, "Floor liegt nicht zwischen null und eins");
+            if (m.Low > m.High) result.Error(file, "Low liegt ueber High");
+            if (m.Floor > m.Low) result.Warn(file, "Der Boden liegt ueber dem unteren Rand, er greift nie");
+            if (m.RampCut <= 0f || m.RampCut > 1f)
+                result.Error(file, "RampCut liegt nicht zwischen null und eins");
+            if (m.DeliveryMarkup < 1f)
+                result.Error(file, "DeliveryMarkup unter eins, gekauftes Holz waere billiger als geholtes");
+            if (m.LogsPerDelivery < 1) result.Error(file, "LogsPerDelivery unter eins");
+
+            if (m.Scrap >= 1f) result.Error(file, "Ausschuss zahlt so viel wie ein ganzer Duebel");
+            if (m.Sanded <= 1f) result.Error(file, "Geschliffen zahlt nicht mehr als roh");
+            if (m.Fluted <= m.Sanded) result.Error(file, "Geriffelt zahlt nicht mehr als geschliffen");
+            if (m.Waxed <= m.Fluted) result.Error(file, "Gewachst zahlt nicht mehr als geriffelt");
+        }
+
         static void CheckValueAdded(ContentLoadResult result, RecipeDef recipe, ContentDatabase db)
         {
             long inValue = SumValue(recipe.Input, db);
@@ -185,7 +211,7 @@ namespace WoodWorkshop.Core.Content
 
                 // Keep and Any carry no grade of their own, and the factor for those is one.
                 sum += (long)(def.BaseValueCents * a.Count *
-                              Economy.Pricing.QualityFactor(a.Quality));
+                              Economy.Pricing.QualityFactor(a.Quality, db));
             }
             return sum;
         }

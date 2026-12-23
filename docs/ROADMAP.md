@@ -401,8 +401,21 @@ auch bei geschlossenem Spiel, weil `+connect_lobby` beim Start gelesen wird. Die
 seit dem 23. Dezember 2026 im Projekt, `WW_STEAM` steht, und eine echte Lobby ist auf- und
 wieder zugegangen. Ein Spiel zu zweit über Steam steht noch aus, dafür braucht es zwei Rechner.
 
-Offen: Sägewerk-Annex, Inhalte für die Zeit nach der Vollautomatik, Balancing, Playtests mit
-Freunden, Mod-Ordner.
+Steht: die Leiter am Drehen. Bis hierher machte nur der Spieler selbst Dübel, an einer von zwei
+Bänken, und damit hing die Decke des ganzen Werks an zwei Paar Händen. Jetzt stehen Halbautomat,
+Rundstabfräse und CNC-Drehautomat in `machines.json`, mit eigenen Rezepten, steigendem Preis,
+steigendem Strombedarf und sinkender Zeit je Dübel. Die vier Stufen von Hand bis Vollautomatik
+gibt es damit auch für das Produkt, das dem Spiel den Namen gibt.
+
+Steht: die Preise des Handels liegen im Inhalt. `market.json` hält Güte-Faktoren, Marktrahmen,
+Menge bis zur Halbierung, Boden, Rampenabschlag und Lieferaufschlag. Die Menge bis zur
+Halbierung steht jetzt bei sechstausend statt sechshundert Stück: vorher lag der Preis nach einer
+halben Stunde Handarbeit auf dem Boden und blieb dort für den Rest des Spiels, jetzt antwortet
+der Handel bis hinauf zu fünftausend Stück die Stunde. Die Aufträge nehmen das Vier- bis
+Fünffache ab, damit das besser zahlende Ventil nicht nur Zierde ist.
+
+Offen: Sägewerk-Annex, Inhalte für die Zeit nach der Vollautomatik, weiteres Balancing, Playtests
+mit Freunden, Mod-Ordner.
 
 Dauer: Monate.
 

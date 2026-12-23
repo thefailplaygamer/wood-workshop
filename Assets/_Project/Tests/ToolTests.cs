@@ -292,7 +292,8 @@ namespace WoodWorkshop.Tests
         [Test]
         public void GekauftesHolzIstTeurerAlsGeholtes()
         {
-            var logs = Pricing.ValueOf(new ItemKey("log", "spruce"), _content, Pricing.LogsPerDelivery);
+            var logs = Pricing.ValueOf(new ItemKey("log", "spruce"), _content,
+                                       Pricing.LogsPerDelivery(_content));
             var order = Pricing.Delivery("spruce", _content);
 
             Assert.Greater(order.Cents, logs.Cents, "Eine Lieferung kostet nicht mehr als das Holz wert ist");

@@ -43,6 +43,7 @@ namespace WoodWorkshop.Tools
             Console.WriteLine();
             PacingReport(db, income);
             CrewReport.Print(db);
+            TurningReport.Print(db);
             LatheReport.Print();
             Console.WriteLine();
             SaveRoundTrip(db);
