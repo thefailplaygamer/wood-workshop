@@ -52,7 +52,7 @@ namespace WoodWorkshop.Dev
                         return;
                     }
 
-                    string page = args.Length > 1 ? args[1].ToLowerInvariant() : "titel";
+                    string page = args.Length > 0 ? args[0].ToLowerInvariant() : "titel";
                     if (!open(page))
                     {
                         console.Print("Seiten: titel, pause, einstellungen, hosten, anheuern, neu, staende, zu");
@@ -220,7 +220,40 @@ namespace WoodWorkshop.Dev
                 console.Print(args[0] + " gespielt");
             });
 
-            CommandRegistry.Add("wald", "wald [grow]", "Zeigt nachwachsende Baeume oder laesst sie fertig wachsen", (args, console) =>
+            CommandRegistry.Add("lose", "lose [weg|<item> <anzahl>]",
+                "Zeigt, was auf dem Boden liegt, raeumt es weg oder legt etwas dazu", (args, console) =>
+            {
+                var company = Company(console);
+                var player = Bootstrap.Player;
+                if (company == null || player == null) return;
+
+                if (args.Length > 0 && args[0] == "weg")
+                {
+                    console.Print(company.Ground.Count + " Haufen weggeraeumt");
+                    company.Ground.Clear();
+                    return;
+                }
+
+                if (args.Length > 0)
+                {
+                    int count = args.Length > 1 ? (int)Number(args[1]) : 1;
+                    var item = GameRuntime.Instance.Content.Item(args[0]);
+                    if (item == null) { console.Print("Unbekannt: " + args[0]); return; }
+
+                    var at = player.transform.position + player.transform.forward;
+                    company.Cheated = true;
+                    company.Ground.Put(new ItemKey(args[0], item.HasWood ? "spruce" : null),
+                                       Mathf.Max(count, 1), at.x, at.y + 0.3f, at.z);
+                }
+
+                foreach (var thing in company.Ground.All)
+                    console.Print(thing.Id + "  " + thing.Count + " " + thing.Key + "  bei " +
+                                  thing.X.ToString("0.0") + " / " + thing.Z.ToString("0.0"));
+
+                console.Print(company.Ground.Count + " von " + Core.World.Ground.Most + " Haufen");
+            });
+
+            CommandRegistry.Add("baeume", "baeume [grow]", "Zeigt nachwachsende Baeume oder laesst sie fertig wachsen", (args, console) =>
             {
                 var grove = Grove.Instance;
                 if (grove == null)
@@ -899,7 +932,7 @@ namespace WoodWorkshop.Dev
 
                     var company = runtime.Company;
                     var factory = company.Factory;
-                    string what = args.Length > 1 ? args[1].ToLowerInvariant() : "liste";
+                    string what = args.Length > 0 ? args[0].ToLowerInvariant() : "liste";
 
                     // Whatever is closest to the player is what the short commands mean.
                     var player = Bootstrap.Player;
@@ -990,7 +1023,7 @@ namespace WoodWorkshop.Dev
 
                             // Without a line it only reports, which is what you want while
                             // looking at a machine and wondering what it has.
-                            if (args.Length < 3)
+                            if (args.Length < 2)
                             {
                                 foreach (var line in Upgrades.Lines)
                                 {
@@ -1008,7 +1041,7 @@ namespace WoodWorkshop.Dev
                                 return;
                             }
 
-                            string which = args[2].ToLowerInvariant();
+                            string which = args[1].ToLowerInvariant();
                             if (System.Array.IndexOf(Upgrades.Lines, which) < 0)
                             {
                                 console.Print("Linien: " + string.Join(", ", Upgrades.Lines));
@@ -1039,7 +1072,7 @@ namespace WoodWorkshop.Dev
                         case "strom":
                         {
                             float kilowatts;
-                            if (args.Length < 3 || !float.TryParse(args[2], out kilowatts))
+                            if (args.Length < 2 || !float.TryParse(args[1], out kilowatts))
                             {
                                 console.Print("maschine strom <kw>");
                                 return;
@@ -1053,7 +1086,7 @@ namespace WoodWorkshop.Dev
 
                         default:
                         {
-                            var def = runtime.Content.Machine(args[1]);
+                            var def = runtime.Content.Machine(args[0]);
                             if (def == null)
                             {
                                 console.Print("Unbekannt. Zu haben: " + Kinds(runtime));
@@ -1411,7 +1444,7 @@ namespace WoodWorkshop.Dev
 
                     var company = runtime.Company;
                     var belts = company.Conveyors;
-                    string what = args.Length > 1 ? args[1].ToLowerInvariant() : "liste";
+                    string what = args.Length > 0 ? args[0].ToLowerInvariant() : "liste";
 
                     var player = Bootstrap.Player;
                     var at = player != null ? player.transform.position : Vector3.zero;
@@ -1474,7 +1507,7 @@ namespace WoodWorkshop.Dev
                                 return;
                             }
 
-                            string wish = args.Length > 2 ? args[2] : "";
+                            string wish = args.Length > 1 ? args[1] : "";
 
                             if (wish.Length > 0 && runtime.Content.Item(wish) == null)
                             {
@@ -1502,43 +1535,49 @@ namespace WoodWorkshop.Dev
 
                         case "kette":
                         {
-                            // A whole line without playing up to it: a saw that runs by itself,
-                            // two sections and the crate at the end.
+                            // A whole line without playing up to it, in the second hall where
+                            // nothing is in its way: a saw that feeds itself, a belt and the
+                            // next machine at the end of it.
                             company.Cheated = true;
+                            company.UnlockedUpgrades.Add(WorldBuilder.HallTwo);
+                            company.UnlockedUpgrades.Add("power_box");
+                            company.UnlockedUpgrades.Add("power_strong");
+                            company.Fitting();
+                            WorldBuilder.Fit(runtime);
 
                             string note;
                             var saw = company.Factory.Place(runtime.Content, "bandsaw_feed",
-                                                            2.3f, -1.6f, 0f, out note);
-                            if (saw == null)
+                                                            -9.3f, 2.1f, 180f, out note);
+                            var next = saw == null ? null
+                                     : company.Factory.Place(runtime.Content, "flute_press",
+                                                             -9.3f, -2.2f, 180f, out note);
+                            if (next == null)
                             {
-                                console.Print("Die Saege passt nicht hin: " + Core.Lang.T(note));
+                                console.Print("Die Maschinen passen nicht hin: " + Core.Lang.T(note));
                                 return;
                             }
 
                             saw.Input.Add(new ItemKey("log", "spruce"), 4);
 
-                            float z = -0.2f;
-                            for (int i = 0; i < 2; i++)
-                            {
-                                var piece = belts.Place(runtime.Content, company.Factory, "motor_belt",
-                                                        2.3f, z, 0f, 0.9f, out note);
-                                if (piece == null)
-                                {
-                                    console.Print("Abschnitt " + i + " passt nicht hin: " + Core.Lang.T(note));
-                                    return;
-                                }
+                            float fx, fz;
+                            saw.Outlet(runtime.Content.Machine(saw.KindId), out fx, out fz);
 
-                                z += 1.8f;
+                            var band = runtime.Content.Belt("motor_belt");
+                            company.Wallet.Earn(Core.Economy.Money.FromEuro(1000));
+                            if (company.TryBuyBeltRun(band, fx, fz, fx, fz - 3f, Belts.TableHeight,
+                                                       false, out note) <= 0)
+                            {
+                                console.Print("Das Band passt nicht hin: " + Core.Lang.T(note));
+                                return;
                             }
 
-                            company.Factory.PowerSupply = 9f;
-                            console.Print("Saege, zwei Baender und die Kiste am Ende. Niemand muss dabeistehen.");
+                            console.Print("Saege, Band und die naechste Maschine, in der zweiten Halle.");
                             return;
                         }
 
                         default:
                         {
-                            var def = runtime.Content.Belt(args[1]);
+                            var def = runtime.Content.Belt(args[0]);
                             if (def == null)
                             {
                                 console.Print("Unbekannt. Zu haben: " + BeltKinds(runtime));
@@ -1585,14 +1624,14 @@ namespace WoodWorkshop.Dev
                     var runtime = GameRuntime.Instance;
                     if (runtime == null) return;
 
-                    if (args.Length < 2)
+                    if (args.Length < 1)
                     {
                         console.Print("Now: " + Lang.Current + ", " + Lang.Count + " words");
                         console.Print("There: " + string.Join(", ", runtime.Tongues.ToArray()));
                         return;
                     }
 
-                    if (args[1].ToLowerInvariant() == "keys")
+                    if (args[0].ToLowerInvariant() == "keys")
                     {
                         // Keys without a word in the chosen language. On English this is empty
                         // by definition, which is the point of English being the ground.
@@ -1610,7 +1649,7 @@ namespace WoodWorkshop.Dev
                         return;
                     }
 
-                    string code = args[1].ToLowerInvariant();
+                    string code = args[0].ToLowerInvariant();
                     if (!runtime.Tongues.Contains(code))
                     {
                         console.Print("No file for " + code + ". There: " +
@@ -1634,7 +1673,7 @@ namespace WoodWorkshop.Dev
 
                     var company = runtime.Company;
 
-                    if (args.Length < 3)
+                    if (args.Length < 2)
                     {
                         foreach (var pair in runtime.Content.Items)
                         {
@@ -1649,7 +1688,7 @@ namespace WoodWorkshop.Dev
                         return;
                     }
 
-                    string id = args[1];
+                    string id = args[0];
                     if (runtime.Content.Item(id) == null)
                     {
                         console.Print("Unbekannter Gegenstand: " + id);
@@ -1657,10 +1696,10 @@ namespace WoodWorkshop.Dev
                     }
 
                     float wish;
-                    if (!float.TryParse(args[2], System.Globalization.NumberStyles.Float,
+                    if (!float.TryParse(args[1], System.Globalization.NumberStyles.Float,
                                         System.Globalization.CultureInfo.InvariantCulture, out wish))
                     {
-                        console.Print("Das ist keine Zahl: " + args[2]);
+                        console.Print("Das ist keine Zahl: " + args[1]);
                         return;
                     }
 
@@ -1680,7 +1719,7 @@ namespace WoodWorkshop.Dev
                     var company = runtime.Company;
                     company.Cheated = true;
 
-                    if (args.Length < 2)
+                    if (args.Length < 1)
                     {
                         console.Print("Saat " + company.WorldSeed + ", " +
                                       company.Forest.Count + " Stücke Wald, " +
@@ -1696,7 +1735,7 @@ namespace WoodWorkshop.Dev
                         return;
                     }
 
-                    string what = args[1];
+                    string what = args[0];
 
                     if (what == "sammelplatz" || what == "harvester")
                     {
@@ -2011,10 +2050,10 @@ namespace WoodWorkshop.Dev
                         return;
                     }
 
-                    if (args.Length > 1)
+                    if (args.Length > 0)
                     {
                         float reach;
-                        if (!float.TryParse(args[1], System.Globalization.NumberStyles.Float,
+                        if (!float.TryParse(args[0], System.Globalization.NumberStyles.Float,
                                             System.Globalization.CultureInfo.InvariantCulture, out reach))
                         {
                             console.Print("Zahl erwartet");
@@ -2045,16 +2084,16 @@ namespace WoodWorkshop.Dev
                         console.Print("Rampe steht im Hof");
                     }
 
-                    if (args.Length > 2)
+                    if (args.Length > 1)
                     {
                         int pieces;
-                        if (!int.TryParse(args[2], out pieces))
+                        if (!int.TryParse(args[1], out pieces))
                         {
-                            console.Print("Das ist keine Menge: " + args[2]);
+                            console.Print("Das ist keine Menge: " + args[1]);
                             return;
                         }
 
-                        var key = new ItemKey(args[1], "spruce");
+                        var key = new ItemKey(args[0], "spruce");
                         int left = company.Ramp.Add(key, pieces);
                         console.Print((pieces - left) + " draufgelegt");
                     }
@@ -2074,7 +2113,7 @@ namespace WoodWorkshop.Dev
 
                     var company = runtime.Company;
                     var market = company.Market;
-                    string what = args.Length > 1 ? args[1] : "liste";
+                    string what = args.Length > 0 ? args[0] : "liste";
 
                     if (what == "runde")
                     {
@@ -2087,19 +2126,19 @@ namespace WoodWorkshop.Dev
                         return;
                     }
 
-                    if (what == "abnehmen" && args.Length > 3)
+                    if (what == "abnehmen" && args.Length > 2)
                     {
                         int pieces;
-                        if (!int.TryParse(args[3], out pieces))
+                        if (!int.TryParse(args[2], out pieces))
                         {
-                            console.Print("Das ist keine Menge: " + args[3]);
+                            console.Print("Das ist keine Menge: " + args[2]);
                             return;
                         }
 
                         company.Cheated = true;
-                        market.Took(args[2], pieces);
-                        console.Print(args[2] + " zu " +
-                                      (int)(market.Factor(args[2], company.Clock) * 100f) + " Prozent");
+                        market.Took(args[1], pieces);
+                        console.Print(args[1] + " zu " +
+                                      (int)(market.Factor(args[1], company.Clock) * 100f) + " Prozent");
                         return;
                     }
 
@@ -2128,7 +2167,7 @@ namespace WoodWorkshop.Dev
                     var player = Bootstrap.Player;
                     if (player == null) return;
 
-                    string size = args.Length > 1 ? args[1] : "8x40";
+                    string size = args.Length > 0 ? args[0] : "8x40";
                     if (runtime.Content.Size(size) == null)
                     {
                         console.Print("Die Groesse kenne ich nicht: " + size);
@@ -2173,7 +2212,7 @@ namespace WoodWorkshop.Dev
 
                     var company = runtime.Company;
                     var player = Bootstrap.Player;
-                    string what = args.Length > 1 ? args[1] : "liste";
+                    string what = args.Length > 0 ? args[0] : "liste";
 
                     if (what == "weg")
                     {
@@ -2186,8 +2225,8 @@ namespace WoodWorkshop.Dev
                     {
                         if (player == null) return;
 
-                        string kind = args.Length > 2
-                                      ? args[2]
+                        string kind = args.Length > 1
+                                      ? args[1]
                                       : (runtime.Content.MarkKinds.Count > 0
                                          ? runtime.Content.MarkKinds[0].Id : "here");
 
@@ -2267,11 +2306,11 @@ namespace WoodWorkshop.Dev
                     if (runtime == null || runtime.Company == null) return;
 
                     var company = runtime.Company;
-                    string what = args.Length > 1 ? args[1] : "liste";
+                    string what = args.Length > 0 ? args[0] : "liste";
 
                     if (what == "anstellen")
                     {
-                        string kind = args.Length > 2 ? args[2] : "apprentice";
+                        string kind = args.Length > 1 ? args[1] : "apprentice";
                         var def = runtime.Content.Crew(kind);
 
                         if (def == null)
@@ -2288,23 +2327,23 @@ namespace WoodWorkshop.Dev
                         return;
                     }
 
-                    if (what == "posten" && args.Length > 3)
+                    if (what == "posten" && args.Length > 2)
                     {
                         int machine;
-                        if (!int.TryParse(args[3], out machine))
+                        if (!int.TryParse(args[2], out machine))
                         {
-                            console.Print("Das ist keine Maschine: " + args[3]);
+                            console.Print("Das ist keine Maschine: " + args[2]);
                             return;
                         }
 
-                        console.Print(company.Hands.Post(args[2], machine, company)
+                        console.Print(company.Hands.Post(args[1], machine, company)
                                       ? "gestellt" : "geht nicht");
                         return;
                     }
 
-                    if (what == "weg" && args.Length > 2)
+                    if (what == "weg" && args.Length > 1)
                     {
-                        console.Print(company.Hands.Fire(args[2], company) ? "gegangen" : "geht nicht");
+                        console.Print(company.Hands.Fire(args[1], company) ? "gegangen" : "geht nicht");
                         return;
                     }
 
@@ -2326,26 +2365,26 @@ namespace WoodWorkshop.Dev
                     if (runtime == null || runtime.Company == null) return;
 
                     var company = runtime.Company;
-                    string what = args.Length > 1 ? args[1] : "liste";
+                    string what = args.Length > 0 ? args[0] : "liste";
 
-                    if (what == "nehmen" && args.Length > 2)
+                    if (what == "nehmen" && args.Length > 1)
                     {
-                        console.Print(Noticeboard.Take(args[2]) ? "angenommen" : "geht nicht");
+                        console.Print(Noticeboard.Take(args[1]) ? "angenommen" : "geht nicht");
                         return;
                     }
 
-                    if (what == "liefern" && args.Length > 2)
+                    if (what == "liefern" && args.Length > 1)
                     {
-                        console.Print(Noticeboard.Hand(args[2]) ? "abgeliefert" : "geht nicht");
+                        console.Print(Noticeboard.Hand(args[1]) ? "abgeliefert" : "geht nicht");
                         return;
                     }
 
-                    if (what == "ruf" && args.Length > 2)
+                    if (what == "ruf" && args.Length > 1)
                     {
                         int ruf;
-                        if (!int.TryParse(args[2], out ruf))
+                        if (!int.TryParse(args[1], out ruf))
                         {
-                            console.Print("Das ist keine Zahl: " + args[2]);
+                            console.Print("Das ist keine Zahl: " + args[1]);
                             return;
                         }
 
@@ -2376,11 +2415,11 @@ namespace WoodWorkshop.Dev
                     if (runtime == null || runtime.Company == null) return;
 
                     double minutes = 60.0;
-                    if (args.Length > 1 &&
-                        !double.TryParse(args[1], System.Globalization.NumberStyles.Float,
+                    if (args.Length > 0 &&
+                        !double.TryParse(args[0], System.Globalization.NumberStyles.Float,
                                          System.Globalization.CultureInfo.InvariantCulture, out minutes))
                     {
-                        console.Print("Das ist keine Zahl: " + args[1]);
+                        console.Print("Das ist keine Zahl: " + args[0]);
                         return;
                     }
 
@@ -2413,8 +2452,8 @@ namespace WoodWorkshop.Dev
                     var runtime = GameRuntime.Instance;
                     if (runtime == null) return;
 
-                    string what = args.Length > 1 ? args[1].ToLowerInvariant() : "";
-                    string name = args.Length > 2 ? string.Join(" ", args, 2, args.Length - 2) : null;
+                    string what = args.Length > 0 ? args[0].ToLowerInvariant() : "";
+                    string name = args.Length > 1 ? string.Join(" ", args, 1, args.Length - 1) : null;
 
                     switch (what)
                     {

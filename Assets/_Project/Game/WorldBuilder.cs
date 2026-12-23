@@ -1208,6 +1208,22 @@ namespace WoodWorkshop.Game
             return false;
         }
 
+        /// <summary>Whether somebody walks on the floor of a room the firm owns.</summary>
+        public static bool Floored(float x, float z)
+        {
+            var runtime = GameRuntime.Instance;
+
+            for (int i = 0; i < Places.Length; i++)
+            {
+                if (Places[i].Outside || !Owns(runtime, Places[i])) continue;
+
+                var area = Places[i].Area;
+                if (Mathf.Abs(x - area.x) < area.z / 2f && Mathf.Abs(z - area.y) < area.w / 2f) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Whether a spot has a roof over it: inside the works, or under a canopy out in the
         /// yard. Everything else is open sky, and a machine standing there pays for it.

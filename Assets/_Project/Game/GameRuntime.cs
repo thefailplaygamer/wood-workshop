@@ -79,13 +79,16 @@ namespace WoodWorkshop.Game
             Note(Trouble);
         }
 
-        /// <summary>Whether the test runner started this program.</summary>
+        /// <summary>
+        /// Whether nobody sits in front of this one: the test runner started it, or it plays
+        /// from a list of lines. Neither may touch the saves of whoever owns this computer.
+        /// </summary>
         static bool UnderTest
         {
             get
             {
                 foreach (var word in System.Environment.GetCommandLineArgs())
-                    if (word == "-runTests") return true;
+                    if (word == "-runTests" || word == "-wwScript") return true;
 
                 return false;
             }

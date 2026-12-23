@@ -214,6 +214,20 @@ namespace WoodWorkshop.PlayTests
             console.Execute("give dowel_8x40 beech 50");
             Assert.AreEqual(50, _runtime.Company.Store.CountOf(new ItemKey("dowel_8x40", "beech")));
 
+            // The first word behind the command is the first argument, in every one of them.
+            var company = _runtime.Company;
+            int stood = company.Factory.Count, lay = company.Ground.Count;
+            console.Execute("maschine tablesaw");
+            Assert.AreEqual(stood + 1, company.Factory.Count, "maschine stellt keine Maschine hin");
+            console.Execute("maschine weg");
+            console.Execute("lose log 2");
+            Assert.AreEqual(lay + 1, company.Ground.Count, "lose legt nichts hin");
+            console.Execute("baeume");
+
+            int laid = company.Conveyors.Count;
+            console.Execute("band kette");
+            Assert.Greater(company.Conveyors.Count, laid, "band kette legt kein Band");
+
             console.Execute("timescale 100");
             Assert.AreEqual(100.0, _runtime.Company.Clock.TimeScale, 0.001);
             console.Execute("timescale 1");

@@ -114,8 +114,7 @@ namespace WoodWorkshop.Game
         void Fall(float loudness)
         {
             var at = transform.position;
-            bool indoors = Mathf.Abs(at.x) < WorldBuilder.HallHalf &&
-                           Mathf.Abs(at.z) < WorldBuilder.HallHalf;
+            bool indoors = WorldBuilder.Floored(at.x, at.z);
 
             Sounds.Here(indoors ? Sounds.StepFloor : Sounds.Step, at,
                         loudness, Random.Range(0.9f, 1.1f));

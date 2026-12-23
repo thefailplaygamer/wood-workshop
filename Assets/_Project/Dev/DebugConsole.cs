@@ -92,8 +92,12 @@ namespace WoodWorkshop.Dev
             _focusWanted = _open;
         }
 
+        /// <summary>Told about every answer, for a run that nobody watches.</summary>
+        public static Action<string> Said;
+
         public void Print(string line)
         {
+            if (Said != null) Said(line);
             foreach (var part in line.Split('\n')) _lines.Add(part);
             while (_lines.Count > 400) _lines.RemoveAt(0);
             _scroll.y = float.MaxValue;
