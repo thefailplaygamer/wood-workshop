@@ -14,19 +14,6 @@ namespace WoodWorkshop.Game
     /// </summary>
     public static class ItemFactory
     {
-        /// <summary>Puts a thing down where the floor actually is, so nothing hangs in the air.</summary>
-        public static CarryableItem SpawnOnGround(ItemKey key, Vector3 around, Transform parent = null)
-        {
-            Vector3 at = around;
-            RaycastHit hit;
-            if (Physics.Raycast(around + Vector3.up * 2f, Vector3.down, out hit, 6f))
-                at = hit.point + Vector3.up * 0.25f;
-
-            var item = Spawn(key, at, parent);
-            item.MakePhysical(Vector3.zero, Random.insideUnitSphere * 0.8f);
-            return item;
-        }
-
         public static CarryableItem Spawn(ItemKey key, Vector3 position, Transform parent = null)
         {
             var runtime = GameRuntime.Instance;

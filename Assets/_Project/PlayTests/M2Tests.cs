@@ -332,7 +332,7 @@ namespace WoodWorkshop.PlayTests
             Assert.IsNotNull(NetThings.Find("bench"), "Die Werkbank fehlt");
             Assert.IsNotNull(NetThings.Find("lathe"), "Die Drechselbank fehlt");
             Assert.IsNotNull(NetThings.Find("crate"), "Die Kiste fehlt");
-            Assert.IsNotNull(NetThings.Find("baum1"), "Kein Baum traegt eine Nummer");
+            Assert.IsNotNull(NetThings.Find(GameRuntime.Instance.Company.Forest.Spots[0].Id), "Kein Baum traegt eine Nummer");
             yield return null;
         }
 

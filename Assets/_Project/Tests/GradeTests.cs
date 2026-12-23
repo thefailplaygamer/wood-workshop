@@ -80,7 +80,7 @@ namespace WoodWorkshop.Tests
 
             Assert.AreEqual(8, sander.Input.CountOf(Dowel(Quality.Waxed)), "Der Gewachste wurde angefasst");
             Assert.AreEqual(0, sander.Output.CountOf(Dowel(Quality.Sanded)));
-            Assert.AreEqual(MachineStop.NoInput, sander.Stop, "Die Maschine sagt nicht, dass ihr Holz fehlt");
+            Assert.AreEqual(MachineStop.Wrong, sander.Stop, "Die Maschine sagt nicht, dass etwas Falsches in ihr liegt");
         }
 
         /// <summary>

@@ -72,7 +72,7 @@ namespace WoodWorkshop.Core.Production
         /// Called for everything a machine finishes, so the firm can keep count without the
         /// factory knowing what a firm is.
         /// </summary>
-        public System.Action<ItemKey, int> Delivered;
+        public System.Action<RecipeDef, ItemKey, int> Delivered;
 
         /// <summary>
         /// Whether a spot has a roof over it. The world knows this and the core does not, so
@@ -92,6 +92,7 @@ namespace WoodWorkshop.Core.Production
 
         public int Count => _machines.Count;
         public Machine At(int index) => _machines[index];
+        public int IndexOf(Machine machine) => _machines.IndexOf(machine);
         public IEnumerable<Machine> All => _machines;
 
         public void Clear() => _machines.Clear();
@@ -112,13 +113,13 @@ namespace WoodWorkshop.Core.Production
             var def = content != null ? content.Machine(kindId) : null;
             if (def == null)
             {
-                note = "Diese Maschine gibt es nicht";
+                note = "build.nokind";
                 return null;
             }
 
             if (!Free(content, kindId, x, z, yaw, level, null))
             {
-                note = "Da steht schon etwas";
+                note = "build.taken";
                 return null;
             }
 
@@ -218,6 +219,75 @@ namespace WoodWorkshop.Core.Production
         {
             if (machine == null || index < 0 || index >= _machines.Count) return;
             _machines[index] = machine;
+        }
+
+        /// <summary>How close to its side something has to end to reach into a machine.</summary>
+        public const float AtTheSide = 0.55f;
+
+        /// <summary>
+        /// The machine something at this spot reaches into. Measured to the side of it and not
+        /// only to its middle: a frame saw is six metres long, and a belt that ends right at it
+        /// is still three metres away from the middle.
+        /// </summary>
+        public Machine Touching(ContentDatabase content, float x, float z, float reach, int level,
+                                ref Contact known)
+        {
+            if (ReferenceEquals(known.Floor, this) && known.Layout == Layout && known.X == x &&
+                known.Z == z && known.Level == level)
+                return known.Found;
+
+            known.Floor = this;
+            known.Layout = Layout;
+            known.X = x;
+            known.Z = z;
+            known.Level = level;
+            known.Found = Touching(content, x, z, reach, level);
+
+            return known.Found;
+        }
+
+        public Machine Touching(ContentDatabase content, float x, float z, float reach, int level = 0)
+        {
+            Machine found = null;
+            float best = float.MaxValue;
+
+            for (int i = 0; i < _machines.Count; i++)
+            {
+                var machine = _machines[i];
+                if (machine.Level != level) continue;
+
+                float dx = Away(machine.X, x);
+                float dz = Away(machine.Z, z);
+                float middle = dx * dx + dz * dz;
+
+                var def = content != null ? content.Machine(machine.KindId) : null;
+                float side = float.MaxValue;
+
+                if (def != null)
+                {
+                    float width, depth;
+                    Footprint(def, machine.Yaw, out width, out depth);
+
+                    float overX = dx - width / 2f;
+                    float overZ = dz - depth / 2f;
+                    if (overX < 0f) overX = 0f;
+                    if (overZ < 0f) overZ = 0f;
+
+                    side = overX * overX + overZ * overZ;
+                }
+
+                bool near = middle <= reach * reach || side <= AtTheSide * AtTheSide;
+                if (!near) continue;
+
+                // The side decides, and the middle settles a tie between two neighbours.
+                float rank = (side < float.MaxValue ? side : middle) * 1000f + middle;
+                if (rank >= best) continue;
+
+                best = rank;
+                found = machine;
+            }
+
+            return found;
         }
 
         public Machine Nearest(float x, float z, float reach, int level = 0)
@@ -381,10 +451,15 @@ namespace WoodWorkshop.Core.Production
             for (int t = 0; t < ticks; t++) Tick(content);
         }
 
+        int _beat;
+
         void Tick(ContentDatabase content)
         {
             float left = PowerSupply;
             float used = 0f;
+
+            bool look = _beat % SimClock.TicksPerSecond == 0;
+            _beat++;
 
             for (int i = 0; i < _machines.Count; i++)
             {
@@ -397,8 +472,14 @@ namespace WoodWorkshop.Core.Production
                     continue;
                 }
 
-                machine.Rough = Sheltered != null && !Sheltered(machine.X, machine.Z);
-                machine.Dark = Lamplit != null && !Lamplit(machine.X, machine.Z);
+                // Roofs and lamps do not come and go ten times a second, and asking the world
+                // about them is the dearest question in here.
+                if (look || machine.Looked != Layout)
+                {
+                    machine.Looked = Layout;
+                    machine.Rough = Sheltered != null && !Sheltered(machine.X, machine.Z);
+                    machine.Dark = Lamplit != null && !Lamplit(machine.X, machine.Z);
+                }
 
                 if (machine.WantsService(def))
                 {
@@ -414,8 +495,9 @@ namespace WoodWorkshop.Core.Production
                     Quality grade;
                     if (Pick(content, machine, def, out ready, out grade) == null)
                     {
-                        machine.Stop = def.Recipes.Count == 0
-                                       ? MachineStop.NoRecipe : MachineStop.NoInput;
+                        machine.Stop = def.Recipes.Count == 0 ? MachineStop.NoRecipe
+                                       : Clogged(content, machine) ? MachineStop.Wrong
+                                       : MachineStop.NoInput;
                         continue;
                     }
                 }
@@ -543,13 +625,165 @@ namespace WoodWorkshop.Core.Production
             return def != null && def.Level >= size.MinLevel;
         }
 
-        /// <summary>How many pieces of waste one cycle leaves, which the size decides.</summary>
-        static int Falls(ContentDatabase content, Machine machine, ItemAmount amount)
+        /// <summary>
+        /// Whether this recipe cuts the dowel itself, out of something that has no size yet.
+        /// Only there does the size decide how much wood goes in: sanding a thick dowel takes
+        /// one dowel, the same as sanding a thin one.
+        /// </summary>
+        public static bool Turns(ContentDatabase content, RecipeDef recipe)
         {
-            if (!amount.Waste) return amount.Count;
+            if (content == null || recipe == null) return false;
 
-            var size = content != null && machine != null ? content.Size(machine.SizeId) : null;
-            return size != null ? size.Dust * amount.Count : amount.Count;
+            for (int i = 0; i < recipe.Input.Count; i++)
+            {
+                var part = content.Item(recipe.Input[i].Item);
+                if (part != null && !string.IsNullOrEmpty(part.Family)) return false;
+            }
+
+            for (int i = 0; i < recipe.Output.Count; i++)
+                if (content.IsFamily(recipe.Output[i].Item, "dowel")) return true;
+
+            return false;
+        }
+
+        /// <summary>How many pieces of this part one cycle takes, in the size being made.</summary>
+        public static int Takes(ContentDatabase content, RecipeDef recipe, ItemAmount amount, string sizeId)
+        {
+            var size = content != null ? content.Size(sizeId) : null;
+            if (size == null || size.Take <= 1 || !Turns(content, recipe)) return amount.Count;
+
+            return amount.Count * size.Take;
+        }
+
+        /// <summary>How many pieces of this one cycle leaves, waste included.</summary>
+        public static int Gives(ContentDatabase content, RecipeDef recipe, ItemAmount amount, string sizeId)
+        {
+            var size = content != null ? content.Size(sizeId) : null;
+            if (size == null) return amount.Count;
+
+            int many = size.Give > 1 && Turns(content, recipe) ? size.Give : 1;
+            return amount.Waste ? size.Dust * amount.Count * many : amount.Count * many;
+        }
+
+        /// <summary>
+        /// How many of this one cycle of this machine wants, over all its recipes. Nought says
+        /// it has no use for it at all, and then it must not be let in.
+        /// </summary>
+        public static int Wants(ContentDatabase content, Machine machine, ItemKey key)
+        {
+            var def = content != null && machine != null ? content.Machine(machine.KindId) : null;
+            if (def == null || key.IsEmpty) return 0;
+
+            for (int r = 0; r < def.Recipes.Count; r++)
+            {
+                var recipe = content.Recipe(def.Recipes[r]);
+                if (recipe == null || recipe.MinLevel > def.Level) continue;
+
+                for (int i = 0; i < recipe.Input.Count; i++)
+                {
+                    var amount = recipe.Input[i];
+                    if (InSize(content, amount.Item, machine.SizeId) != key.ItemId) continue;
+                    if (!amount.TakesAnyGrade && amount.Quality != key.Quality) continue;
+
+                    return Takes(content, recipe, amount, machine.SizeId);
+                }
+            }
+
+            return 0;
+        }
+
+        /// <summary>
+        /// How many of this may still go into the machine. Not the same as how many would fit:
+        /// a kind that could never be completed stays outside. Four slots with three bundles of
+        /// four different woods in them would stand there forever.
+        /// </summary>
+        public static int RoomIn(ContentDatabase content, Machine machine, ItemKey key)
+        {
+            if (machine == null || machine.Input == null) return 0;
+
+            int need = Wants(content, machine, key);
+            if (need <= 0) return 0;
+
+            var input = machine.Input;
+            int empty = 0, mine = 0, have = 0, promised = 0;
+
+            for (int i = 0; i < input.SlotCount; i++)
+            {
+                var slot = input.Slot(i);
+                if (slot.IsEmpty) { empty++; continue; }
+                if (slot.Key.Equals(key)) { mine++; have += slot.Count; continue; }
+
+                // The slots another kind still needs to become a cycle are spoken for. Each
+                // kind is asked once, at the first slot it lies in.
+                bool first = true;
+                int held = 0, pieces = 0;
+
+                for (int o = 0; o < input.SlotCount; o++)
+                {
+                    var other = input.Slot(o);
+                    if (other.IsEmpty || !other.Key.Equals(slot.Key)) continue;
+                    if (o < i) { first = false; break; }
+
+                    held++;
+                    pieces += other.Count;
+                }
+
+                if (!first) continue;
+
+                int wants = Wants(content, machine, slot.Key);
+                if (wants <= pieces) continue;
+
+                int more = Slots(content, slot.Key, wants) - held;
+                if (more > 0) promised += more;
+            }
+
+            int stack = Stack(content, key);
+            int free = empty - promised;
+            if (free < 0) free = 0;
+
+            int missing = Slots(content, key, need) - mine;
+            if (missing > free) return have > 0 ? mine * stack - have : 0;
+
+            return mine * stack - have + free * stack;
+        }
+
+        static int Stack(ContentDatabase content, ItemKey key)
+        {
+            int stack = content != null ? content.StackSizeOf(key.ItemId) : 1;
+            return stack < 1 ? 1 : stack;
+        }
+
+        static int Slots(ContentDatabase content, ItemKey key, int pieces)
+        {
+            int stack = Stack(content, key);
+            return (pieces + stack - 1) / stack;
+        }
+
+        /// <summary>Puts in what may go in, and says how many stay outside.</summary>
+        public static int Feed(ContentDatabase content, Machine machine, ItemKey key, int count)
+        {
+            int room = RoomIn(content, machine, key);
+            if (room <= 0 || count <= 0) return count;
+
+            int put = count < room ? count : room;
+            return count - put + machine.Input.Add(key, put);
+        }
+
+        /// <summary>
+        /// Whether something lies in the input that this machine has no use for. It waits just
+        /// the same, but the reason is another one, and somebody has to take the thing out.
+        /// </summary>
+        public static bool Clogged(ContentDatabase content, Machine machine)
+        {
+            if (machine == null || machine.Input == null) return false;
+
+            for (int i = 0; i < machine.Input.SlotCount; i++)
+            {
+                var slot = machine.Input.Slot(i);
+                if (!slot.IsEmpty && Wants(content, machine, slot.Key) == 0) return true;
+            }
+
+            return false;
         }
 
         static ItemKey KeyOf(ContentDatabase content, ItemAmount amount, string wood, Quality grade,
@@ -620,7 +854,7 @@ namespace WoodWorkshop.Core.Production
 
             for (int i = 0; i < recipe.Input.Count; i++)
                 machine.Input.Remove(KeyOf(content, recipe.Input[i], wood, grade, machine.SizeId),
-                                     recipe.Input[i].Count);
+                                     Takes(content, recipe, recipe.Input[i], machine.SizeId));
 
             machine.RecipeId = recipe.Id;
             machine.WoodId = wood;
@@ -658,7 +892,8 @@ namespace WoodWorkshop.Core.Production
 
                 string found;
                 Quality held;
-                if (!Holds(content, machine.Input, recipe, out found, out held, machine.SizeId)) continue;
+                if (!Holds(content, machine.Input, recipe, out found, out held, machine.SizeId,
+                           machine.SetWood)) continue;
 
                 wood = found;
                 grade = held;
@@ -671,65 +906,111 @@ namespace WoodWorkshop.Core.Production
         /// <summary>
         /// Whether the input holds everything for one cycle, all of it out of the same wood.
         /// Mixing two woods in one dowel is not a thing.
+        ///
+        /// Every wood that lies there is tried, the one the machine is set up for first. Three
+        /// blanks of beech in the front slot must not keep a full stack of oak behind it from
+        /// being worked.
         /// </summary>
         static bool Holds(ContentDatabase content, Inventory input, RecipeDef recipe, out string wood,
-                          out Quality grade, string size = null)
+                          out Quality grade, string size = null, string prefer = null)
         {
             wood = null;
             grade = Quality.None;
 
-            // The wood comes from the first part that has one.
-            for (int i = 0; i < recipe.Input.Count; i++)
+            string wooden = null;
+
+            for (int i = 0; i < recipe.Input.Count && wooden == null; i++)
             {
                 string want = InSize(content, recipe.Input[i].Item, size);
                 var item = content.Item(want);
-                if (item == null || !item.HasWood) continue;
-
-                foreach (var slot in input.Used())
-                {
-                    if (slot.Key.ItemId != want) continue;
-                    wood = slot.Key.WoodId;
-                    break;
-                }
-
-                if (wood != null) break;
+                if (item != null && item.HasWood) wooden = want;
             }
 
-            // A part that takes any grade decides the grade of the cycle: the first stack of it
-            // that holds enough for one cycle. Scrap counts too, and whoever wrote the recipe
-            // that way asked for it.
-            for (int i = 0; i < recipe.Input.Count; i++)
+            if (wooden == null) return Complete(content, input, recipe, null, size, out grade);
+
+            if (prefer != null && Complete(content, input, recipe, prefer, size, out grade))
             {
-                var amount = recipe.Input[i];
-                if (!amount.TakesAnyGrade) continue;
-
-                string want = InSize(content, amount.Item, size);
-                var item = content.Item(want);
-                bool found = false;
-
-                foreach (var slot in input.Used())
-                {
-                    if (slot.Key.ItemId != want) continue;
-                    if (item != null && item.HasWood && slot.Key.WoodId != wood) continue;
-                    if (!input.Has(slot.Key, amount.Count)) continue;
-
-                    grade = slot.Key.Quality;
-                    found = true;
-                    break;
-                }
-
-                if (found) break;
+                wood = prefer;
+                return true;
             }
 
+            for (int i = 0; i < input.SlotCount; i++)
+            {
+                var slot = input.Slot(i);
+                if (slot.IsEmpty || slot.Key.ItemId != wooden) continue;
+                if (!Complete(content, input, recipe, slot.Key.WoodId, size, out grade)) continue;
+
+                wood = slot.Key.WoodId;
+                return true;
+            }
+
+            grade = Quality.None;
+            return false;
+        }
+
+        /// <summary>
+        /// The same question for one wood. A part that takes any grade decides the grade of the
+        /// cycle, and every grade that lies there gets its turn. Scrap counts too, and whoever
+        /// wrote the recipe that way asked for it.
+        /// </summary>
+        static bool Complete(ContentDatabase content, Inventory input, RecipeDef recipe, string wood,
+                             string size, out Quality grade)
+        {
+            grade = Quality.None;
+
+            string open = null;
+
+            for (int i = 0; i < recipe.Input.Count && open == null; i++)
+                if (recipe.Input[i].TakesAnyGrade) open = InSize(content, recipe.Input[i].Item, size);
+
+            if (open == null) return Every(content, input, recipe, wood, Quality.None, size);
+
+            for (int i = 0; i < input.SlotCount; i++)
+            {
+                var slot = input.Slot(i);
+                if (slot.IsEmpty || slot.Key.ItemId != open) continue;
+                if (!Every(content, input, recipe, wood, slot.Key.Quality, size)) continue;
+
+                grade = slot.Key.Quality;
+                return true;
+            }
+
+            return false;
+        }
+
+        static bool Every(ContentDatabase content, Inventory input, RecipeDef recipe, string wood,
+                        Quality grade, string size)
+        {
             for (int i = 0; i < recipe.Input.Count; i++)
             {
                 var amount = recipe.Input[i];
                 var key = KeyOf(content, amount, wood, grade, size);
 
-                if (!input.Has(key, amount.Count)) return false;
+                if (!input.Has(key, Takes(content, recipe, amount, size))) return false;
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Takes the wood of an unfinished cycle back out and hands it over piece by piece, for
+        /// a machine that is about to be sold with a job in it.
+        /// </summary>
+        public static void Unload(ContentDatabase content, Machine machine, Inventory into)
+        {
+            var recipe = content != null && machine != null ? content.Recipe(machine.RecipeId) : null;
+
+            if (recipe != null && machine.Needed > 0 && into != null)
+                for (int i = 0; i < recipe.Input.Count; i++)
+                    into.Add(KeyOf(content, recipe.Input[i], machine.WoodId, machine.Grade, machine.SetSize),
+                             Takes(content, recipe, recipe.Input[i], machine.SetSize));
+
+            if (machine == null) return;
+
+            machine.RecipeId = null;
+            machine.Needed = 0;
+            machine.Progress = 0;
+            machine.Setup = 0;
         }
 
         /// <summary>
@@ -752,19 +1033,22 @@ namespace WoodWorkshop.Core.Production
                 return false;
             }
 
+            // The size the cycle was started in, not the one on the switch. Somebody who
+            // changes the machine over half way through must not get a thick dowel out of the
+            // wood for a thin one.
             for (int i = 0; i < recipe.Output.Count; i++)
             {
                 var amount = recipe.Output[i];
-                var key = KeyOf(content, amount, machine.WoodId, machine.Grade, machine.SizeId);
+                var key = KeyOf(content, amount, machine.WoodId, machine.Grade, machine.SetSize);
                 var item = content.Item(key.ItemId);
 
-                int made = Falls(content, machine, amount);
+                int made = Gives(content, recipe, amount, machine.SetSize);
                 int left = made;
                 if (Sucked(item)) left = Dust.Add(key, left);
 
                 if (left > 0) machine.Output.Add(key, left);
 
-                if (Delivered != null && made > 0) Delivered(key, made);
+                if (Delivered != null && made > 0) Delivered(recipe, key, made);
             }
 
             machine.RecipeId = null;
@@ -788,10 +1072,10 @@ namespace WoodWorkshop.Core.Production
             for (int i = 0; i < recipe.Output.Count; i++)
             {
                 var amount = recipe.Output[i];
-                var key = KeyOf(content, amount, machine.WoodId, machine.Grade, machine.SizeId);
+                var key = KeyOf(content, amount, machine.WoodId, machine.Grade, machine.SetSize);
                 var item = content.Item(key.ItemId);
 
-                int made = Falls(content, machine, amount);
+                int made = Gives(content, recipe, amount, machine.SetSize);
                 int room = 0;
                 int stack = item != null && item.StackSize > 0 ? item.StackSize : 1;
 
@@ -843,7 +1127,11 @@ namespace WoodWorkshop.Core.Production
             // And the size. A thick dowel is more wood to take off than a thin one, which is
             // why a works that turns the big sizes needs more lathes for the same count.
             var size = content != null && machine != null ? content.Size(machine.SizeId) : null;
-            if (size != null && size.Seconds > 0f) seconds *= size.Seconds;
+            if (size != null && size.Seconds > 0f)
+            {
+                seconds *= size.Seconds;
+                if (size.Give > 1 && Turns(content, recipe)) seconds *= size.Give;
+            }
 
             // The drive line of this machine alone. Without a machine the question is about the
             // kind and not about a thing standing somewhere, so nothing is divided.

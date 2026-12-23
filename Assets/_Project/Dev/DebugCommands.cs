@@ -782,20 +782,20 @@ namespace WoodWorkshop.Dev
                     var feed = belts.Place(runtime.Content, company.Factory, "motor_belt",
                                            -2f, edge - 1.9f, 0f, 0.9f,
                                            Core.Simulation.Walk.Ground, out note);
-                    if (feed == null) { console.Print("Unten ging nichts: " + note); return; }
+                    if (feed == null) { console.Print("Unten ging nichts: " + Core.Lang.T(note)); return; }
                     feed.Tap = true;
 
                     var hoist = belts.Place(runtime.Content, company.Factory, "lift",
                                             -2f, edge - 0.55f, 0f, 0.9f,
                                             Core.Simulation.Walk.Ground, out note);
-                    if (hoist == null) { console.Print("Der Aufzug ging nicht: " + note); return; }
+                    if (hoist == null) { console.Print("Der Aufzug ging nicht: " + Core.Lang.T(note)); return; }
 
                     // Above: one section on the deck, pointing away from the edge.
                     var top = belts.Place(runtime.Content, company.Factory, "motor_belt",
                                           -2f, edge + 0.95f, 0f,
                                           WorldBuilder.DeckTop + 0.9f,
                                           Core.Simulation.Walk.Deck, out note);
-                    if (top == null) { console.Print("Oben ging nichts: " + note); return; }
+                    if (top == null) { console.Print("Oben ging nichts: " + Core.Lang.T(note)); return; }
 
                     company.Factory.Moved();
                     console.Print("Band, Aufzug und Band oben stehen bei x -2, z " +
@@ -822,7 +822,7 @@ namespace WoodWorkshop.Dev
                     company.Factory.Moved();
                     console.Print(up != null
                                   ? "Oben steht jetzt: " + def.Id
-                                  : "Ging nicht: " + note);
+                                  : "Ging nicht: " + Core.Lang.T(note));
                     return;
                 }
 
@@ -968,7 +968,7 @@ namespace WoodWorkshop.Dev
                             }
 
                             string note;
-                            console.Print(company.Scrap(near, out note) ? "Weggestellt" : note);
+                            console.Print(company.Scrap(near, out note) ? "Weggestellt" : Core.Lang.T(note));
                             return;
                         }
 
@@ -1080,7 +1080,7 @@ namespace WoodWorkshop.Dev
                             var made = factory.Place(runtime.Content, def.Id, x, z, 0f, out note);
                             if (made == null)
                             {
-                                console.Print(note);
+                                console.Print(Core.Lang.T(note));
                                 return;
                             }
 
@@ -1138,7 +1138,7 @@ namespace WoodWorkshop.Dev
                     }
 
                     string note;
-                    console.Print(company.Unroof(near, out note) ? "Weggenommen" : note);
+                    console.Print(company.Unroof(near, out note) ? "Weggenommen" : Core.Lang.T(note));
                     WorldBuilder.Fit(runtime);
                     return;
                 }
@@ -1215,7 +1215,7 @@ namespace WoodWorkshop.Dev
                     }
 
                     string note;
-                    console.Print(company.Unlight(near, out note) ? "Weggenommen" : note);
+                    console.Print(company.Unlight(near, out note) ? "Weggenommen" : Core.Lang.T(note));
                     WorldBuilder.Fit(runtime);
                     return;
                 }
@@ -1496,7 +1496,7 @@ namespace WoodWorkshop.Dev
                             }
 
                             string note;
-                            console.Print(company.ScrapBelt(near, out note) ? "Weggeraeumt" : note);
+                            console.Print(company.ScrapBelt(near, out note) ? "Weggeraeumt" : Core.Lang.T(note));
                             return;
                         }
 
@@ -1511,7 +1511,7 @@ namespace WoodWorkshop.Dev
                                                             2.3f, -1.6f, 0f, out note);
                             if (saw == null)
                             {
-                                console.Print("Die Saege passt nicht hin: " + note);
+                                console.Print("Die Saege passt nicht hin: " + Core.Lang.T(note));
                                 return;
                             }
 
@@ -1524,7 +1524,7 @@ namespace WoodWorkshop.Dev
                                                         2.3f, z, 0f, 0.9f, out note);
                                 if (piece == null)
                                 {
-                                    console.Print("Abschnitt " + i + " passt nicht hin: " + note);
+                                    console.Print("Abschnitt " + i + " passt nicht hin: " + Core.Lang.T(note));
                                     return;
                                 }
 
@@ -1565,7 +1565,7 @@ namespace WoodWorkshop.Dev
                                                    x, z, 0f, 0.9f, out note);
                             if (laid == null)
                             {
-                                console.Print(note);
+                                console.Print(Core.Lang.T(note));
                                 return;
                             }
 
@@ -2149,7 +2149,7 @@ namespace WoodWorkshop.Dev
 
                         if (made == null)
                         {
-                            console.Print(row[i] + ": " + note);
+                            console.Print(row[i] + ": " + Core.Lang.T(note));
                             continue;
                         }
 

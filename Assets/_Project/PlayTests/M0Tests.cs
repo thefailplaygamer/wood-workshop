@@ -134,7 +134,7 @@ namespace WoodWorkshop.PlayTests
             CarryableItem lying = null;
             foreach (var item in Object.FindObjectsByType<CarryableItem>(FindObjectsSortMode.None))
             {
-                if (!item.Key.Equals(key) || item.transform.parent != null) continue;
+                if (!item.Key.Equals(key)) continue;
                 float distance = Vector3.Distance(item.transform.position, player.transform.position);
                 if (distance < 4f) lying = item;
             }

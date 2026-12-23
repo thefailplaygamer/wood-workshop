@@ -88,21 +88,28 @@ namespace WoodWorkshop.Tests
         /// instead of dowels keeps the price up where loose goods would have hit the floor.
         /// </summary>
         [Test]
-        public void VerpacktBleibtDerPreisOben()
+        public void VerpacktDruecktDenMarktGenauso()
         {
-            var company = new CompanyState(_content, Money.Zero);
-            var market = company.Market;
+            Assert.AreEqual(1, _content.DowelsIn("dowel_8x40"));
+            Assert.AreEqual(50, _content.DowelsIn("bundle_10x40"));
+            Assert.AreEqual(500, _content.DowelsIn("carton_8x40"));
+            Assert.AreEqual(10000, _content.DowelsIn("pallet_20x80"));
+            Assert.AreEqual(0, _content.DowelsIn("firewood"));
 
-            // What a full line makes in an hour, sold loose.
-            market.Took("dowel_8x40", 17280);
-            float loose = market.Factor("dowel_8x40", company.Clock, _content);
+            var loose = new CompanyState(_content, Money.Zero);
+            var packed = new CompanyState(_content, Money.Zero);
 
-            // The same hour as pallets: a little under two pieces.
-            market.Took("pallet_8x40", 2);
-            float packed = market.Factor("pallet_8x40", company.Clock, _content);
+            loose.Sold(new ItemKey("dowel_8x40", "spruce"), 10000);
+            packed.Sold(new ItemKey("pallet_8x40", "spruce"), 1);
 
-            Assert.Less(loose, 0.4f, "Lose Duebel in dieser Menge druecken den Preis nicht");
-            Assert.Greater(packed, 0.9f, "Auch die Palette faellt sofort im Preis");
+            Assert.AreEqual(loose.Market.Glut("dowel_8x40"), packed.Market.Glut("dowel_8x40"),
+                            "Eine Palette ist dem Markt etwas anderes als ihr Inhalt");
+            Assert.AreEqual(loose.DowelsSold, packed.DowelsSold, "Verpackte Ware zaehlt nicht zum Ziel");
+
+            // And it presses on everything of that size, however it is tied up.
+            Assert.AreEqual(packed.Market.Glut("bundle_8x40", _content),
+                            packed.Market.Glut("dowel_8x40", _content));
+            Assert.AreEqual(0, packed.Market.Glut("dowel_10x40", _content), "Eine andere Groesse leidet mit");
         }
 
         /// <summary>The press packs the size it is changed over to, and nothing else.</summary>

@@ -15,7 +15,7 @@ namespace WoodWorkshop.Game
     public sealed class FellableTree : MonoBehaviour, IInteractable, INetThing
     {
         /// <summary>Set when the tree is built, so a guest can name the one it is chopping.</summary>
-        public string NetId { get; set; } = "baum";
+        public string NetId { get; set; } = "";
 
         public string WoodId = "spruce";
 
@@ -43,8 +43,23 @@ namespace WoodWorkshop.Game
         public bool InSweetSpot => Bar.InBand;
 
         float _full;
-        float _nextSwing;
         bool _falling;
+
+        /// <summary>True from the last swing until the logs lie there.</summary>
+        public bool Falling => _falling;
+
+        /// <summary>
+        /// When whoever swings may swing again. Everybody has an axe of their own, so two at
+        /// the same tree are twice as fast.
+        /// </summary>
+        readonly System.Collections.Generic.Dictionary<PlayerActor, float> _next =
+            new System.Collections.Generic.Dictionary<PlayerActor, float>();
+
+        float Next(PlayerActor actor)
+        {
+            float at;
+            return actor != null && _next.TryGetValue(actor, out at) ? at : 0f;
+        }
 
         /// <summary>Set for one moment after a swing so the view can flash.</summary>
         public static float LastHitTime { get; private set; }
@@ -52,7 +67,7 @@ namespace WoodWorkshop.Game
 
         public float Remaining => _full <= 0f ? 0f : Health / _full;
         /// <summary>True while the axe is stuck after a miss.</summary>
-        public bool Stuck => Time.time < _nextSwing;
+        public bool Stuck => Time.time < Next(Bootstrap.Player);
 
         /// <summary>
         /// The bar only starts once somebody has actually hit the tree. A marker running on a
@@ -112,9 +127,12 @@ namespace WoodWorkshop.Game
             }
 
             bool axe = runtime != null &&
-                       runtime.Company.ToolBonus("fell_speed", runtime.Content) > 1f;
+                       runtime.Company.ToolBonus("fell_speed", runtime.Content, Who(actor)) > 1f;
             return axe ? Lang.T("prompt.fell.axe") : Lang.T("prompt.fell.fist");
         }
+
+        static CrewMember Who(PlayerActor actor) =>
+            actor != null && actor.Carry != null ? actor.Carry.Member : null;
 
         /// <summary>
         /// Whether this forest belongs to the firm. A sector with no right named always did,
@@ -134,9 +152,9 @@ namespace WoodWorkshop.Game
 
         public void Interact(PlayerActor actor)
         {
-            if (_falling || Time.time < _nextSwing) return;
+            if (_falling || actor == null || Time.time < Next(actor)) return;
             if (!Mine(GameRuntime.Instance)) return;
-            _nextSwing = Time.time + SwingCooldown;
+            _next[actor] = Time.time + SwingCooldown;
 
             var runtime = GameRuntime.Instance;
             float hardness = 1f;
@@ -145,7 +163,7 @@ namespace WoodWorkshop.Game
             {
                 var wood = runtime.Content.Wood(WoodId);
                 if (wood != null) hardness = wood.Hardness;
-                tool = runtime.Company.Power("fell_speed", runtime.Content);
+                tool = runtime.Company.Power("fell_speed", runtime.Content, Who(actor));
 
                 // A hard hat is forest clothing, and whoever wears one swings like it.
                 tool *= Wearing.Factor(Core.Content.Workwear.Fell, actor);
@@ -158,20 +176,37 @@ namespace WoodWorkshop.Game
             Wake();
 
             bool sweet = first || Bar.Strike();
-            LastHitTime = Time.time;
-            LastHitWasSweet = sweet;
-            if (!sweet) _nextSwing = Time.time + MissCooldown;
+            if (actor.IsLocal)
+            {
+                LastHitTime = Time.time;
+                LastHitWasSweet = sweet;
+            }
+
+            if (!sweet) _next[actor] = Time.time + MissCooldown;
 
             Health -= BaseDamage * tool / hardness * (first ? 1f : (sweet ? 2f : 0.25f));
 
             // A swing that lands takes the edge off. A miss leaves the axe in the wood, which
             // does not sharpen it either.
             if (runtime != null)
-                runtime.Company.Worked("fell_speed", runtime.Content, sweet ? 1f : 0.5f, hardness);
+                runtime.Company.Worked("fell_speed", runtime.Content, sweet ? 1f : 0.5f, hardness,
+                                       Who(actor));
             Sounds.Play(sweet ? Sounds.Chop : Sounds.Clunk, transform.position + Vector3.up,
                         sweet ? 1f : 0.7f, sweet ? Random.Range(0.94f, 1.08f) : 1f);
 
-            if (Health <= 0f) StartCoroutine(Fall());
+            if (Health > 0f || runtime == null) return;
+
+            // From here on it is down for everybody. The logs come once it lies.
+            if (runtime.Company.Fell(NetId, WoodId)) Topple();
+        }
+
+        /// <summary>
+        /// Lets the tree come down. The host does it when the last swing lands, a guest when it
+        /// hears that the tree is on the list.
+        /// </summary>
+        public void Topple()
+        {
+            if (!_falling) StartCoroutine(Fall());
         }
 
         IEnumerator Fall()
@@ -203,7 +238,6 @@ namespace WoodWorkshop.Game
             }
 
             var runtime = GameRuntime.Instance;
-            if (runtime != null) runtime.Company.TreesFelled++;
             Sounds.Play(Sounds.Crash, transform.position, 1f);
 
             // The ground takes it. How much you feel depends on how close you stand.
@@ -221,16 +255,15 @@ namespace WoodWorkshop.Game
             for (int i = 0; i < LogCount; i++)
             {
                 Vector3 at = pivot + along * (0.5f + i * 0.7f) + Vector3.up * 0.6f;
-                var log = ItemFactory.Spawn(new ItemKey("log", WoodId), at, transform.parent);
-                log.transform.rotation = Quaternion.LookRotation(transform.up) * Quaternion.Euler(90f, 0f, 0f);
-                log.MakePhysical(transform.up * Random.Range(0.6f, 1.8f) + Vector3.up * 0.5f,
-                                 Random.insideUnitSphere * 2.5f);
+                Grounds.Drop(new ItemKey("log", WoodId), 1, at,
+                             transform.up * Random.Range(0.6f, 1.8f) + Vector3.up * 0.5f,
+                             Random.insideUnitSphere * 2.5f,
+                             Quaternion.LookRotation(transform.up) * Quaternion.Euler(90f, 0f, 0f));
             }
 
-            // The spot does not stay bare. A sapling takes over and grows back to full size.
-            if (Grove.Instance != null) Grove.Instance.Plant(pivot, TrunkHeight, WoodId, SectorId);
+            if (runtime != null && !NetGame.Away) runtime.Note(Lang.T("note.felled", LogCount));
 
-            if (runtime != null) runtime.Note(Lang.T("note.felled", LogCount));
+            // The spot does not stay bare, the grove puts a sapling on it.
             Destroy(gameObject);
         }
     }

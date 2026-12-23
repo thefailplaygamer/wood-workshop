@@ -41,6 +41,14 @@ namespace WoodWorkshop.Core.Content
         public int Dust = 1;
 
         /// <summary>
+        /// How many blanks go into one cut and how many dowels come out of it, against one and
+        /// one for the eight by forty. A thick long dowel eats several blanks, and out of one
+        /// blank come two of the thin short ones.
+        /// </summary>
+        public int Take = 1;
+        public int Give = 1;
+
+        /// <summary>
         /// The lowest kind of machine that turns this size. A hand lathe does the thin ones,
         /// the thick ones need a bank with a drive behind it.
         /// </summary>

@@ -28,19 +28,44 @@ namespace WoodWorkshop.Tests
         }
 
         [Test]
-        public void DerAnfangFragtNachDerAxt()
+        public void DerAnfangFragtNachEinemBaum()
         {
-            Assert.AreEqual(FirstDay.Step.Axe, _company.Guide.Now);
-            Assert.AreEqual("first.axe", _company.Guide.Line);
+            Assert.AreEqual(FirstDay.Step.Fell, _company.Guide.Now);
+            Assert.AreEqual("first.fell", _company.Guide.Line);
         }
 
+        /// <summary>
+        /// Every step has to be possible with what the steps before it left in somebody's
+        /// hands. The guide used to begin with an axe for ten euros and an empty wallet.
+        /// </summary>
         [Test]
-        public void MitAxtGehtEsWeiter()
+        public void DerErsteTagGehtInDerRichtigenReihenfolge()
         {
-            _company.Store.Add(new ItemKey("axe"), 1);
-            _company.Guide.Watch(_company);
+            var guide = _company.Guide;
 
-            Assert.AreEqual(FirstDay.Step.Fell, _company.Guide.Now);
+            _company.Fell("home_0/0", "spruce");
+            guide.Watch(_company);
+            Assert.AreEqual(FirstDay.Step.Saw, guide.Now);
+
+            _company.Pack.Items.Add(new ItemKey("billet", "spruce"), 2);
+            guide.Watch(_company);
+            Assert.AreEqual(FirstDay.Step.Blank, guide.Now);
+
+            _company.Tray("bench").Add(new ItemKey("blank", "spruce"), 3);
+            guide.Watch(_company);
+            Assert.AreEqual(FirstDay.Step.Dowel, guide.Now, "Was in der Ablage liegt, zaehlt nicht");
+
+            _company.Made(_content.Recipe("lathe_dowel"), new ItemKey("dowel_8x40", "spruce"), 1, true);
+            guide.Watch(_company);
+            Assert.AreEqual(FirstDay.Step.Sell, guide.Now);
+
+            _company.Sold(new ItemKey("dowel_8x40", "spruce"), 1);
+            guide.Watch(_company);
+            Assert.AreEqual(FirstDay.Step.Axe, guide.Now);
+
+            _company.Store.Add(new ItemKey("axe"), 1);
+            guide.Watch(_company);
+            Assert.AreEqual(FirstDay.Step.Machine, guide.Now);
         }
 
         [Test]
@@ -95,7 +120,7 @@ namespace WoodWorkshop.Tests
             _company.Guide.Watch(_company);
 
             var step = _company.Guide.Now;
-            Assert.AreNotEqual(FirstDay.Step.Axe, step);
+            Assert.AreNotEqual(FirstDay.Step.Fell, step);
 
             var again = SaveMapper.FromSave(SaveMapper.ToSave(_company), _content);
 

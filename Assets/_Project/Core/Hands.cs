@@ -29,6 +29,13 @@ namespace WoodWorkshop.Core
         public int Handled;
         public int Spoiled;
 
+        /// <summary>
+        /// The part of a mistake that has built up and is not a whole piece yet. Kept as a sum
+        /// and not worked out of the two counts above: how careful somebody works changes with
+        /// the lamp over the machine, and a lamp must not spoil fifty pieces in arrears.
+        /// </summary>
+        public double Slip;
+
         /// <summary>Ticks since the last wage was paid.</summary>
         public long SinceWage;
 
@@ -173,6 +180,21 @@ namespace WoodWorkshop.Core
             return true;
         }
 
+        /// <summary>
+        /// A machine is gone and everything behind it moved up by one. Whoever stood at it has
+        /// no post any more, everybody else keeps theirs.
+        /// </summary>
+        public void Removed(int machine)
+        {
+            if (machine < 0) return;
+
+            for (int i = 0; i < _hands.Count; i++)
+            {
+                if (_hands[i].Post == machine) Release(_hands[i]);
+                else if (_hands[i].Post > machine) _hands[i].Post--;
+            }
+        }
+
         /// <summary>Takes somebody off whatever they were in the middle of.</summary>
         static void Release(Apprentice hand)
         {
@@ -290,17 +312,19 @@ namespace WoodWorkshop.Core
                               Apprentice hand, Machine machine, float standX, float standZ)
         {
             // What was fetched goes in. What does not fit stays in the arms.
-            if (hand.Carried > 0 && Wants(content, machine, hand.Load))
+            if (hand.Carried > 0 && Factory.Wants(content, machine, hand.Load) > 0)
             {
-                int left = machine.Input.Add(hand.Load, hand.Carried);
+                int left = Factory.Feed(content, machine, hand.Load, hand.Carried);
                 hand.Carried = left;
                 if (hand.Carried <= 0) hand.Load = default(ItemKey);
             }
 
             if (hand.Carried > 0)
             {
-                // Something in the arms that this machine does not want: take it to the box.
-                if (!Wants(content, machine, hand.Load))
+                // Something in the arms that this machine does not want, or cannot take while
+                // another wood is waiting in it: back to the box with it.
+                if (Factory.RoomIn(content, machine, hand.Load) <= 0 &&
+                    machine.Stop != MachineStop.Runs)
                 {
                     Send(company, hand, company.StoreX, company.StoreZ, Apprentice.Errand.ToStore);
                     return;
@@ -363,7 +387,7 @@ namespace WoodWorkshop.Core
                     int stock = company.Store.CountOf(key);
                     int take = stock < room ? stock : room;
 
-                    int space = machine.Input.RoomFor(key);
+                    int space = Factory.RoomIn(content, machine, key);
                     if (take > space) take = space;
 
                     if (take > 0 && company.Store.Remove(key, take))
@@ -393,9 +417,7 @@ namespace WoodWorkshop.Core
         static int Load(CrewDef def) => def.CarryPieces > 0 ? def.CarryPieces : 20;
 
         /// <summary>
-        /// What this machine is short of and the box has. The grade is the recipe's demand, and
-        /// a recipe that takes any grade says nothing about what to fetch, so it is skipped:
-        /// guessing is not this hand's job.
+        /// What this machine is short of and the box has, in the size the machine stands at.
         /// </summary>
         static ItemKey? Short(CompanyState company, ContentDatabase content, Machine machine)
         {
@@ -410,69 +432,53 @@ namespace WoodWorkshop.Core
                 for (int i = 0; i < recipe.Input.Count; i++)
                 {
                     var amount = recipe.Input[i];
-                    if (amount.TakesAnyGrade) continue;
+                    string itemId = Factory.InSize(content, amount.Item, machine.SizeId);
+                    int need = Factory.Takes(content, recipe, amount, machine.SizeId);
 
-                    var item = content.Item(amount.Item);
-                    if (item == null) continue;
-
-                    string woodId = item.HasWood ? Wood(company, amount.Item, amount.Quality) : null;
-                    if (item.HasWood && woodId == null) continue;
-
-                    var key = new ItemKey(amount.Item, woodId, amount.Quality);
-
-                    // Enough for one more cycle is enough to stay standing. Topping up a box
-                    // that can still run would mean walking all day.
-                    if (machine.Input.CountOf(key) >= amount.Count) continue;
-                    if (company.Store.CountOf(key) <= 0) continue;
-                    if (machine.Input.RoomFor(key) <= 0) continue;
-
-                    return key;
+                    var key = Pick(company, content, machine, itemId, amount, need);
+                    if (key != null) return key;
                 }
             }
 
             return null;
         }
 
-        /// <summary>Whether this machine has a recipe that asks for exactly this.</summary>
-        static bool Wants(ContentDatabase content, Machine machine, ItemKey key)
-        {
-            var kind = content.Machine(machine.KindId);
-            if (kind == null || key.IsEmpty) return false;
-
-            for (int r = 0; r < kind.Recipes.Count; r++)
-            {
-                var recipe = content.Recipe(kind.Recipes[r]);
-                if (recipe == null) continue;
-
-                for (int i = 0; i < recipe.Input.Count; i++)
-                {
-                    var amount = recipe.Input[i];
-                    if (amount.Item != key.ItemId) continue;
-                    if (!amount.TakesAnyGrade && amount.Quality != key.Quality) continue;
-
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         /// <summary>
-        /// Which wood this hand reaches for: the one the box holds most of. A line fed one wood
-        /// stays on one wood, and then the setup time is not paid twice an hour.
+        /// Which stack this hand reaches for. Only a kind that is enough for a whole cycle,
+        /// counting what lies in the machine already: twenty beech dowels in a bundling machine
+        /// that wants fifty would block it for good. What is already in the machine goes first,
+        /// then what the box holds most of, because a line fed one wood stays on one wood and
+        /// the setup time is not paid twice an hour.
+        ///
+        /// Nothing at all when the machine already has a cycle waiting. Topping up a box that
+        /// can still run would mean walking all day.
         /// </summary>
-        static string Wood(CompanyState company, string itemId, Quality grade)
+        static ItemKey? Pick(CompanyState company, ContentDatabase content, Machine machine,
+                              string itemId, ItemAmount amount, int need)
         {
-            string best = null;
-            int most = 0;
+            ItemKey? best = null;
+            int bestIn = -1, bestHere = 0;
 
-            foreach (var slot in company.Store.Used())
+            for (int i = 0; i < company.Store.SlotCount; i++)
             {
-                if (slot.Key.ItemId != itemId || slot.Key.WoodId == null) continue;
-                if (slot.Key.Quality != grade || slot.Count <= most) continue;
+                var slot = company.Store.Slot(i);
+                if (slot.IsEmpty || slot.Key.ItemId != itemId) continue;
 
-                most = slot.Count;
-                best = slot.Key.WoodId;
+                // Scrap goes into the bundle only when somebody puts it there on purpose.
+                if (amount.TakesAnyGrade ? slot.Key.Quality == Quality.Scrap
+                                         : slot.Key.Quality != amount.Quality) continue;
+
+                int inside = machine.Input.CountOf(slot.Key);
+                if (inside >= need) return null;
+
+                int here = company.Store.CountOf(slot.Key);
+                if (inside + here < need) continue;
+                if (Factory.RoomIn(content, machine, slot.Key) <= 0) continue;
+                if (inside < bestIn || (inside == bestIn && here <= bestHere)) continue;
+
+                best = slot.Key;
+                bestIn = inside;
+                bestHere = here;
             }
 
             return best;
@@ -564,34 +570,24 @@ namespace WoodWorkshop.Core
             return (float)System.Math.Sqrt(dx * dx + dz * dz);
         }
 
-        /// <summary>Out of the output box and into the store, as far as there is room.</summary>
-        static void Empty(CompanyState company, Machine machine)
-        {
-            foreach (var slot in machine.Output.Used())
-            {
-                int left = company.Store.Add(slot.Key, slot.Count);
-                machine.Output.Remove(slot.Key, slot.Count - left);
-            }
-        }
-
         /// <summary>
-        /// How many pieces of this handful go wrong. Counted out of what the hand has handled
-        /// and spoiled so far and nothing else, so the same run spoils the same pieces.
+        /// How many pieces of this handful go wrong. Added up and never rolled, so the same run
+        /// spoils the same pieces.
         /// </summary>
         static int Spoil(CrewDef def, Apprentice hand, int pieces, float care)
         {
             float mistake = def.Mistake * care;
             if (mistake <= 0f || pieces <= 0) return 0;
 
-            int every = (int)(1f / mistake);
-            if (every < 1) return pieces;
-
             hand.Handled += pieces;
+            hand.Slip += pieces * (double)mistake;
 
-            int due = hand.Handled / every - hand.Spoiled;
+            // A hair of room, or twelve pieces at a twelfth each come out as nothing.
+            int due = (int)(hand.Slip + 1e-6);
             if (due <= 0) return 0;
             if (due > pieces) due = pieces;
 
+            hand.Slip -= due;
             hand.Spoiled += due;
             return due;
         }

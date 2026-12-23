@@ -47,7 +47,6 @@ namespace WoodWorkshop.Game
 
         /// <summary>Who is working here, so their clothes count even on a guest's stroke.</summary>
         PlayerActor _hands;
-        Inventory _tray;
         float _lockout;
         ParticleSystem _chips;
 
@@ -76,8 +75,7 @@ namespace WoodWorkshop.Game
             get
             {
                 var runtime = GameRuntime.Instance;
-                if (_tray == null && runtime != null) _tray = new Inventory(6, runtime.Content);
-                return _tray;
+                return runtime != null && runtime.Company != null ? runtime.Company.Tray(StationId) : null;
             }
         }
 
@@ -143,6 +141,15 @@ namespace WoodWorkshop.Game
 
             _hands = actor;
 
+            // Somebody reached for another slot. What is under the blade now is another piece.
+            if (!ReferenceEquals(Match(actor), _running))
+            {
+                _running = Match(actor);
+                _progress = 0f;
+                Bar.Reset();
+                return;
+            }
+
             float duration = Duration(actor, _running);
 
             // Just holding on creeps along, so nobody is stuck if they cannot keep the rhythm.
@@ -154,7 +161,7 @@ namespace WoodWorkshop.Game
 
             if (actor.IsLocal)
             {
-                if (Move == Motion.Pull) Pull(duration);
+                if (Move == Motion.Pull) Pull();
                 else if (Input.GetMouseButtonDown(0) && !Stuck) Stroke(duration);
             }
 
@@ -172,7 +179,7 @@ namespace WoodWorkshop.Game
         /// <summary>One stroke on the beat. The mouse, a guest and a test all come through here.</summary>
         public void Beat()
         {
-            if (_running != null) Stroke(Duration(null, _running));
+            if (_running != null && !Stuck) Stroke(Duration(null, _running));
         }
 
         /// <summary>
@@ -193,6 +200,7 @@ namespace WoodWorkshop.Game
                 _lockout = Time.time + Jam();
                 _lastStrokeAt = Time.time;
                 LastStroke = 0f;
+                Sounds.Play(Sounds.Clunk, Where(), 0.55f);
                 return;
             }
 
@@ -201,6 +209,7 @@ namespace WoodWorkshop.Game
             _lastStrokeAt = Time.time;
             LastStroke = part;
             _progress += StrokeWork * part / duration;
+            Bite(part);
         }
 
         void Stroke(float duration)
@@ -223,32 +232,11 @@ namespace WoodWorkshop.Game
         /// Two handed sawing: left and right mouse button in turn. The same side twice does
         /// nothing, hammering jams the blade, a steady pace cuts best.
         /// </summary>
-        void Pull(float duration)
+        void Pull()
         {
             bool left = Input.GetMouseButtonDown(0);
             bool right = Input.GetMouseButtonDown(1);
-            if (!left && !right) return;
-
-            int side = left ? -1 : 1;
-            float gap = Time.time - _lastStrokeAt;
-
-            if (side == _side || gap < MinGap)
-            {
-                // Wrong way round or far too quick. The blade binds in the cut.
-                _progress = Mathf.Max(0f, _progress - 0.2f / duration);
-                _lockout = Time.time + MissLock;
-                _lastStrokeAt = Time.time;
-                LastStroke = 0f;
-                Sounds.Play(Sounds.Clunk, Where(), 0.55f);
-                return;
-            }
-
-            float part = gap <= GoodGap ? 1f : Mathf.Max(0.25f, GoodGap / gap);
-            _side = side;
-            _lastStrokeAt = Time.time;
-            LastStroke = part;
-            _progress += StrokeWork * part / duration;
-            Bite(part);
+            if (left || right) PullSide(left ? -1 : 1);
         }
 
         /// <summary>The sound and the chips of one stroke that landed.</summary>
@@ -272,6 +260,9 @@ namespace WoodWorkshop.Game
             _chips = null;
         }
 
+        static CrewMember Who(PlayerActor actor) =>
+            actor != null && actor.Carry != null ? actor.Carry.Member : null;
+
         RecipeDef Match(PlayerActor actor)
         {
             var runtime = GameRuntime.Instance;
@@ -285,7 +276,7 @@ namespace WoodWorkshop.Game
             {
                 var recipe = pair.Value;
                 if (recipe.Station != StationId) continue;
-                if (recipe.Input.Count != 1 || recipe.Input[0].Count != 1) continue;
+                if (recipe.Input.Count != 1 || recipe.Input[0].Count > pack.Slot.Count) continue;
                 if (recipe.Input[0].Item != held.ItemId) continue;
 
                 // A grade in the recipe is a demand. Sanding a dowel that is already waxed is
@@ -305,7 +296,10 @@ namespace WoodWorkshop.Game
                 var recipe = pair.Value;
                 if (recipe.Station != StationId || recipe.Input.Count == 0) continue;
                 var item = runtime.Content.Item(recipe.Input[0].Item);
-                if (item != null) return item.Display;
+                if (item == null) continue;
+
+                int many = recipe.Input[0].Count;
+                return many > 1 ? Lang.T("count.of", many, item.Display) : item.Display;
             }
             return null;
         }
@@ -323,7 +317,7 @@ namespace WoodWorkshop.Game
                 var wood = runtime.Content.Wood(pack != null ? pack.SelectedKey.WoodId : null);
                 if (wood != null) hardness = wood.Hardness;
                 if (!string.IsNullOrEmpty(SpeedEffect))
-                    tool = runtime.Company.Power(SpeedEffect, runtime.Content);
+                    tool = runtime.Company.Power(SpeedEffect, runtime.Content, Who(who));
 
                 // And what the person has on. A master's apron is worth a little here.
                 tool *= Wearing.Factor(Core.Content.Workwear.Hand, who);
@@ -360,10 +354,10 @@ namespace WoodWorkshop.Game
             {
                 var worked = runtime.Content.Wood(woodId);
                 runtime.Company.Worked(SpeedEffect, runtime.Content, 1f,
-                                       worked != null ? worked.Hardness : 1f);
+                                       worked != null ? worked.Hardness : 1f, Who(actor));
             }
 
-            actor.Carry.Consume();
+            actor.Carry.Consume(recipe.Input[0].Count);
 
             int spare = 0;
             for (int o = 0; o < recipe.Output.Count; o++)
@@ -373,7 +367,7 @@ namespace WoodWorkshop.Game
                 var key = new ItemKey(amount.Item, item != null && item.HasWood ? woodId : null,
                                       amount.KeepsGrade ? grade : amount.Quality);
 
-                runtime.Company.Made(key, amount.Count, true);
+                runtime.Company.Made(recipe, key, amount.Count, true);
 
                 int left = actor.Carry.Add(key, amount.Count);
                 if (left <= 0) continue;

@@ -25,7 +25,7 @@
       { "Id": "barn", "Kind": "unlock", "Value": "barn", "Need": 1 },
       { "Id": "hand", "Kind": "hands", "Need": 1 },
       { "Id": "machines", "Kind": "machines", "Need": 10 },
-      { "Id": "woods", "Kind": "woods", "Need": 2 }
+      { "Id": "woods", "Kind": "woods", "Need": 4 }
     ]
   },
   {

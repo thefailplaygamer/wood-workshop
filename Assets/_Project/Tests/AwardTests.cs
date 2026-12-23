@@ -65,8 +65,8 @@ namespace WoodWorkshop.Tests
         {
             var key = new ItemKey("dowel_8x40", "spruce");
 
-            _company.Made(key, 7, true);
-            _company.Made(key, 13, false);
+            _company.Made(null, key, 7, true);
+            _company.Made(null, key, 13, false);
 
             Assert.AreEqual(20, Scores.Of(_company, Scores.Dowels));
             Assert.AreEqual(7, Scores.Of(_company, Scores.Hand));

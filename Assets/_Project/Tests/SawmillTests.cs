@@ -100,9 +100,12 @@ namespace WoodWorkshop.Tests
             }
         }
 
-        /// <summary>Four logs in, twenty four squares out, and nobody standing there.</summary>
+        /// <summary>
+        /// Four logs in, twenty four squares out, and nobody standing there. One log at a time:
+        /// a frame that waited for four of the same wood stood still on a mixed line.
+        /// </summary>
         [Test]
-        public void DasGatterNimmtVierStaemmeAufEinmal()
+        public void DasGatterSaegtVierStaemmeInZwanzigSekunden()
         {
             var factory = new Factory { PowerSupply = 8f };
             string note;
@@ -112,11 +115,11 @@ namespace WoodWorkshop.Tests
             machine.Input.Add(new ItemKey("log", "spruce"), 4);
 
             // Twenty five seconds of changeover and twenty of sawing, at ten ticks a second.
-            factory.Step(_content, 449);
+            factory.Step(_content, 299);
             Assert.AreEqual(0, machine.Output.TotalItems, "Zu frueh fertig");
             Assert.IsTrue(machine.Running, "Das Gatter laeuft nicht von allein");
 
-            factory.Step(_content, 1);
+            factory.Step(_content, 160);
 
             Assert.AreEqual(24, machine.Output.CountOf(new ItemKey("billet", "spruce")),
                             "Keine vierundzwanzig Kanthoelzer");

@@ -107,13 +107,13 @@ namespace WoodWorkshop.Core.Production
             var def = content != null ? content.Belt(kindId) : null;
             if (def == null)
             {
-                note = "Diesen Abschnitt gibt es nicht";
+                note = "build.nobelt";
                 return null;
             }
 
             if (!Free(content, factory, def, x, z, yaw, height, level, null))
             {
-                note = "Da liegt schon etwas";
+                note = "build.taken";
                 return null;
             }
 
@@ -458,9 +458,13 @@ namespace WoodWorkshop.Core.Production
                 return ride.Count;
             }
 
-            var machine = factory != null ? factory.Nearest(x, z, Into, Gives(def, belt)) : null;
+            var machine = factory != null
+                          ? factory.Touching(content, x, z, Into, Gives(def, belt), ref belt.Ahead) : null;
+
+            // The machine says what it takes. What it has no use for waits on the belt, where
+            // it can be seen and taken off, instead of filling the input until nothing runs.
             if (machine != null && machine.Input != null)
-                return ride.Count - machine.Input.Add(ride.Key, ride.Count);
+                return ride.Count - Factory.Feed(content, machine, ride.Key, ride.Count);
 
             // A lift hands over on the floor above, where there is no box and no ground to
             // drop onto. With nothing waiting up there it jams, which is better than raining
@@ -495,7 +499,8 @@ namespace WoodWorkshop.Core.Production
             belt.Direction(out dx, out dz);
 
             var machine = factory != null
-                          ? factory.Nearest(x - dx * 0.3f, z - dz * 0.3f, Into, belt.Level) : null;
+                          ? factory.Touching(content, x - dx * 0.3f, z - dz * 0.3f, Into, belt.Level,
+                                             ref belt.Behind) : null;
 
             if (machine == null || machine.Output == null)
             {

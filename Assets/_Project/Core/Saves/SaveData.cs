@@ -166,6 +166,7 @@ namespace WoodWorkshop.Core.Saves
         public int Post = -1;
         public int Handled;
         public int Spoiled;
+        public double Slip;
         public long SinceWage;
 
         public float X;
@@ -197,8 +198,48 @@ namespace WoodWorkshop.Core.Saves
         public List<SavedStack> Store = new List<SavedStack>();
     }
 
+    /// <summary>One thing lying on the floor.</summary>
+    public sealed class SavedLoose
+    {
+        public string Item;
+        public string Wood;
+        public int Quality;
+        public int Count = 1;
+        public float X;
+        public float Y;
+        public float Z;
+        public float Pitch;
+        public float Yaw;
+        public float Roll;
+    }
+
+    /// <summary>What a hand station still holds.</summary>
+    public sealed class SavedTray
+    {
+        public string Station;
+        public List<SavedStack> Items = new List<SavedStack>();
+    }
+
+    /// <summary>A tree that is down.</summary>
+    public sealed class SavedStump
+    {
+        public string Tree;
+        public long Since;
+        public long Takes;
+    }
+
     public sealed class SaveData
     {
+        /// <summary>What lies about, what is in the trays and which trees are down.</summary>
+        public List<SavedLoose> Ground = new List<SavedLoose>();
+        public List<SavedTray> Trays = new List<SavedTray>();
+        public List<SavedStump> Stumps = new List<SavedStump>();
+
+        /// <summary>All the money that ever came in and went out, and the orders that went out.</summary>
+        public long EarnedCents;
+        public long SpentCents;
+        public int OrdersDone;
+
         public int SchemaVersion = SaveSystem.CurrentSchemaVersion;
 
         /// <summary>How far the first day got, and whether it was switched off. Version 18.</summary>

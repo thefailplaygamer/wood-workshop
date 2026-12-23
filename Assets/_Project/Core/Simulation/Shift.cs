@@ -59,6 +59,10 @@ namespace WoodWorkshop.Core.Simulation
             }
 
             company.Clock.AdvanceSeconds(seconds);
+            company.Trees.Step(company.Clock.Tick);
+
+            // The machines had this time, the people did not. No deadline runs out overnight.
+            company.Orders.Pause(ticks);
 
             result.Seconds = seconds;
             result.Made = Pieces(company) - before;

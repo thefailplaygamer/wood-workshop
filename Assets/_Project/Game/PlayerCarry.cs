@@ -47,20 +47,22 @@ namespace WoodWorkshop.Game
         public bool TryPickUp(CarryableItem item)
         {
             var runtime = GameRuntime.Instance;
-            if (item == null || runtime == null) return false;
+            if (item == null || item.Lies == null || runtime == null) return false;
 
-            int left = runtime.Company.PickUp(Member, item.Key, 1);
-            if (left > 0)
+            // As much of the heap as the arms take, the rest stays where it is.
+            int there = item.Lies.Count;
+            int took = there - runtime.Company.PickUp(Member, item.Key, there);
+            if (took <= 0)
             {
                 // Said where the hands are, not in the log. Somebody who just pressed a key
                 // and saw nothing happen is owed an answer.
-                Remark.Say(Lang.T("hand.heavy.much"));
+                NetGame.Tell(Member, "hand.heavy.much");
                 Sounds.Play(Sounds.Clunk, item.transform.position, 0.35f, 0.8f);
                 return false;
             }
 
             Sounds.Play(Sounds.Tap, item.transform.position, 0.6f, Random.Range(0.95f, 1.15f));
-            Destroy(item.gameObject);
+            runtime.Company.Ground.Take(item.Lies.Id, took);
             Pack.SelectFilled();
             Refresh(true);
             return true;
@@ -88,19 +90,19 @@ namespace WoodWorkshop.Game
             if (!pack.TakeOne()) return;
 
             Vector3 at = HoldPoint.position + HoldPoint.forward * 0.45f;
-            var item = ItemFactory.Spawn(key, at, null);
-            item.MakePhysical(HoldPoint.forward * 1.6f, Random.insideUnitSphere * 2f);
+            Grounds.Drop(key, 1, at, HoldPoint.forward * 1.6f, Random.insideUnitSphere * 2f,
+                         HoldPoint.rotation);
             Sounds.Play(Sounds.Clunk, at, 0.4f, 1.3f);
 
             Refresh(true);
         }
 
         /// <summary>Used when a station takes the held piece away.</summary>
-        public void Consume()
+        public void Consume(int count = 1)
         {
             var pack = Pack;
             if (pack == null) return;
-            pack.TakeOne();
+            for (int i = 0; i < count; i++) pack.TakeOne();
             Refresh(true);
         }
 
@@ -110,14 +112,23 @@ namespace WoodWorkshop.Game
             if (pack == null) return;
             pack.Selected = index;
             Refresh(true);
+
+            // What a guest holds is work for the host, so the host has to know which slot.
+            if (Mine) NetGame.Ask(Net.IntentKind.Select, null, pack.Selected);
         }
+
+        /// <summary>
+        /// Whether these are the hands of whoever sits at this computer. Every body in the
+        /// workshop has a pair, and the number keys belong to exactly one of them.
+        /// </summary>
+        bool Mine => Bootstrap.Player != null && ReferenceEquals(Bootstrap.Player.Carry, this);
 
         void Update()
         {
             var pack = Pack;
             if (pack == null) return;
 
-            if (!InputGate.Blocked)
+            if (Mine && !InputGate.Blocked)
             {
                 for (int i = 0; i < PlayerPack.SlotCount; i++)
                     if (Input.GetKeyDown(KeyCode.Alpha1 + i)) Select(i);
@@ -184,7 +195,7 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime == null || Controller == null) return;
 
-            float load = pack.Load(runtime.Company.CarryLimit);
+            float load = pack.Load(Member != null ? runtime.Company.LimitFor(Member) : runtime.Company.CarryLimit);
             float legs = runtime.Company.Multiplier("walk_speed", runtime.Content);
             Controller.SpeedFactor = Mathf.Lerp(1f, 0.42f, load) * legs;
             Controller.CanJump = load < 0.6f;

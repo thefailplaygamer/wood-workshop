@@ -16,7 +16,6 @@ namespace WoodWorkshop.Game
         public static Vector3 Build(Transform root)
         {
             Random.InitState(1);
-            _treeNumber = 0;
             _bulbs.Clear();
 
             Ground(root);
@@ -49,10 +48,14 @@ namespace WoodWorkshop.Game
             factory.Reserve(-2.2f, 0f, 1.0f, 2.1f);     // Drechselbank
             factory.Reserve(-2.2f, -2.0f, 1.0f, 2.1f);  // Platz der zweiten Bank, auch vorher
             factory.Reserve(2.3f, 0f, 1.1f, 0.9f);      // Kiste
-            factory.Reserve(-2.85f, 2.2f, 0.4f, 1.6f);  // Werkzeugtafel
-            factory.Reserve(0f, -5.6f, 2.8f, 1.4f);     // Verkaufsstand
+            factory.Reserve(-2.2f, 2.5f, 1.6f, 1.2f);   // Durchgang zur Scheune, auch vorher
+            factory.Reserve(4.4f, -5.85f, 3.0f, 1.5f);  // Verkaufsstand
+            factory.Reserve(4.6f, -4.2f, 2.4f, 1.8f);   // Rampe, auch vorher
+            factory.Reserve(-4.8f, -6.4f, 1.6f, 1.4f);  // Händler
+            factory.Reserve(-4.5f, -4.2f, 1.5f, 3.0f);  // Holzstapel
+            factory.Reserve(-2.6f, -4.9f, 1.0f, 2.1f);  // Platz der dritten Bank, auch vorher
             factory.Reserve(1.2f, -2.6f, 1.0f, 0.5f);   // Schleifstein
-            factory.Reserve(-2.0f, 2.85f, 1.4f, 0.5f);  // Lagerregale, auch vorher
+            factory.Reserve(2.4f, -2.85f, 1.4f, 0.5f);  // Lagerregale, auch vorher
             factory.Reserve(2.75f, 2.6f, 0.7f, 0.7f);   // Tonne
             factory.Reserve(-2.85f, -2.75f, 0.6f, 0.6f); // Besen in der Ecke
         }
@@ -333,7 +336,7 @@ namespace WoodWorkshop.Game
 
             foreach (var side in new[] { 1, -1 })
             {
-                Box(root, "Sims quer " + side, new Vector3(out1 * side, 1.14f, 0f),
+                Box(root, "Sims " + (side > 0 ? East_ : West_), new Vector3(out1 * side, 1.14f, 0f),
                     new Vector3(0.14f, 0.1f, 7f), Materials.DarkWood);
             }
         }
@@ -525,8 +528,8 @@ namespace WoodWorkshop.Game
 
             Bank(root, "lathe", "Drechselbank", new Vector3(-2.2f, 0.4f, 0f));
 
-            var board = Box(root, "Werkzeugkatalog", new Vector3(-2.85f, 1.6f, 2.2f),
-                            new Vector3(0.1f, 0.9f, 1.4f), Materials.Planks);
+            var board = Box(root, "Werkzeugkatalog", new Vector3(-2.94f, 1.85f, -0.1f),
+                            new Vector3(0.1f, 0.9f, 1.0f), Materials.Planks);
 
             Tools(board.transform);
             Trim(root);
@@ -563,9 +566,6 @@ namespace WoodWorkshop.Game
                 runtime.Company.StoreX = crate.transform.position.x - 0.9f;
                 runtime.Company.StoreZ = crate.transform.position.z;
             }
-
-            // Something to pick up on the first run.
-            ItemFactory.SpawnOnGround(new ItemKey("log", "spruce"), new Vector3(1.4f, 0.4f, -1.8f), root);
         }
 
         /// <summary>
@@ -744,20 +744,12 @@ namespace WoodWorkshop.Game
 
             foreach (var side in new[] { 1f, -1f })
             {
-                Box(root, "Sockel Ost West " + side, new Vector3(half * side, 0.45f, 0f),
-                    new Vector3(0.06f, 0.9f, 6.3f), Materials.Planks);
-
-                Box(root, "Leiste Ost West " + side, new Vector3(half * side, 0.93f, 0f),
-                    new Vector3(0.1f, 0.06f, 6.3f), Materials.DarkWood);
+                Panel(root, side > 0f ? East_ : West_, true, half * side, -3.15f, 3.15f);
             }
 
             // The north wall takes the board and the rail in one piece. The south wall has the
             // door in it, so both stop either side of it: at knee height they were a hurdle.
-            Box(root, "Sockel Nord", new Vector3(0f, 0.45f, half),
-                new Vector3(6.3f, 0.9f, 0.06f), Materials.Planks);
-
-            Box(root, "Leiste Nord", new Vector3(0f, 0.93f, half),
-                new Vector3(6.3f, 0.06f, 0.1f), Materials.DarkWood);
+            Panel(root, North_, false, half, -3.15f, 3.15f);
 
             foreach (var hand in new[] { -1f, 1f })
             {
@@ -775,6 +767,48 @@ namespace WoodWorkshop.Game
                 Box(root, "Balken " + i, new Vector3(0f, WallHeight - 0.12f, i * 1.3f),
                     new Vector3(6.3f, 0.18f, 0.16f), Materials.DarkWood);
             }
+        }
+
+        const string East_ = "Ost";
+        const string West_ = "West";
+        const string North_ = "Nord";
+
+        /// <summary>
+        /// Boards and rail along one stretch of wall. Named after the side, so whoever knocks
+        /// a doorway through can take them down and put back what is left of them.
+        /// </summary>
+        static void Panel(Transform root, string side, bool alongZ, float across, float from, float to)
+        {
+            float run = to - from;
+            float middle = (from + to) / 2f;
+            if (run < 0.05f) return;
+
+            Box(root, "Sockel " + side,
+                alongZ ? new Vector3(across, 0.45f, middle) : new Vector3(middle, 0.45f, across),
+                alongZ ? new Vector3(0.06f, 0.9f, run) : new Vector3(run, 0.9f, 0.06f), Materials.Planks);
+
+            Box(root, "Leiste " + side,
+                alongZ ? new Vector3(across, 0.93f, middle) : new Vector3(middle, 0.93f, across),
+                alongZ ? new Vector3(0.1f, 0.06f, run) : new Vector3(run, 0.06f, 0.1f), Materials.DarkWood);
+        }
+
+        /// <summary>
+        /// Clears a doorway in one side of the garage: the boards inside stop either side of
+        /// it, and the cladding outside goes altogether, because there is a room there now.
+        /// Without this the wall had an opening and a bar across it at hip height.
+        /// </summary>
+        static void Unpanel(Transform root, string side, bool alongZ, float across, float middle, float door)
+        {
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                string name = root.GetChild(i).name;
+                if (name == "Sockel " + side || name == "Leiste " + side ||
+                    name == "Schalung " + side || name == "Sims " + side)
+                    Object.DestroyImmediate(root.GetChild(i).gameObject);
+            }
+
+            Panel(root, side, alongZ, across, -3.15f, middle - door / 2f);
+            Panel(root, side, alongZ, across, middle + door / 2f, 3.15f);
         }
 
         /// <summary>
@@ -871,11 +905,21 @@ namespace WoodWorkshop.Game
         /// <summary>The name of the purchase that puts the second bench into the hall.</summary>
         public const string SecondBench = "second_lathe";
 
+        /// <summary>The third one, out in the yard, for a crew that no longer fits at two.</summary>
+        public const string ThirdBench = "third_lathe";
+
         /// <summary>The purchase that opens the north wall and puts the barn behind it.</summary>
         public const string BarnRoom = "barn";
 
-        /// <summary>The purchase that puts shelves on the north wall.</summary>
+        /// <summary>The purchase that puts shelves on the south wall.</summary>
         public const string Shelves = "shelves";
+
+        /// <summary>
+        /// Where the way into the barn goes through the north wall. West of the workbench,
+        /// because a doorway in the middle of that wall was a doorway behind a bench.
+        /// </summary>
+        public const float BarnDoor = -2.2f;
+        public const float BarnDoorWide = 1.6f;
 
         /// <summary>The barn, as a place to stand things: middle, width and depth.</summary>
         public static readonly Vector4 Barn = new Vector4(0f, 5.8f, 6.2f, 5.0f);
@@ -986,7 +1030,7 @@ namespace WoodWorkshop.Game
             new Place { Needs = Annex, Area = new Vector4(3.1f, -1.6f, 12.4f, 2.0f) },
 
             new Place { Needs = BarnRoom, Area = Barn },
-            new Place { Needs = BarnRoom, Area = new Vector4(0f, 2.6f, 2.0f, 11.4f) },
+            new Place { Needs = BarnRoom, Area = new Vector4(BarnDoor, 2.6f, BarnDoorWide, 11.4f) },
 
             new Place { Needs = BigHall, Area = new Vector4(6.3f, 6.4f, 6.0f, 6.0f) },
             new Place { Needs = BigHall, Area = new Vector4(6.3f, 3.15f, 2.0f, 12.5f) },
@@ -1176,6 +1220,9 @@ namespace WoodWorkshop.Game
             if (runtime.Company.IsUnlocked(SecondBench) && Find("lathe2") == null)
                 Bank(root, "lathe2", "Zweite Drechselbank", new Vector3(-2.2f, 0.4f, -2.0f));
 
+            if (runtime.Company.IsUnlocked(ThirdBench) && Find("lathe3") == null)
+                Bank(root, "lathe3", "Dritte Drechselbank", new Vector3(-2.6f, 0.4f, -4.9f));
+
             if (runtime.Company.IsUnlocked(Annex) && Named(root, "Annex") == null)
                 East(root);
 
@@ -1210,14 +1257,20 @@ namespace WoodWorkshop.Game
             if (runtime.Company.IsUnlocked(Sawmill) && Named(root, "Saegewerk") == null)
                 Mill(root, runtime.Company.Deckbuilt);
 
-            if (runtime.Company.IsUnlocked(YardPaved) && Named(root, "Hof") == null)
-                Pave(root, "Hof", YardWide, false);
+            // Not called Hof, because that is what the furniture of the yard is called, and a
+            // slab that believes it is already there never gets poured.
+            if (runtime.Company.IsUnlocked(YardPaved) && Named(root, "Hof fest") == null)
+                Pave(root, "Hof fest", YardWide);
 
             if (runtime.Company.IsUnlocked(GroundNorth) && Named(root, "Grund Nord") == null)
-                Pave(root, "Grund Nord", GroundN, true);
+                Pave(root, "Grund Nord", GroundN);
 
             if (runtime.Company.IsUnlocked(GroundEast) && Named(root, "Grund Ost") == null)
-                Pave(root, "Grund Ost", GroundE, true);
+                Pave(root, "Grund Ost", GroundE, 0.004f);
+
+            Doors(root, runtime);
+            Fences.Fit(root, runtime);
+            Landings(root, runtime);
 
             // The two rooms at the back are joined as soon as both of them stand, whichever
             // one was bought first.
@@ -1240,6 +1293,70 @@ namespace WoodWorkshop.Game
             // shape after that. Whatever was built hangs in the world as one more child, so
             // that is what says whether the walking grid has to be built again.
             if (root.childCount != had) runtime.Company.Factory.Moved();
+        }
+
+        /// <summary>
+        /// The two doors to the bought ground. Whoever pays for a field behind the barn wants
+        /// to walk out of the barn into it, and not once round the whole works.
+        /// </summary>
+        static void Doors(Transform root, GameRuntime runtime)
+        {
+            const float t = 0.2f;
+            var company = runtime.Company;
+
+            if (company.IsUnlocked(GroundNorth) && company.IsUnlocked(BarnRoom))
+                Knock(Named(root, "Barn"), "Wall north", false, Barn.y + Barn.w / 2f + t / 2f,
+                      Barn.z + 0.4f, 0f);
+
+            if (company.IsUnlocked(GroundEast) && company.IsUnlocked(Annex))
+                Knock(Named(root, "Annex"), "Wall east", true, Places[2].Area.z / 2f + t / 2f,
+                      Places[2].Area.w + 0.2f, 0f);
+        }
+
+        /// <summary>Turns a whole wall into one with a doorway, once.</summary>
+        static void Knock(Transform room, string name, bool alongZ, float across, float run, float middle)
+        {
+            if (room == null) return;
+
+            var wall = Named(room, name);
+            if (wall == null || Named(wall, name + " Sturz") != null) return;
+
+            Object.DestroyImmediate(wall.gameObject);
+            Pieces(room, name, alongZ, across, run, WallHeight, 0.2f, middle);
+        }
+
+        /// <summary>Whether the firm has bought what a piece of floor waits for.</summary>
+        public static bool Owns(GameRuntime runtime, Place place)
+        {
+            if (runtime == null || runtime.Company == null) return false;
+            if (!string.IsNullOrEmpty(place.Needs) && !runtime.Company.IsUnlocked(place.Needs)) return false;
+
+            return string.IsNullOrEmpty(place.Also) || runtime.Company.IsUnlocked(place.Also);
+        }
+
+        /// <summary>
+        /// The collection points out in the wood. They stood there only after the world had
+        /// been built again, so somebody who bought one walked out and found grass.
+        /// </summary>
+        static void Landings(Transform root, GameRuntime runtime)
+        {
+            var forest = Named(root, "Wald");
+            if (forest == null) return;
+
+            var stands = runtime.Company.Forest.Stands;
+
+            for (int i = 0; i < stands.Count; i++)
+            {
+                var landing = runtime.Company.Landings.Of(stands[i].Id);
+                var place = Named(forest, "Sammelplatz " + stands[i].Id);
+
+                if (landing == null) { if (place != null) Object.DestroyImmediate(place.gameObject); continue; }
+                if (place != null && (Named(place, "Harvester") != null) == landing.Harvester) continue;
+
+                if (place != null) Object.DestroyImmediate(place.gameObject);
+                Landing(forest, stands[i]);
+                Belts.ForgetEnds();
+            }
         }
 
         /// <summary>
@@ -1438,12 +1555,8 @@ namespace WoodWorkshop.Game
             var old = Named(root, "Wall north");
             if (old != null) Object.DestroyImmediate(old.gameObject);
 
-            Box(root, "Wall north left", new Vector3(-2.1f, h / 2f, half), new Vector3(2.2f, h, t),
-                Materials.Plaster);
-            Box(root, "Wall north right", new Vector3(2.1f, h / 2f, half), new Vector3(2.2f, h, t),
-                Materials.Plaster);
-            Box(root, "Lintel north", new Vector3(0f, 2.65f, half), new Vector3(2.0f, 0.7f, t),
-                Materials.Plaster);
+            Pieces(root, "Wall north", false, half, 6.4f, h, t, BarnDoor, 0f, BarnDoorWide);
+            Unpanel(root, North_, false, HallHalf - 0.04f, BarnDoor, BarnDoorWide);
 
             var barn = new GameObject("Barn").transform;
             barn.SetParent(root, false);
@@ -1491,9 +1604,10 @@ namespace WoodWorkshop.Game
             // The opening sits south of the middle. The box stands at the wall by the
             // bench, and a doorway behind a box is a doorway nobody uses.
             Pieces(root, "Wand Ost", true, half, 6.4f, h, t, -1.6f);
+            Unpanel(root, East_, true, HallHalf - 0.04f, -1.6f, 2f);
 
             var area = Places[2].Area;
-            var annex = Shell(root, "Annex", area, "west", "east south");
+            var annex = Shell(root, "Annex", area, "west north", "east south");
 
             // The wall the hall is knocked through later. Whole until then.
             Box(annex, "Wand Nord", new Vector3(0f, h / 2f, area.w / 2f + t / 2f),
@@ -1523,7 +1637,7 @@ namespace WoodWorkshop.Game
             Pieces(annex, "Wand Nord", false, area.w / 2f + t / 2f, area.z + 0.4f, h, t);
 
             var mine = Places[6].Area;
-            var hall = Shell(root, "Halle", mine, "south", "north east");
+            var hall = Shell(root, "Halle", mine, "south west", "north east");
 
             // The way to the barn, across from the barn's own opening and not across from
             // the middle of the wall, or the two of them would leave a passage a shoulder
@@ -1573,6 +1687,7 @@ namespace WoodWorkshop.Game
             // North of the middle this time. The second bench stands at the south end of that
             // wall, and a doorway behind a bench is a doorway nobody uses.
             Pieces(root, "Wand West", true, -half, 6.4f, h, t, 1.6f);
+            Unpanel(root, West_, true, -HallHalf + 0.04f, 1.6f, 2f);
 
             Shell(root, "Halle II", HallTwoArea, "east", "west north south");
         }
@@ -1606,7 +1721,7 @@ namespace WoodWorkshop.Game
             // The south side faces the big hall over six metres and open ground over the other
             // ten, so it is a wall with a doorway and not an open side.
             Pieces(room, "Wall south", false, -HallThreeArea.w / 2f - t / 2f,
-                   HallThreeArea.z + 0.4f, h, t, 5.5f - HallThreeArea.x);
+                   HallThreeArea.z + 0.4f, inside, t, 5.5f - HallThreeArea.x);
 
             // One bulb lights thirteen metres, and this room is sixteen across.
             Lamp(room, new Vector3(-5.5f, inside - 0.45f, 0f));
@@ -1809,46 +1924,16 @@ namespace WoodWorkshop.Game
         /// stage of the yard is a slab and an edge, and nothing else: no walls, no roof, no
         /// lamp. A machine standing here works in the open until a canopy goes over it.
         /// </summary>
-        static void Pave(Transform root, string name, Vector4 area, bool fenced)
+        static void Pave(Transform root, string name, Vector4 area, float lower = 0f)
         {
             var ground = new GameObject(name).transform;
             ground.SetParent(root, false);
             ground.localPosition = new Vector3(area.x, 0f, area.y);
 
             // A finger above the grass, so the edge is visible from inside the hall.
-            Box(ground, "Floor", new Vector3(0f, 0.02f, 0f),
+            // Two pieces that meet are not quite level, or they flicker where they overlap.
+            Box(ground, "Floor", new Vector3(0f, 0.02f - lower, 0f),
                 new Vector3(area.z, 0.1f, area.w), Materials.Concrete);
-
-            foreach (var along in new[] { true, false })
-            {
-                float run = along ? area.w : area.z;
-                float across = (along ? area.z : area.w) / 2f + 0.05f;
-
-                foreach (var side in new[] { -1f, 1f })
-                {
-                    Box(ground, "Kante", along
-                            ? new Vector3(across * side, 0.07f, 0f)
-                            : new Vector3(0f, 0.07f, across * side),
-                        along ? new Vector3(0.1f, 0.1f, run) : new Vector3(run, 0.1f, 0.1f),
-                        Materials.Weathered);
-
-                    if (!fenced) continue;
-
-                    // Bought land gets a fence along it, so what the firm owns can be seen
-                    // from the yard without reading a menu.
-                    for (float at = -run / 2f + 1f; at < run / 2f; at += 2.5f)
-                        Box(ground, "Pfosten", along
-                                ? new Vector3(across * side, 0.6f, at)
-                                : new Vector3(at, 0.6f, across * side),
-                            new Vector3(0.1f, 1.2f, 0.1f), Materials.DarkWood);
-
-                    Box(ground, "Riegel", along
-                            ? new Vector3(across * side, 1.05f, 0f)
-                            : new Vector3(0f, 1.05f, across * side),
-                        along ? new Vector3(0.06f, 0.08f, run) : new Vector3(run, 0.08f, 0.06f),
-                        Materials.DarkWood);
-                }
-            }
         }
 
         static void Pieces(Transform root, string name, bool alongZ, float across, float length,
@@ -1887,8 +1972,8 @@ namespace WoodWorkshop.Game
 
         /// <summary>
         /// A bought room: floor, the walls it has, a ceiling, a lamp and the dust in the air.
-        /// The side it was knocked through from is left out, because the opening in the old
-        /// wall is the way in and a second wall behind it would only be a second wall.
+        /// The sides that are left out are the ones with a wall of their own: the opening in
+        /// the old wall is the way in, and a second wall behind it would close it again.
         /// </summary>
         static Transform Shell(Transform root, string name, Vector4 area, string without,
                                string glass = "", float height = 0f)
@@ -1912,7 +1997,7 @@ namespace WoodWorkshop.Game
             // behind it, and nothing at all where the way in was knocked through.
             void Side(string side, bool alongZ, float across, float run)
             {
-                if (without == side) return;
+                if (without.Contains(side)) return;
 
                 if (glass.Contains(side))
                 {
@@ -1969,7 +2054,7 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
-        /// The shelves on the north wall. They hold nothing you can pick off them: the box is
+        /// The shelves on the south wall. They hold nothing you can pick off them: the box is
         /// where the stock lies, and the shelves are why more of it fits.
         /// </summary>
         static void Racks(Transform root)
@@ -1977,13 +2062,13 @@ namespace WoodWorkshop.Game
             var shelves = new GameObject("Shelves").transform;
             shelves.SetParent(root, false);
 
-            Box(shelves, "Side left", new Vector3(-2.65f, 0.8f, 2.85f), new Vector3(0.06f, 1.6f, 0.4f),
+            Box(shelves, "Side left", new Vector3(1.75f, 0.8f, -2.85f), new Vector3(0.06f, 1.6f, 0.4f),
                 Materials.DarkWood);
-            Box(shelves, "Side right", new Vector3(-1.35f, 0.8f, 2.85f), new Vector3(0.06f, 1.6f, 0.4f),
+            Box(shelves, "Side right", new Vector3(3.05f, 0.8f, -2.85f), new Vector3(0.06f, 1.6f, 0.4f),
                 Materials.DarkWood);
 
             for (int i = 0; i < 4; i++)
-                Box(shelves, "Board " + i, new Vector3(-2f, 0.25f + i * 0.45f, 2.85f),
+                Box(shelves, "Board " + i, new Vector3(2.4f, 0.25f + i * 0.45f, -2.85f),
                     new Vector3(1.3f, 0.04f, 0.4f), Materials.Wood);
 
             // The shelves hold what the box holds: they are the same store, reached from the
@@ -1991,7 +2076,7 @@ namespace WoodWorkshop.Game
             // having no shelves at all.
             var reach = new GameObject("Regalgriff");
             reach.transform.SetParent(shelves, false);
-            reach.transform.localPosition = new Vector3(-2f, 0.9f, 2.85f);
+            reach.transform.localPosition = new Vector3(2.4f, 0.9f, -2.85f);
 
             var solid = reach.AddComponent<BoxCollider>();
             solid.size = new Vector3(1.4f, 1.8f, 0.5f);
@@ -2049,10 +2134,6 @@ namespace WoodWorkshop.Game
 
             Trader(root);
             Props(root);
-
-            ItemFactory.SpawnOnGround(new ItemKey("log", "spruce"), new Vector3(-2.6f, 0.4f, -7.5f), root);
-            ItemFactory.SpawnOnGround(new ItemKey("log", "pine"), new Vector3(-2.0f, 0.4f, -8.2f), root);
-            ItemFactory.SpawnOnGround(new ItemKey("log", "beech"), new Vector3(2.4f, 0.4f, -7.8f), root);
         }
 
         /// <summary>
@@ -2083,11 +2164,11 @@ namespace WoodWorkshop.Game
                 }
 
             // A bench by the door, where you sit when the dust settles.
-            Box(yard, "Bank", new Vector3(-2.6f, 0.44f, -3.4f), new Vector3(1.6f, 0.08f, 0.4f),
+            Box(yard, "Bank", new Vector3(-2.3f, 0.44f, -3.45f), new Vector3(1.4f, 0.08f, 0.4f),
                 Materials.Floorboards);
 
             foreach (var side in new[] { -1f, 1f })
-                Box(yard, "Bankbein " + side, new Vector3(-2.6f + side * 0.6f, 0.2f, -3.4f),
+                Box(yard, "Bankbein " + side, new Vector3(-2.3f + side * 0.5f, 0.2f, -3.45f),
                     new Vector3(0.1f, 0.4f, 0.36f), Materials.DarkWood);
 
             // A rain barrel under the downpipe.
@@ -2323,7 +2404,7 @@ namespace WoodWorkshop.Game
         {
             var forest = new GameObject("Wald").transform;
             forest.SetParent(root, false);
-            forest.gameObject.AddComponent<Grove>();
+            var grove = forest.gameObject.AddComponent<Grove>();
 
             // The wind has to be there before the first tree, or the first tree stands still.
             if (Wind.Instance == null) forest.gameObject.AddComponent<Wind>();
@@ -2334,38 +2415,14 @@ namespace WoodWorkshop.Game
 
             // The wood is laid out in the core, out of the seed, so every machine in the
             // game agrees about where it stands. Here it only gets built.
+            var spots = runtime.Company.Forest.Spots;
+            for (int i = 0; i < spots.Count; i++) grove.Plant(spots[i]);
+
             var stands = runtime.Company.Forest.Stands;
 
             for (int s = 0; s < stands.Count; s++)
             {
-                var stand = stands[s];
-                if (stand.Woods.Count == 0) continue;
-
-                int planted = 0;
-                for (int tries = 0; tries < stand.Trees * 6 && planted < stand.Trees; tries++)
-                {
-                    float angle = Random.Range(0f, Mathf.PI * 2f);
-                    float away = stand.Radius * Mathf.Sqrt(Random.value);
-
-                    var at = new Vector3(stand.X + Mathf.Cos(angle) * away, 0f,
-                                         stand.Z + Mathf.Sin(angle) * away);
-
-                    // The lane south of the yard stays clear, that is where the deliveries go.
-                    if (at.z < 0f && Mathf.Abs(at.x) < 6f && at.z > -12f) continue;
-
-                    // And nothing grows where the works will stand. A room bought in twenty
-                    // hours with a spruce in the middle of it is a room nobody can use.
-                    if (OnAPlace(at.x, at.z, 1.5f)) continue;
-
-                    string wood = stand.Woods[planted % stand.Woods.Count];
-                    var tree = Tree(forest, at, Random.Range(4.5f, 7.5f), wood, stand.SectorId,
-                                    stand.Id);
-
-                    MakeFellable(tree);
-                    planted++;
-                }
-
-                Landing(forest, stand);
+                if (stands[s].Woods.Count > 0) Landing(forest, stands[s]);
             }
 
             Undergrowth(forest);
@@ -2474,10 +2531,11 @@ namespace WoodWorkshop.Game
             {
                 float angle = Random.Range(0f, Mathf.PI * 2f);
                 float distance = Random.Range(13f, 34f);
+                var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
 
-                Meshes.Shape(low, "Stumpf",
-                             Meshes.Trunk(0.9f),
-                             new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance),
+                if (OnAPlace(at.x, at.z, 1f)) continue;
+
+                Meshes.Shape(low, "Stumpf", Meshes.Trunk(0.9f), at,
                              new Vector3(0.5f, 0.4f, 0.5f), Materials.Bark);
             }
 
@@ -2580,7 +2638,7 @@ namespace WoodWorkshop.Game
                 {
                     float wide = size * Random.Range(0.8f, 1.2f);
 
-                    Meshes.Shape(tree, "Krone " + i, Meshes.Lump(_treeNumber * 7 + i * 13 + shade),
+                    Meshes.Shape(tree, "Krone " + i, Meshes.Lump(Random.Range(0, 40)),
                                  new Vector3(Random.Range(-0.9f, 0.9f),
                                              height + Random.Range(-0.4f, 1.1f),
                                              Random.Range(-0.9f, 0.9f)),
@@ -2630,20 +2688,13 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>Turns a grown tree into one that can be felled.</summary>
-        /// <summary>Counts up for the whole run, so two trees never share a name.</summary>
-        /// <summary>
-        /// Counts the trees for their network names. Reset for every world, so a second
-        /// workshop in the same session does not continue at baum17.
-        /// </summary>
-        static int _treeNumber;
-
-        public static FellableTree MakeFellable(Transform tree)
+        public static FellableTree MakeFellable(Transform tree, string id)
         {
             var shape = tree.GetComponent<TreeShape>();
             float height = shape != null ? shape.Height : 6f;
 
             var fellable = tree.gameObject.AddComponent<FellableTree>();
-            fellable.NetId = "baum" + (++_treeNumber);
+            fellable.NetId = id;
             fellable.WoodId = shape != null ? shape.WoodId : "spruce";
             fellable.SectorId = shape != null ? shape.SectorId : "home";
             fellable.TrunkHeight = height;

@@ -13,17 +13,18 @@ namespace WoodWorkshop.Core
         /// <summary>In order. Each one is a thing that leaves a mark somewhere.</summary>
         public enum Step
         {
-            Axe = 0,
-            Fell = 1,
-            Logs = 2,
+            Fell = 0,
+            Saw = 1,
+            Blank = 2,
             Dowel = 3,
             Sell = 4,
-            Machine = 5,
-            Belt = 6,
-            Done = 7
+            Axe = 5,
+            Machine = 6,
+            Belt = 7,
+            Done = 8
         }
 
-        public Step Now = Step.Axe;
+        public Step Now = Step.Fell;
 
         /// <summary>Switched off by hand. Never comes back on its own.</summary>
         public bool Off;
@@ -65,40 +66,58 @@ namespace WoodWorkshop.Core
         {
             switch (step)
             {
-                case Step.Axe: return company.Owns("axe");
-                case Step.Fell: return company.TreesFelled >= 1;
-                case Step.Logs: return company.DowelsMade >= 1 || HasLog(company);
-                case Step.Dowel: return company.DowelsMade >= 1;
+                case Step.Fell: return company.TreesFelled >= 1 || Dowelled(company);
+                case Step.Saw: return Has(company, "billet") || Has(company, "blank") || Dowelled(company);
+                case Step.Blank: return Has(company, "blank") || Dowelled(company);
+                case Step.Dowel: return Dowelled(company);
                 case Step.Sell: return company.DowelsSold >= 1;
+                case Step.Axe: return Owns(company, "axe") || Owns(company, "chainsaw");
                 case Step.Machine: return company.Factory.Count >= 1;
                 case Step.Belt: return company.Conveyors.Count >= 1;
                 default: return true;
             }
         }
 
-        /// <summary>
-        /// A log anywhere the company can see: in the store or in somebody's pack. By item and
-        /// not by key, because a log always carries a wood with it.
-        /// </summary>
-        static bool HasLog(CompanyState company)
-        {
-            if (Holds(company.Store)) return true;
+        /// <summary>A dowel that exists says that everything before it happened.</summary>
+        static bool Dowelled(CompanyState company) => company.DowelsMade >= 1;
 
+        /// <summary>Anybody in the workshop counts. Two people share one first day.</summary>
+        static bool Owns(CompanyState company, string itemId)
+        {
             var crew = company.Crew.Members;
+
             for (int i = 0; i < crew.Count; i++)
-                if (Holds(crew[i].Pack.Items)) return true;
+                if (company.Owns(itemId, crew[i])) return true;
 
             return false;
         }
 
-        static bool Holds(Inventory where)
+        /// <summary>
+        /// One of these anywhere the company can see: in the box, in a tray or in somebody's
+        /// pack. By item and not by key, because a billet always carries a wood with it.
+        /// </summary>
+        static bool Has(CompanyState company, string itemId)
+        {
+            if (Holds(company.Store, itemId)) return true;
+
+            foreach (var pair in company.Trays)
+                if (Holds(pair.Value, itemId)) return true;
+
+            var crew = company.Crew.Members;
+            for (int i = 0; i < crew.Count; i++)
+                if (Holds(crew[i].Pack.Items, itemId)) return true;
+
+            return false;
+        }
+
+        static bool Holds(Inventory where, string itemId)
         {
             if (where == null) return false;
 
             for (int i = 0; i < where.SlotCount; i++)
             {
                 var slot = where.Slot(i);
-                if (!slot.IsEmpty && slot.Key.ItemId == "log") return true;
+                if (!slot.IsEmpty && slot.Key.ItemId == itemId) return true;
             }
 
             return false;

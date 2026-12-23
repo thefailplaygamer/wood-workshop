@@ -134,6 +134,70 @@ namespace WoodWorkshop.Core.Content
             return item != null && item.Family == family;
         }
 
+        /// <summary>
+        /// How many loose dowels are in one piece of this. One for the dowel itself, fifty for
+        /// a bundle, and so on up to the pallet. Nought for everything that is no dowel. Read
+        /// out of the recipes, so the answer cannot drift away from what is really packed.
+        /// </summary>
+        public int DowelsIn(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return 0;
+
+            int known;
+            if (_dowels.TryGetValue(itemId, out known)) return known;
+
+            // Written down before looking, so a recipe that goes in a circle ends here.
+            _dowels[itemId] = 0;
+
+            int found = Unpack(Item(itemId));
+            _dowels[itemId] = found;
+            return found;
+        }
+
+        readonly Dictionary<string, int> _dowels = new Dictionary<string, int>();
+
+        int Unpack(ItemDef item)
+        {
+            if (item == null || string.IsNullOrEmpty(item.Family)) return 0;
+            if (item.Family == "dowel") return 1;
+
+            foreach (var pair in _recipes)
+            {
+                var recipe = pair.Value;
+
+                for (int o = 0; o < recipe.Output.Count; o++)
+                {
+                    var made = Item(recipe.Output[o].Item);
+                    if (made == null || made.Family != item.Family || recipe.Output[o].Count < 1) continue;
+
+                    for (int i = 0; i < recipe.Input.Count; i++)
+                    {
+                        var part = Item(recipe.Input[i].Item);
+                        if (part == null || string.IsNullOrEmpty(part.Family)) continue;
+                        if (part.Family == item.Family) continue;
+
+                        int inside = DowelsIn(part.Id);
+                        if (inside > 0) return inside * recipe.Input[i].Count / recipe.Output[o].Count;
+                    }
+                }
+            }
+
+            return 0;
+        }
+
+        /// <summary>
+        /// The loose dowel this piece is made of, or the piece itself. The market asks: a
+        /// bundle presses on the price of the dowel inside it and not on a price of its own.
+        /// </summary>
+        public string LooseOf(string itemId)
+        {
+            var item = Item(itemId);
+            if (item == null || DowelsIn(itemId) <= 1) return itemId;
+
+            var loose = Sized("dowel", item.Size);
+            return loose != null ? loose.Id : itemId;
+        }
+
         public SizeDef Size(string id)
         {
             SizeDef d;

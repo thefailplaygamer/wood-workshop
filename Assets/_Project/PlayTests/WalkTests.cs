@@ -60,7 +60,7 @@ namespace WoodWorkshop.PlayTests
 
             Assert.IsFalse(floor.Open(floor.ColumnOf(0f), floor.RowOf(2.4f)),
                            "Die Werkbank ist begehbar");
-            Assert.IsFalse(floor.Open(floor.ColumnOf(0f), floor.RowOf(-5.6f)),
+            Assert.IsFalse(floor.Open(floor.ColumnOf(4.4f), floor.RowOf(-5.8f)),
                            "Der Verkaufsstand ist begehbar");
         }
 

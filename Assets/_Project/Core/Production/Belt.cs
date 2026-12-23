@@ -33,6 +33,21 @@ namespace WoodWorkshop.Core.Production
     }
 
     /// <summary>
+    /// Which machine stands at a spot, with everything the answer depended on. A works with
+    /// three hundred sections asks this six thousand times a second, and the answer changes
+    /// when somebody pushes a machine around.
+    /// </summary>
+    public struct Contact
+    {
+        public Factory Floor;
+        public int Layout;
+        public float X;
+        public float Z;
+        public int Level;
+        public Machine Found;
+    }
+
+    /// <summary>
     /// One section of transport. It knows where it lies, which way it carries and what is on
     /// it. Everything else, where the parcel goes next above all, is decided by the list that
     /// steps all sections, because only the list can see the section after this one.
@@ -43,6 +58,10 @@ namespace WoodWorkshop.Core.Production
     public sealed class Belt
     {
         public string KindId;
+
+        /// <summary>The machine at either end, remembered until one of them is moved.</summary>
+        internal Contact Ahead;
+        internal Contact Behind;
 
         /// <summary>The middle of the section.</summary>
         public float X;

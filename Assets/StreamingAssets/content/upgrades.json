@@ -1,12 +1,13 @@
 [
-  { "Id": "sharp_axe",    "Kind": "tool", "Item": "axe",     "Name": "Axe",                "PriceCents": 1000, "Effect": "fell_speed",  "Value": 1.35, "Note": "In your hand every swing takes more" },
+  { "Id": "sharp_axe",    "Kind": "tool", "Item": "axe",     "Name": "Axe",                "PriceCents": 300, "Effect": "fell_speed",  "Value": 1.35, "Note": "In your hand every swing takes more" },
   { "Id": "motor_saw",    "Kind": "tool", "Item": "chainsaw", "Name": "Chainsaw",        "PriceCents": 11000, "Effect": "fell_speed",  "Value": 2.40, "Note": "Heavy, loud, and a tree is down in a few cuts", "Requires": [ "sharp_axe" ] },
 
-  { "Id": "sharp_chisel", "Kind": "tool", "Item": "chisel",  "Name": "Chisel",             "PriceCents": 1700, "Effect": "lathe_speed", "Value": 1.25, "Note": "In your backpack, then more wood comes off per pull" },
-  { "Id": "second_lathe", "Kind": "tool", "Name": "Second lathe",  "PriceCents": 2400, "Effect": "lathe_bench", "Value": 2.00, "Note": "Stands at the west wall, from three people on somebody always waits" },
-  { "Id": "hand_saw_good","Kind": "tool", "Item": "handsaw", "Name": "Hand saw",       "PriceCents": 2900, "Effect": "saw_speed",   "Value": 1.30, "Note": "In your backpack, then sawhorse and workbench go faster" },
-  { "Id": "quick_chuck",  "Kind": "tool", "Name": "Quick change chuck", "PriceCents": 4900, "Effect": "lathe_speed", "Value": 1.30, "Note": "Belongs to the bench, less re-clamping", "Requires": [ "sharp_chisel" ] },
-  { "Id": "power_box",    "Kind": "tool", "Name": "Fuse box",        "PriceCents": 6500, "Effect": "power_kw",    "Value": 2.00, "Note": "More than the one garage socket, then two machines run at once" },
+  { "Id": "sharp_chisel", "Kind": "tool", "Item": "chisel",  "Name": "Chisel",             "PriceCents": 800, "Effect": "lathe_speed", "Value": 1.25, "Note": "In your backpack, then more wood comes off per pull" },
+  { "Id": "second_lathe", "Kind": "tool", "Name": "Second lathe",  "PriceCents": 1200, "Effect": "lathe_bench", "Value": 2.00, "Note": "Stands at the west wall, from three people on somebody always waits" },
+  { "Id": "third_lathe", "Kind": "tool", "Name": "Third lathe",  "PriceCents": 2400, "Effect": "lathe_bench", "Value": 3.00, "Note": "Beside the second one, for a workshop full of people", "Requires": [ "second_lathe" ] },
+  { "Id": "hand_saw_good","Kind": "tool", "Item": "handsaw", "Name": "Hand saw",       "PriceCents": 1400, "Effect": "saw_speed",   "Value": 1.30, "Note": "In your backpack, then sawhorse and workbench go faster" },
+  { "Id": "quick_chuck",  "Kind": "tool", "Name": "Quick change chuck", "PriceCents": 3500, "Effect": "lathe_speed", "Value": 1.30, "Note": "Belongs to the bench, less re-clamping", "Requires": [ "sharp_chisel" ] },
+  { "Id": "power_box",    "Kind": "tool", "Name": "Fuse box",        "PriceCents": 4500, "Effect": "power_kw",    "Value": 2.00, "Note": "More than the one garage socket, then two machines run at once" },
   { "Id": "power_strong", "Kind": "tool", "Name": "Three phase",      "PriceCents": 19000, "Effect": "power_kw",    "Value": 2.00, "Note": "A proper line into the hall, and the saws stop taking turns", "Requires": [ "power_box" ] },
   { "Id": "power_trafo",  "Kind": "tool", "Name": "Transformer",      "PriceCents": 48000, "Effect": "power_kw",    "Value": 1.75, "Note": "Your own box in the yard, humming, and nobody asks the grid again", "Requires": [ "power_strong" ] },
   { "Id": "power_diesel", "Kind": "tool", "Name": "Generator",        "PriceCents": 110000, "Effect": "power_kw",   "Value": 1.60, "Note": "Loud, thirsty, and it carries the night shift on its own", "Requires": [ "power_trafo" ] },
@@ -15,7 +16,7 @@
   { "Id": "power_chp", "Kind": "tool", "Name": "Sawdust plant", "PriceCents": 2200000, "Effect": "power_kw", "Value": 1.75, "Note": "What the extraction pulls out of the machines goes back in as current and heat", "Requires": ["power_battery", "extraction"] },
   { "Id": "handcart",     "Kind": "tool", "Name": "Handcart",          "PriceCents": 8300, "Effect": "carry_limit", "Value": 2.00, "Note": "Twice as much in one go" },
 
-  { "Id": "forest_ridge", "Kind": "right", "Name": "Logging right, ridge",  "PriceCents": 4500,  "Effect": "forest", "Value": 1.00, "Note": "Birch and beech, a short walk uphill" },
+  { "Id": "forest_ridge", "Kind": "right", "Name": "Logging right, ridge",  "PriceCents": 3000,  "Effect": "forest", "Value": 1.00, "Note": "Birch and beech, a short walk uphill" },
   { "Id": "forest_slope", "Kind": "right", "Name": "Logging right, slope",  "PriceCents": 13000, "Effect": "forest", "Value": 1.00, "Note": "Oak and ash, hard and worth it", "Requires": [ "forest_ridge" ] },
   { "Id": "forest_far",   "Kind": "right", "Name": "Logging right, far wood", "PriceCents": 34000, "Effect": "forest", "Value": 1.00, "Note": "Walnut and teak, far out and slow to grow", "Requires": [ "forest_slope" ] },
 
@@ -23,7 +24,7 @@
   { "Id": "forest_harvester", "Kind": "forest", "Name": "Harvester", "PriceCents": 31000, "Effect": "harvester", "Value": 26.0, "Note": "Fells by itself, one log every 26 seconds, onto the landing", "Requires": [ "forest_landing" ] },
 
   { "Id": "extraction",   "Kind": "tool", "Name": "Dust extraction",   "PriceCents": 6700, "Effect": "dust",        "Value": 1.00, "Note": "Pulls the sawdust out of the machines into the box" },
-  { "Id": "shelves",      "Kind": "tool", "Name": "Storage shelves",   "PriceCents": 5200, "Effect": "store_slots", "Value": 1.50, "Note": "Half as many stacks again fit in the box" },
+  { "Id": "shelves",      "Kind": "tool", "Name": "Storage shelves",   "PriceCents": 4000, "Effect": "store_slots", "Value": 1.50, "Note": "Half as many stacks again fit in the box" },
   { "Id": "shipping_ramp", "Kind": "tool", "Name": "Loading ramp",     "PriceCents": 14500, "Effect": "ramp",        "Value": 1.00, "Note": "Takes whatever is laid on it and pays for it" },
   { "Id": "annex",        "Kind": "tool", "Name": "The annex",          "PriceCents": 9000, "Effect": "room",        "Value": 1.00, "Note": "The east wall comes down and the workshop is twice the garage" },
   { "Id": "barn",         "Kind": "tool", "Name": "The barn",           "PriceCents": 18000, "Effect": "room",        "Value": 1.00, "Note": "Opens the north wall, five metres more hall behind it" },
@@ -38,11 +39,11 @@
   { "Id": "sawmill", "Kind": "tool", "Name": "The sawmill", "PriceCents": 3000000, "Effect": "room", "Value": 1.00, "Note": "A building of its own behind the works, nine by nine, high enough for a frame saw", "Requires": [ "steel_deck", "ground_east" ] },
   { "Id": "hall_lights", "Kind": "tool", "Name": "Lights in every room", "PriceCents": 95000, "Effect": "light", "Value": 1.00, "Note": "Lamps every few metres under every ceiling, and no corner is dark again", "Requires": [ "big_hall" ] },
 
-  { "Id": "grind_wheel",  "Kind": "tool", "Name": "Grinding wheel",     "PriceCents": 2200, "Effect": "grind_speed", "Value": 2.00, "Note": "A real wheel with a crank, sharpening goes twice as fast" },
+  { "Id": "grind_wheel",  "Kind": "tool", "Name": "Grinding wheel",     "PriceCents": 1200, "Effect": "grind_speed", "Value": 2.00, "Note": "A real wheel with a crank, sharpening goes twice as fast" },
 
-  { "Id": "quick_feet",   "Kind": "crew", "Name": "Quick feet",        "PriceCents": 1400, "Effect": "walk_speed",  "Value": 1.12, "Note": "Everybody walks a little faster" },
-  { "Id": "strong_back",  "Kind": "crew", "Name": "Back training",       "PriceCents": 2600, "Effect": "carry_limit", "Value": 1.30, "Note": "Everybody carries more" },
-  { "Id": "steady_hand",  "Kind": "crew", "Name": "Steady hand",        "PriceCents": 3400, "Effect": "lathe_band",  "Value": 1.30, "Note": "The green band on the lathe gets wider" },
+  { "Id": "quick_feet",   "Kind": "crew", "Name": "Quick feet",        "PriceCents": 800, "Effect": "walk_speed",  "Value": 1.12, "Note": "Everybody walks a little faster" },
+  { "Id": "strong_back",  "Kind": "crew", "Name": "Back training",       "PriceCents": 1500, "Effect": "carry_limit", "Value": 1.30, "Note": "Everybody carries more" },
+  { "Id": "steady_hand",  "Kind": "crew", "Name": "Steady hand",        "PriceCents": 2000, "Effect": "lathe_band",  "Value": 1.30, "Note": "The green band on the lathe gets wider" },
 
   { "Id": "fast_change",  "Kind": "perk", "Name": "Quick changeover",  "PriceCents": 9000,  "Effect": "setup_time", "Value": 0.60, "MinReputation": 10, "Note": "A changeover takes little more than half as long" },
   { "Id": "careful_crew", "Kind": "perk", "Name": "A trained crew",     "PriceCents": 12000, "Effect": "mistake",    "Value": 0.50, "MinReputation": 16, "Note": "Your people spoil half as much" },

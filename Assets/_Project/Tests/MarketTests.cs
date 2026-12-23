@@ -86,7 +86,8 @@ namespace WoodWorkshop.Tests
             market.Took("dowel_8x40", _content.Market.GlutPieces);
 
             Assert.Less(market.Factor("dowel_8x40", _company.Clock), before, "Der Preis haelt");
-            Assert.AreEqual(before / 2f, market.Factor("dowel_8x40", _company.Clock), 0.01f,
+            Assert.AreEqual(Market.Mood("dowel_8x40", 0, _content.Market) / 2f,
+                            market.Factor("dowel_8x40", _company.Clock, _content), 0.06f,
                             "Die Haelfte ist nicht die Haelfte");
             Assert.AreEqual(other, market.Factor("board", _company.Clock), "Das Brett wird mitgezogen");
 

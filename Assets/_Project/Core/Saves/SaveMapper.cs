@@ -20,6 +20,30 @@ namespace WoodWorkshop.Core.Saves
                 Accidents = company.Accidents
             };
 
+            data.EarnedCents = company.Wallet.TotalEarned.Cents;
+            data.SpentCents = company.Wallet.TotalSpent.Cents;
+            data.OrdersDone = company.OrdersDone;
+
+            foreach (var thing in company.Ground.All)
+                data.Ground.Add(new SavedLoose
+                {
+                    Item = thing.Key.ItemId, Wood = thing.Key.WoodId, Quality = (int)thing.Key.Quality,
+                    Count = thing.Count, X = thing.X, Y = thing.Y, Z = thing.Z,
+                    Pitch = thing.Pitch, Yaw = thing.Yaw, Roll = thing.Roll
+                });
+
+            foreach (var pair in company.Trays)
+            {
+                if (pair.Value.TotalItems == 0) continue;
+
+                var tray = new SavedTray { Station = pair.Key };
+                Write(tray.Items, pair.Value);
+                data.Trays.Add(tray);
+            }
+
+            foreach (var stump in company.Trees.Down)
+                data.Stumps.Add(new SavedStump { Tree = stump.Id, Since = stump.Since, Takes = stump.Takes });
+
             foreach (var got in company.Awards.All)
                 data.Awards.Add(new SavedAward { Id = got.Key, Tick = got.Value });
 
@@ -106,6 +130,7 @@ namespace WoodWorkshop.Core.Saves
                     Post = hand.Post,
                     Handled = hand.Handled,
                     Spoiled = hand.Spoiled,
+                    Slip = hand.Slip,
                     SinceWage = hand.SinceWage,
                     X = hand.X,
                     Z = hand.Z,
@@ -327,6 +352,9 @@ namespace WoodWorkshop.Core.Saves
                 Accidents = data.Accidents
             };
 
+            company.Wallet.Remember(new Money(data.EarnedCents), new Money(data.SpentCents));
+            company.OrdersDone = data.OrdersDone;
+
             company.Awards.Clear();
             if (data.Awards != null)
             {
@@ -395,6 +423,20 @@ namespace WoodWorkshop.Core.Saves
             // its patch would be a box standing in a field.
             company.Reseed(data.WorldSeed > 0 ? data.WorldSeed : 1);
 
+            foreach (var stump in data.Stumps)
+                company.Trees.Adopt(stump.Tree, stump.Since, stump.Takes);
+
+            foreach (var thing in data.Ground)
+                company.Ground.Adopt(new World.Loose
+                {
+                    Key = new ItemKey(thing.Item, thing.Wood, (Quality)thing.Quality),
+                    Count = thing.Count, X = thing.X, Y = thing.Y, Z = thing.Z,
+                    Pitch = thing.Pitch, Yaw = thing.Yaw, Roll = thing.Roll
+                });
+
+            foreach (var tray in data.Trays)
+                if (!string.IsNullOrEmpty(tray.Station)) Read(company.Tray(tray.Station), tray.Items);
+
             int guide = data.GuideStep;
             if (guide < 0) guide = 0;
             if (guide > (int)FirstDay.Step.Done) guide = (int)FirstDay.Step.Done;
@@ -427,6 +469,7 @@ namespace WoodWorkshop.Core.Saves
                         Post = hand.Post,
                         Handled = hand.Handled,
                         Spoiled = hand.Spoiled,
+                        Slip = hand.Slip,
                         SinceWage = hand.SinceWage,
                         X = hand.X,
                         Z = hand.Z,

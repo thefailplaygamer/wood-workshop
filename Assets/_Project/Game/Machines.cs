@@ -64,6 +64,7 @@ namespace WoodWorkshop.Game
                 case MachineStop.NoPower: return Lang.T("stop.nopower");
                 case MachineStop.Worn: return Lang.T("stop.worn");
                 case MachineStop.Weather: return Lang.T("stop.weather");
+                case MachineStop.Wrong: return Lang.T("stop.wrong");
                 case MachineStop.Setup:
                     return Lang.T("stop.setup", (int)(machine.Setup / Core.Simulation.SimClock.TicksPerSecond) + 1);
                 default: return Lang.T("stop.norecipe");
@@ -417,7 +418,7 @@ namespace WoodWorkshop.Game
     public sealed class Machines : MonoBehaviour
     {
         /// <summary>Where a bought machine is put down, in the yard beside the door.</summary>
-        public static readonly Vector2 Delivery = new Vector2(2.6f, -4.6f);
+        public static readonly Vector2 Delivery = new Vector2(1.6f, -5.4f);
 
         /// <summary>How far from the middle of a machine somebody counts as standing at it.</summary>
         public const float Reach = 1.3f;

@@ -78,7 +78,7 @@ namespace WoodWorkshop.Game
             int left = runtime.Company.Store.Add(key, count);
             if (left >= count)
             {
-                runtime.Note("[Lager] voll");
+                runtime.Note(Lang.T("note.store.full"));
                 return;
             }
 
@@ -169,7 +169,7 @@ namespace WoodWorkshop.Game
             int left = runtime.Company.Stand.Add(key, count);
             if (left >= count)
             {
-                runtime.Note("[Stand] kein Platz mehr");
+                runtime.Note(Lang.T("note.stand.full"));
                 return;
             }
 
@@ -223,11 +223,9 @@ namespace WoodWorkshop.Game
             foreach (var slot in company.Stand.Used())
             {
                 sold += slot.Count;
-                if (runtime.Content != null && runtime.Content.IsFamily(slot.Key.ItemId, "dowel"))
-                    company.DowelsSold += slot.Count;
 
                 // The trade remembers what it just took, and pays less for the next lot.
-                company.Market.Took(slot.Key.ItemId, slot.Count);
+                company.Sold(slot.Key, slot.Count);
             }
 
             company.Stand.Clear();

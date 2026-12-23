@@ -125,7 +125,7 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator DerVollautomatProduziertOhneSpieler()
         {
-            var machine = Set("bandsaw_feed", 2.4f, -4.0f);
+            var machine = Set("bandsaw_feed", 1.8f, -4.2f);
             Roof(machine);
             Fill(machine, "log", 2);
 
@@ -282,16 +282,22 @@ namespace WoodWorkshop.PlayTests
             yield return null;
 
             Assert.IsTrue(Machines.Fits(Runtime, machine, 0f, 5.8f, 0f), "In der Scheune ist kein Platz");
-            Assert.IsTrue(Machines.Fits(Runtime, machine, 0f, 3.8f, 90f),
-                          "Quer in der Tür steht sie nicht");
+            Assert.IsFalse(Machines.Fits(Runtime, machine, WorldBuilder.BarnDoor, 3.1f, 90f),
+                           "Die Tür lässt sich zustellen");
             Assert.IsFalse(Machines.Fits(Runtime, machine, 2.0f, 3.1f, 0f),
                            "Mitten in der Nordwand, neben der Tür");
             Assert.IsFalse(Machines.Fits(Runtime, machine, 0f, 8.6f, 0f), "Hinter der Scheune steht sie auch");
 
             var barn = Bootstrap.WorldRoot.Find("Barn");
             Assert.IsNotNull(barn, "Die Scheune steht nicht");
-            Assert.IsNull(Bootstrap.WorldRoot.Find("Wall north"), "Die alte Nordwand steht noch");
-            Assert.IsNotNull(Bootstrap.WorldRoot.Find("Lintel north"), "Die Tür hat keinen Sturz");
+
+            // The same name, but the wall has a way through where the door is.
+            var wall = Bootstrap.WorldRoot.Find("Wall north");
+            Assert.IsNotNull(wall, "Die Nordwand ist ganz verschwunden");
+            Assert.IsFalse(Physics.CheckBox(new Vector3(WorldBuilder.BarnDoor, 1f, 3.2f),
+                                            new Vector3(0.4f, 0.7f, 0.4f), Quaternion.identity,
+                                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore),
+                           "Die Tür ist zu");
 
             // Bought twice is still one barn.
             WorldBuilder.Fit(Runtime);

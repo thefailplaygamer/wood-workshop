@@ -69,7 +69,7 @@ namespace WoodWorkshop.Core.Progress
                 case Machine: return Above(company.DowelsMade - company.HandMade);
                 case Sold: return company.DowelsSold;
                 case Trees: return company.TreesFelled;
-                case Orders: return company.Shipped;
+                case Orders: return company.OrdersDone;
                 case Revenue: return company.ShippedCents;
                 case Earned: return company.Wallet.TotalEarned.Cents;
                 case Balance: return Above(company.Wallet.Balance.Cents);

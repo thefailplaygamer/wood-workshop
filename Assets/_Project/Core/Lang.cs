@@ -89,6 +89,40 @@ namespace WoodWorkshop.Core
             }
         }
 
+        const char Cut = '\u001f';
+
+        /// <summary>
+        /// A sentence that is said on one computer and read on another. It travels as its key
+        /// and its parts, so everybody reads it in the language they play in. A part with an
+        /// at sign in front is a key itself, for the name of a thing.
+        /// </summary>
+        public static string Pack(string key, params object[] parts)
+        {
+            if (parts == null || parts.Length == 0) return key;
+
+            var line = new System.Text.StringBuilder(key);
+            for (int i = 0; i < parts.Length; i++) line.Append(Cut).Append(parts[i]);
+
+            return line.ToString();
+        }
+
+        public static string Unpack(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return "";
+
+            var pieces = line.Split(Cut);
+            if (pieces.Length == 1) return T(line);
+
+            var parts = new object[pieces.Length - 1];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string part = pieces[i + 1];
+                parts[i] = part.Length > 1 && part[0] == '@' ? T(part.Substring(1)) : part;
+            }
+
+            return T(pieces[0], parts);
+        }
+
         /// <summary>
         /// A name out of the content data. The JSON carries the English name, the tables carry
         /// the rest, and a wood nobody translated keeps the name from the file.

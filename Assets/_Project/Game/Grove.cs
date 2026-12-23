@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using WoodWorkshop.Core.World;
 
 namespace WoodWorkshop.Game
 {
@@ -17,28 +18,34 @@ namespace WoodWorkshop.Game
     }
 
     /// <summary>
-    /// The wood keeps growing. A felled tree leaves a sapling on its spot that grows back to
-    /// full size, and only then can it be felled again. Without this the forest runs out and
-    /// the whole game ends with it.
-    ///
-    /// Growth runs on the simulation clock, not on frames, so it keeps time with production and
-    /// survives a saved game.
+    /// The wood, drawn. Where the trees stand comes from the seed and which of them are down
+    /// comes from the firm, so this only has to look at both: a tree that came down falls over,
+    /// a sapling takes its place, and once that has grown up it can be felled again. A guest
+    /// runs the same code over the same list and sees the same wood.
     /// </summary>
     public sealed class Grove : MonoBehaviour
     {
         public static Grove Instance { get; private set; }
 
-        sealed class Sapling
+        sealed class Place
         {
+            public TreeSpot Spot;
             public Transform Tree;
-            public float Height;
-            public double Planted;
-            public double Takes;
+
+            /// <summary>The tree that can be felled, or null while a sapling stands here.</summary>
+            public FellableTree Grown;
         }
 
-        readonly List<Sapling> _growing = new List<Sapling>();
+        readonly List<Place> _places = new List<Place>();
 
-        public int Growing => _growing.Count;
+        public int Growing
+        {
+            get
+            {
+                var runtime = GameRuntime.Instance;
+                return runtime != null && runtime.Company != null ? runtime.Company.Trees.Count : 0;
+            }
+        }
 
         void Awake() => Instance = this;
 
@@ -47,79 +54,89 @@ namespace WoodWorkshop.Game
             if (Instance == this) Instance = null;
         }
 
-        /// <summary>Puts a sapling where a tree stood.</summary>
-        public void Plant(Vector3 at, float height, string woodId, string sectorId = null)
+        /// <summary>Puts a tree on its spot, as big as it is at this moment.</summary>
+        public void Plant(TreeSpot spot)
         {
+            var place = new Place { Spot = spot };
+            _places.Add(place);
+
             var runtime = GameRuntime.Instance;
-            if (runtime == null) return;
+            Raise(place, runtime.Company.Trees.Of(spot.Id) == null);
+        }
 
-            var wood = runtime.Content.Wood(woodId);
-            double takes = wood != null ? wood.RegrowSeconds : 180f;
+        void Raise(Place place, bool grown)
+        {
+            var spot = place.Spot;
 
-            var tree = WorldBuilder.Tree(transform, transform.InverseTransformPoint(at), height, woodId,
-                                         sectorId);
-            var sapling = new Sapling
-            {
-                Tree = tree,
-                Height = height,
-                Planted = runtime.Company.Clock.Seconds,
-                Takes = takes < 1.0 ? 1.0 : takes
-            };
+            // Every tree is drawn from numbers of its own, and they come from its name. The
+            // same tree looks the same tomorrow, and the same to everybody.
+            var was = Random.state;
+            Random.InitState(Number(spot.Id));
+            place.Tree = WorldBuilder.Tree(transform, new Vector3(spot.X, 0f, spot.Z), spot.Height,
+                                           spot.WoodId, spot.SectorId, spot.StandId);
+            Random.state = was;
 
-            _growing.Add(sapling);
-            Show(sapling, 0f);
+            place.Grown = grown ? WorldBuilder.MakeFellable(place.Tree, spot.Id) : null;
+            if (!grown) Show(place, 0f);
+        }
+
+        static int Number(string id)
+        {
+            int number = 17;
+            for (int i = 0; i < id.Length; i++) number = unchecked(number * 31 + id[i]);
+            return number;
         }
 
         void Update()
         {
             var runtime = GameRuntime.Instance;
-            if (runtime == null || _growing.Count == 0) return;
+            if (runtime == null || runtime.Company == null) return;
 
-            double now = runtime.Company.Clock.Seconds;
+            var trees = runtime.Company.Trees;
+            long now = runtime.Company.Clock.Tick;
 
-            for (int i = _growing.Count - 1; i >= 0; i--)
+            for (int i = 0; i < _places.Count; i++)
             {
-                var sapling = _growing[i];
-                if (sapling.Tree == null)
+                var place = _places[i];
+                bool down = trees.Count > 0 && trees.Of(place.Spot.Id) != null;
+
+                // The tree that fell takes itself away once it lies.
+                if (place.Tree == null)
                 {
-                    _growing.RemoveAt(i);
+                    Raise(place, !down);
                     continue;
                 }
 
-                float grown = (float)((now - sapling.Planted) / sapling.Takes);
-                if (grown < 1f)
+                if (place.Grown != null)
                 {
-                    Show(sapling, grown);
+                    if (down) place.Grown.Topple();
                     continue;
                 }
 
-                Show(sapling, 1f);
-                WorldBuilder.MakeFellable(sapling.Tree);
-                _growing.RemoveAt(i);
+                if (down)
+                {
+                    Show(place, trees.Grown(place.Spot.Id, now));
+                    continue;
+                }
+
+                Show(place, 1f);
+                place.Grown = WorldBuilder.MakeFellable(place.Tree, place.Spot.Id);
             }
         }
 
         /// <summary>A sapling starts at a sixth of its height and gets there steadily.</summary>
-        static void Show(Sapling sapling, float grown)
+        static void Show(Place place, float grown)
         {
             float scale = Mathf.Lerp(0.16f, 1f, Mathf.Clamp01(grown));
-            sapling.Tree.localScale = Vector3.one * scale;
+            if (Mathf.Abs(place.Tree.localScale.x - scale) > 0.002f)
+                place.Tree.localScale = Vector3.one * scale;
         }
 
         /// <summary>Grows everything at once. For the console, so nobody waits in a test.</summary>
         public int RushAll()
         {
-            int count = _growing.Count;
-            for (int i = _growing.Count - 1; i >= 0; i--)
-            {
-                var sapling = _growing[i];
-                if (sapling.Tree == null) continue;
-
-                Show(sapling, 1f);
-                WorldBuilder.MakeFellable(sapling.Tree);
-            }
-            _growing.Clear();
-            return count;
+            var runtime = GameRuntime.Instance;
+            return runtime != null && runtime.Company != null ? runtime.Company.Trees.Clear() : 0;
         }
     }
 }

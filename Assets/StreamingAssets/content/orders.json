@@ -1,4 +1,5 @@
 [
+  { "Id": "neighbours", "Name": "For the neighbours", "Item": "dowel_8x40", "Count": 30, "Spread": 40, "Hours": 2.0, "PayFactor": 1.30, "Reputation": 1 },
   { "Id": "small_batch", "AnySize": true,  "Name": "Small batch",      "Item": "dowel_8x40", "Count": 250, "Spread": 150, "Hours": 4.0,  "PayFactor": 1.25, "Reputation": 1 },
   { "Id": "sanded_lot", "AnySize": true,   "Name": "Sanded lot",       "Item": "dowel_8x40", "Grade": "Sanded", "Count": 300, "Spread": 200, "Hours": 6.0, "PayFactor": 1.40, "Reputation": 2, "MinReputation": 3 },
   { "Id": "fluted_lot", "AnySize": true,   "Name": "Fluted lot",       "Item": "dowel_8x40", "Grade": "Fluted", "Count": 400, "Spread": 200, "Hours": 8.0, "PayFactor": 1.50, "Reputation": 3, "MinReputation": 8 },

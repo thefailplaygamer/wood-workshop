@@ -7,10 +7,15 @@ namespace WoodWorkshop.Game
     /// One piece lying in the world. Picking it up moves it into the pack and removes the
     /// object, so what you see on the floor is always something nobody is carrying.
     /// </summary>
-    public sealed class CarryableItem : MonoBehaviour, IInteractable
+    public sealed class CarryableItem : MonoBehaviour, IInteractable, INetThing
     {
+        /// <summary>What this is the body of. Null for the piece in somebody's hand.</summary>
+        public Core.World.Loose Lies;
+
+        public string NetId => Lies != null ? Grounds.Mark + Lies.Id : null;
+
         public ItemKey Key;
-        public string DisplayName = "Gegenstand";
+        public string DisplayName = "";
         public bool Heavy;
         public float Mass = 2f;
 
@@ -24,7 +29,9 @@ namespace WoodWorkshop.Game
 
         void Awake() => _colliders = GetComponentsInChildren<Collider>();
 
-        public string Prompt(PlayerActor actor) => "[E] " + DisplayName;
+        public string Prompt(PlayerActor actor) => Lies != null && Lies.Count > 1
+            ? Lang.T("prompt.item.many", DisplayName, Lies.Count)
+            : Lang.T("prompt.item", DisplayName);
 
         public bool CanInteract(PlayerActor actor) => true;
 

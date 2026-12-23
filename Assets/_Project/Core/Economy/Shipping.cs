@@ -47,11 +47,9 @@ namespace WoodWorkshop.Core.Economy
                 var paid = Pay(company, content, key, 1);
 
                 company.Wallet.Earn(paid);
-                company.Market.Took(key.ItemId, 1);
+                company.Sold(key, 1);
                 company.Shipped++;
                 company.ShippedCents += paid.Cents;
-
-                if (content != null && content.IsFamily(key.ItemId, "dowel")) company.DowelsSold++;
 
                 return true;
             }

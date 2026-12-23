@@ -43,7 +43,7 @@
     "Name": "Band saw",
     "Stage": 3,
     "Level": "Tool",
-    "PriceCents": 4500,
+    "PriceCents": 1800,
     "PowerKw": 1.1,
     "FootprintX": 1.5,
     "FootprintZ": 1,
@@ -60,7 +60,7 @@
     "Name": "Table saw",
     "Stage": 4,
     "Level": "Tool",
-    "PriceCents": 7600,
+    "PriceCents": 4800,
     "PowerKw": 2,
     "FootprintX": 2,
     "FootprintZ": 1.5,
@@ -95,7 +95,7 @@
     "Name": "Semi automatic lathe",
     "Stage": 5,
     "Level": "SemiAuto",
-    "PriceCents": 9500,
+    "PriceCents": 7500,
     "PowerKw": 1.4,
     "FootprintX": 2,
     "FootprintZ": 1,
@@ -178,7 +178,7 @@
     "Recipes": [
       "gang_log"
     ],
-    "Note": "A frame of blades through four logs at once, and nothing is left over"
+    "Note": "A frame of blades takes a log apart in one pass, six squares every five seconds"
   },
   {
     "Id": "briquette_press",
@@ -204,7 +204,7 @@
     "Name": "Belt sander",
     "Stage": 6,
     "Level": "SemiAuto",
-    "PriceCents": 5200,
+    "PriceCents": 4000,
     "PowerKw": 0.9,
     "FootprintX": 1.2,
     "FootprintZ": 0.8,

@@ -19,7 +19,10 @@ namespace WoodWorkshop.Core.Production
         Setup = 7,
 
         /// <summary>Standing in the open and asked for finer work than the weather allows.</summary>
-        Weather = 8
+        Weather = 8,
+
+        /// <summary>Something lies in the input that it has no use for.</summary>
+        Wrong = 9
     }
 
     /// <summary>
@@ -106,6 +109,9 @@ namespace WoodWorkshop.Core.Production
         /// same as the weather, and nobody writes it into a save.
         /// </summary>
         public bool Dark;
+
+        /// <summary>The layout of the floor at which roof and light were last looked at.</summary>
+        public int Looked = -1;
 
         /// <summary>Ticks of work since the last service.</summary>
         public long TicksRun;

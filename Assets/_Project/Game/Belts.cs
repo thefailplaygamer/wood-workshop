@@ -539,7 +539,7 @@ namespace WoodWorkshop.Game
         /// Where a bought section is put down: the west side of the yard, so it lands neither
         /// in the sales stand nor among the delivered machines.
         /// </summary>
-        public static readonly Vector2 Delivery = new Vector2(-2.6f, -4.6f);
+        public static readonly Vector2 Delivery = new Vector2(-1.4f, -5.2f);
 
         /// <summary>How high a section is bought. Table height, like everything else.</summary>
         public const float TableHeight = 0.9f;
@@ -972,9 +972,9 @@ namespace WoodWorkshop.Game
             {
                 var where = new Vector3(x, height + 0.1f, z);
 
-                // Really on the floor, one piece at a time, so you trip over the mistake.
-                for (int i = 0; i < count && i < 12; i++)
-                    ItemFactory.SpawnOnGround(key, where, Bootstrap.WorldRoot);
+                // Really on the floor, so you trip over the mistake. As one heap: a belt that
+                // ends nowhere does this all night.
+                Grounds.Spill(key, count, where);
             }
         }
     }

@@ -37,7 +37,7 @@ namespace WoodWorkshop.Tools
             }
 
             Console.WriteLine();
-            Console.WriteLine("  Der Spieler selbst steht an der Drechselbank, die zweite kostet 24 Euro.");
+            Console.WriteLine($"  Der Spieler selbst steht an der Drechselbank, die zweite kostet {db.Upgrade("second_lathe").PriceCents / 100.0:0} Euro.");
             Console.WriteLine("  Alles darueber laeuft ohne ihn, und nur das hebt die Decke des Werks.");
             Console.WriteLine();
 

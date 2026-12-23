@@ -214,22 +214,8 @@ namespace WoodWorkshop.UI
             var runtime = GameRuntime.Instance;
             if (thing == null || runtime == null) return;
 
-            if (NetGame.IsGuest)
-            {
-                NetGame.Ask(IntentKind.Buy, Shop.LineMark + thing.NetId + "|" + line);
-                return;
-            }
-
-            string note;
-            if (!runtime.Company.Raise(thing.Data, line, out note))
-            {
-                MachineThing.Say(note != null ? Lang.T(note) : Lang.T("shop.short"));
-                return;
-            }
-
-            MachineThing.Say(Lang.T("line.raised",
-                                    runtime.Content.MachineLine(line).Display,
-                                    Upgrades.StepOf(thing.Data, line)));
+            Shop.Order(Shop.LineMark + thing.NetId + "|" + line);
+            if (!string.IsNullOrEmpty(Shop.Notice)) MachineThing.Say(Shop.Notice);
         }
 
         /// <summary>
@@ -425,7 +411,7 @@ namespace WoodWorkshop.UI
             string note;
             if (!runtime.Company.Scrap(thing.Data, out note))
             {
-                MachineThing.Say(note);
+                MachineThing.Say(Lang.T(note));
                 return;
             }
 

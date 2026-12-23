@@ -33,6 +33,13 @@ namespace WoodWorkshop.Core.Economy
         }
 
         /// <summary>Debug only. Never call this from gameplay.</summary>
+        /// <summary>What came in and went out before this session, as the save says.</summary>
+        public void Remember(Money earned, Money spent)
+        {
+            TotalEarned = earned;
+            TotalSpent = spent;
+        }
+
         public void SetBalance(Money amount)
         {
             Balance = amount;

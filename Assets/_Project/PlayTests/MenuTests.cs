@@ -240,6 +240,9 @@ namespace WoodWorkshop.PlayTests
             // gleich eine Reihe. Was vor diesem Test gefallen ist, steht vielleicht noch im
             // Bild, und eine Meldung haelt ein paar Sekunden, also wird gewartet.
             var awards = runtime.Company.Awards;
+            awards.Watch(runtime.Company, runtime.Content);
+            while (awards.Take() != null) { }
+
             runtime.Company.Accidents = 200;
             awards.Watch(runtime.Company, runtime.Content);
 

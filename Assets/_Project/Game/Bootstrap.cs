@@ -32,6 +32,7 @@ namespace WoodWorkshop.Game
             root.gameObject.AddComponent<Belts>();
             root.gameObject.AddComponent<Crewmates>();
             root.gameObject.AddComponent<Signs>();
+            root.gameObject.AddComponent<Grounds>();
 
             // The air. One component for the whole workshop, and it outlives a rebuild.
             root.gameObject.AddComponent<Ambience>();
@@ -41,6 +42,7 @@ namespace WoodWorkshop.Game
             NetThings.Forget();
             Belts.ForgetEnds();
 
+            runtime.Overnight();
             runtime.Note("[Start] Werkstatt gebaut, Spieler steht in der Garage");
         }
 
@@ -79,6 +81,7 @@ namespace WoodWorkshop.Game
             NetThings.Forget();
             Belts.ForgetEnds();
 
+            runtime.Overnight();
             runtime.Note("[Start] Werkstatt neu gebaut, Spieler steht in der Garage");
         }
 

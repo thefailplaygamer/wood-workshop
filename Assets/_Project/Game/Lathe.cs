@@ -64,7 +64,12 @@ namespace WoodWorkshop.Game
             return Lang.T("prompt.lathe.needs");
         }
 
-        public bool CanInteract(PlayerActor actor) => Job == null && Active == null && Holding(actor);
+        /// <summary>
+        /// One piece per bench and one bench per person. Whether somebody else is at another
+        /// bench is nobody's business here.
+        /// </summary>
+        public bool CanInteract(PlayerActor actor) =>
+            Job == null && Holding(actor) && (actor == null || !actor.IsLocal || Active == null);
 
         public void Interact(PlayerActor actor) => Begin(actor);
 
@@ -365,8 +370,11 @@ namespace WoodWorkshop.Game
 
             var wood = runtime.Content.Wood(WoodId);
             runtime.Company.Worked("lathe_speed", runtime.Content, travel,
-                                   wood != null ? wood.Hardness : 1f);
+                                   wood != null ? wood.Hardness : 1f, Who(_user));
         }
+
+        static CrewMember Who(PlayerActor actor) =>
+            actor != null && actor.Carry != null ? actor.Carry.Member : null;
 
         /// <summary>A guest pulled the chisel. Same movement, same cut, on the host's wood.</summary>
         public void Guide(float position, float travel)
@@ -399,7 +407,7 @@ namespace WoodWorkshop.Game
             if (mine)
             {
                 Hand(user, new ItemKey("blank", wood), 1);
-                Report(seat, Lang.T("lathe.stopped"));
+                Report(seat, "lathe.stopped");
             }
         }
 
@@ -413,11 +421,11 @@ namespace WoodWorkshop.Game
             {
                 NetGame.Verdict(seat, text);
                 var runtime = GameRuntime.Instance;
-                if (runtime != null) runtime.Note(Lang.T("note.lathe", text));
+                if (runtime != null) runtime.Note(Lang.T("note.lathe", Lang.Unpack(text)));
                 return;
             }
 
-            Say(text);
+            Say(Lang.Unpack(text));
         }
 
         /// <summary>On a guest: the state of the piece as the host sees it.</summary>
@@ -446,7 +454,7 @@ namespace WoodWorkshop.Game
             if (runtime == null) return 1f;
 
             // The chisel and what the person at the bank has on, which is hand work too.
-            return runtime.Company.Power("lathe_speed", runtime.Content)
+            return runtime.Company.Power("lathe_speed", runtime.Content, Who(_user))
                    * Wearing.Factor(Core.Content.Workwear.Hand, _user);
         }
 
@@ -490,15 +498,15 @@ namespace WoodWorkshop.Game
             if (quality == Quality.Scrap)
             {
                 Report(seat, broken
-                    ? Lang.T("lathe.broken", worth)
-                    : Lang.T("lathe.crooked", worth));
+                    ? Lang.Pack("lathe.broken", worth)
+                    : Lang.Pack("lathe.crooked", worth));
             }
             else
             {
-                runtime.Company.Made(made, 1, true);
+                runtime.Company.Made(recipe, made, 1, true);
                 Report(seat, quality == Quality.Sanded
-                    ? Lang.T("lathe.clean", worth)
-                    : Lang.T("lathe.done", worth));
+                    ? Lang.Pack("lathe.clean", worth)
+                    : Lang.Pack("lathe.done", worth));
             }
         }
 
@@ -511,8 +519,8 @@ namespace WoodWorkshop.Game
         {
             int left = user != null && user.Carry != null ? user.Carry.Add(key, count) : count;
             for (int i = 0; i < left; i++)
-                ItemFactory.SpawnOnGround(key, Drop() + Random.insideUnitSphere * 0.15f, transform.parent)
-                           .MakePhysical(Vector3.zero, Random.insideUnitSphere);
+                Grounds.Drop(key, 1, Drop() + Random.insideUnitSphere * 0.15f, Vector3.zero,
+                             Random.insideUnitSphere);
         }
 
         void Stop()

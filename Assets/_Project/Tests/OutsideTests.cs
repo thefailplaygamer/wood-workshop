@@ -174,6 +174,7 @@ namespace WoodWorkshop.Tests
 
             // A roof over the same machine, and the same cycle starts.
             Factory.Sheltered = (x, z) => true;
+            factory.Moved();
             factory.Step(content, 1);
 
             Assert.AreEqual(MachineStop.Runs, bath.Stop, "Unter dem Dach laeuft es immer noch nicht");

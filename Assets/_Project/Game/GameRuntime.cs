@@ -51,9 +51,45 @@ namespace WoodWorkshop.Game
 
             Company = new CompanyState(Content, Money.FromEuro(0));
 
+            // A test run starts in an empty workshop. It must neither depend on what the owner
+            // of this machine saved last nor touch it.
+            if (UnderTest)
+            {
+                Company.FirstLogs();
+                Persistence = false;
+                return;
+            }
+
             Slot = Chosen();
-            TryLoad();
+            if (TryLoad() || !HasSave) return;
+
+            // There is a file and it cannot be read. It stays where it is, and nothing that is
+            // done from here on is ever written over it.
+            Trouble = Lang.T("note.save.unreadable", Slot);
+            Note(Trouble);
         }
+
+        /// <summary>Whether the test runner started this program.</summary>
+        static bool UnderTest
+        {
+            get
+            {
+                foreach (var word in System.Environment.GetCommandLineArgs())
+                    if (word == "-runTests") return true;
+
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether the company in memory belongs to the slot. Only then may it be written. It
+        /// does not after a save could not be read, and it does not while somebody works in
+        /// another workshop, because then the company in memory is somebody else's.
+        /// </summary>
+        public bool Owned { get; private set; }
+
+        /// <summary>What went wrong with the save, for the title to say. Empty when all is well.</summary>
+        public string Trouble = "";
 
         void Update()
         {
@@ -75,6 +111,29 @@ namespace WoodWorkshop.Game
         void OnApplicationQuit()
         {
             if (Persistence && Company != null) SaveNow();
+        }
+
+        /// <summary>
+        /// Steps out of the own workshop, to work in somebody else's. The own one is written
+        /// first and then put away: nothing that arrives from the host may end up in its file.
+        /// </summary>
+        public void Leave()
+        {
+            if (Persistence) SaveNow();
+            Owned = false;
+        }
+
+        /// <summary>
+        /// Back into the own workshop, exactly as it was left. Whoever calls this puts the
+        /// world up again afterwards.
+        /// </summary>
+        public void Return()
+        {
+            Company = new CompanyState(Content, Money.FromEuro(0));
+            _written = 0L;
+
+            // Without a file there is nothing to come back to but an empty workshop.
+            if (Persistence && HasSave) TryLoad();
         }
 
         /// <summary>
@@ -113,6 +172,7 @@ namespace WoodWorkshop.Game
 
             Shoulders();
             Company.Marks.Step(Company.Clock);
+            Company.Trees.Step(Company.Clock.Tick);
 
             // Both of these look at the clock themselves, so asking once per batch is enough.
             Company.Orders.Refresh(Company, Content);
@@ -220,6 +280,8 @@ namespace WoodWorkshop.Game
 
         public void SaveNow()
         {
+            if (!Owned || NetGame.Away) return;
+
             try
             {
                 SaveSystem.Save(SavePath, SaveMapper.ToSave(Company));
@@ -249,13 +311,21 @@ namespace WoodWorkshop.Game
         /// <summary>Switches to another save and reads it. False when it is not readable.</summary>
         public bool LoadSlot(string name)
         {
-            Slot = SaveSlots.Clean(name);
-            Remember();
+            string before = Slot;
             _sinceSave = 0f;
 
-            if (TryLoad()) return true;
+            Slot = SaveSlots.Clean(name);
 
+            if (TryLoad())
+            {
+                Remember();
+                return true;
+            }
+
+            // What was open stays open. Taking the name of the broken one along would write
+            // the open workshop over it two minutes later.
             Note(Lang.T("note.save.unreadable", Slot));
+            Slot = before;
             return false;
         }
 
@@ -282,7 +352,11 @@ namespace WoodWorkshop.Game
 
             Company = new CompanyState(Content, Money.FromEuro(0));
             Company.CompanyName = Slot;
+            Company.FirstLogs();
             _sinceSave = 0f;
+            _written = 0L;
+            Owned = true;
+            Trouble = "";
 
             if (Persistence) SaveNow();
             Note(Lang.T("note.start", Slot, Company.Wallet.Balance));
@@ -302,7 +376,9 @@ namespace WoodWorkshop.Game
                 foreach (var n in notes) Note("[Save] " + n);
                 Note(Lang.T("note.save.loaded", Company.Wallet.Balance));
 
-                RunShift(data.WrittenAt);
+                _written = data.WrittenAt;
+                Owned = true;
+                Trouble = "";
                 return true;
             }
             catch (System.Exception e)
@@ -318,9 +394,16 @@ namespace WoodWorkshop.Game
         ///
         /// A save with no time written in it gets nothing, because a shift nobody waited for
         /// would be a present and not a result.
+        ///
+        /// Called once the hall stands. The belts ask the world what is at their ends, and a
+        /// night that ran before there was a world threw every parcel on a floor that did not
+        /// exist yet.
         /// </summary>
-        void RunShift(long writtenAt)
+        public void Overnight()
         {
+            long writtenAt = _written;
+            _written = 0L;
+
             if (!Persistence || writtenAt <= 0L) return;
 
             double now = (System.DateTime.UtcNow -
@@ -334,6 +417,9 @@ namespace WoodWorkshop.Game
 
             Note(Lang.T("note.shift", (int)(shift.Seconds / 60.0), shift.Made));
         }
+
+        /// <summary>When the loaded save was written, until the shift for it has been run.</summary>
+        long _written;
 
         public void Note(string line)
         {

@@ -471,7 +471,7 @@ namespace WoodWorkshop.Tests
             // Written by hand, because Save always stamps the current version.
             WriteRaw(_path, "{\"SchemaVersion\":99,\"CompanyName\":\"Aus der Zukunft\"}");
 
-            Assert.Throws<InvalidDataException>(() => SaveSystem.Load(_path));
+            Assert.Throws<NewerSaveException>(() => SaveSystem.Load(_path));
         }
 
         [Test]

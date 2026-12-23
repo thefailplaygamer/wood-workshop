@@ -17,6 +17,13 @@ namespace WoodWorkshop.Game
 
         public static bool IsHost => Instance != null && Instance._host != null && Instance._host.Running;
         public static bool IsGuest => Instance != null && Instance._guest != null && Instance._guest.Seated;
+
+        /// <summary>
+        /// Whether this computer is on its way into somebody else's workshop or already in it.
+        /// From then on the company in memory is not its own any more.
+        /// </summary>
+        public static bool Away => Instance != null && Instance._guest != null;
+
         public static bool Online => IsHost || IsGuest;
 
         /// <summary>How far the host lets a guest reach. The same as the local player's arm.</summary>
@@ -602,172 +609,20 @@ namespace WoodWorkshop.Game
 
                 case IntentKind.Buy:
                 {
-                    var company = Company;
                     var runtime = GameRuntime.Instance;
-                    if (company == null || runtime == null) break;
+                    var who = Company != null ? Company.Crew.At(player) : null;
+                    if (runtime == null || who == null || string.IsNullOrEmpty(intent.Target)) break;
 
-                    // A machine is marked, because it is a thing and not an unlock.
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.MachineMark))
+                    // A step on a machine is bought at that machine and not from across the yard.
+                    if (intent.Target.StartsWith(Shop.LineMark))
                     {
-                        string kind = intent.Target.Substring(Shop.MachineMark.Length);
-                        string bought;
-                        company.TryBuyMachine(runtime.Content.Machine(kind), Game.Machines.Delivery.x,
-                                              Game.Machines.Delivery.y, 0f, out bought);
-                        _dirty = true;
-                        break;
+                        var machine = Machine(intent.Target.Substring(Shop.LineMark.Length).Split('|')[0]);
+                        if (machine == null || !Reaches(avatar, machine.X, machine.Z)) break;
                     }
 
-                    // Out in the wood: a collection point, and a harvester on it. Both are
-                    // bought for one patch, so the mark carries the patch.
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.LandMark))
-                    {
-                        string note;
-                        company.BuildLanding(intent.Target.Substring(Shop.LandMark.Length), out note);
-                        WorldBuilder.Fit(runtime);
-                        _dirty = true;
-                        break;
-                    }
-
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.HarvestMark))
-                    {
-                        string note;
-                        company.BuyHarvester(intent.Target.Substring(Shop.HarvestMark.Length), out note);
-                        WorldBuilder.Fit(runtime);
-                        _dirty = true;
-                        break;
-                    }
-
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.RunMark))
-                    {
-                        var parts = intent.Target.Substring(Shop.RunMark.Length).Split('|');
-
-                        float fx, fz, tx, tz;
-                        if (parts.Length == 3 && BeltRun.Spot(parts[1], out fx, out fz) &&
-                            BeltRun.Spot(parts[2], out tx, out tz))
-                        {
-                            string pulled;
-                            bool taps = Game.Belts.Ends != null &&
-                                        Game.Belts.Ends.Giving(fx, fz, Game.Belts.TableHeight) != null;
-
-                            company.TryBuyBeltRun(runtime.Content.Belt(parts[0]), fx, fz, tx, tz,
-                                                  Game.Belts.TableHeight, taps, out pulled);
-                        }
-
-                        _dirty = true;
-                        break;
-                    }
-
-                    // A step on one machine, so the mark carries the machine and the line.
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.LineMark))
-                    {
-                        var parts = intent.Target.Substring(Shop.LineMark.Length).Split('|');
-
-                        if (parts.Length == 2)
-                        {
-                            var machine = Machine(parts[0]);
-                            string raised;
-                            if (machine != null && Reaches(avatar, machine.X, machine.Z))
-                                company.Raise(machine, parts[1], out raised);
-                        }
-
-                        _dirty = true;
-                        break;
-                    }
-
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.RoofMark))
-                    {
-                        var parts = intent.Target.Substring(Shop.RoofMark.Length).Split('|');
-
-                        float rx, rz;
-                        if (parts.Length == 2 && BeltRun.Spot(parts[1], out rx, out rz))
-                        {
-                            string raised;
-                            company.Roof(parts[0], rx, rz, 0f, out raised);
-                            WorldBuilder.Fit(runtime);
-                        }
-
-                        _dirty = true;
-                        break;
-                    }
-
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.LampMark))
-                    {
-                        var parts = intent.Target.Substring(Shop.LampMark.Length).Split('|');
-
-                        float lx, lz;
-                        if (parts.Length == 2 && BeltRun.Spot(parts[1], out lx, out lz))
-                        {
-                            string lit;
-                            company.Light(parts[0], lx, lz, out lit);
-                            WorldBuilder.Fit(runtime);
-                        }
-
-                        _dirty = true;
-                        break;
-                    }
-
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.BeltMark))
-                    {
-                        string kind = intent.Target.Substring(Shop.BeltMark.Length);
-                        string bought;
-                        company.TryBuyBelt(runtime.Content.Belt(kind), Game.Belts.Delivery.x,
-                                           Game.Belts.Delivery.y, 0f, Game.Belts.TableHeight, out bought);
-                        _dirty = true;
-                        break;
-                    }
-
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.WoodMark))
-                    {
-                        Shop.Deliver(runtime, intent.Target.Substring(Shop.WoodMark.Length));
-                        _dirty = true;
-                        break;
-                    }
-
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.HireMark))
-                    {
-                        string kind = intent.Target.Substring(Shop.HireMark.Length);
-                        company.Hands.Hire(runtime.Content.Crew(kind), company);
-                        _dirty = true;
-                        break;
-                    }
-
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.FireMark))
-                    {
-                        company.Hands.Fire(intent.Target.Substring(Shop.FireMark.Length), company);
-                        _dirty = true;
-                        break;
-                    }
-
-                    // A post comes over as the hand and the machine it is put at.
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.SizeMark))
-                    {
-                        string rest = intent.Target.Substring(Shop.SizeMark.Length);
-                        int cut = rest.IndexOf(':');
-                        int which;
-
-                        if (cut > 0 && int.TryParse(rest.Substring(0, cut), out which))
-                            Shop.Turn(company, runtime.Content, which, rest.Substring(cut + 1));
-
-                        _dirty = true;
-                        break;
-                    }
-
-                    if (intent.Target != null && intent.Target.StartsWith(Shop.PostMark))
-                    {
-                        string rest = intent.Target.Substring(Shop.PostMark.Length);
-                        int cut = rest.LastIndexOf(':');
-                        int machine;
-
-                        if (cut > 0 && int.TryParse(rest.Substring(cut + 1), out machine))
-                            company.Hands.Post(rest.Substring(0, cut), machine, company);
-
-                        _dirty = true;
-                        break;
-                    }
-
-                    var def = runtime.Content.Upgrade(intent.Target);
-                    if (def != null && company.TryBuyUpgrade(def, company.Crew.At(player)))
-                        WorldBuilder.Fit(runtime);
+                    string said;
+                    Shop.Carry(runtime, who, intent.Target, out said);
+                    if (!string.IsNullOrEmpty(said)) _host.Say(player, SaysOrder + said);
 
                     _dirty = true;
                     break;
@@ -902,6 +757,8 @@ namespace WoodWorkshop.Game
         /// The machine a guest named. The name is its place in the list, which is enough
         /// because a snapshot gives everybody the same list in the same order.
         /// </summary>
+        public static Core.Production.Machine MachineOf(string target) => Machine(target);
+
         static Core.Production.Machine Machine(string target)
         {
             const string mark = "machine_";
@@ -1356,15 +1213,49 @@ namespace WoodWorkshop.Game
         {
             if (string.IsNullOrEmpty(line)) return;
 
-            // The host only ever says something about our own work, so it belongs on our bench.
-            Lathe.Tell(line);
+            string said = line.Substring(1);
+
+            if (line.StartsWith(SaysOrder)) Shop.Answered(said);
+            else if (line.StartsWith(SaysVerdict)) Lathe.Tell(Lang.Unpack(said));
+            else Remark.Say(Lang.Unpack(said));
         }
+
+        /// <summary>
+        /// A line for one person in the workshop, wherever they sit. Packed, so it is read in
+        /// their language.
+        /// </summary>
+        public static void Tell(CrewMember who, string said)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || runtime.Company == null || string.IsNullOrEmpty(said)) return;
+
+            if (who == null || ReferenceEquals(who, runtime.Company.Crew.Me))
+                Remark.Say(Lang.Unpack(said));
+            else if (Instance != null && Instance._host != null)
+                Instance._host.Say(who.Seat, SaysRemark + said);
+        }
+
+        /// <summary>
+        /// Tells everybody else what somebody just did with the money of all of them.
+        /// </summary>
+        public static void Announce(CrewMember who, string said)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || runtime.Company == null || !IsHost) return;
+
+            var crew = runtime.Company.Crew.Members;
+            for (int i = 0; i < crew.Count; i++)
+                if (crew[i].Seat >= 0 && !ReferenceEquals(crew[i], who)) Tell(crew[i], said);
+        }
+
+        /// <summary>What a line from the host is about: a remark, a purchase or a dowel.</summary>
+        const string SaysRemark = "r", SaysOrder = "o", SaysVerdict = "v";
 
         /// <summary>The host tells whoever was turning how it went.</summary>
         public static void Verdict(int seat, string line)
         {
             if (Instance == null || Instance._host == null || seat <= 0) return;
-            Instance._host.Say(seat, line);
+            Instance._host.Say(seat, SaysVerdict + line);
         }
 
         public void Dropped(string why)

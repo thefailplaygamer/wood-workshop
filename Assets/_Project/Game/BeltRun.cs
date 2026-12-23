@@ -134,31 +134,26 @@ namespace WoodWorkshop.Game
             // The second click buys the run. A guest asks the host for it.
             if (NetGame.IsGuest)
             {
-                NetGame.Ask(IntentKind.Buy, Shop.RunMark + Kind + "|" + Spot(_from) + "|" + Spot(end));
+                Shop.Order(Shop.RunMark + Kind + "|" + Spot(_from) + "|" + Spot(end));
                 Stop();
                 return;
             }
 
-            string note;
-            int placed = runtime.Company.TryBuyBeltRun(def, _from.x, _from.z, end.x, end.z,
-                                                       Belts.TableHeight,
-                                                       Taps(_from), out note);
-
-            if (placed <= 0)
+            if (!Shop.Order(Shop.RunMark + Kind + "|" + Spot(_from) + "|" + Spot(end)))
             {
-                _notice = note ?? Lang.T("run.nothing");
+                _notice = Shop.Notice;
                 Drawing = false;
                 Clear();
                 return;
             }
 
-            Belts.Say(Lang.T("run.built", placed));
+            Belts.Say(Shop.Notice);
             Sounds.Play(Sounds.Clunk, _from, 0.7f);
             Stop();
         }
 
         /// <summary>A spot in centimetres, so it travels as two whole numbers.</summary>
-        static string Spot(Vector3 at) =>
+        public static string Spot(Vector3 at) =>
             Mathf.RoundToInt(at.x * 100f) + "," + Mathf.RoundToInt(at.z * 100f);
 
         /// <summary>Reads a spot back off the wire.</summary>

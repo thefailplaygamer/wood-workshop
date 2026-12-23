@@ -8,6 +8,13 @@ using Newtonsoft.Json.Linq;
 
 namespace WoodWorkshop.Core.Saves
 {
+    /// <summary>The save was written by a newer version of the game than this one.</summary>
+    public sealed class NewerSaveException : IOException
+    {
+        public NewerSaveException(int version)
+            : base("The save was written by a newer version of the game (format " + version + ")") { }
+    }
+
     /// <summary>
     /// One file per company: gzip over JSON, written through a temporary file so a crash during
     /// saving cannot leave a half written save behind. Three backups rotate along.
@@ -16,7 +23,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 24;
+        public const int CurrentSchemaVersion = 25;
 
         public static void Save(string path, SaveData data)
         {
@@ -67,6 +74,12 @@ namespace WoodWorkshop.Core.Saves
 
                     return data;
                 }
+                catch (NewerSaveException)
+                {
+                    // Not broken, only written by a newer game. Falling back to a backup here
+                    // would throw away everything since then.
+                    throw;
+                }
                 catch (Exception bad)
                 {
                     if (trouble == null) trouble = bad.Message;
@@ -103,7 +116,7 @@ namespace WoodWorkshop.Core.Saves
             }
 
             if (version > CurrentSchemaVersion)
-                throw new InvalidDataException("Spielstand ist aus einer neueren Spielversion (" + version + ")");
+                throw new NewerSaveException(version);
 
             return root.ToObject<SaveData>();
         }
@@ -471,6 +484,44 @@ namespace WoodWorkshop.Core.Saves
                         }
 
                     Rename(root, "bundle", "bundle_8x40");
+                }
+            },
+
+            // Version 25 keeps what lies on the floor, what waits in the trays and which trees
+            // are down. A workshop from before never wrote any of it, so its floor is swept and
+            // its wood stands. The guide goes another way round now: first the whole dowel by hand, then the axe.
+            // A sorter that was set to the old bundle is set to the one that took its place.
+            {
+                25, root =>
+                {
+                    root["Ground"] = new JArray();
+                    root["Trays"] = new JArray();
+                    root["Stumps"] = new JArray();
+                    root["EarnedCents"] = root["ShippedCents"] ?? 0;
+                    root["SpentCents"] = 0;
+                    root["OrdersDone"] = 0;
+
+                    int[] steps = { 0, 0, 1, 1, 4, 5, 7, 8 };
+                    int step = root.Value<int?>("GuideStep") ?? 0;
+                    root["GuideStep"] = step >= 0 && step < steps.Length ? steps[step] : 8;
+
+                    var hands = root["Hands"] as JArray;
+
+                    if (hands != null)
+                        foreach (var hand in hands)
+                        {
+                            var one = hand as JObject;
+                            if (one != null) one["Slip"] = 0.0;
+                        }
+
+                    var belts = root["Belts"] as JArray;
+                    if (belts == null) return;
+
+                    foreach (var belt in belts)
+                    {
+                        var one = belt as JObject;
+                        if (one != null && (string)one["Wanted"] == "bundle") one["Wanted"] = "bundle_8x40";
+                    }
                 }
             },
 

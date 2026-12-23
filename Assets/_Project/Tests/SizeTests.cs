@@ -106,7 +106,7 @@ namespace WoodWorkshop.Tests
             Factory factory;
             var machine = Lathe(out factory);
             machine.SizeId = "12x60";
-            machine.Input.Add(new ItemKey("blank", "beech"), 4);
+            machine.Input.Add(new ItemKey("blank", "beech"), 4 * _content.Size("12x60").Take);
 
             factory.Step(_content, 2000);
 
@@ -132,7 +132,8 @@ namespace WoodWorkshop.Tests
             long quick = Factory.Length(_content, recipe, "spruce", thin);
             long slow = Factory.Length(_content, recipe, "spruce", machine);
 
-            Assert.Greater(slow, quick * 4, "Zwanzig mal achtzig dauert kaum laenger als sechs mal dreissig");
+            // Per dowel. A run of the thin one makes several of them.
+            Assert.Greater(slow, quick / _content.Size("6x30").Give * 4, "Zwanzig mal achtzig dauert kaum laenger als sechs mal dreissig");
         }
 
         /// <summary>
@@ -153,7 +154,7 @@ namespace WoodWorkshop.Tests
             Factory other;
             var fat = Lathe(out other, "rod_mill");
             fat.SizeId = "20x80";
-            fat.Input.Add(new ItemKey("blank", "spruce"), 1);
+            fat.Input.Add(new ItemKey("blank", "spruce"), _content.Size("20x80").Take);
 
             other.Step(_content, 4000);
             int thick = fat.Output.CountOf(new ItemKey("sawdust"));
@@ -177,7 +178,7 @@ namespace WoodWorkshop.Tests
 
             // The same machine, another size, and the next blank waiting in the box.
             machine.SizeId = "10x50";
-            machine.Input.Add(new ItemKey("blank", "spruce"), 1);
+            machine.Input.Add(new ItemKey("blank", "spruce"), _content.Size("10x50").Take);
 
             factory.Step(_content, 1);
             Assert.AreEqual(MachineStop.Setup, machine.Stop, "Umruesten kostet nichts");

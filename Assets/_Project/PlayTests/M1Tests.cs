@@ -725,7 +725,8 @@ namespace WoodWorkshop.PlayTests
             Runtime.Company.Wallet.Earn(Money.FromEuro(30));
             Assert.IsTrue(Shop.Buy("sharp_axe"), "Mit Geld muss es gehen");
             Assert.IsTrue(Runtime.Company.IsUnlocked("sharp_axe"));
-            Assert.AreEqual(2000, Runtime.Company.Wallet.Balance.Cents, "Der Preis wird nicht abgezogen");
+            Assert.AreEqual(3000 - Runtime.Content.Upgrade("sharp_axe").PriceCents,
+                            Runtime.Company.Wallet.Balance.Cents, "Der Preis wird nicht abgezogen");
 
             Assert.IsFalse(Shop.Buy("quick_chuck"), "Ohne Voraussetzung darf nichts gekauft werden");
 
@@ -775,7 +776,7 @@ namespace WoodWorkshop.PlayTests
             tree.Interact(Player);
 
             float waited = 0f;
-            while (waited < 6f && grove.Growing <= growing)
+            while (waited < 6f && tree != null)
             {
                 waited += Time.deltaTime;
                 yield return null;
@@ -885,7 +886,7 @@ namespace WoodWorkshop.PlayTests
         static FellableTree OwnTree()
         {
             foreach (var tree in Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None))
-                if (tree.SectorId == "home") return tree;
+                if (tree.SectorId == "home" && !tree.Falling) return tree;
 
             return null;
         }

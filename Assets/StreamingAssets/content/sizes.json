@@ -6,7 +6,8 @@
     "Length": 30,
     "Seconds": 0.65,
     "Dust": 2,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Give": 2
   },
   {
     "Id": "6x40",
@@ -15,7 +16,8 @@
     "Length": 40,
     "Seconds": 0.75,
     "Dust": 2,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Give": 2
   },
   {
     "Id": "6x50",
@@ -24,7 +26,9 @@
     "Length": 50,
     "Seconds": 0.84,
     "Dust": 2,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 2,
+    "Give": 3
   },
   {
     "Id": "6x60",
@@ -51,7 +55,9 @@
     "Length": 30,
     "Seconds": 0.87,
     "Dust": 2,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 2,
+    "Give": 3
   },
   {
     "Id": "8x40",
@@ -69,7 +75,9 @@
     "Length": 50,
     "Seconds": 1.12,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 3,
+    "Give": 2
   },
   {
     "Id": "8x60",
@@ -78,7 +86,9 @@
     "Length": 60,
     "Seconds": 1.22,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 3,
+    "Give": 2
   },
   {
     "Id": "8x80",
@@ -87,7 +97,8 @@
     "Length": 80,
     "Seconds": 1.41,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 2
   },
   {
     "Id": "10x30",
@@ -105,7 +116,9 @@
     "Length": 40,
     "Seconds": 1.25,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 3,
+    "Give": 2
   },
   {
     "Id": "10x50",
@@ -114,7 +127,8 @@
     "Length": 50,
     "Seconds": 1.4,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 2
   },
   {
     "Id": "10x60",
@@ -123,7 +137,8 @@
     "Length": 60,
     "Seconds": 1.53,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 2
   },
   {
     "Id": "10x80",
@@ -132,7 +147,8 @@
     "Length": 80,
     "Seconds": 1.77,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 3
   },
   {
     "Id": "12x30",
@@ -141,7 +157,9 @@
     "Length": 30,
     "Seconds": 1.3,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 3,
+    "Give": 2
   },
   {
     "Id": "12x40",
@@ -150,7 +168,8 @@
     "Length": 40,
     "Seconds": 1.5,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 2
   },
   {
     "Id": "12x50",
@@ -159,7 +178,8 @@
     "Length": 50,
     "Seconds": 1.68,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 3
   },
   {
     "Id": "12x60",
@@ -168,7 +188,8 @@
     "Length": 60,
     "Seconds": 1.84,
     "Dust": 1,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 3
   },
   {
     "Id": "12x80",
@@ -177,7 +198,8 @@
     "Length": 80,
     "Seconds": 2.12,
     "Dust": 0,
-    "MinLevel": "Hand"
+    "MinLevel": "Hand",
+    "Take": 5
   },
   {
     "Id": "16x30",
@@ -186,7 +208,8 @@
     "Length": 30,
     "Seconds": 1.73,
     "Dust": 1,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 3
   },
   {
     "Id": "16x40",
@@ -195,7 +218,8 @@
     "Length": 40,
     "Seconds": 2,
     "Dust": 0,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 4
   },
   {
     "Id": "16x50",
@@ -204,7 +228,8 @@
     "Length": 50,
     "Seconds": 2.24,
     "Dust": 0,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 5
   },
   {
     "Id": "16x60",
@@ -213,7 +238,8 @@
     "Length": 60,
     "Seconds": 2.45,
     "Dust": 0,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 6
   },
   {
     "Id": "16x80",
@@ -222,7 +248,8 @@
     "Length": 80,
     "Seconds": 2.83,
     "Dust": 0,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 8
   },
   {
     "Id": "20x30",
@@ -231,7 +258,8 @@
     "Length": 30,
     "Seconds": 2.17,
     "Dust": 0,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 5
   },
   {
     "Id": "20x40",
@@ -240,7 +268,8 @@
     "Length": 40,
     "Seconds": 2.5,
     "Dust": 0,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 6
   },
   {
     "Id": "20x50",
@@ -249,7 +278,8 @@
     "Length": 50,
     "Seconds": 2.8,
     "Dust": 0,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 8
   },
   {
     "Id": "20x60",
@@ -258,7 +288,8 @@
     "Length": 60,
     "Seconds": 3.06,
     "Dust": 0,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 10
   },
   {
     "Id": "20x80",
@@ -267,6 +298,7 @@
     "Length": 80,
     "Seconds": 3.54,
     "Dust": 0,
-    "MinLevel": "SemiAuto"
+    "MinLevel": "SemiAuto",
+    "Take": 12
   }
 ]

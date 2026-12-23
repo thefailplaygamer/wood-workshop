@@ -237,10 +237,10 @@ namespace WoodWorkshop.PlayTests
         [UnityTest]
         public IEnumerator EineZusammenfuehrungBringtBeideLinienInDieKiste()
         {
-            // The crate sits at 2.3 / 0, so the junction looks at it from the south.
-            var merger = Lay("merger", 2.3f, -1.3f);
-            var left = Lay("motor_belt", 1.1f, -1.7f, 90f);
-            var right = Lay("motor_belt", 2.3f, -2.7f);
+            // The crate sits at 2.3 / 0, so the junction looks at it from the west.
+            var merger = Lay("merger", 1.0f, 0f, 90f);
+            var left = Lay("motor_belt", -0.17f, 0f, 90f);
+            var right = Lay("motor_belt", 0.6f, -1.2f);
 
             Runtime.Company.Conveyors.PutOn(Runtime.Content, left, new ItemKey("blank", "spruce"), 1);
             Runtime.Company.Conveyors.PutOn(Runtime.Content, right, new ItemKey("billet", "spruce"), 1);

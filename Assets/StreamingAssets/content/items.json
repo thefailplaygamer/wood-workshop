@@ -6,7 +6,7 @@
     "StackSize": 1,
     "Heavy": true,
     "Weight": 10,
-    "BaseValueCents": 25
+    "BaseValueCents": 6
   },
   {
     "Id": "billet",
@@ -14,7 +14,7 @@
     "Category": "Intermediate",
     "StackSize": 8,
     "Weight": 3,
-    "BaseValueCents": 10
+    "BaseValueCents": 4
   },
   {
     "Id": "blank",
@@ -22,7 +22,7 @@
     "Category": "Intermediate",
     "StackSize": 24,
     "Weight": 1,
-    "BaseValueCents": 3
+    "BaseValueCents": 2
   },
   {
     "Id": "dowel_6x30",
@@ -30,7 +30,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.021,
-    "BaseValueCents": 4,
+    "BaseValueCents": 5,
     "Family": "dowel",
     "Size": "6x30"
   },
@@ -60,7 +60,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.042,
-    "BaseValueCents": 7,
+    "BaseValueCents": 8,
     "Family": "dowel",
     "Size": "6x60"
   },
@@ -70,7 +70,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.056,
-    "BaseValueCents": 9,
+    "BaseValueCents": 8,
     "Family": "dowel",
     "Size": "6x80"
   },
@@ -120,7 +120,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.1,
-    "BaseValueCents": 14,
+    "BaseValueCents": 13,
     "Family": "dowel",
     "Size": "8x80"
   },
@@ -130,7 +130,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.059,
-    "BaseValueCents": 9,
+    "BaseValueCents": 8,
     "Family": "dowel",
     "Size": "10x30"
   },
@@ -140,7 +140,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.078,
-    "BaseValueCents": 12,
+    "BaseValueCents": 11,
     "Family": "dowel",
     "Size": "10x40"
   },
@@ -150,7 +150,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.098,
-    "BaseValueCents": 14,
+    "BaseValueCents": 13,
     "Family": "dowel",
     "Size": "10x50"
   },
@@ -160,7 +160,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.117,
-    "BaseValueCents": 17,
+    "BaseValueCents": 14,
     "Family": "dowel",
     "Size": "10x60"
   },
@@ -170,7 +170,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.156,
-    "BaseValueCents": 21,
+    "BaseValueCents": 18,
     "Family": "dowel",
     "Size": "10x80"
   },
@@ -180,7 +180,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.084,
-    "BaseValueCents": 12,
+    "BaseValueCents": 11,
     "Family": "dowel",
     "Size": "12x30"
   },
@@ -190,7 +190,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.113,
-    "BaseValueCents": 16,
+    "BaseValueCents": 14,
     "Family": "dowel",
     "Size": "12x40"
   },
@@ -200,7 +200,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.141,
-    "BaseValueCents": 19,
+    "BaseValueCents": 18,
     "Family": "dowel",
     "Size": "12x50"
   },
@@ -210,7 +210,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.169,
-    "BaseValueCents": 22,
+    "BaseValueCents": 19,
     "Family": "dowel",
     "Size": "12x60"
   },
@@ -220,7 +220,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.225,
-    "BaseValueCents": 29,
+    "BaseValueCents": 26,
     "Family": "dowel",
     "Size": "12x80"
   },
@@ -230,7 +230,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.15,
-    "BaseValueCents": 20,
+    "BaseValueCents": 18,
     "Family": "dowel",
     "Size": "16x30"
   },
@@ -240,7 +240,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.2,
-    "BaseValueCents": 26,
+    "BaseValueCents": 23,
     "Family": "dowel",
     "Size": "16x40"
   },
@@ -250,7 +250,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.25,
-    "BaseValueCents": 31,
+    "BaseValueCents": 27,
     "Family": "dowel",
     "Size": "16x50"
   },
@@ -260,7 +260,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.3,
-    "BaseValueCents": 37,
+    "BaseValueCents": 32,
     "Family": "dowel",
     "Size": "16x60"
   },
@@ -270,7 +270,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.4,
-    "BaseValueCents": 47,
+    "BaseValueCents": 41,
     "Family": "dowel",
     "Size": "16x80"
   },
@@ -280,7 +280,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.234,
-    "BaseValueCents": 30,
+    "BaseValueCents": 27,
     "Family": "dowel",
     "Size": "20x30"
   },
@@ -290,7 +290,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.313,
-    "BaseValueCents": 38,
+    "BaseValueCents": 32,
     "Family": "dowel",
     "Size": "20x40"
   },
@@ -300,7 +300,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.391,
-    "BaseValueCents": 46,
+    "BaseValueCents": 40,
     "Family": "dowel",
     "Size": "20x50"
   },
@@ -310,7 +310,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.469,
-    "BaseValueCents": 54,
+    "BaseValueCents": 49,
     "Family": "dowel",
     "Size": "20x60"
   },
@@ -320,7 +320,7 @@
     "Category": "Product",
     "StackSize": 200,
     "Weight": 0.625,
-    "BaseValueCents": 68,
+    "BaseValueCents": 59,
     "Family": "dowel",
     "Size": "20x80"
   },
@@ -330,7 +330,7 @@
     "Category": "Byproduct",
     "StackSize": 20,
     "Weight": 1.5,
-    "BaseValueCents": 4
+    "BaseValueCents": 1
   },
   {
     "Id": "firewood",
@@ -338,7 +338,7 @@
     "Category": "Product",
     "StackSize": 40,
     "Weight": 0.8,
-    "BaseValueCents": 8
+    "BaseValueCents": 2
   },
   {
     "Id": "sawdust",
@@ -346,7 +346,7 @@
     "Category": "Byproduct",
     "StackSize": 100,
     "Weight": 0.2,
-    "BaseValueCents": 2,
+    "BaseValueCents": 1,
     "HasWood": false,
     "Extracted": true
   },
@@ -356,7 +356,7 @@
     "Category": "Product",
     "StackSize": 50,
     "Weight": 0.7,
-    "BaseValueCents": 45,
+    "BaseValueCents": 24,
     "HasWood": false
   },
   {
@@ -365,7 +365,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 1.15,
-    "BaseValueCents": 225,
+    "BaseValueCents": 281,
     "Family": "bundle",
     "Size": "6x30"
   },
@@ -395,7 +395,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 2.2,
-    "BaseValueCents": 394,
+    "BaseValueCents": 450,
     "Family": "bundle",
     "Size": "6x60"
   },
@@ -405,7 +405,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 2.9,
-    "BaseValueCents": 506,
+    "BaseValueCents": 450,
     "Family": "bundle",
     "Size": "6x80"
   },
@@ -455,7 +455,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 5.1,
-    "BaseValueCents": 788,
+    "BaseValueCents": 731,
     "Family": "bundle",
     "Size": "8x80"
   },
@@ -465,7 +465,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 3.05,
-    "BaseValueCents": 506,
+    "BaseValueCents": 450,
     "Family": "bundle",
     "Size": "10x30"
   },
@@ -475,7 +475,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 4,
-    "BaseValueCents": 675,
+    "BaseValueCents": 619,
     "Family": "bundle",
     "Size": "10x40"
   },
@@ -485,7 +485,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 5,
-    "BaseValueCents": 788,
+    "BaseValueCents": 731,
     "Family": "bundle",
     "Size": "10x50"
   },
@@ -495,7 +495,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 5.95,
-    "BaseValueCents": 956,
+    "BaseValueCents": 788,
     "Family": "bundle",
     "Size": "10x60"
   },
@@ -505,7 +505,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 7.9,
-    "BaseValueCents": 1181,
+    "BaseValueCents": 1013,
     "Family": "bundle",
     "Size": "10x80"
   },
@@ -515,7 +515,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 4.3,
-    "BaseValueCents": 675,
+    "BaseValueCents": 619,
     "Family": "bundle",
     "Size": "12x30"
   },
@@ -525,7 +525,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 5.75,
-    "BaseValueCents": 900,
+    "BaseValueCents": 788,
     "Family": "bundle",
     "Size": "12x40"
   },
@@ -535,7 +535,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 7.15,
-    "BaseValueCents": 1069,
+    "BaseValueCents": 1013,
     "Family": "bundle",
     "Size": "12x50"
   },
@@ -545,7 +545,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 8.55,
-    "BaseValueCents": 1238,
+    "BaseValueCents": 1069,
     "Family": "bundle",
     "Size": "12x60"
   },
@@ -555,7 +555,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 11.35,
-    "BaseValueCents": 1631,
+    "BaseValueCents": 1463,
     "Family": "bundle",
     "Size": "12x80"
   },
@@ -565,7 +565,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 7.6,
-    "BaseValueCents": 1125,
+    "BaseValueCents": 1013,
     "Family": "bundle",
     "Size": "16x30"
   },
@@ -575,7 +575,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 10.1,
-    "BaseValueCents": 1463,
+    "BaseValueCents": 1294,
     "Family": "bundle",
     "Size": "16x40"
   },
@@ -585,7 +585,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 12.6,
-    "BaseValueCents": 1744,
+    "BaseValueCents": 1519,
     "Family": "bundle",
     "Size": "16x50"
   },
@@ -595,7 +595,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 15.1,
-    "BaseValueCents": 2081,
+    "BaseValueCents": 1800,
     "Family": "bundle",
     "Size": "16x60"
   },
@@ -605,7 +605,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 20.1,
-    "BaseValueCents": 2644,
+    "BaseValueCents": 2306,
     "Family": "bundle",
     "Size": "16x80"
   },
@@ -615,7 +615,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 11.8,
-    "BaseValueCents": 1688,
+    "BaseValueCents": 1519,
     "Family": "bundle",
     "Size": "20x30"
   },
@@ -625,7 +625,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 15.75,
-    "BaseValueCents": 2138,
+    "BaseValueCents": 1800,
     "Family": "bundle",
     "Size": "20x40"
   },
@@ -635,7 +635,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 19.65,
-    "BaseValueCents": 2588,
+    "BaseValueCents": 2250,
     "Family": "bundle",
     "Size": "20x50"
   },
@@ -645,7 +645,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 23.55,
-    "BaseValueCents": 3038,
+    "BaseValueCents": 2756,
     "Family": "bundle",
     "Size": "20x60"
   },
@@ -655,7 +655,7 @@
     "Category": "Product",
     "StackSize": 20,
     "Weight": 31.35,
-    "BaseValueCents": 3825,
+    "BaseValueCents": 3319,
     "Family": "bundle",
     "Size": "20x80"
   },
@@ -665,7 +665,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 11.5,
-    "BaseValueCents": 2385,
+    "BaseValueCents": 2975,
     "Family": "carton",
     "Size": "6x30"
   },
@@ -675,7 +675,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 15,
-    "BaseValueCents": 2979,
+    "BaseValueCents": 2975,
     "Family": "carton",
     "Size": "6x40"
   },
@@ -685,7 +685,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 18.5,
-    "BaseValueCents": 3583,
+    "BaseValueCents": 3570,
     "Family": "carton",
     "Size": "6x50"
   },
@@ -695,7 +695,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 22,
-    "BaseValueCents": 4176,
+    "BaseValueCents": 4760,
     "Family": "carton",
     "Size": "6x60"
   },
@@ -705,7 +705,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 29,
-    "BaseValueCents": 5364,
+    "BaseValueCents": 4760,
     "Family": "carton",
     "Size": "6x80"
   },
@@ -715,7 +715,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 20,
-    "BaseValueCents": 3583,
+    "BaseValueCents": 3570,
     "Family": "carton",
     "Size": "8x30"
   },
@@ -725,7 +725,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 26,
-    "BaseValueCents": 4770,
+    "BaseValueCents": 4760,
     "Family": "carton",
     "Size": "8x40"
   },
@@ -735,7 +735,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 32.5,
-    "BaseValueCents": 5968,
+    "BaseValueCents": 5950,
     "Family": "carton",
     "Size": "8x50"
   },
@@ -745,7 +745,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 38.5,
-    "BaseValueCents": 6561,
+    "BaseValueCents": 6545,
     "Family": "carton",
     "Size": "8x60"
   },
@@ -755,7 +755,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 51,
-    "BaseValueCents": 8353,
+    "BaseValueCents": 7735,
     "Family": "carton",
     "Size": "8x80"
   },
@@ -765,7 +765,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 30.5,
-    "BaseValueCents": 5364,
+    "BaseValueCents": 4760,
     "Family": "carton",
     "Size": "10x30"
   },
@@ -775,7 +775,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 40,
-    "BaseValueCents": 7155,
+    "BaseValueCents": 6545,
     "Family": "carton",
     "Size": "10x40"
   },
@@ -785,7 +785,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 50,
-    "BaseValueCents": 8353,
+    "BaseValueCents": 7735,
     "Family": "carton",
     "Size": "10x50"
   },
@@ -795,7 +795,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 59.5,
-    "BaseValueCents": 10134,
+    "BaseValueCents": 8330,
     "Family": "carton",
     "Size": "10x60"
   },
@@ -805,7 +805,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 79,
-    "BaseValueCents": 12519,
+    "BaseValueCents": 10710,
     "Family": "carton",
     "Size": "10x80"
   },
@@ -815,7 +815,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 43,
-    "BaseValueCents": 7155,
+    "BaseValueCents": 6545,
     "Family": "carton",
     "Size": "12x30"
   },
@@ -825,7 +825,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 57.5,
-    "BaseValueCents": 9540,
+    "BaseValueCents": 8330,
     "Family": "carton",
     "Size": "12x40"
   },
@@ -835,7 +835,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 71.5,
-    "BaseValueCents": 11331,
+    "BaseValueCents": 10710,
     "Family": "carton",
     "Size": "12x50"
   },
@@ -845,7 +845,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 85.5,
-    "BaseValueCents": 13123,
+    "BaseValueCents": 11305,
     "Family": "carton",
     "Size": "12x60"
   },
@@ -855,7 +855,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 113.5,
-    "BaseValueCents": 17289,
+    "BaseValueCents": 15470,
     "Family": "carton",
     "Size": "12x80"
   },
@@ -865,7 +865,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 76,
-    "BaseValueCents": 11925,
+    "BaseValueCents": 10710,
     "Family": "carton",
     "Size": "16x30"
   },
@@ -875,7 +875,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 101,
-    "BaseValueCents": 15508,
+    "BaseValueCents": 13685,
     "Family": "carton",
     "Size": "16x40"
   },
@@ -885,7 +885,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 126,
-    "BaseValueCents": 18486,
+    "BaseValueCents": 16065,
     "Family": "carton",
     "Size": "16x50"
   },
@@ -895,7 +895,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 151,
-    "BaseValueCents": 22059,
+    "BaseValueCents": 19040,
     "Family": "carton",
     "Size": "16x60"
   },
@@ -905,7 +905,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 201,
-    "BaseValueCents": 28026,
+    "BaseValueCents": 24395,
     "Family": "carton",
     "Size": "16x80"
   },
@@ -915,7 +915,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 118,
-    "BaseValueCents": 17893,
+    "BaseValueCents": 16065,
     "Family": "carton",
     "Size": "20x30"
   },
@@ -925,7 +925,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 157.5,
-    "BaseValueCents": 22663,
+    "BaseValueCents": 19040,
     "Family": "carton",
     "Size": "20x40"
   },
@@ -935,7 +935,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 196.5,
-    "BaseValueCents": 27433,
+    "BaseValueCents": 23800,
     "Family": "carton",
     "Size": "20x50"
   },
@@ -945,7 +945,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 235.5,
-    "BaseValueCents": 32203,
+    "BaseValueCents": 29155,
     "Family": "carton",
     "Size": "20x60"
   },
@@ -955,7 +955,7 @@
     "Category": "Product",
     "StackSize": 8,
     "Weight": 313.5,
-    "BaseValueCents": 40545,
+    "BaseValueCents": 35105,
     "Family": "carton",
     "Size": "20x80"
   },
@@ -966,7 +966,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 230,
-    "BaseValueCents": 49608,
+    "BaseValueCents": 62000,
     "Family": "pallet",
     "Size": "6x30"
   },
@@ -977,7 +977,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 300,
-    "BaseValueCents": 61955,
+    "BaseValueCents": 62000,
     "Family": "pallet",
     "Size": "6x40"
   },
@@ -988,7 +988,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 370,
-    "BaseValueCents": 74522,
+    "BaseValueCents": 74400,
     "Family": "pallet",
     "Size": "6x50"
   },
@@ -999,7 +999,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 440,
-    "BaseValueCents": 86869,
+    "BaseValueCents": 99200,
     "Family": "pallet",
     "Size": "6x60"
   },
@@ -1010,7 +1010,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 580,
-    "BaseValueCents": 111563,
+    "BaseValueCents": 99200,
     "Family": "pallet",
     "Size": "6x80"
   },
@@ -1021,7 +1021,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 400,
-    "BaseValueCents": 74522,
+    "BaseValueCents": 74400,
     "Family": "pallet",
     "Size": "8x30"
   },
@@ -1032,7 +1032,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 520,
-    "BaseValueCents": 99216,
+    "BaseValueCents": 99200,
     "Family": "pallet",
     "Size": "8x40"
   },
@@ -1043,7 +1043,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 650,
-    "BaseValueCents": 124130,
+    "BaseValueCents": 124000,
     "Family": "pallet",
     "Size": "8x50"
   },
@@ -1054,7 +1054,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 770,
-    "BaseValueCents": 136477,
+    "BaseValueCents": 136400,
     "Family": "pallet",
     "Size": "8x60"
   },
@@ -1065,7 +1065,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 1020,
-    "BaseValueCents": 173738,
+    "BaseValueCents": 161200,
     "Family": "pallet",
     "Size": "8x80"
   },
@@ -1076,7 +1076,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 610,
-    "BaseValueCents": 111563,
+    "BaseValueCents": 99200,
     "Family": "pallet",
     "Size": "10x30"
   },
@@ -1087,7 +1087,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 800,
-    "BaseValueCents": 148824,
+    "BaseValueCents": 136400,
     "Family": "pallet",
     "Size": "10x40"
   },
@@ -1098,7 +1098,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 1000,
-    "BaseValueCents": 173738,
+    "BaseValueCents": 161200,
     "Family": "pallet",
     "Size": "10x50"
   },
@@ -1109,7 +1109,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 1190,
-    "BaseValueCents": 210779,
+    "BaseValueCents": 173600,
     "Family": "pallet",
     "Size": "10x60"
   },
@@ -1120,7 +1120,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 1580,
-    "BaseValueCents": 260387,
+    "BaseValueCents": 223200,
     "Family": "pallet",
     "Size": "10x80"
   },
@@ -1131,7 +1131,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 860,
-    "BaseValueCents": 148824,
+    "BaseValueCents": 136400,
     "Family": "pallet",
     "Size": "12x30"
   },
@@ -1142,7 +1142,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 1150,
-    "BaseValueCents": 198432,
+    "BaseValueCents": 173600,
     "Family": "pallet",
     "Size": "12x40"
   },
@@ -1153,7 +1153,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 1430,
-    "BaseValueCents": 235693,
+    "BaseValueCents": 223200,
     "Family": "pallet",
     "Size": "12x50"
   },
@@ -1164,7 +1164,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 1710,
-    "BaseValueCents": 272954,
+    "BaseValueCents": 235600,
     "Family": "pallet",
     "Size": "12x60"
   },
@@ -1175,7 +1175,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 2270,
-    "BaseValueCents": 359603,
+    "BaseValueCents": 322400,
     "Family": "pallet",
     "Size": "12x80"
   },
@@ -1186,7 +1186,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 1520,
-    "BaseValueCents": 248040,
+    "BaseValueCents": 223200,
     "Family": "pallet",
     "Size": "16x30"
   },
@@ -1197,7 +1197,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 2020,
-    "BaseValueCents": 322562,
+    "BaseValueCents": 285200,
     "Family": "pallet",
     "Size": "16x40"
   },
@@ -1208,7 +1208,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 2520,
-    "BaseValueCents": 384517,
+    "BaseValueCents": 334800,
     "Family": "pallet",
     "Size": "16x50"
   },
@@ -1219,7 +1219,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 3020,
-    "BaseValueCents": 458819,
+    "BaseValueCents": 396800,
     "Family": "pallet",
     "Size": "16x60"
   },
@@ -1230,7 +1230,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 4020,
-    "BaseValueCents": 582949,
+    "BaseValueCents": 508400,
     "Family": "pallet",
     "Size": "16x80"
   },
@@ -1241,7 +1241,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 2360,
-    "BaseValueCents": 372170,
+    "BaseValueCents": 334800,
     "Family": "pallet",
     "Size": "20x30"
   },
@@ -1252,7 +1252,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 3150,
-    "BaseValueCents": 471386,
+    "BaseValueCents": 396800,
     "Family": "pallet",
     "Size": "20x40"
   },
@@ -1263,7 +1263,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 3930,
-    "BaseValueCents": 570602,
+    "BaseValueCents": 496000,
     "Family": "pallet",
     "Size": "20x50"
   },
@@ -1274,7 +1274,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 4710,
-    "BaseValueCents": 669818,
+    "BaseValueCents": 607600,
     "Family": "pallet",
     "Size": "20x60"
   },
@@ -1285,7 +1285,7 @@
     "StackSize": 2,
     "Heavy": true,
     "Weight": 6270,
-    "BaseValueCents": 843336,
+    "BaseValueCents": 731600,
     "Family": "pallet",
     "Size": "20x80"
   },
@@ -1294,8 +1294,8 @@
     "Name": "Axe",
     "Category": "Tool",
     "StackSize": 1,
-    "Weight": 2.4,
-    "BaseValueCents": 600,
+    "Weight": 0,
+    "BaseValueCents": 100,
     "HasWood": false,
     "Tool": "fell_speed",
     "ToolValue": 1.35,
@@ -1307,8 +1307,8 @@
     "Name": "Chisel",
     "Category": "Tool",
     "StackSize": 1,
-    "Weight": 0.6,
-    "BaseValueCents": 1000,
+    "Weight": 0,
+    "BaseValueCents": 300,
     "HasWood": false,
     "Tool": "lathe_speed",
     "ToolValue": 1.25,
@@ -1319,8 +1319,8 @@
     "Name": "Chainsaw",
     "Category": "Tool",
     "StackSize": 1,
-    "Weight": 5.8,
-    "BaseValueCents": 9500,
+    "Weight": 0,
+    "BaseValueCents": 3000,
     "HasWood": false,
     "Tool": "fell_speed",
     "ToolValue": 2.4,
@@ -1332,8 +1332,8 @@
     "Name": "Hand saw",
     "Category": "Tool",
     "StackSize": 1,
-    "Weight": 1.3,
-    "BaseValueCents": 1700,
+    "Weight": 0,
+    "BaseValueCents": 500,
     "HasWood": false,
     "Tool": "saw_speed",
     "ToolValue": 1.3,

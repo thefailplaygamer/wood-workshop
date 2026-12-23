@@ -114,7 +114,7 @@ namespace WoodWorkshop.Core.World
 
                 for (int p = 0; p < patches; p++)
                 {
-                    var stand = Patch(seed, band, b, p, patches);
+                    var stand = Patch(seed, band, b, p, patches, forest);
                     forest._stands.Add(stand);
                     forest._byId[stand.Id] = stand;
                 }
@@ -128,7 +128,8 @@ namespace WoodWorkshop.Core.World
         /// never land on top of each other, and where it sits inside that wedge comes from the
         /// seed.
         /// </summary>
-        static Stand Patch(int seed, Content.SectorDef band, int bandNumber, int number, int patches)
+        static Stand Patch(int seed, Content.SectorDef band, int bandNumber, int number, int patches,
+                           Forest laid)
         {
             string id = band.Id + "_" + number;
 
@@ -162,11 +163,14 @@ namespace WoodWorkshop.Core.World
             float x = UnityFreeMath.Cos(angle) * away;
             float z = UnityFreeMath.Sin(angle) * away;
 
-            // The lane south of the yard is where deliveries come in and where the drive runs.
-            // A patch that lands on it is pushed a quarter turn around.
-            if (z < 0f && z > -16f && x > -9f && x < 9f)
+            // Where the works will stand there is no room for a patch, and a collection point in
+            // the middle of a hall is worse than none. So it walks round the circle, a little
+            // further each time and to both sides, until the ground is free.
+            float asked = angle;
+
+            for (int turnBy = 1; turnBy <= 45 && !Free(laid, x, z, radius); turnBy++)
             {
-                angle += 90f;
+                angle = asked + (turnBy % 2 == 0 ? -1f : 1f) * ((turnBy + 1) / 2) * 8f;
                 x = UnityFreeMath.Cos(angle) * away;
                 z = UnityFreeMath.Sin(angle) * away;
             }
@@ -195,6 +199,98 @@ namespace WoodWorkshop.Core.World
             }
 
             return stand;
+        }
+
+        List<TreeSpot> _spots;
+
+        /// <summary>
+        /// Every place a tree stands, out of the seed like the patches themselves. The world
+        /// used to roll these while it was being built, and then one bought room more or less
+        /// was enough to put every tree somewhere else than at the host.
+        /// </summary>
+        public IReadOnlyList<TreeSpot> Spots
+        {
+            get
+            {
+                if (_spots != null) return _spots;
+
+                _spots = new List<TreeSpot>();
+                for (int i = 0; i < _stands.Count; i++) Plant(_stands[i]);
+
+                return _spots;
+            }
+        }
+
+        public TreeSpot Spot(string id)
+        {
+            var spots = Spots;
+
+            for (int i = 0; i < spots.Count; i++)
+                if (spots[i].Id == id) return spots[i];
+
+            return null;
+        }
+
+        /// <summary>Two trunks do not grow out of the same hole.</summary>
+        const float Between = 1.5f;
+
+        void Plant(Stand stand)
+        {
+            if (stand.Woods.Count == 0) return;
+
+            int planted = 0, from = _spots.Count;
+
+            for (int tries = 0; tries < stand.Trees * 12 && planted < stand.Trees; tries++)
+            {
+                float angle = Roll(Seed, stand.Id, 100 + tries * 3) * 360f;
+                float away = stand.Radius *
+                             (float)System.Math.Sqrt(Roll(Seed, stand.Id, 101 + tries * 3));
+
+                float x = stand.X + UnityFreeMath.Cos(angle) * away;
+                float z = stand.Z + UnityFreeMath.Sin(angle) * away;
+
+                // Nothing grows where the works will stand, and the middle of the patch stays
+                // clear for the collection point.
+                if (Plots.Covers(x, z, 1.5f)) continue;
+                if (UnityFreeMath.Length(x - stand.X, z - stand.Z) < 1.9f) continue;
+
+                bool close = false;
+                for (int i = from; i < _spots.Count && !close; i++)
+                    close = UnityFreeMath.Length(x - _spots[i].X, z - _spots[i].Z) < Between;
+
+                if (close) continue;
+
+                _spots.Add(new TreeSpot
+                {
+                    Id = stand.Id + "/" + planted,
+                    StandId = stand.Id,
+                    SectorId = stand.SectorId,
+                    WoodId = stand.Woods[planted % stand.Woods.Count],
+                    X = x,
+                    Z = z,
+                    Height = 4.5f + Roll(Seed, stand.Id, 102 + tries * 3) * 3f
+                });
+
+                planted++;
+            }
+        }
+
+        /// <summary>How far the middle of a patch keeps from the works: a landing and its machine.</summary>
+        public const float Clearance = 4.5f;
+
+        /// <summary>Whether a patch may lie here: not on the works, and not on another patch.</summary>
+        static bool Free(Forest laid, float x, float z, float radius)
+        {
+            if (Plots.Covers(x, z, Clearance)) return false;
+
+            for (int i = 0; i < laid._stands.Count; i++)
+            {
+                var other = laid._stands[i];
+                if (UnityFreeMath.Length(x - other.X, z - other.Z) < (radius + other.Radius) * 0.9f)
+                    return false;
+            }
+
+            return true;
         }
 
         /// <summary>

@@ -19,7 +19,19 @@ namespace WoodWorkshop.Core
         /// What the trade thinks of the workshop. Delivered orders push it up, missed deadlines
         /// pull it down, and the better offers only come up once it is high enough.
         /// </summary>
-        public int Reputation;
+        public int Reputation
+        {
+            get => _reputation;
+
+            // Never below nothing. A name can be lost, but it cannot be owed, and a workshop
+            // that needs four orders to get back to nought has no way back at all.
+            set => _reputation = value < 0 ? 0 : value;
+        }
+
+        int _reputation;
+
+        /// <summary>Orders handed over in full, since the firm began.</summary>
+        public int OrdersDone;
 
         /// <summary>The board by the door. Only the host writes on it.</summary>
         public readonly Economy.OrderBoard Orders = new Economy.OrderBoard();
@@ -259,7 +271,7 @@ namespace WoodWorkshop.Core
             Stand = new Inventory(12, content);
             Ramp = new Inventory(12, content);
             UnlockedWoods.Add("spruce");
-            Factory.Delivered = (key, count) => Made(key, count, false);
+            Factory.Delivered = (recipe, key, count) => Made(recipe, key, count, false);
             Fitting();
         }
 
@@ -267,17 +279,43 @@ namespace WoodWorkshop.Core
         /// Something was finished. Only what the firm sells counts: sawdust and offcuts are not
         /// what anybody measures a workshop by. By hand means a person stood there and did it,
         /// which is the half of the work the firm is trying to get rid of.
+        ///
+        /// A dowel counts once, when it is turned. Sanding it, waxing it and tying it up makes
+        /// it worth more, but it does not make it a second dowel.
         /// </summary>
-        public void Made(ItemKey key, int count, bool byHand)
+        public void Made(RecipeDef recipe, ItemKey key, int count, bool byHand)
+        {
+            if (count <= 0 || key.IsEmpty || _content == null) return;
+
+            var item = _content.Item(key.ItemId);
+            if (item == null || item.Category != ItemCategory.Product) return;
+
+            if (recipe != null)
+                for (int i = 0; i < recipe.Input.Count; i++)
+                {
+                    var part = _content.Item(recipe.Input[i].Item);
+                    if (part != null && part.Category == ItemCategory.Product) return;
+                }
+
+            Output.Made(Clock.Seconds, count, byHand);
+            if (item.Family != "dowel") return;
+
+            DowelsMade += count;
+            if (byHand) HandMade += count;
+        }
+
+        /// <summary>
+        /// Something was sold, whichever way it left. A carton is five hundred dowels to the
+        /// goals of the firm and to the market both, because that is what is in it.
+        /// </summary>
+        public void Sold(ItemKey key, int count)
         {
             if (count <= 0 || key.IsEmpty) return;
 
-            var item = _content != null ? _content.Item(key.ItemId) : null;
-            if (item == null || item.Category != ItemCategory.Product) return;
+            int inside = _content != null ? _content.DowelsIn(key.ItemId) : 0;
+            if (inside > 0) DowelsSold += (long)inside * count;
 
-            Output.Made(Clock.Seconds, count, byHand);
-            DowelsMade += count;
-            if (byHand) HandMade += count;
+            Market.Took(key.ItemId, count, _content);
         }
 
         /// <summary>How much weight the player manages, with the handcart counted in.</summary>
@@ -381,16 +419,20 @@ namespace WoodWorkshop.Core
         /// tool you work with at a station only has to be with you. The best one counts, not all
         /// of them multiplied, so carrying three axes is pointless.
         /// </summary>
-        public float ToolBonus(string effect, ContentDatabase content)
+        public float ToolBonus(string effect, ContentDatabase content, CrewMember who = null)
         {
             if (content == null || string.IsNullOrEmpty(effect)) return 1f;
 
+            // The tools of whoever does the work. A guest swings the axe in their own hand and
+            // not the one the host happens to hold.
+            var pack = (who ?? Crew.Me).Pack;
+
             float best = 1f;
-            foreach (var slot in Pack.Items.Used())
+            foreach (var slot in pack.Items.Used())
             {
                 var def = content.Item(slot.Key.ItemId);
                 if (def == null || def.Tool != effect) continue;
-                if (def.ToolInHand && Pack.SelectedKey.ItemId != def.Id) continue;
+                if (def.ToolInHand && pack.SelectedKey.ItemId != def.Id) continue;
 
                 // A blunt tool is worth as much as no tool. Everything in between is the
                 // edge, straight across.
@@ -401,8 +443,8 @@ namespace WoodWorkshop.Core
         }
 
         /// <summary>Everything that counts for this effect right now.</summary>
-        public float Power(string effect, ContentDatabase content) =>
-            Multiplier(effect, content) * ToolBonus(effect, content);
+        public float Power(string effect, ContentDatabase content, CrewMember who = null) =>
+            Multiplier(effect, content) * ToolBonus(effect, content, who);
 
         /// <summary>
         /// True when a bought tool is somewhere the company can still reach it. A tool left in
@@ -477,32 +519,32 @@ namespace WoodWorkshop.Core
 
             if (def == null)
             {
-                note = "Die Maschine gibt es nicht";
+                note = "build.nokind";
                 return null;
             }
 
             if (def.PriceCents <= 0)
             {
-                note = "Die ist nicht zu kaufen";
+                note = "build.notforsale";
                 return null;
             }
 
             if (level == Simulation.Walk.Deck && !Deckbuilt)
             {
-                note = "Dort oben ist noch kein Boden";
+                note = "build.nodeck";
                 return null;
             }
 
             float x, z;
             if (!Factory.FreeSpotNear(_content, def.Id, wishX, wishZ, yaw, level, out x, out z))
             {
-                note = "Kein Platz dafür";
+                note = "build.noroom";
                 return null;
             }
 
             if (!Wallet.TrySpend(new Money(def.PriceCents)))
             {
-                note = "Reicht nicht";
+                note = "shop.short";
                 return null;
             }
 
@@ -523,26 +565,26 @@ namespace WoodWorkshop.Core
 
             if (def == null)
             {
-                note = "Den Abschnitt gibt es nicht";
+                note = "build.nobelt";
                 return null;
             }
 
             if (def.PriceCents <= 0)
             {
-                note = "Der ist nicht zu kaufen";
+                note = "build.notforsale";
                 return null;
             }
 
             float x, z;
             if (!Conveyors.FreeSpotNear(_content, Factory, def, wishX, wishZ, yaw, height, out x, out z))
             {
-                note = "Kein Platz dafür";
+                note = "build.noroom";
                 return null;
             }
 
             if (!Wallet.TrySpend(new Money(def.PriceCents)))
             {
-                note = "Reicht nicht";
+                note = "shop.short";
                 return null;
             }
 
@@ -564,25 +606,25 @@ namespace WoodWorkshop.Core
 
             if (def == null)
             {
-                note = "Den Abschnitt gibt es nicht";
+                note = "build.nobelt";
                 return null;
             }
 
             if (def.PriceCents <= 0)
             {
-                note = "Der ist nicht zu kaufen";
+                note = "build.notforsale";
                 return null;
             }
 
             if (!Conveyors.Free(_content, Factory, def, x, z, yaw, height, null))
             {
-                note = "Kein Platz dafür";
+                note = "build.noroom";
                 return null;
             }
 
             if (!Wallet.TrySpend(new Money(def.PriceCents)))
             {
-                note = "Reicht nicht";
+                note = "shop.short";
                 return null;
             }
 
@@ -614,7 +656,7 @@ namespace WoodWorkshop.Core
 
             if (def == null || def.Length <= 0f)
             {
-                note = "Den Abschnitt gibt es nicht";
+                note = "build.nobelt";
                 return 0;
             }
 
@@ -630,7 +672,7 @@ namespace WoodWorkshop.Core
 
             if (many < 1)
             {
-                note = "Zu kurz für einen Abschnitt";
+                note = "build.tooshort";
                 return 0;
             }
 
@@ -675,13 +717,13 @@ namespace WoodWorkshop.Core
 
             if (belt == null)
             {
-                note = "Den Abschnitt gibt es nicht";
+                note = "build.nobelt";
                 return false;
             }
 
             if (belt.Load.Count > 0)
             {
-                note = "Erst abräumen";
+                note = "build.clearbelt";
                 return false;
             }
 
@@ -689,7 +731,7 @@ namespace WoodWorkshop.Core
 
             if (!Conveyors.Remove(belt))
             {
-                note = "Der liegt hier nicht";
+                note = "build.nobelt";
                 return false;
             }
 
@@ -708,24 +750,30 @@ namespace WoodWorkshop.Core
 
             if (machine == null)
             {
-                note = "Die Maschine gibt es nicht";
+                note = "build.nokind";
                 return false;
             }
 
             if (machine.Input != null && machine.Input.TotalItems > 0 ||
                 machine.Output != null && machine.Output.TotalItems > 0)
             {
-                note = "Erst die Kisten leeren";
+                note = "build.clearboxes";
                 return false;
             }
 
             var def = _content != null ? _content.Machine(machine.KindId) : null;
+            int index = Factory.IndexOf(machine);
 
             if (!Factory.Remove(machine))
             {
-                note = "Die steht hier nicht";
+                note = "build.nokind";
                 return false;
             }
+
+            // The wood of a job that was still running goes back into the box, and everybody
+            // who stood at a machine further down the list still stands at the same machine.
+            Production.Factory.Unload(_content, machine, Store);
+            Hands.Removed(index);
 
             if (def != null && def.PriceCents > 0) Wallet.Earn(new Money(def.PriceCents / 2));
             return true;
@@ -798,6 +846,55 @@ namespace WoodWorkshop.Core
             }
         }
 
+        /// <summary>Which trees are down and growing back.</summary>
+        public readonly World.Trees Trees = new World.Trees();
+
+        /// <summary>What lies about in the works and in the wood.</summary>
+        public readonly World.Ground Ground = new World.Ground();
+
+        /// <summary>
+        /// What a hand station still holds because the pack of whoever worked there was full.
+        /// One tray per station, by its name.
+        /// </summary>
+        public readonly Dictionary<string, Inventory> Trays = new Dictionary<string, Inventory>();
+
+        public Inventory Tray(string station)
+        {
+            Inventory tray;
+            if (Trays.TryGetValue(station ?? "", out tray)) return tray;
+
+            tray = new Inventory(6, _content);
+            Trays[station ?? ""] = tray;
+            return tray;
+        }
+
+        /// <summary>
+        /// Something comes down in the wood. The time it needs to grow back is the wood's own.
+        /// </summary>
+        public bool Fell(string treeId, string woodId)
+        {
+            var wood = _content != null ? _content.Wood(woodId) : null;
+            double seconds = wood != null ? wood.RegrowSeconds : 180.0;
+
+            if (!Trees.Fell(treeId, Clock.Tick, (long)(seconds * SimClock.TicksPerSecond))) return false;
+
+            TreesFelled++;
+            return true;
+        }
+
+        /// <summary>
+        /// What lies in a workshop on its very first morning: one log by the sawhorse and three
+        /// in the drive. Once, for a new firm, and never again after that.
+        /// </summary>
+        public void FirstLogs()
+        {
+            Ground.Clear();
+            Ground.Put(new ItemKey("log", "spruce"), 1, 1.4f, 0.4f, -1.8f);
+            Ground.Put(new ItemKey("log", "spruce"), 1, -2.6f, 0.4f, -8.7f);
+            Ground.Put(new ItemKey("log", "pine"), 1, -2.0f, 0.4f, -9.4f);
+            Ground.Put(new ItemKey("log", "beech"), 1, 2.4f, 0.4f, -9.0f);
+        }
+
         /// <summary>The collection points out in the wood, and the harvesters on them.</summary>
         public readonly Production.Forestry Landings = new Production.Forestry();
 
@@ -855,6 +952,7 @@ namespace WoodWorkshop.Core
         {
             WorldSeed = seed;
             _forest = null;
+            Trees.Clear();
         }
 
         // ---- the edge ----------------------------------------------------------------
@@ -907,15 +1005,18 @@ namespace WoodWorkshop.Core
         /// The tool of this kind that is in use, blunted by the work. Called by whoever does
         /// the work, because only they know how much of it was done.
         /// </summary>
-        public void Worked(string effect, ContentDatabase content, float amount, float hardness = 1f)
+        public void Worked(string effect, ContentDatabase content, float amount, float hardness = 1f,
+                           CrewMember who = null)
         {
             if (content == null || string.IsNullOrEmpty(effect)) return;
 
-            foreach (var slot in Pack.Items.Used())
+            var pack = (who ?? Crew.Me).Pack;
+
+            foreach (var slot in pack.Items.Used())
             {
                 var def = content.Item(slot.Key.ItemId);
                 if (def == null || def.Tool != effect) continue;
-                if (def.ToolInHand && Pack.SelectedKey.ItemId != def.Id) continue;
+                if (def.ToolInHand && pack.SelectedKey.ItemId != def.Id) continue;
                 if (def.BluntPerUse <= 0f) continue;
 
                 Blunt(def.Id, amount * def.BluntPerUse, hardness);

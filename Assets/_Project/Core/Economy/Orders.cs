@@ -31,6 +31,14 @@ namespace WoodWorkshop.Core.Economy
 
         public ItemKey Key => new ItemKey(Item, WoodId, Grade);
 
+        /// <summary>
+        /// Whether this piece will do. What is finer than asked for is taken as well: nobody
+        /// ever sent a waxed dowel back because the order said sanded.
+        /// </summary>
+        public bool Accepts(ItemKey key) =>
+            key.ItemId == Item && key.WoodId == WoodId &&
+            (Grade == Quality.None ? key.Quality != Quality.Scrap : key.Quality >= Grade);
+
         public double HoursLeft(SimClock clock) =>
             clock == null ? 0.0 : (Due - clock.Tick) * SimClock.SecondsPerTick / 3600.0;
 
@@ -113,26 +121,96 @@ namespace WoodWorkshop.Core.Economy
         }
 
         /// <summary>
-        /// The sizes the firm could turn today, which is what the best machine in the hall
-        /// allows. Nobody is asked for twenty millimetres while the only lathe is a hand lathe.
+        /// Everything the firm could make today in one size, with its grade: the two benches
+        /// and the hand lathe, and every machine it owns. Starts at the log and follows the
+        /// recipes until nothing new turns up, so an order for cartons waits for the carton
+        /// press and one for waxed dowels for the bath, without either of them being named.
         /// </summary>
-        static List<string> Turnable(CompanyState company, ContentDatabase content)
+        static HashSet<string> Makeable(CompanyState company, ContentDatabase content, string sizeId)
         {
-            var best = AutomationLevel.Hand;
+            var known = new HashSet<string> { Named("log", Quality.None) };
+            var recipes = new List<KeyValuePair<RecipeDef, string>>();
+
+            // By hand only the one size the recipes name.
+            foreach (var pair in content.Recipes)
+                if (pair.Value.MinLevel == AutomationLevel.Hand && Plain(content, pair.Value, sizeId))
+                    recipes.Add(new KeyValuePair<RecipeDef, string>(pair.Value, null));
 
             foreach (var machine in company.Factory.All)
             {
                 var def = content.Machine(machine.KindId);
-                if (def != null && def.Level > best) best = def.Level;
+                if (def == null || !Production.Factory.Allows(content, def, sizeId)) continue;
+
+                for (int r = 0; r < def.Recipes.Count; r++)
+                {
+                    var recipe = content.Recipe(def.Recipes[r]);
+                    if (recipe != null && recipe.MinLevel <= def.Level)
+                        recipes.Add(new KeyValuePair<RecipeDef, string>(recipe, sizeId));
+                }
             }
 
-            var found = new List<string>();
+            for (bool more = true; more;)
+            {
+                more = false;
 
-            for (int i = 0; i < content.Sizes.Count; i++)
-                if (content.Sizes[i].MinLevel <= best) found.Add(content.Sizes[i].Id);
+                foreach (var pair in recipes)
+                    if (Follow(content, pair.Key, pair.Value, known)) more = true;
+            }
+
+            return known;
+        }
+
+        /// <summary>Whether a hand recipe is about this size, or about nothing that has one.</summary>
+        static bool Plain(ContentDatabase content, RecipeDef recipe, string sizeId)
+        {
+            if (string.IsNullOrEmpty(sizeId)) return true;
+
+            for (int i = 0; i < recipe.Output.Count; i++)
+            {
+                var item = content.Item(recipe.Output[i].Item);
+                if (item != null && !string.IsNullOrEmpty(item.Size) && item.Size != sizeId) return false;
+            }
+
+            return true;
+        }
+
+        static readonly Quality[] Grades =
+            { Quality.None, Quality.Raw, Quality.Sanded, Quality.Fluted, Quality.Waxed };
+
+        /// <summary>One recipe once. True when it turned out something that was not known yet.</summary>
+        static bool Follow(ContentDatabase content, RecipeDef recipe, string sizeId, HashSet<string> known)
+        {
+            bool found = false;
+
+            for (int g = 0; g < Grades.Length; g++)
+            {
+                bool all = true, open = false;
+
+                for (int i = 0; i < recipe.Input.Count && all; i++)
+                {
+                    var amount = recipe.Input[i];
+                    if (amount.TakesAnyGrade) open = true;
+
+                    string id = Production.Factory.InSize(content, amount.Item, sizeId);
+                    all = known.Contains(Named(id, amount.TakesAnyGrade ? Grades[g] : amount.Quality));
+                }
+
+                if (all)
+                    for (int o = 0; o < recipe.Output.Count; o++)
+                    {
+                        var amount = recipe.Output[o];
+                        string id = Production.Factory.InSize(content, amount.Item, sizeId);
+                        if (known.Add(Named(id, amount.KeepsGrade ? Grades[g] : amount.Quality))) found = true;
+                    }
+
+                // Without a part that takes any grade there is only the one way through.
+                if (!open) break;
+            }
 
             return found;
         }
+
+        static string Named(string itemId, Quality grade) => itemId + "/" + (int)grade;
 
         /// <summary>
         /// Writes one offer. The wood and the grade come out of what the firm can really make,
@@ -140,12 +218,21 @@ namespace WoodWorkshop.Core.Economy
         /// </summary>
         Order Draw(CompanyState company, ContentDatabase content, long now)
         {
+            // What can be made in which size, asked once per offer and not per kind.
+            var able = new List<HashSet<string>>();
+            for (int i = 0; i < content.Sizes.Count; i++)
+                able.Add(Makeable(company, content, content.Sizes[i].Id));
+
+            var plain = Makeable(company, content, null);
+
             var kinds = new List<OrderDef>();
             foreach (var pair in content.OrderKinds)
             {
                 var def = pair.Value;
                 if (def.MinReputation > company.Reputation) continue;
                 if (content.Item(def.Item) == null) continue;
+                if (!plain.Contains(Named(def.Item, def.Quality)) &&
+                    !(def.AnySize && Sized(content, def, able).Count > 0)) continue;
 
                 kinds.Add(def);
             }
@@ -169,7 +256,7 @@ namespace WoodWorkshop.Core.Economy
 
             if (kind.AnySize)
             {
-                var sizes = Turnable(company, content);
+                var sizes = Sized(content, kind, able);
 
                 if (sizes.Count > 0)
                     itemId = Production.Factory.InSize(
@@ -198,6 +285,37 @@ namespace WoodWorkshop.Core.Economy
             };
         }
 
+        /// <summary>The sizes this kind of order can be asked for in today.</summary>
+        static List<string> Sized(ContentDatabase content, OrderDef kind, List<HashSet<string>> able)
+        {
+            var found = new List<string>();
+
+            for (int i = 0; i < content.Sizes.Count; i++)
+            {
+                string id = Production.Factory.InSize(content, kind.Item, content.Sizes[i].Id);
+                if (able[i].Contains(Named(id, kind.Quality))) found.Add(content.Sizes[i].Id);
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Moves every date on the board along. While the game was closed nobody could deliver
+        /// anything, so that time does not count against a deadline.
+        /// </summary>
+        public void Pause(long ticks)
+        {
+            if (ticks <= 0) return;
+
+            for (int i = 0; i < _orders.Count; i++)
+            {
+                _orders[i].Offered += ticks;
+                _orders[i].Due += ticks;
+            }
+
+            if (LastOffer > 0) LastOffer += ticks;
+        }
+
         /// <summary>
         /// A number out of a number. Nothing here may ask the machine for a random value: the
         /// host and the save have to end up with the same board.
@@ -224,7 +342,38 @@ namespace WoodWorkshop.Core.Economy
 
         /// <summary>Whether the box holds what this order asks for, all of it.</summary>
         public static bool Ready(Order order, CompanyState company) =>
-            order != null && company != null && company.Store.Has(order.Key, order.Count);
+            order != null && company != null && Stock(order, company) >= order.Count;
+
+        /// <summary>How much lies in the box that would do for this order.</summary>
+        public static int Stock(Order order, CompanyState company)
+        {
+            int sum = 0;
+
+            for (int i = 0; i < company.Store.SlotCount; i++)
+            {
+                var slot = company.Store.Slot(i);
+                if (!slot.IsEmpty && order.Accepts(slot.Key)) sum += slot.Count;
+            }
+
+            return sum;
+        }
+
+        /// <summary>Out of the box, the plainest first: the fine ones are worth keeping.</summary>
+        static void Fetch(Order order, CompanyState company)
+        {
+            int left = order.Count;
+
+            for (int g = (int)order.Grade; g <= (int)Quality.Waxed && left > 0; g++)
+            {
+                var key = new ItemKey(order.Item, order.WoodId, (Quality)g);
+                if (!order.Accepts(key)) continue;
+
+                int have = company.Store.CountOf(key);
+                int take = have < left ? have : left;
+
+                if (take > 0 && company.Store.Remove(key, take)) left -= take;
+            }
+        }
 
         /// <summary>
         /// Hands the order over: out of the box, money and reputation in. All of it at once,
@@ -235,13 +384,17 @@ namespace WoodWorkshop.Core.Economy
             var order = Find(id);
             if (order == null || !order.Taken || company == null) return false;
             if (order.Late(company.Clock) || !Ready(order, company)) return false;
-            if (!company.Store.Remove(order.Key, order.Count)) return false;
+
+            Fetch(order, company);
 
             company.Wallet.Earn(new Money(order.PayCents));
             company.Reputation += order.Reputation;
 
-            if (content != null && content.IsFamily(order.Item, "dowel"))
-                company.DowelsSold += order.Count;
+            company.OrdersDone++;
+
+            // An order does not press on the market. Somebody wanted exactly this, and that is
+            // why it pays more than the counter does.
+            if (content != null) company.DowelsSold += (long)content.DowelsIn(order.Item) * order.Count;
 
             _orders.Remove(order);
             return true;

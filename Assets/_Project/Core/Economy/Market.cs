@@ -83,8 +83,8 @@ namespace WoodWorkshop.Core.Economy
             var rules = Pricing.Rules(content);
             float factor = Mood(itemId, RoundOf(clock), rules);
 
-            int sold;
-            if (_sold.TryGetValue(itemId, out sold) && sold > 0)
+            int sold = Glut(itemId, content);
+            if (sold > 0)
                 factor *= (float)rules.GlutPieces / (rules.GlutPieces + sold);
 
             return factor < rules.Floor ? rules.Floor : factor;
@@ -122,19 +122,29 @@ namespace WoodWorkshop.Core.Economy
         /// Notes that this much was sold. The next price for that kind is lower, and that is
         /// the whole point of a market.
         /// </summary>
-        public void Took(string itemId, int pieces)
+        public void Took(string itemId, int pieces, ContentDatabase content = null)
         {
             if (string.IsNullOrEmpty(itemId) || pieces <= 0) return;
 
+            // A pallet is ten thousand dowels to the trade, not one piece. Before this was so,
+            // a firm that packed its goods had a market that never got tired.
+            string id = content != null ? content.LooseOf(itemId) : itemId;
+            int inside = content != null ? content.DowelsIn(itemId) : 1;
+            long many = (long)pieces * (inside > 1 ? inside : 1);
+
             int had;
-            _sold[itemId] = _sold.TryGetValue(itemId, out had) ? had + pieces : pieces;
+            if (_sold.TryGetValue(id, out had)) many += had;
+
+            _sold[id] = many > int.MaxValue ? int.MaxValue : (int)many;
         }
 
         /// <summary>How many pieces of this kind the trade has taken lately.</summary>
-        public int Glut(string itemId)
+        public int Glut(string itemId, ContentDatabase content = null)
         {
+            if (string.IsNullOrEmpty(itemId)) return 0;
+
             int sold;
-            return !string.IsNullOrEmpty(itemId) && _sold.TryGetValue(itemId, out sold) ? sold : 0;
+            return _sold.TryGetValue(content != null ? content.LooseOf(itemId) : itemId, out sold) ? sold : 0;
         }
 
         static long Hash(string text)
