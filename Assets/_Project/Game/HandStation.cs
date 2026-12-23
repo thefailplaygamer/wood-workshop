@@ -498,22 +498,7 @@ namespace WoodWorkshop.Game
             var pack = actor.Pack ?? runtime.Company.Pack;
             if (pack == null || !pack.HasSelection) return null;
 
-            var held = pack.SelectedKey;
-            foreach (var pair in runtime.Content.Recipes)
-            {
-                var recipe = pair.Value;
-                if (recipe.Station != StationId) continue;
-                if (recipe.Input.Count != 1 || recipe.Input[0].Count * (1 + spent) > pack.Slot.Count) continue;
-                if (recipe.Input[0].Item != held.ItemId) continue;
-
-                // A grade in the recipe is a demand. Sanding a dowel that is already waxed is
-                // not work, it is damage.
-                var wants = recipe.Input[0];
-                if (!wants.TakesAnyGrade && wants.Quality != held.Quality) continue;
-
-                return recipe;
-            }
-            return null;
+            return runtime.Content.AtBench(StationId, pack.SelectedKey, pack.Slot.Count, spent);
         }
 
         /// <summary>Everything this bench takes. An offcut on the sawhorse is easy to miss.</summary>

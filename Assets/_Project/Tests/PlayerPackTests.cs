@@ -36,7 +36,7 @@ namespace WoodWorkshop.Tests
         public void SmallThingsBarelyWeigh()
         {
             var pack = new PlayerPack(_content);
-            var dowel = new ItemKey("dowel_8x40", "oak", Quality.Raw);
+            var dowel = new ItemKey("dowel_8x40", "oak");
 
             Assert.AreEqual(0, pack.Add(dowel, 200, 12f), "Zweihundert Duebel sollen passen");
             Assert.Less(pack.Weight, 12f);

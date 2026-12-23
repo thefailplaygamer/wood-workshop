@@ -237,7 +237,8 @@ namespace WoodWorkshop.Core.Minigames
 
         /// <summary>
         /// Snapped wood is scrap, so is a piece that tore over much of its length. Even work
-        /// without tearing comes off smooth enough to skip the sanding step.
+        /// without tearing comes off smooth enough to skip the sanding step. Everything between
+        /// is a plain dowel, the same one a machine turns, and None also says not done yet.
         /// </summary>
         public Quality Result
         {
@@ -246,8 +247,8 @@ namespace WoodWorkshop.Core.Minigames
                 if (Broken) return Quality.Scrap;
                 if (!Done) return Quality.None;
                 if (Torn > Radius.Length / 3) return Quality.Scrap;
-                if (Torn > 0) return Quality.Raw;
-                return Spread <= CleanBand ? Quality.Sanded : Quality.Raw;
+                if (Torn > 0) return Quality.None;
+                return Spread <= CleanBand ? Quality.Sanded : Quality.None;
             }
         }
 

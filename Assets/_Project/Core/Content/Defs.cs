@@ -7,8 +7,12 @@ namespace WoodWorkshop.Core.Content
     /// <summary>How much of a job the player still has to do themselves.</summary>
     public enum AutomationLevel { Hand = 0, Tool = 1, Jig = 2, SemiAuto = 3, FullAuto = 4 }
 
-    /// <summary>None is for things that have no grade, like a log or a bag of sawdust.</summary>
-    public enum Quality { None = 0, Scrap = 1, Raw = 2, Sanded = 3, Fluted = 4, Waxed = 5 }
+    /// <summary>
+    /// None is the plain thing: a log, a bag of sawdust, and a dowel nobody has worked on since
+    /// it was turned, by hand or by machine. Two was a second word for the same dowel and is
+    /// gone since save version 27. The number stays empty, old saves are full of it.
+    /// </summary>
+    public enum Quality { None = 0, Scrap = 1, Sanded = 3, Fluted = 4, Waxed = 5 }
 
     public static class ItemTools
     {
@@ -220,7 +224,6 @@ namespace WoodWorkshop.Core.Content
                 switch (Grade)
                 {
                     case "Scrap": return Content.Quality.Scrap;
-                    case "Raw": return Content.Quality.Raw;
                     case "Sanded": return Content.Quality.Sanded;
                     case "Fluted": return Content.Quality.Fluted;
                     case "Waxed": return Content.Quality.Waxed;
@@ -305,6 +308,9 @@ namespace WoodWorkshop.Core.Content
         public bool TakesAnyGrade => Grade == "Any";
         public bool KeepsGrade => Grade == "Keep";
 
+        /// <summary>Whether a piece of this grade may go in here.</summary>
+        public bool Fits(Quality grade) => TakesAnyGrade || grade == Quality;
+
         /// <summary>The written grade as a number. Any and Keep are not grades, so both are None.</summary>
         public Quality Quality
         {
@@ -315,7 +321,6 @@ namespace WoodWorkshop.Core.Content
                 switch (Grade)
                 {
                     case "Scrap": return Quality.Scrap;
-                    case "Raw": return Quality.Raw;
                     case "Sanded": return Quality.Sanded;
                     case "Fluted": return Quality.Fluted;
                     case "Waxed": return Quality.Waxed;

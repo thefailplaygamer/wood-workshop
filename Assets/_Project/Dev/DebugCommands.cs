@@ -463,7 +463,7 @@ namespace WoodWorkshop.Dev
                 company.Cheated = true;
                 for (int i = 0; i < count; i++)
                 {
-                    company.Store.Add(new ItemKey("dowel_8x40", "spruce", Quality.Raw), 1);
+                    company.Store.Add(new ItemKey("dowel_8x40", "spruce"), 1);
                     company.DowelsMade++;
                 }
                 console.Print(count + " Duebel ins Lager");
@@ -2200,7 +2200,7 @@ namespace WoodWorkshop.Dev
                     }
 
                     // Enough for one pallet, so the whole row can be watched running once.
-                    company.Store.Add(new ItemKey("dowel_" + size, "spruce", Quality.Raw), 10000);
+                    company.Store.Add(new ItemKey("dowel_" + size, "spruce"), 10000);
                     console.Print("Zehntausend Duebel liegen im Lager, das ist genau eine Palette");
                 });
 

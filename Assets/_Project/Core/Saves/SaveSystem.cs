@@ -23,7 +23,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 26;
+        public const int CurrentSchemaVersion = 27;
 
         public static void Save(string path, SaveData data)
         {
@@ -495,6 +495,22 @@ namespace WoodWorkshop.Core.Saves
                 // The frame in the yard became a store of its own. It starts empty: every log
                 // that was in the box stays in the box, nothing is moved behind anybody's back.
                 26, root => root["Pile"] = new JArray()
+            },
+
+            // Version 27 knows one plain dowel. The hand lathe used to write a two where every
+            // machine wrote nothing, and no bench and no sander took the two. It can stand
+            // wherever a thing lies, rides or is worked on, so the whole save is searched.
+            {
+                27, root =>
+                {
+                    foreach (var token in root.Descendants())
+                    {
+                        var field = token as JProperty;
+                        if (field == null || field.Value.Type != JTokenType.Integer) continue;
+                        if (field.Name != "Quality" && field.Name != "Grade" && field.Name != "SetGrade") continue;
+                        if (field.Value.Value<int>() == 2) ((JValue)field.Value).Value = 0;
+                    }
+                }
             },
             {
                 25, root =>

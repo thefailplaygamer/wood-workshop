@@ -477,7 +477,7 @@ Steht: die zweite Liste aus dem eigenen Spielen. Minispiele antworten beim Gast 
 geht nur noch, was sich geändert hat, und E wird einmal gedrückt statt gehalten. Die Axt schwingt
 sichtbar, in den Kisten lässt sich ziehen, über jedem Fach steht der Name. Die Auftragstafel hängt
 beschriftet innen und außen, und gut dreihundert Knöpfe und Hinweise sagen jetzt, was sie tun.
-Protokoll 7.
+Protokoll 7. Von Hand gedrehte Dübel lassen sich schleifen, Spielstand Version 27.
 
 Offen: der erste Abend mit Freunden und was er zeigt, ein Spiel zu zweit über Steam, Inhalte für
 die Zeit nach der Vollautomatik, eine Geldsenke, die nicht endet, Mod-Ordner.

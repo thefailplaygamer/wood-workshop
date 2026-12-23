@@ -2,6 +2,7 @@ using NUnit.Framework;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Economy;
+using WoodWorkshop.Core.Minigames;
 using WoodWorkshop.Core.Production;
 
 namespace WoodWorkshop.Tests
@@ -81,6 +82,109 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(8, sander.Input.CountOf(Dowel(Quality.Waxed)), "Der Gewachste wurde angefasst");
             Assert.AreEqual(0, sander.Output.CountOf(Dowel(Quality.Sanded)));
             Assert.AreEqual(MachineStop.Wrong, sander.Stop, "Die Maschine sagt nicht, dass etwas Falsches in ihr liegt");
+        }
+
+        /// <summary>
+        /// A dowel off the hand lathe that tore in one place: not scrap, not smooth, just plain.
+        /// Turned here for real, so the test cannot assume a grade the bench never gives.
+        /// </summary>
+        static ItemKey Turned()
+        {
+            var job = new LatheJob();
+            job.SetDepth(job.Start - job.MaxBite * 2f);
+            job.Cut(0.5f, 0.001f);
+
+            float depth = job.Start;
+            for (int pass = 0; pass < 500 && !job.Done && !job.Broken; pass++)
+            {
+                depth -= 0.05f;
+                job.SetDepth(depth);
+
+                for (int i = 0; i <= 40; i++)
+                    job.Cut(-job.Overrun + (1f + 2f * job.Overrun) * i / 40f, 0.06f);
+            }
+
+            Assert.IsTrue(job.Done, "Der Duebel wird nicht fertig");
+            Assert.Greater(job.Torn, 0, "Der Duebel ist zu sauber fuer diesen Test");
+            Assert.AreNotEqual(Quality.Scrap, job.Result, "Der Duebel ist Ausschuss");
+            Assert.AreNotEqual(Quality.Sanded, job.Result, "Der Duebel ist schon glatt");
+
+            return Dowel(job.Result);
+        }
+
+        [Test]
+        public void DieWerkbankSchleiftDenHandgedrehtenDuebel()
+        {
+            var recipe = _content.AtBench("bench", Turned(), 1);
+
+            Assert.IsNotNull(recipe, "Die Werkbank lehnt den handgedrehten Duebel ab");
+            Assert.AreEqual("sand_by_hand", recipe.Id);
+        }
+
+        [TestCase("belt_sander")]
+        [TestCase("thru_sander")]
+        public void BeideSchleiferSchleifenDenHandgedrehtenDuebel(string kind)
+        {
+            var sander = Put(kind, 0f);
+            Assert.Greater(Factory.RoomIn(_content, sander, Turned()), 0, "Er kommt gar nicht hinein");
+
+            sander.Input.Add(Turned(), 4);
+            _factory.Step(_content, 220);
+
+            Assert.AreEqual(4, sander.Output.CountOf(Dowel(Quality.Sanded)), "Geschliffen wird nicht");
+            Assert.AreEqual(0, sander.Input.TotalItems, "Es bleibt etwas liegen");
+        }
+
+        [TestCase(Quality.Scrap)]
+        [TestCase(Quality.Sanded)]
+        [TestCase(Quality.Fluted)]
+        [TestCase(Quality.Waxed)]
+        public void AndereGuetenSchleiftNiemand(Quality grade)
+        {
+            Assert.IsNull(_content.AtBench("bench", Dowel(grade), 1), "Die Werkbank nimmt " + grade);
+
+            foreach (var kind in new[] { "belt_sander", "thru_sander" })
+            {
+                var sander = Put(kind, kind == "belt_sander" ? 0f : 4f);
+                Assert.AreEqual(0, Factory.Wants(_content, sander, Dowel(grade)), kind + " nimmt " + grade);
+            }
+        }
+
+        /// <summary>
+        /// By hand or by machine, a plain dowel is a plain dowel. Two hands of them have to fill
+        /// one bundle and lie in one slot.
+        /// </summary>
+        [Test]
+        public void HandgedrehtUndMaschinellIstDasselbe()
+        {
+            var made = _content.Recipe("lathe_dowel").Output[0];
+            var machine = Dowel(made.Quality);
+
+            Assert.AreEqual(machine, Turned());
+
+            var store = new Inventory(4, _content);
+            store.Add(machine, 1);
+            store.Add(Turned(), 1);
+            Assert.AreEqual(2, store.Slot(0).Count, "Sie liegen in zwei Faechern");
+
+            var bundler = Put("bundler", 0f);
+            bundler.Input.Add(machine, 25);
+            bundler.Input.Add(Turned(), 25);
+            _factory.Step(_content, 320);
+
+            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle_8x40", "spruce")),
+                            "Aus gemischten Duebeln wird kein Buendel");
+        }
+
+        [Test]
+        public void EinAuftragNimmtDenHandgedrehtenDuebel()
+        {
+            var plain = new Order { Item = "dowel_8x40", WoodId = "spruce" };
+            var sanded = new Order { Item = "dowel_8x40", WoodId = "spruce", Grade = Quality.Sanded };
+
+            Assert.IsTrue(plain.Accepts(Turned()));
+            Assert.IsFalse(plain.Accepts(Dowel(Quality.Scrap)));
+            Assert.IsFalse(sanded.Accepts(Turned()));
         }
 
         /// <summary>

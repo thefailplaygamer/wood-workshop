@@ -225,6 +225,54 @@ namespace WoodWorkshop.PlayTests
         }
 
         /// <summary>
+        /// The dowel off the hand lathe goes on to the next bench. One bad cut first, so that it
+        /// comes out plain and not smooth.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheBenchSandsWhatTheLatheTurned()
+        {
+            var lathe = Object.FindFirstObjectByType<Lathe>();
+
+            Runtime.Company.PickUp(new ItemKey("blank", "spruce"), 1);
+            Runtime.Company.Pack.SelectFilled();
+            lathe.Begin(Player);
+
+            var job = lathe.Job;
+            job.SetDepth(job.Start - job.MaxBite * 2f);
+            job.Cut(0.5f, 0.001f);
+
+            float depth = job.Start;
+            for (int pass = 0; pass < 500 && !job.Done && !job.Broken; pass++)
+            {
+                depth -= 0.05f;
+                job.SetDepth(depth);
+                for (int i = 0; i <= 40; i++) job.Cut(-job.Overrun + (1f + 2f * job.Overrun) * i / 40f, 0.06f);
+            }
+
+            Assert.IsTrue(job.Done);
+            Assert.Greater(job.Torn, 0, "Der Duebel ist zu sauber fuer diesen Test");
+            yield return null;
+
+            var sanded = new ItemKey("dowel_8x40", "spruce", Quality.Sanded);
+            var pack = Runtime.Company.Pack;
+            Assert.AreEqual(1, InPack("dowel_8x40"));
+            Assert.AreEqual(0, pack.Items.CountOf(sanded), "Er kommt schon glatt von der Bank");
+
+            for (int i = 0; i < PlayerPack.SlotCount; i++)
+                if (pack.Items.Slot(i).Key.ItemId == "dowel_8x40") pack.Selected = i;
+
+            var station = Station("bench");
+            Assert.IsTrue(station.CanInteract(Player), "Die Werkbank lehnt den Duebel ab");
+
+            station.BeginHold(Player);
+            for (int i = 0; i < 4000 && station.CanInteract(Player); i++) station.Hold(Player, 0.05f);
+            station.EndHold(Player);
+            yield return null;
+
+            Assert.AreEqual(1, pack.Items.CountOf(sanded), "Er wird nicht geschliffen");
+        }
+
+        /// <summary>
         /// A full pack must not make work vanish. What does not fit waits in the tray until it
         /// is fetched.
         /// </summary>
@@ -303,7 +351,7 @@ namespace WoodWorkshop.PlayTests
         [Test]
         public void QualityChangesWhatADowelIsWorth()
         {
-            var plain = new ItemKey("dowel_8x40", "spruce", Quality.Raw);
+            var plain = new ItemKey("dowel_8x40", "spruce");
             var clean = new ItemKey("dowel_8x40", "spruce", Quality.Sanded);
             var junk = new ItemKey("dowel_8x40", "spruce", Quality.Scrap);
 
@@ -319,12 +367,12 @@ namespace WoodWorkshop.PlayTests
         public IEnumerator TheStandSellsOnlyWhatWasLaidOut()
         {
             var stand = Object.FindFirstObjectByType<SalesStand>();
-            Runtime.Company.Store.Add(new ItemKey("dowel_8x40", "oak", Quality.Raw), 50);
+            Runtime.Company.Store.Add(new ItemKey("dowel_8x40", "oak"), 50);
 
             Assert.AreEqual(0, SalesStand.Value(Runtime).Cents, "Das Lager steht zum Verkauf");
             Assert.AreEqual(Money.Zero.Cents, SalesStand.Sell().Cents, "Ein leerer Stand verkauft trotzdem");
 
-            Runtime.Company.PickUp(new ItemKey("dowel_8x40", "oak", Quality.Raw), 20);
+            Runtime.Company.PickUp(new ItemKey("dowel_8x40", "oak"), 20);
             Runtime.Company.Pack.SelectFilled();
 
             stand.Interact(Player);

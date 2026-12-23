@@ -683,7 +683,7 @@ namespace WoodWorkshop.Core.Production
                 {
                     var amount = recipe.Input[i];
                     if (InSize(content, amount.Item, machine.SizeId) != key.ItemId) continue;
-                    if (!amount.TakesAnyGrade && amount.Quality != key.Quality) continue;
+                    if (!amount.Fits(key.Quality)) continue;
 
                     return Takes(content, recipe, amount, machine.SizeId);
                 }

@@ -175,7 +175,7 @@ namespace WoodWorkshop.Core.Economy
         }
 
         static readonly Quality[] Grades =
-            { Quality.None, Quality.Raw, Quality.Sanded, Quality.Fluted, Quality.Waxed };
+            { Quality.None, Quality.Sanded, Quality.Fluted, Quality.Waxed };
 
         /// <summary>One recipe once. True when it turned out something that was not known yet.</summary>
         static bool Follow(ContentDatabase content, RecipeDef recipe, string sizeId, HashSet<string> known)

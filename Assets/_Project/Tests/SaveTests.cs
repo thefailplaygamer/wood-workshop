@@ -198,6 +198,58 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(0, data.Pile.Count, "Auf dem Stapel liegt etwas, das niemand hingelegt hat");
         }
 
+        /// <summary>
+        /// The hand lathe wrote a two for its plain dowel, the machines a nought. After loading
+        /// there is only the nought, wherever the dowel lay, and the finer grades are untouched.
+        /// </summary>
+        [Test]
+        public void DerAlteHandgedrehteDuebelWirdEinSchlichter()
+        {
+            const string Stack = "{\"Item\":\"dowel_8x40\",\"Wood\":\"spruce\",\"Quality\":2,\"Count\":4}";
+
+            WriteRaw(_path,
+                "{\"SchemaVersion\":26,\"CompanyName\":\"Zwei\",\"MoneyCents\":100," +
+                "\"Store\":[" + Stack + "," +
+                "{\"Item\":\"dowel_8x40\",\"Wood\":\"spruce\",\"Quality\":0,\"Count\":2}," +
+                "{\"Item\":\"dowel_8x40\",\"Wood\":\"spruce\",\"Quality\":1,\"Count\":2}," +
+                "{\"Item\":\"dowel_8x40\",\"Wood\":\"spruce\",\"Quality\":5,\"Count\":2}]," +
+                "\"Stand\":[" + Stack + "],\"Ramp\":[" + Stack + "]," +
+                "\"Crew\":[{\"Id\":\"a\",\"Backpack\":[" + Stack + "]}]," +
+                "\"Machines\":[{\"Id\":2,\"Kind\":\"belt_sander\",\"Grade\":2,\"SetGrade\":2,\"Input\":[" + Stack + "]}]," +
+                "\"Belts\":[{\"Id\":2,\"Load\":[{\"Item\":\"dowel_8x40\",\"Quality\":2}]}]," +
+                "\"Hands\":[{\"Id\":\"h\",\"Grade\":2}],\"Orders\":[{\"Id\":\"o\",\"Grade\":2,\"Count\":2}]," +
+                "\"Ground\":[{\"Item\":\"dowel_8x40\",\"Quality\":2}]," +
+                "\"Trays\":[{\"Items\":[" + Stack + "]}]}");
+
+            var data = SaveSystem.Load(_path);
+
+            Assert.AreEqual(SaveSystem.CurrentSchemaVersion, data.SchemaVersion);
+            Assert.AreEqual(0, data.Store[0].Quality, "Die Kiste");
+            Assert.AreEqual(1, data.Store[2].Quality, "Der Ausschuss ist keiner mehr");
+            Assert.AreEqual(5, data.Store[3].Quality, "Der Gewachste ist keiner mehr");
+            Assert.AreEqual(0, data.Stand[0].Quality, "Der Stand");
+            Assert.AreEqual(0, data.Ramp[0].Quality, "Die Rampe");
+            Assert.AreEqual(0, data.Crew[0].Backpack[0].Quality, "Der Rucksack");
+            Assert.AreEqual(0, data.Machines[0].Grade, "Der Durchgang");
+            Assert.AreEqual(0, data.Machines[0].SetGrade, "Die Einstellung");
+            Assert.AreEqual(0, data.Machines[0].Input[0].Quality, "Die Maschine");
+            Assert.AreEqual(0, data.Belts[0].Load[0].Quality, "Das Band");
+            Assert.AreEqual(0, data.Hands[0].Grade, "Der Lehrling");
+            Assert.AreEqual(0, data.Orders[0].Grade, "Der Auftrag");
+            Assert.AreEqual(0, data.Ground[0].Quality, "Der Boden");
+            Assert.AreEqual(0, data.Trays[0].Items[0].Quality, "Die Ablage");
+
+            // Only the grade changes. A count that happens to be two stays what it is.
+            Assert.AreEqual(2, data.Store[1].Count);
+
+            var content = ContentLoader.LoadDirectory(System.IO.Path.Combine(
+                TestPaths.ProjectRoot, "Assets", "StreamingAssets", "content")).Database;
+            var company = SaveMapper.FromSave(data, content);
+
+            Assert.AreEqual(6, company.Store.CountOf(new ItemKey("dowel_8x40", "spruce")),
+                            "Alte und neue Duebel stapeln sich nicht");
+        }
+
         [Test]
         public void DerHolzstapelNimmtNurStaemmeUndUeberstehtDasSpeichern()
         {

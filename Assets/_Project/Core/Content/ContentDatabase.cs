@@ -286,6 +286,26 @@ namespace WoodWorkshop.Core.Content
             return null;
         }
 
+        /// <summary>
+        /// What a bench makes out of the thing in the hand, or nothing. A grade in the recipe is
+        /// a demand: sanding a dowel that is already waxed is not work, it is damage. Spent says
+        /// how many portions of the pile are used up already.
+        /// </summary>
+        public RecipeDef AtBench(string station, ItemKey held, int count, int spent = 0)
+        {
+            foreach (var pair in _recipes)
+            {
+                var recipe = pair.Value;
+                if (recipe.Station != station || recipe.Input.Count != 1) continue;
+
+                var wants = recipe.Input[0];
+                if (wants.Item != held.ItemId || wants.Count * (1 + spent) > count) continue;
+                if (wants.Fits(held.Quality)) return recipe;
+            }
+
+            return null;
+        }
+
         public int StackSizeOf(string itemId)
         {
             var def = Item(itemId);

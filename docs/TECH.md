@@ -295,7 +295,8 @@ Rucksack und schob den einen Rucksack, den ein alter Spielstand hatte, zum Host.
 nahm die Maschinen dazu, ein älterer Stand bekommt eine leere Halle. Version 25 nahm den Boden,
 die Ablagen und die Baumstümpfe auf, die vorher nur in der Welt lagen und beim Laden weg waren.
 Version 26 gab dem Holzstapel im Hof ein eigenes Lager. Stämme, die ein alter Stand in der Kiste
-hat, bleiben dort liegen. Für jeden Schritt gibt es einen Test, der einen alten Spielstand lädt
+hat, bleiben dort liegen. Version 27 macht aus dem alten handgedrehten Dübel mit der Güte 2 einen
+schlichten, überall im Spielstand. Für jeden Schritt gibt es einen Test, der einen alten Spielstand lädt
 und nachsieht.
 
 Im Spielstand steht auch die Belegschaft: eine Liste von Spielerschlüsseln (Steam-ID oder bei
@@ -674,6 +675,11 @@ Ein Teil eines Rezepts kann eine Güte tragen, ausgeschrieben: "Sanded", "Fluted
 "Scrap". Weggelassen heißt es das schlichte Ding, und das ist ein Rundling oder ein Rohling
 immer. Am Eingang ist die Güte eine Forderung: der Schleifer nimmt den rohen Dübel und lässt den
 gewachsten liegen, denn einen gewachsten Dübel zu schleifen ist Beschädigung.
+
+Der schlichte Dübel heißt im Code `Quality.None`, egal ob er von der Drechselbank oder aus einer
+Maschine kommt. Bis Version 26 gab es dafür zwei Werte. Sie hießen im Spiel gleich, stapelten sich
+aber nicht, und kein Schleifer nahm den von Hand gedrehten. Ob ein Stück in ein Rezept passt, sagt
+`ItemAmount.Fits`, und was eine Werkbank daraus macht, `ContentDatabase.AtBench`.
 
 Zwei Wörter bedeuten etwas anderes. "Any" am Eingang nimmt, welche Güte dort liegt, und die
 Maschine merkt sie sich für den Durchgang. "Keep" am Ausgang gibt genau diese Güte zurück. So

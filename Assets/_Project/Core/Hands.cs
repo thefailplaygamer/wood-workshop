@@ -499,8 +499,8 @@ namespace WoodWorkshop.Core
                 if (slot.IsEmpty || slot.Key.ItemId != itemId) continue;
 
                 // Scrap goes into the bundle only when somebody puts it there on purpose.
-                if (amount.TakesAnyGrade ? slot.Key.Quality == Quality.Scrap
-                                         : slot.Key.Quality != amount.Quality) continue;
+                if (!amount.Fits(slot.Key.Quality)) continue;
+                if (amount.TakesAnyGrade && slot.Key.Quality == Quality.Scrap) continue;
 
                 int inside = machine.Input.CountOf(slot.Key);
                 if (inside >= need) return null;
