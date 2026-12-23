@@ -79,6 +79,22 @@ Sekunden. Darum baut man später getrennte Linien pro Sorte statt einer Maschine
 Der Preis rechnet sich multiplikativ aus Basispreis, Holzfaktor, Qualitätsfaktor,
 Verpackungsbonus, Marktlage und Ruf.
 
+Die dreißig Größen stehen als eigene Waren im Inhalt, sechs Durchmesser mal fünf Längen. Dicker
+und länger heißt mehr Holz, mehr Zeit und mehr Geld: ein 6x30 braucht knapp zwei Drittel der
+Zeit eines 8x40 und bringt vier Cent, ein 20x80 dauert dreieinhalb mal so lang und bringt
+achtundsechzig. Die beiden dicksten Durchmesser verlangen eine Bank mit Antrieb, von Hand geht
+bis 12 mm. Dünne Größen lassen mehr Sägemehl übrig als dicke, weil mehr Holz danebenfällt.
+
+Am Gerät steht, worauf es eingestellt ist, und ein Druck schaltet auf die nächste Größe, die
+diese Maschine überhaupt drehen kann. Wer mitten im Lauf umrüstet, verliert die Rüstzeit, und
+der Markt rechnet jede Größe für sich: dreißig Sorten fallen langsamer im Preis als eine.
+
+Die Verpackung hat ihre eigene Leiter. Fünfzig Dübel sind ein Bündel, zehn Bündel ein Karton,
+zwanzig Kartons eine Palette, also zehntausend Dübel in einem Stück. Von Hand bündelt man an
+der Werkbank, die Zählwaage nimmt einem das Zählen ab, die Bündelmaschine braucht niemanden
+mehr, und Kartonpresse und Palettierer stehen am teuersten Ende der Halle. Eine Palette trägt
+niemand mit den Händen, dafür sind die Bänder da.
+
 ## Welt und Raum
 
 Draußen liegen Hof, Verkaufsstand, Holzlagerplatz, Versandrampe und der Waldweg.
@@ -286,6 +302,11 @@ verschwindet nie und es fällt auch nicht auf den Boden.
 
 Danach kommen Schubkarre, Handwagen, Quad mit Anhänger, Seilwinde und Förderband aus dem Wald.
 Sie erhöhen das Traggewicht, statt das Tempo zurückzugeben.
+
+Wer nicht allein steht, trägt das Doppelte. Sobald jemand aus der Mannschaft oder ein Geselle
+in Reichweite steht, zählt das Traggewicht zweifach, und damit geht der zweite Stamm, der allein
+nicht geht. Das ist die Stufe zwischen bloßen Händen und dem Handwagen und der einfachste Grund,
+nebeneinander statt nacheinander zu arbeiten.
 
 Schneidwerkzeug wird stumpf. Am Schleifstein hältst du den Winkel, später übernimmt eine
 Schärfstation, am Ende läuft es automatisch. Stumpfes Werkzeug arbeitet langsamer und liefert
@@ -541,6 +562,12 @@ Raum, eine Aufgabenliste und ein Ausgabenprotokoll fürs Firmenkonto.
 Echte Coop-Vorteile statt reiner Parallelarbeit: Stämme zu zweit tragen, hängende Bäume lösen,
 die Gatersäge braucht zwei Bediener, und eine Menschenkette ersetzt in Akt II das Förderband,
 das man noch nicht bezahlen kann.
+
+Das Markiersystem ist eine Taste. Wo du stehst, steht danach ein Pfosten mit farbigem Kopf und
+deinem Namen daran, und er sagt eines von vier Dingen: hier, das hier holen, kaputt, meine Ecke.
+Nochmal drücken sagt das nächste, einmal mehr nimmt ihn weg. Jeder hat vier davon, nach ein paar
+Minuten gehen sie von selbst, und wer die Werkstatt verlässt, nimmt seine mit. Gespeichert wird
+nichts davon: was den Abend überlebt, gehört auf die Tafel und nicht in den Raum.
 
 In den Lobby-Optionen stellt der Host Schwierigkeit, Unfälle, Baurechte für Gäste und den
 Verkaufsschutz ein, damit niemand aus Spaß die Blockbandsäge verkauft.

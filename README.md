@@ -25,6 +25,10 @@ Simulationskern, Spielstand mit Migration, Debug-Konsole und Tests, die ohne Uni
 Im Katalog steht als früher Kauf eine zweite Drechselbank. Sie ist keine Zahl, sondern eine
 Maschine: nach dem Kauf steht sie an der Westwand und zwei Leute drechseln nebeneinander.
 
+Ein Dübel hat eine Größe, sechs Durchmesser mal fünf Längen, und jede Maschine wird darauf
+umgerüstet. Verpackt wird bis zur Palette: fünfzig Dübel sind ein Bündel, zehn Bündel ein
+Karton, zwanzig Kartons eine Palette.
+
 ## Sprache
 
 Das Spiel ist auf Englisch, Deutsch liegt daneben. Umgeschaltet wird in den Einstellungen oder
@@ -43,6 +47,7 @@ Maus        umsehen
 E           benutzen, halten für Arbeit an einer Station
 Maustasten  arbeiten, an jeder Station anders
 Mausrad     an der Drechselbank die Spantiefe
+M           Zeichen setzen, nochmal für das nächste
 F           Maschine oder Bandabschnitt tragen
 R           beim Tragen drehen
 Mausrad     einen Bandabschnitt höher und tiefer legen
@@ -72,7 +77,8 @@ save loeschen <name>    in den Papierkorb
 ```
 
 Du hast neun Fächer und ein Traggewicht. Was eine Station fertigt, landet bei dir, und was nicht
-mehr passt, bleibt in ihrer Ablage liegen. Je schwerer du trägst, desto langsamer gehst du.
+mehr passt, bleibt in ihrer Ablage liegen. Je schwerer du trägst, desto langsamer gehst du. Wer
+jemanden neben sich hat, trägt das Doppelte.
 
 Gearbeitet wird nicht durch Warten. Am Baum triffst du mit der Maustaste das grüne Band, am
 Sägebock ziehst du links und rechts abwechselnd, an der Werkbank triffst du eine Marke, die
@@ -110,7 +116,12 @@ eigene.
 
 Alles geht zu mehreren: fällen, sägen, drechseln, einlagern, auslegen, verkaufen und kaufen.
 Fenster öffnen immer auf dem eigenen Bildschirm, und was darin bewegt wird, entscheidet der
-Host.
+Host. Wer hereinkommt, bekommt die ganze Werkstatt an der Tür, bis hin zu den Zeichen, die
+gerade im Raum stehen.
+
+Mit `M` stellst du einen Pfosten dorthin, wo du stehst, mit farbigem Kopf und deinem Namen
+daran: hier, das hier holen, kaputt, meine Ecke. Nochmal drücken sagt das nächste, einmal mehr
+nimmt ihn weg, und nach ein paar Minuten geht er von selbst.
 
 An der Drechselbank zieht die waagerechte Mausbewegung den Meißel. Ruhig und gleichmäßig gibt
 einen sauberen Dübel, grob gibt einen rauen, zu grob bricht der Rohling.
@@ -128,7 +139,8 @@ dotnet test tools/core-tests
 
 ## Technik
 
-Unity 6.3 LTS mit URP, Netcode for GameObjects, Steam über Facepunch.Steamworks. Die Spiellogik
+Unity 6.3 LTS mit URP, ein eigenes Netz über Adresse und Port oder über eine Steam-Lobby, Steam
+über Facepunch.Steamworks. Die Spiellogik
 liegt in reinem C# ohne Unity-Abhängigkeit, damit sie testbar bleibt und eine komplette Kampagne
 in Sekunden durchgerechnet werden kann. Der Host rechnet die Fabrik, Spielstände bleiben lokal
 bei ihm. Steam ist optional, das Spiel läuft auch ohne.

@@ -61,8 +61,21 @@ Dazu steht das Hauptmenü: Titel mit Blick in die Werkstatt, Einstellungen für 
 Maus, Hosten und Beitreten ohne Konsole, mehrere Spielstände mit Datum und Papierkorb, ein neues
 Spiel mit eigenem Namen, und dieselben Seiten als Pause auf Escape.
 
-Offen: Steam wirklich einmal laufen lassen, zu zweit tragen, Markiersystem, Spielstand über den
-Host beim Beitritt.
+Steht: zu zweit tragen. Wer jemanden aus der Mannschaft oder einen Gesellen in Reichweite hat,
+trägt das Doppelte, und damit geht der zweite Stamm, der allein nicht geht. Der Host zählt
+einmal je Takt, wer neben wem steht, der Kern verdoppelt an einer einzigen Stelle, und der
+Rucksack merkt nur, dass mehr hineinpasst.
+
+Steht: das Markiersystem. Eine Taste stellt einen Pfosten dorthin, wo du stehst, mit farbigem
+Kopf und deinem Namen daran. Vier Arten, nochmal drücken sagt die nächste, einmal mehr nimmt ihn
+weg. Vier je Person, nach ein paar Minuten sind sie von selbst wieder fort, und wer geht, nimmt
+seine mit.
+
+Steht: der Spielstand beim Beitritt. Die Willkommensnachricht trägt die ganze Werkstatt, Geld,
+Lager, Maschinen mit ihrer Einstellung, Bänder, Aufträge, Mannschaft und die Zeichen im Raum. Ein
+Testlauf stellt einen Gast mitten in eine laufende Schicht und vergleicht, was er sieht.
+
+Offen: Steam wirklich einmal laufen lassen, dafür braucht es einen zweiten Rechner.
 
 Getestet wird mit AppID 480, der Spacewar-Test-App von Valve. Eine eigene Steam-AppID und die
 hundert Dollar dafür kommen erst in M8.
@@ -429,6 +442,17 @@ Sägewerk kosten jetzt neun-, zweiundzwanzig- und dreißigtausend statt vier-, a
 neuntausend, und die Bündelmaschine neunhundert statt zweihundertvierzig, weil sie den Ertrag
 eines großen Werks allein verdreifacht. Akt IV dauert damit rund vierundzwanzig Stunden statt
 vier.
+
+Steht: der Dübel hat eine Größe. Sechs Durchmesser mal fünf Längen stehen als eigene Waren im
+Inhalt, mit Zeitfaktor, Preis und Sägemehl je Größe, und die beiden dicksten verlangen eine Bank
+mit Antrieb. Am Gerät schaltet ein Druck auf die nächste Größe, die diese Maschine drehen kann,
+und mitten im Lauf kostet das Rüstzeit. Der Markt rechnet jede Größe für sich, also fallen
+dreißig Sorten langsamer im Preis als eine.
+
+Steht: die Verpackung bis zur Palette. Fünfzig Dübel sind ein Bündel, zehn Bündel ein Karton,
+zwanzig Kartons eine Palette, also zehntausend Dübel in einem Stück. Von Hand an der Werkbank,
+dann Zählwaage, Bündelmaschine, Kartonpresse und Palettierer, und eine Palette trägt niemand mit
+den Händen. Der Handel zählt Stücke, darum hält jede Stufe den Preis weiter oben.
 
 Offen: Inhalte für die Zeit nach der Vollautomatik, eine Geldsenke, die nicht endet, Playtests
 mit Freunden, Mod-Ordner.

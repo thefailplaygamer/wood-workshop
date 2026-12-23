@@ -141,6 +141,11 @@ Die Netzschicht kennt kein `UnityEngine` und läuft deshalb in `dotnet test` mit
 spielen dort über einen Loopback-Draht eine ganze Sitzung durch, inklusive Abweisen wegen
 falscher Inhaltsdateien.
 
+Wer hereinkommt, bekommt die ganze Werkstatt an der Tür: die Willkommensnachricht trägt den
+vollen Zustand, Geld, Lager, Maschinen mit ihrer Einstellung, Bänder, Aufträge, Mannschaft und
+die Zeichen im Raum. Das ist der Spielstand, den ein Gast nie als Datei bekommt. Die
+Protokollnummer steht auf 4, und zwei verschiedene Nummern reden nicht miteinander.
+
 Ein Schnappschuss trägt immer die Spielerbilder und nur dann die Werkstatt, wenn sich daran
 etwas geändert hat. Laufen ändert nichts, also kostet Laufen fünfzehn Bytes je Person und nicht
 das ganze Lager. Positionen gehen in Zentimetern, Winkel in einem Byte.
@@ -543,6 +548,46 @@ gefüttert wird, sichtbar Zeit, und genau dafür gibt es den Sortierer.
 Was die Maschine eingerichtet ist, steht im Spielstand, Version 10. Eine Maschine von vorher
 steht für das eingerichtet, was sie gerade lief, damit der erste Durchgang nach dem Laden nichts
 zusätzlich kostet.
+
+## Größen
+
+Eine Größe ist ein Eintrag in `sizes.json`: Durchmesser, Länge, ein Zeitfaktor, wie viel
+Sägemehl danebenfällt und ab welcher Automatikstufe sie überhaupt geht. Die Ware selbst heißt
+`dowel_8x40`, trägt `Family` und `Size` und steht damit in zwei Reihen gleichzeitig: alle
+Dübel und alle 8x40. Eine neue Größe ist eine Zeile JSON und dreimal zwei Waren, kein Code.
+
+Die Rezepte nennen weiter `dowel_8x40`. Beim Durchgang setzt `Factory.InSize` die Ware ein, auf
+die die Maschine eingestellt ist, und `Factory.Length` multipliziert den Zeitfaktor dazu. Wer
+nichts umstellt, bekommt genau das, was im Rezept steht, und alles Alte läuft weiter.
+
+Wer zählt, zählt über die Familie. `ContentDatabase.IsFamily` beantwortet "ist das ein Dübel",
+und sowohl der Verkauf als auch die Aufträge und die Statistik fragen dort, damit eine neue
+Größe vom ersten Tag an mitzählt.
+
+Was eine Maschine eingestellt ist, steht im Spielstand, Version 24, und geht mit dem
+Schnappschuss an jeden Gast. Eine Maschine aus einem älteren Stand steht auf nichts eingestellt
+und dreht damit das, was ihr Rezept sagt.
+
+## Zeichen im Raum
+
+`Marks` im Kern hält die Pfosten, die jemand hinstellt: Art, wer, Ort, Stockwerk und der Tick,
+an dem er wieder verschwindet. Die Arten stehen in `marks.json` mit Farbe und Minuten. Vier je
+Person, vierzig in der Werkstatt, der fünfte schiebt den ältesten weg.
+
+Gespeichert wird nichts davon. Der Host hält sie, schickt sie mit der Welt, und ein Gast
+übernimmt sie, ohne selbst etwas zu entscheiden. Eine Absicht `Mark` trägt nur den Ort in
+Zentimetern, die Höhe nimmt der Host von der Figur, die er für diesen Gast führt.
+
+## Zu zweit tragen
+
+Jeder Mannschaftseintrag hat eine Zahl `Helpers`: wie viele andere in Reichweite stehen. Der
+Host zählt sie einmal je Takt aus den Figurenplätzen und den Gesellen und schreibt sie in den
+Kern, denn wo jemand steht, ist eine Frage an die Welt. `LimitFor` verdoppelt das Traggewicht,
+sobald die Zahl über null liegt.
+
+Damit ist die Regel an einer Stelle und nirgendwo sonst. Der Rucksack, die Kiste, das Holzlager
+und die Rampe rechnen alle mit demselben Traggewicht und wissen nichts davon, dass jemand mit
+anfasst.
 
 ## Güteklassen in Rezepten
 
