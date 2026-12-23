@@ -87,8 +87,28 @@
     "Output": [ { "Item": "dowel_8x40", "Count": 10, "Grade": "Waxed" } ]
   },
   {
+    "Id": "bundle_by_hand", "Station": "bench", "Seconds": 30.0, "MinLevel": "Hand",
+    "Input":  [ { "Item": "dowel_8x40", "Count": 50, "Grade": "Any" } ],
+    "Output": [ { "Item": "bundle_8x40", "Count": 1, "Grade": "Keep" } ]
+  },
+  {
+    "Id": "scale_bundle", "Station": "counting_scale", "Seconds": 18.0, "MinLevel": "SemiAuto",
+    "Input":  [ { "Item": "dowel_8x40", "Count": 50, "Grade": "Any" } ],
+    "Output": [ { "Item": "bundle_8x40", "Count": 1, "Grade": "Keep" } ]
+  },
+  {
     "Id": "bundle_dowels", "Station": "bundler", "Seconds": 12.0, "MinLevel": "SemiAuto",
     "Input":  [ { "Item": "dowel_8x40", "Count": 50, "Grade": "Any" } ],
     "Output": [ { "Item": "bundle_8x40", "Count": 1, "Grade": "Keep" } ]
+  },
+  {
+    "Id": "carton_bundles", "Station": "carton_press", "Seconds": 20.0, "MinLevel": "FullAuto",
+    "Input":  [ { "Item": "bundle_8x40", "Count": 10, "Grade": "Any" } ],
+    "Output": [ { "Item": "carton_8x40", "Count": 1, "Grade": "Keep" } ]
+  },
+  {
+    "Id": "pallet_cartons", "Station": "palletizer", "Seconds": 40.0, "MinLevel": "FullAuto",
+    "Input":  [ { "Item": "carton_8x40", "Count": 20, "Grade": "Any" } ],
+    "Output": [ { "Item": "pallet_8x40", "Count": 1, "Grade": "Keep" } ]
   }
 ]

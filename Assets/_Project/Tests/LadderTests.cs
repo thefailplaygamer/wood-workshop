@@ -78,21 +78,34 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
-        /// The machine that bundles is the dearest one that fits in a hall, because it alone
-        /// triples what a works earns once the trade has had its fill of single dowels.
+        /// Packing is the dearest end of the hall. The trade counts pieces, so the machines
+        /// that make one piece out of fifty, five hundred or ten thousand dowels are worth
+        /// more than anything that only turns or sands, and they go up in that order.
         /// </summary>
         [Test]
-        public void DieBuendelmaschineIstDieTeuersteMaschineInDerHalle()
+        public void DieVerpackungIstDasTeuersteEndeDerHalle()
         {
-            var bundler = _content.Machine("bundler");
-            Assert.IsNotNull(bundler, "bundler fehlt in machines.json");
+            var packing = new[] { "bundler", "carton_press", "palletizer" };
+            long before = 0;
+
+            foreach (string id in packing)
+            {
+                var def = _content.Machine(id);
+                Assert.IsNotNull(def, id + " fehlt in machines.json");
+                Assert.Greater(def.PriceCents, before, id + " kostet nicht mehr als die Stufe davor");
+                before = def.PriceCents;
+            }
+
+            long cheapest = _content.Machine("bundler").PriceCents;
 
             foreach (var machine in _content.Machines.Values)
             {
-                if (machine.Id == "bundler") continue;
+                if (packing.Contains(machine.Id)) continue;
+
+                // The two saws in the mill are a building of their own, not a place in the hall.
                 if (machine.FootprintX >= 2.5f) continue;
 
-                Assert.Less(machine.PriceCents, bundler.PriceCents,
+                Assert.Less(machine.PriceCents, cheapest,
                             machine.Id + " kostet mehr als die Buendelmaschine");
             }
         }

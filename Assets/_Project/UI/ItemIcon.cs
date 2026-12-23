@@ -46,6 +46,8 @@ namespace WoodWorkshop.UI
 
             if (family == "dowel") Dowels(area, wood, dark, light);
             else if (family == "bundle") Bundle(area, wood, dark);
+            else if (family == "carton") Block(area, 0.72f, 0.6f, dark, dark * 0.8f, wood);
+            else if (family == "pallet") Block(area, 0.86f, 0.74f, wood, dark, light);
             else switch (key.ItemId)
             {
                 case "log": Log(area, wood, dark); break;

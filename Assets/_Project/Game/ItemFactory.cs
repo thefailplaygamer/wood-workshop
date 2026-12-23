@@ -87,6 +87,40 @@ namespace WoodWorkshop.Game
                 return;
             }
 
+            if (shape != null && known.Family == "carton")
+            {
+                float along = shape.Length * 0.005f + 0.1f;
+                float wide = shape.Diameter * 0.005f * 9f;
+
+                Part(root, PrimitiveType.Cube, Materials.DarkWood, Vector3.zero,
+                     new Vector3(wide, wide, along));
+
+                // The band across it, so a carton is not just a box.
+                Part(root, PrimitiveType.Cube, Materials.Metal, Vector3.zero,
+                     new Vector3(wide * 1.04f, wide * 0.12f, along * 1.02f));
+
+                size = new Vector3(wide, wide, along);
+                return;
+            }
+
+            if (shape != null && known.Family == "pallet")
+            {
+                float along = shape.Length * 0.005f + 0.3f;
+                float wide = shape.Diameter * 0.005f * 20f;
+
+                // Three boards and the load on top, which is what a pallet looks like from afar.
+                for (int i = -1; i <= 1; i++)
+                    Part(root, PrimitiveType.Cube, Materials.DarkWood,
+                         new Vector3(i * wide * 0.36f, -0.06f, 0f),
+                         new Vector3(wide * 0.26f, 0.1f, along));
+
+                Part(root, PrimitiveType.Cube, wood, new Vector3(0f, 0.16f, 0f),
+                     new Vector3(wide, 0.34f, along * 0.94f));
+
+                size = new Vector3(wide, 0.5f, along);
+                return;
+            }
+
             if (shape != null && known.Family == "bundle")
             {
                 float thick = shape.Diameter * 0.005f;

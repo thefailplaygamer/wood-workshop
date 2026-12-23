@@ -1,28 +1,364 @@
 [
-  { "Id": "sawhorse",     "Name": "Sawhorse",      "Stage": 2, "Level": "Hand", "PriceCents": 0,     "FootprintX": 1.2, "FootprintZ": 0.8, "Recipes": [ "saw_log_by_hand" ], "Note": "Cuts a log into two billets, you hold the saw" },
-  { "Id": "workbench",    "Name": "Workbench",       "Stage": 4, "Level": "Hand", "PriceCents": 0,     "FootprintX": 2.4, "FootprintZ": 0.8, "Recipes": [ "cut_blank_by_hand" ], "Note": "Splits a billet into three blanks, you hold the saw" },
-  { "Id": "lathe_hand",   "Name": "Lathe",   "Stage": 5, "Level": "Hand", "PriceCents": 0,     "FootprintX": 2.0, "FootprintZ": 1.0, "Recipes": [ "lathe_dowel" ], "Note": "Turns a blank into a dowel, you hold the chisel" },
-
-  { "Id": "bandsaw",      "Name": "Band saw",      "Stage": 3, "Level": "Tool",     "PriceCents": 4500,  "PowerKw": 1.1, "FootprintX": 1.5, "FootprintZ": 1.0, "InputSlots": 2, "OutputSlots": 3, "ServiceHours": 25, "Recipes": [ "bandsaw_log" ], "Note": "Cuts a log into three billets while somebody feeds it" },
-  { "Id": "tablesaw",     "Name": "Table saw",     "Stage": 4, "Level": "Tool",     "PriceCents": 7600,  "PowerKw": 2.0, "FootprintX": 2.0, "FootprintZ": 1.5, "InputSlots": 2, "OutputSlots": 3, "SetupSeconds": 6.0, "ServiceHours": 20, "Recipes": [ "tablesaw_billet" ], "Note": "Rips a billet into four blanks while somebody feeds it" },
-  { "Id": "bandsaw_feed", "Name": "Band saw with feed", "Stage": 3, "Level": "FullAuto", "PriceCents": 14000, "PowerKw": 2.2, "FootprintX": 2.2, "FootprintZ": 1.2, "InputSlots": 4, "OutputSlots": 4, "ServiceHours": 15, "Recipes": [ "bandsaw_log" ], "Note": "Cuts logs into billets alone, as long as logs come in" },
-
-  { "Id": "lathe_semi",     "Name": "Semi automatic lathe", "Stage": 5, "Level": "SemiAuto", "PriceCents": 9500,  "PowerKw": 1.4, "FootprintX": 2.0, "FootprintZ": 1.0, "InputSlots": 2, "OutputSlots": 2, "SetupSeconds": 5.0, "ServiceHours": 22, "Recipes": [ "lathe_semi_dowel" ], "Note": "Turns the dowel by itself while somebody lays the next blank in" },
-  { "Id": "rod_mill",       "Name": "Rod mill",           "Stage": 5, "Level": "FullAuto", "PriceCents": 22000, "PowerKw": 3.0, "FootprintX": 2.2, "FootprintZ": 1.2, "InputSlots": 4, "OutputSlots": 4, "SetupSeconds": 8.0, "ServiceHours": 16, "Recipes": [ "mill_dowel" ], "Note": "Pushes blank after blank through the cutter head, nobody holds anything" },
-  { "Id": "cnc_lathe",      "Name": "CNC lathe",          "Stage": 5, "Level": "FullAuto", "PriceCents": 48000, "PowerKw": 4.5, "FootprintX": 2.6, "FootprintZ": 1.6, "InputSlots": 6, "OutputSlots": 6, "SetupSeconds": 20.0, "ServiceHours": 12, "Recipes": [ "cnc_dowel" ], "Note": "Four at a time, and it wants nothing but current and blanks" },
-
-  { "Id": "log_bandsaw",    "Name": "Log band saw",       "Stage": 3, "Level": "FullAuto", "PriceCents": 65000,  "PowerKw": 3.5, "FootprintX": 3.0, "FootprintZ": 6.0, "InputSlots": 4, "OutputSlots": 6, "SetupSeconds": 10.0, "ServiceHours": 14, "Recipes": [ "blockband_log" ], "Note": "Takes the log apart in one pass and gets five squares out of it" },
-  { "Id": "gang_saw",       "Name": "Frame saw",          "Stage": 3, "Level": "FullAuto", "PriceCents": 140000, "PowerKw": 6.5, "FootprintX": 4.0, "FootprintZ": 6.0, "InputSlots": 6, "OutputSlots": 8, "SetupSeconds": 25.0, "ServiceHours": 10, "Recipes": [ "gang_log" ], "Note": "A frame of blades through four logs at once, and nothing is left over" },
-
-  { "Id": "briquette_press", "Name": "Briquette press", "Stage": 6, "Level": "SemiAuto", "PriceCents": 9800, "PowerKw": 1.6, "FootprintX": 1.0, "FootprintZ": 1.0, "InputSlots": 2, "OutputSlots": 2, "SetupSeconds": 5.0, "ServiceHours": 30, "Recipes": [ "press_briquette", "press_scrap" ], "Note": "Presses twenty sawdust into one briquette" },
-
-  { "Id": "belt_sander",  "Name": "Belt sander",      "Stage": 6, "Level": "SemiAuto", "PriceCents": 5200,  "PowerKw": 0.9, "FootprintX": 1.2, "FootprintZ": 0.8, "InputSlots": 2, "OutputSlots": 2, "SetupSeconds": 4.0, "ServiceHours": 25, "Recipes": [ "sand_dowel" ], "Note": "Sands four dowels at a time, somebody lays them on" },
-  { "Id": "thru_sander",  "Name": "Through feed sander", "Stage": 6, "Level": "FullAuto", "PriceCents": 16500, "PowerKw": 2.4, "FootprintX": 2.2, "FootprintZ": 1.0, "InputSlots": 4, "OutputSlots": 4, "SetupSeconds": 6.0, "ServiceHours": 18, "Recipes": [ "sand_dowel" ], "Note": "Sands dowel after dowel alone" },
-
-  { "Id": "flute_press",  "Name": "Fluting press",     "Stage": 7, "Level": "SemiAuto", "PriceCents": 7400,  "PowerKw": 1.2, "FootprintX": 1.0, "FootprintZ": 1.0, "InputSlots": 2, "OutputSlots": 2, "SetupSeconds": 12.0, "ServiceHours": 22, "Recipes": [ "flute_dowel" ], "Note": "Flutes four dowels at a time, somebody lays them on" },
-  { "Id": "flute_auto",   "Name": "Fluting machine",   "Stage": 7, "Level": "FullAuto", "PriceCents": 19000, "PowerKw": 2.6, "FootprintX": 1.8, "FootprintZ": 1.0, "InputSlots": 4, "OutputSlots": 4, "SetupSeconds": 7.0, "ServiceHours": 16, "Recipes": [ "flute_dowel" ], "Note": "Flutes dowel after dowel alone" },
-
-  { "Id": "wax_bath",     "Name": "Wax bath",         "Stage": 8, "Level": "FullAuto", "PriceCents": 21000, "PowerKw": 1.8, "FootprintX": 1.6, "FootprintZ": 1.2, "InputSlots": 4, "OutputSlots": 4, "SetupSeconds": 15.0, "ServiceHours": 20, "Recipes": [ "wax_dowel" ], "Note": "Waxes ten dowels alone, the last grade before the bundle" },
-
-  { "Id": "bundler",      "Name": "Bundling machine",  "Stage": 9, "Level": "FullAuto", "PriceCents": 90000, "PowerKw": 1.4, "FootprintX": 1.4, "FootprintZ": 1.0, "InputSlots": 4, "OutputSlots": 2, "SetupSeconds": 9.0, "ServiceHours": 24, "Recipes": [ "bundle_dowels" ], "Note": "Ties fifty dowels into a bundle that keeps their grade" }
+  {
+    "Id": "sawhorse",
+    "Name": "Sawhorse",
+    "Stage": 2,
+    "Level": "Hand",
+    "PriceCents": 0,
+    "FootprintX": 1.2,
+    "FootprintZ": 0.8,
+    "Recipes": [
+      "saw_log_by_hand"
+    ],
+    "Note": "Cuts a log into two billets, you hold the saw"
+  },
+  {
+    "Id": "workbench",
+    "Name": "Workbench",
+    "Stage": 4,
+    "Level": "Hand",
+    "PriceCents": 0,
+    "FootprintX": 2.4,
+    "FootprintZ": 0.8,
+    "Recipes": [
+      "cut_blank_by_hand"
+    ],
+    "Note": "Splits a billet into three blanks, you hold the saw"
+  },
+  {
+    "Id": "lathe_hand",
+    "Name": "Lathe",
+    "Stage": 5,
+    "Level": "Hand",
+    "PriceCents": 0,
+    "FootprintX": 2,
+    "FootprintZ": 1,
+    "Recipes": [
+      "lathe_dowel"
+    ],
+    "Note": "Turns a blank into a dowel, you hold the chisel"
+  },
+  {
+    "Id": "bandsaw",
+    "Name": "Band saw",
+    "Stage": 3,
+    "Level": "Tool",
+    "PriceCents": 4500,
+    "PowerKw": 1.1,
+    "FootprintX": 1.5,
+    "FootprintZ": 1,
+    "InputSlots": 2,
+    "OutputSlots": 3,
+    "ServiceHours": 25,
+    "Recipes": [
+      "bandsaw_log"
+    ],
+    "Note": "Cuts a log into three billets while somebody feeds it"
+  },
+  {
+    "Id": "tablesaw",
+    "Name": "Table saw",
+    "Stage": 4,
+    "Level": "Tool",
+    "PriceCents": 7600,
+    "PowerKw": 2,
+    "FootprintX": 2,
+    "FootprintZ": 1.5,
+    "InputSlots": 2,
+    "OutputSlots": 3,
+    "SetupSeconds": 6,
+    "ServiceHours": 20,
+    "Recipes": [
+      "tablesaw_billet"
+    ],
+    "Note": "Rips a billet into four blanks while somebody feeds it"
+  },
+  {
+    "Id": "bandsaw_feed",
+    "Name": "Band saw with feed",
+    "Stage": 3,
+    "Level": "FullAuto",
+    "PriceCents": 14000,
+    "PowerKw": 2.2,
+    "FootprintX": 2.2,
+    "FootprintZ": 1.2,
+    "InputSlots": 4,
+    "OutputSlots": 4,
+    "ServiceHours": 15,
+    "Recipes": [
+      "bandsaw_log"
+    ],
+    "Note": "Cuts logs into billets alone, as long as logs come in"
+  },
+  {
+    "Id": "lathe_semi",
+    "Name": "Semi automatic lathe",
+    "Stage": 5,
+    "Level": "SemiAuto",
+    "PriceCents": 9500,
+    "PowerKw": 1.4,
+    "FootprintX": 2,
+    "FootprintZ": 1,
+    "InputSlots": 2,
+    "OutputSlots": 2,
+    "SetupSeconds": 5,
+    "ServiceHours": 22,
+    "Recipes": [
+      "lathe_semi_dowel"
+    ],
+    "Note": "Turns the dowel by itself while somebody lays the next blank in"
+  },
+  {
+    "Id": "rod_mill",
+    "Name": "Rod mill",
+    "Stage": 5,
+    "Level": "FullAuto",
+    "PriceCents": 22000,
+    "PowerKw": 3,
+    "FootprintX": 2.2,
+    "FootprintZ": 1.2,
+    "InputSlots": 4,
+    "OutputSlots": 4,
+    "SetupSeconds": 8,
+    "ServiceHours": 16,
+    "Recipes": [
+      "mill_dowel"
+    ],
+    "Note": "Pushes blank after blank through the cutter head, nobody holds anything"
+  },
+  {
+    "Id": "cnc_lathe",
+    "Name": "CNC lathe",
+    "Stage": 5,
+    "Level": "FullAuto",
+    "PriceCents": 48000,
+    "PowerKw": 4.5,
+    "FootprintX": 2.6,
+    "FootprintZ": 1.6,
+    "InputSlots": 6,
+    "OutputSlots": 6,
+    "SetupSeconds": 20,
+    "ServiceHours": 12,
+    "Recipes": [
+      "cnc_dowel"
+    ],
+    "Note": "Four at a time, and it wants nothing but current and blanks"
+  },
+  {
+    "Id": "log_bandsaw",
+    "Name": "Log band saw",
+    "Stage": 3,
+    "Level": "FullAuto",
+    "PriceCents": 65000,
+    "PowerKw": 3.5,
+    "FootprintX": 3,
+    "FootprintZ": 6,
+    "InputSlots": 4,
+    "OutputSlots": 6,
+    "SetupSeconds": 10,
+    "ServiceHours": 14,
+    "Recipes": [
+      "blockband_log"
+    ],
+    "Note": "Takes the log apart in one pass and gets five squares out of it"
+  },
+  {
+    "Id": "gang_saw",
+    "Name": "Frame saw",
+    "Stage": 3,
+    "Level": "FullAuto",
+    "PriceCents": 140000,
+    "PowerKw": 6.5,
+    "FootprintX": 4,
+    "FootprintZ": 6,
+    "InputSlots": 6,
+    "OutputSlots": 8,
+    "SetupSeconds": 25,
+    "ServiceHours": 10,
+    "Recipes": [
+      "gang_log"
+    ],
+    "Note": "A frame of blades through four logs at once, and nothing is left over"
+  },
+  {
+    "Id": "briquette_press",
+    "Name": "Briquette press",
+    "Stage": 6,
+    "Level": "SemiAuto",
+    "PriceCents": 9800,
+    "PowerKw": 1.6,
+    "FootprintX": 1,
+    "FootprintZ": 1,
+    "InputSlots": 2,
+    "OutputSlots": 2,
+    "SetupSeconds": 5,
+    "ServiceHours": 30,
+    "Recipes": [
+      "press_briquette",
+      "press_scrap"
+    ],
+    "Note": "Presses twenty sawdust into one briquette"
+  },
+  {
+    "Id": "belt_sander",
+    "Name": "Belt sander",
+    "Stage": 6,
+    "Level": "SemiAuto",
+    "PriceCents": 5200,
+    "PowerKw": 0.9,
+    "FootprintX": 1.2,
+    "FootprintZ": 0.8,
+    "InputSlots": 2,
+    "OutputSlots": 2,
+    "SetupSeconds": 4,
+    "ServiceHours": 25,
+    "Recipes": [
+      "sand_dowel"
+    ],
+    "Note": "Sands four dowels at a time, somebody lays them on"
+  },
+  {
+    "Id": "thru_sander",
+    "Name": "Through feed sander",
+    "Stage": 6,
+    "Level": "FullAuto",
+    "PriceCents": 16500,
+    "PowerKw": 2.4,
+    "FootprintX": 2.2,
+    "FootprintZ": 1,
+    "InputSlots": 4,
+    "OutputSlots": 4,
+    "SetupSeconds": 6,
+    "ServiceHours": 18,
+    "Recipes": [
+      "sand_dowel"
+    ],
+    "Note": "Sands dowel after dowel alone"
+  },
+  {
+    "Id": "flute_press",
+    "Name": "Fluting press",
+    "Stage": 7,
+    "Level": "SemiAuto",
+    "PriceCents": 7400,
+    "PowerKw": 1.2,
+    "FootprintX": 1,
+    "FootprintZ": 1,
+    "InputSlots": 2,
+    "OutputSlots": 2,
+    "SetupSeconds": 12,
+    "ServiceHours": 22,
+    "Recipes": [
+      "flute_dowel"
+    ],
+    "Note": "Flutes four dowels at a time, somebody lays them on"
+  },
+  {
+    "Id": "flute_auto",
+    "Name": "Fluting machine",
+    "Stage": 7,
+    "Level": "FullAuto",
+    "PriceCents": 19000,
+    "PowerKw": 2.6,
+    "FootprintX": 1.8,
+    "FootprintZ": 1,
+    "InputSlots": 4,
+    "OutputSlots": 4,
+    "SetupSeconds": 7,
+    "ServiceHours": 16,
+    "Recipes": [
+      "flute_dowel"
+    ],
+    "Note": "Flutes dowel after dowel alone"
+  },
+  {
+    "Id": "wax_bath",
+    "Name": "Wax bath",
+    "Stage": 8,
+    "Level": "FullAuto",
+    "PriceCents": 21000,
+    "PowerKw": 1.8,
+    "FootprintX": 1.6,
+    "FootprintZ": 1.2,
+    "InputSlots": 4,
+    "OutputSlots": 4,
+    "SetupSeconds": 15,
+    "ServiceHours": 20,
+    "Recipes": [
+      "wax_dowel"
+    ],
+    "Note": "Waxes ten dowels alone, the last grade before the bundle"
+  },
+  {
+    "Id": "counting_scale",
+    "Name": "Counting scale",
+    "Stage": 9,
+    "Level": "SemiAuto",
+    "PriceCents": 12000,
+    "PowerKw": 0.2,
+    "FootprintX": 1.2,
+    "FootprintZ": 0.8,
+    "InputSlots": 4,
+    "OutputSlots": 2,
+    "SetupSeconds": 6,
+    "ServiceHours": 0,
+    "Recipes": [
+      "scale_bundle"
+    ],
+    "Note": "Counts fifty dowels into a bundle while somebody feeds it"
+  },
+  {
+    "Id": "bundler",
+    "Name": "Bundling machine",
+    "Stage": 9,
+    "Level": "FullAuto",
+    "PriceCents": 90000,
+    "PowerKw": 1.4,
+    "FootprintX": 1.4,
+    "FootprintZ": 1,
+    "InputSlots": 4,
+    "OutputSlots": 2,
+    "SetupSeconds": 9,
+    "ServiceHours": 24,
+    "Recipes": [
+      "bundle_dowels"
+    ],
+    "Note": "Ties fifty dowels into a bundle that keeps their grade"
+  },
+  {
+    "Id": "carton_press",
+    "Name": "Carton press",
+    "Stage": 9,
+    "Level": "FullAuto",
+    "PriceCents": 220000,
+    "PowerKw": 2.2,
+    "FootprintX": 1.8,
+    "FootprintZ": 1.4,
+    "InputSlots": 4,
+    "OutputSlots": 2,
+    "SetupSeconds": 12,
+    "ServiceHours": 20,
+    "Recipes": [
+      "carton_bundles"
+    ],
+    "Note": "Packs ten bundles into a carton the trade counts as one piece"
+  },
+  {
+    "Id": "palletizer",
+    "Name": "Palletiser",
+    "Stage": 9,
+    "Level": "FullAuto",
+    "PriceCents": 480000,
+    "PowerKw": 3.6,
+    "FootprintX": 2.4,
+    "FootprintZ": 2,
+    "InputSlots": 4,
+    "OutputSlots": 2,
+    "SetupSeconds": 25,
+    "ServiceHours": 16,
+    "Recipes": [
+      "pallet_cartons"
+    ],
+    "Note": "Stacks twenty cartons on a pallet, which only a belt can move"
+  }
 ]
