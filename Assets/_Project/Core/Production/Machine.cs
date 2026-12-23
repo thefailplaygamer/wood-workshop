@@ -36,6 +36,12 @@ namespace WoodWorkshop.Core.Production
         public float X;
         public float Z;
 
+        /// <summary>
+        /// Which floor it stands on: the ground, or the mezzanine above it. Two machines may
+        /// share the same spot as long as one of them is upstairs.
+        /// </summary>
+        public int Level;
+
         /// <summary>Snapped to quarter turns when two footprints are compared.</summary>
         public float Yaw;
 

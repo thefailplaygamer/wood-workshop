@@ -346,6 +346,7 @@ namespace WoodWorkshop.Game
 
         static float _heldYaw;
         static float _oldX, _oldZ, _oldYaw;
+        static int _oldLevel;
         static bool _fits;
         static string _notice;
 
@@ -471,7 +472,8 @@ namespace WoodWorkshop.Game
                 if (body == null || body.Data == null) continue;
                 if (ReferenceEquals(Held, body)) continue;
 
-                body.transform.localPosition = new Vector3(body.Data.X, 0f, body.Data.Z);
+                body.transform.localPosition = new Vector3(body.Data.X,
+                    WorldBuilder.LevelHeight(body.Data.Level), body.Data.Z);
                 body.transform.localRotation = Quaternion.Euler(0f, body.Data.Yaw, 0f);
             }
         }
@@ -520,13 +522,14 @@ namespace WoodWorkshop.Game
                 else { width = 1f; depth = 1f; }
 
                 float near = Reach + (width > depth ? width : depth) / 2f;
-                data.Attended = Somebody(data.X, data.Z, near);
+                data.Attended = Somebody(data.X, data.Z, near, data.Level);
             }
         }
 
-        bool Somebody(float x, float z, float near)
+        bool Somebody(float x, float z, float near, int level = 0)
         {
             float limit = near * near;
+            float floor = WorldBuilder.LevelHeight(level);
 
             for (int i = 0; i < _people.Length; i++)
             {
@@ -536,6 +539,9 @@ namespace WoodWorkshop.Game
                 var at = person.transform.position;
                 float dx = at.x - x;
                 float dz = at.z - z;
+
+                // Standing under the deck is not standing at a machine on top of it.
+                if (at.y < floor - 1.2f || at.y > floor + 1.8f) continue;
 
                 if (dx * dx + dz * dz <= limit) return true;
             }
@@ -573,12 +579,18 @@ namespace WoodWorkshop.Game
 
             var spot = player.transform.position + ahead * 1.7f;
 
-            Held.transform.localPosition = new Vector3(spot.x, 0f, spot.z);
+            // Which floor it would land on is which floor the person is standing on.
+            int level = player.transform.position.y > WorldBuilder.DeckTop - 1f
+                        ? Core.Simulation.Walk.Deck : Core.Simulation.Walk.Ground;
+
+            Held.transform.localPosition =
+                new Vector3(spot.x, WorldBuilder.LevelHeight(level), spot.z);
             Held.transform.localRotation = Quaternion.Euler(0f, _heldYaw, 0f);
 
-            _fits = Fits(runtime, Held.Data, spot.x, spot.z, _heldYaw);
+            _fits = Fits(runtime, Held.Data, spot.x, spot.z, _heldYaw, level);
 
-            if (Input.GetKeyDown(Keys.Use) || Input.GetKeyDown(Keys.Haul)) Put(runtime, spot.x, spot.z);
+            if (Input.GetKeyDown(Keys.Use) || Input.GetKeyDown(Keys.Haul))
+                Put(runtime, spot.x, spot.z, level);
             else if (Input.GetKeyDown(Keys.Cancel)) Give(runtime);
         }
 
@@ -590,13 +602,14 @@ namespace WoodWorkshop.Game
             _heldYaw = target.Data.Yaw;
             _oldX = target.Data.X;
             _oldZ = target.Data.Z;
+            _oldLevel = target.Data.Level;
             _oldYaw = target.Data.Yaw;
             _notice = null;
 
             if (NetGame.IsGuest) NetGame.Ask(IntentKind.Haul, target.NetId);
         }
 
-        void Put(GameRuntime runtime, float x, float z)
+        void Put(GameRuntime runtime, float x, float z, int level)
         {
             if (Held == null) return;
 
@@ -610,12 +623,14 @@ namespace WoodWorkshop.Game
             {
                 // The host decides. The wish carries the spot in centimetres and the quarter
                 // turn, because a guest may not write into the workshop.
-                NetGame.Ask(IntentKind.Settle, Held.NetId, Centimetres(x, z), (int)(_heldYaw / 90f));
+                NetGame.Ask(IntentKind.Settle, Held.NetId, Centimetres(x, z),
+                            (int)(_heldYaw / 90f) | (level << 8));
             }
             else
             {
                 Held.Data.X = x;
                 Held.Data.Z = z;
+                Held.Data.Level = level;
                 Held.Data.Yaw = Factory.Quarter(_heldYaw);
 
                 // The floor is not what it was, so anybody walking it needs a new map.
@@ -633,9 +648,11 @@ namespace WoodWorkshop.Game
             if (Held == null) return;
 
             if (NetGame.IsGuest) NetGame.Ask(IntentKind.Settle, Held.NetId, Centimetres(_oldX, _oldZ),
-                                             (int)(_oldYaw / 90f));
+                                             (int)(_oldYaw / 90f) | (_oldLevel << 8));
 
-            Held.transform.localPosition = new Vector3(_oldX, 0f, _oldZ);
+            Held.Data.Level = _oldLevel;
+            Held.transform.localPosition =
+                new Vector3(_oldX, WorldBuilder.LevelHeight(_oldLevel), _oldZ);
             Held.transform.localRotation = Quaternion.Euler(0f, _oldYaw, 0f);
             Held = null;
             _notice = null;
@@ -659,7 +676,8 @@ namespace WoodWorkshop.Game
         /// in the way. The hall is checked here and not in the core, because where the walls
         /// are is a question about this world and not about the rules of production.
         /// </summary>
-        public static bool Fits(GameRuntime runtime, Machine machine, float x, float z, float yaw)
+        public static bool Fits(GameRuntime runtime, Machine machine, float x, float z, float yaw,
+                                int level = 0)
         {
             if (runtime == null || machine == null) return false;
 
@@ -669,9 +687,10 @@ namespace WoodWorkshop.Game
             float width, depth;
             Factory.Footprint(def, yaw, out width, out depth);
 
-            if (!Inside(x, z, width, depth)) return false;
+            if (!Inside(x, z, width, depth, level)) return false;
 
-            return runtime.Company.Factory.Free(runtime.Content, machine.KindId, x, z, yaw, machine);
+            return runtime.Company.Factory.Free(runtime.Content, machine.KindId, x, z, yaw, level,
+                                               machine);
         }
 
         /// <summary>
@@ -680,10 +699,26 @@ namespace WoodWorkshop.Game
         /// machine has to fit on one of them whole. Standing half in a wall was never the
         /// wall's fault.
         /// </summary>
-        public static bool Inside(float x, float z, float width, float depth)
+        public static bool Inside(float x, float z, float width, float depth, int level = 0)
         {
             var runtime = GameRuntime.Instance;
             var company = runtime != null ? runtime.Company : null;
+
+            // Upstairs there is one piece of floor and a hole in it, and nothing else counts.
+            if (level == Core.Simulation.Walk.Deck)
+            {
+                if (company == null || !company.Deckbuilt) return false;
+
+                var deck = WorldBuilder.DeckArea;
+                var well = WorldBuilder.WellArea;
+
+                if (!Within(x, z, width, depth, deck.x, deck.y, deck.z, deck.w)) return false;
+
+                bool overTheWell = Away(x, well.x) < (width + well.z) / 2f
+                                && Away(z, well.y) < (depth + well.w) / 2f;
+
+                return !overTheWell;
+            }
 
             var places = WorldBuilder.Places;
 
@@ -703,6 +738,8 @@ namespace WoodWorkshop.Game
 
             return false;
         }
+
+        static float Away(float a, float b) => a > b ? a - b : b - a;
 
         static bool Within(float x, float z, float width, float depth,
                            float areaX, float areaZ, float areaWidth, float areaDepth)

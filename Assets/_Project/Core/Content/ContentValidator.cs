@@ -200,7 +200,7 @@ namespace WoodWorkshop.Core.Content
         /// </summary>
         static bool Multiplies(string effect) =>
             effect != "forest" && effect != "landing" && effect != "dust" && effect != "ramp" &&
-            effect != "room" && effect != "light" && !Shrinks(effect);
+            effect != "room" && effect != "light" && effect != "deck" && !Shrinks(effect);
 
         /// <summary>An effect where a smaller number is the better one.</summary>
         static bool Shrinks(string effect) =>

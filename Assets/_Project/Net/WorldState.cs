@@ -138,6 +138,7 @@ namespace WoodWorkshop.Net
                 writer.Text(machine.KindId);
                 writer.Short((short)(machine.X * 100f));
                 writer.Short((short)(machine.Z * 100f));
+                writer.Byte((byte)machine.Level);
                 writer.Byte((byte)(Factory.Quarter(machine.Yaw) / 90f));
                 writer.Byte((byte)machine.Stop);
                 writer.Text(machine.RecipeId);
@@ -167,6 +168,7 @@ namespace WoodWorkshop.Net
                 string kind = reader.Text();
                 float x = reader.Short() / 100f;
                 float z = reader.Short() / 100f;
+                int level = reader.Byte();
                 float yaw = reader.Byte() * 90f;
                 var stop = (MachineStop)reader.Byte();
                 string recipe = reader.Text();
@@ -197,6 +199,7 @@ namespace WoodWorkshop.Net
 
                 machine.X = x;
                 machine.Z = z;
+                machine.Level = level;
                 machine.Yaw = yaw;
                 machine.Stop = stop;
                 machine.RecipeId = recipe;
@@ -578,6 +581,7 @@ namespace WoodWorkshop.Net
                 writer.Short((short)(hand.Spoiled < short.MaxValue ? hand.Spoiled : short.MaxValue));
                 writer.Short((short)(hand.X * 100f));
                 writer.Short((short)(hand.Z * 100f));
+                writer.Byte((byte)hand.Level);
                 writer.Byte((byte)hand.Doing);
             }
         }
@@ -601,6 +605,7 @@ namespace WoodWorkshop.Net
 
                 hand.X = reader.Short() / 100f;
                 hand.Z = reader.Short() / 100f;
+                hand.Level = reader.Byte();
                 hand.Doing = (Apprentice.Errand)reader.Byte();
 
                 company.Hands.Adopt(hand);

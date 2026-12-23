@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 22;
+        public const int CurrentSchemaVersion = 23;
 
         public static void Save(string path, SaveData data)
         {
@@ -415,6 +415,31 @@ namespace WoodWorkshop.Core.Saves
                 {
                     root["Awards"] = new JArray();
                     root["HandMade"] = 0;
+                }
+            },
+
+            // Version 23 put a mezzanine over the big halls. Everything that was ever built
+            // stands on the ground, which is what a missing floor number means anyway.
+            {
+                23, root =>
+                {
+                    var machines = root["Machines"] as JArray;
+                    if (machines == null) return;
+
+                    foreach (var machine in machines)
+                    {
+                        var one = machine as JObject;
+                        if (one != null) one["Level"] = 0;
+                    }
+
+                    var hands = root["Hands"] as JArray;
+                    if (hands == null) return;
+
+                    foreach (var hand in hands)
+                    {
+                        var one = hand as JObject;
+                        if (one != null) one["Level"] = 0;
+                    }
                 }
             },
 

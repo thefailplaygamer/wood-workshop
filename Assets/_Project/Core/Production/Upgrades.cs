@@ -15,6 +15,12 @@ namespace WoodWorkshop.Core.Production
     {
         public const string Drive = "drive";
         public const string Guide = "guide";
+
+        /// <summary>
+        /// The steel that carries the mezzanine. Named here because the core has to know
+        /// whether there is a floor up there before it lets a machine stand on it.
+        /// </summary>
+        public const string Deck = "steel_deck";
         public const string Store = "store";
 
         public static readonly string[] Lines = { Drive, Guide, Store };

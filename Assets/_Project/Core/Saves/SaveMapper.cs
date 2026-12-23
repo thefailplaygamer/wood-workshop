@@ -109,6 +109,7 @@ namespace WoodWorkshop.Core.Saves
                     SinceWage = hand.SinceWage,
                     X = hand.X,
                     Z = hand.Z,
+                    Level = hand.Level,
                     Item = hand.Carried > 0 ? hand.Load.ItemId : null,
                     Wood = hand.Carried > 0 ? hand.Load.WoodId : null,
                     Grade = hand.Carried > 0 ? (int)hand.Load.Quality : 0,
@@ -160,6 +161,7 @@ namespace WoodWorkshop.Core.Saves
                     Kind = machine.KindId,
                     X = machine.X,
                     Z = machine.Z,
+                    Level = machine.Level,
                     Yaw = machine.Yaw,
                     Recipe = machine.RecipeId,
                     Wood = machine.WoodId,
@@ -270,6 +272,7 @@ namespace WoodWorkshop.Core.Saves
                     KindId = saved.Kind,
                     X = saved.X,
                     Z = saved.Z,
+                    Level = saved.Level,
                     Yaw = saved.Yaw,
                     RecipeId = saved.Recipe,
                     WoodId = saved.Wood,
@@ -421,6 +424,7 @@ namespace WoodWorkshop.Core.Saves
                         SinceWage = hand.SinceWage,
                         X = hand.X,
                         Z = hand.Z,
+                        Level = hand.Level,
                         Load = string.IsNullOrEmpty(hand.Item)
                                ? default(ItemKey)
                                : new ItemKey(hand.Item, hand.Wood, (Quality)hand.Grade),

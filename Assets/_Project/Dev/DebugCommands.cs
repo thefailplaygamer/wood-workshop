@@ -665,6 +665,99 @@ namespace WoodWorkshop.Dev
                 console.Print("Gebaut: " + string.Join(", ", wanted));
             });
 
+
+            CommandRegistry.Add("boden", "boden [bauen|hier|maschine|weg]",
+                                "Baut den Zwischenboden, prueft ihn und stellt eine Maschine hinauf",
+                                (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                if (runtime == null || runtime.Company == null) return;
+
+                var company = runtime.Company;
+                string what = args.Length > 0 ? args[0].ToLowerInvariant() : "hier";
+
+                if (what == "bauen")
+                {
+                    company.Cheated = true;
+
+                    string[] wanted =
+                    {
+                        WorldBuilder.Annex, WorldBuilder.BarnRoom, WorldBuilder.BigHall,
+                        WorldBuilder.HallTwo, WorldBuilder.YardPaved, WorldBuilder.GroundNorth,
+                        WorldBuilder.HallThree, Core.Production.Upgrades.Deck
+                    };
+
+                    for (int i = 0; i < wanted.Length; i++) company.UnlockedUpgrades.Add(wanted[i]);
+
+                    WorldBuilder.Fit(runtime);
+                    company.Factory.Moved();
+                    console.Print("Stahl steht, der Boden liegt. Die Treppe ist an der Westwand.");
+                    return;
+                }
+
+                if (what == "weg")
+                {
+                    company.UnlockedUpgrades.Remove(Core.Production.Upgrades.Deck);
+
+                    foreach (var machine in company.Factory.All)
+                        if (machine.Level != Core.Simulation.Walk.Ground)
+                            machine.Level = Core.Simulation.Walk.Ground;
+
+                    WorldBuilder.Fit(runtime);
+                    company.Factory.Moved();
+                    console.Print("Der Boden ist weg, alles steht wieder unten.");
+                    return;
+                }
+
+                if (what == "maschine")
+                {
+                    if (!company.Deckbuilt) { console.Print("Erst boden bauen"); return; }
+
+                    var def = runtime.Content.Machine("hand_saw");
+                    foreach (var pair in runtime.Content.Machines)
+                        if (pair.Value.PriceCents > 0) { def = pair.Value; break; }
+
+                    if (def == null) { console.Print("Keine Maschine im Inhalt"); return; }
+
+                    string note;
+                    var up = company.Factory.Place(runtime.Content, def.Id, 2f,
+                                                  WorldBuilder.DeckArea.y, 0f,
+                                                  Core.Simulation.Walk.Deck, out note);
+
+                    company.Factory.Moved();
+                    console.Print(up != null
+                                  ? "Oben steht jetzt: " + def.Id
+                                  : "Ging nicht: " + note);
+                    return;
+                }
+
+                var floor = company.Floor;
+                var player = Bootstrap.Player;
+                var at = player != null ? player.transform.position : Vector3.zero;
+
+                int open = 0;
+                for (int row = 0; row < floor.Rows; row++)
+                    for (int column = 0; column < floor.Columns; column++)
+                        if (floor.Open(column, row, Core.Simulation.Walk.Deck)) open++;
+
+                int stairs = 0;
+                for (int row = 0; row < floor.Rows; row++)
+                    for (int column = 0; column < floor.Columns; column++)
+                        if (floor.Stair(column, row)) stairs++;
+
+                console.Print("Stahl gekauft: " + (company.Deckbuilt ? "ja" : "nein"));
+                console.Print("Begehbar oben: " + open + " Felder, Treppenfelder: " + stairs);
+                console.Print("Du stehst auf Hoehe " + at.y.ToString("0.0") + ", also " +
+                              (at.y > WorldBuilder.DeckTop - 1f ? "oben" : "unten"));
+
+                int up2 = 0;
+                foreach (var machine in company.Factory.All)
+                    if (machine.Level == Core.Simulation.Walk.Deck) up2++;
+
+                console.Print("Maschinen oben: " + up2);
+                console.Print("Zu haben: bauen, maschine, weg");
+            });
+
             CommandRegistry.Add("scenario", "scenario early|mid|late", "Setzt einen Teststand", (args, console) =>
             {
                 var runtime = GameRuntime.Instance;

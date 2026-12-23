@@ -99,8 +99,13 @@ namespace WoodWorkshop.Core.Production
         /// <summary>
         /// Puts a machine down. Returns null when it does not fit, and then why is in the note.
         /// </summary>
+        /// <summary>On the ground, which is where a machine goes unless somebody says otherwise.</summary>
         public Machine Place(ContentDatabase content, string kindId, float x, float z, float yaw,
-                             out string note)
+                             out string note) =>
+            Place(content, kindId, x, z, yaw, Simulation.Walk.Ground, out note);
+
+        public Machine Place(ContentDatabase content, string kindId, float x, float z, float yaw,
+                             int level, out string note)
         {
             note = null;
 
@@ -111,7 +116,7 @@ namespace WoodWorkshop.Core.Production
                 return null;
             }
 
-            if (!Free(content, kindId, x, z, yaw, null))
+            if (!Free(content, kindId, x, z, yaw, level, null))
             {
                 note = "Da steht schon etwas";
                 return null;
@@ -122,6 +127,7 @@ namespace WoodWorkshop.Core.Production
                 KindId = kindId,
                 X = x,
                 Z = z,
+                Level = level,
                 Yaw = Quarter(yaw),
                 Input = new Inventory(def.InputSlots, content),
                 Output = new Inventory(def.OutputSlots, content)
@@ -163,12 +169,16 @@ namespace WoodWorkshop.Core.Production
         /// when even twelve rings out is full, which means the yard is the problem.
         /// </summary>
         public bool FreeSpotNear(ContentDatabase content, string kindId, float wishX, float wishZ,
-                                 float yaw, out float x, out float z)
+                                 float yaw, out float x, out float z) =>
+            FreeSpotNear(content, kindId, wishX, wishZ, yaw, Simulation.Walk.Ground, out x, out z);
+
+        public bool FreeSpotNear(ContentDatabase content, string kindId, float wishX, float wishZ,
+                                 float yaw, int level, out float x, out float z)
         {
             x = wishX;
             z = wishZ;
 
-            if (Free(content, kindId, wishX, wishZ, yaw, null)) return true;
+            if (Free(content, kindId, wishX, wishZ, yaw, level, null)) return true;
 
             for (int ring = 1; ring <= 12; ring++)
             {
@@ -179,7 +189,7 @@ namespace WoodWorkshop.Core.Production
                     float tryX = wishX + step * Sideways[side];
                     float tryZ = wishZ + step * Forward[side];
 
-                    if (!Free(content, kindId, tryX, tryZ, yaw, null)) continue;
+                    if (!Free(content, kindId, tryX, tryZ, yaw, level, null)) continue;
 
                     x = tryX;
                     z = tryZ;
@@ -210,13 +220,15 @@ namespace WoodWorkshop.Core.Production
             _machines[index] = machine;
         }
 
-        public Machine Nearest(float x, float z, float reach)
+        public Machine Nearest(float x, float z, float reach, int level = 0)
         {
             Machine found = null;
             float best = reach * reach;
 
             for (int i = 0; i < _machines.Count; i++)
             {
+                if (_machines[i].Level != level) continue;
+
                 float dx = _machines[i].X - x;
                 float dz = _machines[i].Z - z;
                 float away = dx * dx + dz * dz;
@@ -270,7 +282,12 @@ namespace WoodWorkshop.Core.Production
         /// is how a machine can be asked whether it may stay where it is.
         /// </summary>
         public bool Free(ContentDatabase content, string kindId, float x, float z, float yaw,
-                         Machine except)
+                         Machine except) =>
+            Free(content, kindId, x, z, yaw, except != null ? except.Level : Simulation.Walk.Ground,
+                 except);
+
+        public bool Free(ContentDatabase content, string kindId, float x, float z, float yaw,
+                         int level, Machine except)
         {
             var def = content != null ? content.Machine(kindId) : null;
             if (def == null) return false;
@@ -278,7 +295,7 @@ namespace WoodWorkshop.Core.Production
             float width, depth;
             Footprint(def, yaw, out width, out depth);
 
-            return FreeArea(content, x, z, width, depth, except);
+            return FreeArea(content, x, z, width, depth, level, except);
         }
 
         /// <summary>
@@ -286,12 +303,17 @@ namespace WoodWorkshop.Core.Production
         /// not a machine, but it may not lie in one either.
         /// </summary>
         public bool FreeArea(ContentDatabase content, float x, float z, float width, float depth,
-                             Machine except)
+                             Machine except) =>
+            FreeArea(content, x, z, width, depth, Simulation.Walk.Ground, except);
+
+        public bool FreeArea(ContentDatabase content, float x, float z, float width, float depth,
+                             int level, Machine except)
         {
             for (int i = 0; i < _machines.Count; i++)
             {
                 var other = _machines[i];
                 if (ReferenceEquals(other, except)) continue;
+                if (other.Level != level) continue;
 
                 var otherDef = content != null ? content.Machine(other.KindId) : null;
                 if (otherDef == null) continue;
@@ -305,7 +327,8 @@ namespace WoodWorkshop.Core.Production
                 if (!apartX && !apartZ) return false;
             }
 
-            for (int i = 0; i < _taken.Count; i++)
+            // The furniture stands on the ground, and upstairs is nothing but deck.
+            for (int i = 0; level == 0 && i < _taken.Count; i++)
             {
                 var spot = _taken[i];
 

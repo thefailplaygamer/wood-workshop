@@ -734,5 +734,7 @@
   "award.roofs_1": "Ein Dach im Hof",
   "award.roofs_1.note": "Regen ist jetzt das Problem von jemand anders",
   "award.spoiled_200": "Zweihundert verschnitten",
-  "award.spoiled_200.note": "Brennholz ist auch ein Produkt"
+  "award.spoiled_200.note": "Brennholz ist auch ein Produkt",
+  "upgrade.steel_deck": "Stahl für einen Zwischenboden",
+  "upgrade.steel_deck.note": "Stützen, Träger und ein Bretterboden über Halle III, mit einer Treppe hinauf"
 }

@@ -35,6 +35,10 @@ namespace WoodWorkshop.Core.Saves
         public string Kind;
         public float X;
         public float Z;
+
+        /// <summary>Ground or mezzanine. Nothing else is a floor.</summary>
+        public int Level;
+
         public float Yaw;
 
         public string Recipe;
@@ -158,6 +162,9 @@ namespace WoodWorkshop.Core.Saves
 
         public float X;
         public float Z;
+
+        /// <summary>Which floor they were standing on, so nobody loads in mid air.</summary>
+        public int Level;
 
         /// <summary>What is in their arms, which belongs to the firm and may not vanish.</summary>
         public string Item;

@@ -382,8 +382,16 @@ kostet Arbeit und Geld obendrauf, und das ist nicht das Ziel. Das Spiel bleibt k
 Erfolge liegen deshalb im Spielstand und nicht bei Valve, wo sie ohne eigene AppID gar nicht
 liegen könnten.
 
-Offen: Zwischenboden, Sägewerk-Annex, Inhalte für die Zeit nach der Vollautomatik, Balancing,
-Playtests mit Freunden, Mod-Ordner.
+Steht: der Zwischenboden. Der Stahlbau hebt Halle III auf fünf Meter achtzig und legt über
+die nördlichen sieben Meter einen Bretterboden in zwei Meter neunzig Höhe. Darunter bleibt die
+Halle begehbar, darüber kommen Maschinen hin. Das Laufraster hat seitdem zwei Ebenen
+übereinander, und die einzige Verbindung ist das oberste Feld der Treppe an der Westwand: wer
+hinauf will, geht hinauf. Eine Maschine kennt ihre Ebene, zwei dürfen übereinander stehen, und
+abgestellt wird dort, wo der Spieler steht. Bänder bleiben vorerst unten, der Aufzug kommt
+später. Spielstand Version 23, alles Ältere steht unten.
+
+Offen: Sägewerk-Annex, Aufzug zwischen den Ebenen, Inhalte für die Zeit nach der Vollautomatik,
+Balancing, Playtests mit Freunden, Mod-Ordner.
 
 Dauer: Monate.
 

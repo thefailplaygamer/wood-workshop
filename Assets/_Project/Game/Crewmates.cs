@@ -79,7 +79,8 @@ namespace WoodWorkshop.Game
                 var body = new Body();
 
                 body.Figure = Figure.Build(parent, "Hand " + hand.Id, Materials.Apron, Materials.Skin);
-                body.Figure.Root.position = new Vector3(hand.X, 0f, hand.Z);
+                body.Figure.Root.position =
+                    new Vector3(hand.X, WorldBuilder.LevelHeight(hand.Level), hand.Z);
                 body._was = body.Figure.Root.position;
 
                 // What they carry, shown as one box in their hands, because ten dowels in two
@@ -114,7 +115,7 @@ namespace WoodWorkshop.Game
             public void Follow(Apprentice hand, GameRuntime runtime)
             {
                 var root = Figure.Root;
-                var want = new Vector3(hand.X, 0f, hand.Z);
+                var want = new Vector3(hand.X, WorldBuilder.LevelHeight(hand.Level), hand.Z);
 
                 // A body that is suddenly somewhere else was just hired or just loaded.
                 if ((root.position - want).sqrMagnitude > 25f) root.position = want;

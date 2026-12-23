@@ -96,5 +96,96 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual(2.4f, last.X, 0.3f, "Der Weg endet woanders");
             Assert.AreEqual(-4.6f, last.Z, 0.3f, "Der Weg endet woanders");
         }
+
+        /// <summary>
+        /// The steel is bought and the third hall grows a floor: the deck is in the world, it is
+        /// in the walking grid, and there is a way from the hall door up onto it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DerZwischenbodenIstBegehbar()
+        {
+            yield return null;
+
+            var company = Runtime.Company;
+            company.Cheated = true;
+
+            company.UnlockedUpgrades.Add(WorldBuilder.Annex);
+            company.UnlockedUpgrades.Add(WorldBuilder.BarnRoom);
+            company.UnlockedUpgrades.Add(WorldBuilder.BigHall);
+            company.UnlockedUpgrades.Add(WorldBuilder.HallThree);
+            company.UnlockedUpgrades.Add(Core.Production.Upgrades.Deck);
+
+            WorldBuilder.Fit(Runtime);
+            company.Factory.Moved();
+
+            yield return null;
+            yield return null;
+
+            var hall = Bootstrap.WorldRoot.Find("Halle III");
+            Assert.IsNotNull(hall, "Halle III steht nicht");
+            Assert.IsNotNull(hall.Find(WorldBuilder.DeckNode), "Der Zwischenboden fehlt in der Welt");
+
+            var floor = company.Floor;
+
+            Assert.IsTrue(floor.Open(floor.ColumnOf(2f), floor.RowOf(WorldBuilder.DeckArea.y),
+                                     Core.Simulation.Walk.Deck),
+                          "Auf dem Zwischenboden laeuft niemand");
+
+            // The hole the stair comes up through has no floor in it.
+            Assert.IsFalse(floor.Open(floor.ColumnOf(WorldBuilder.WellArea.x),
+                                      floor.RowOf(WorldBuilder.WellArea.y),
+                                      Core.Simulation.Walk.Deck),
+                           "Ueber der Treppe liegt Boden");
+
+            var way = floor.Find(Core.Simulation.Walk.Ground, 0f, 10f,
+                                 Core.Simulation.Walk.Deck, 4f, WorldBuilder.DeckArea.y);
+
+            Assert.IsNotNull(way, "Von der Hallentuer kommt niemand nach oben");
+            Assert.AreEqual(Core.Simulation.Walk.Deck, way[way.Count - 1].Level,
+                            "Der Weg endet nicht oben");
+        }
+
+        /// <summary>
+        /// A machine on the mezzanine stands on the mezzanine, in the world as well as in the
+        /// data. Two metres nine up, and not in the floor below it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EineMaschineAufDemBodenStehtOben()
+        {
+            yield return null;
+
+            var company = Runtime.Company;
+            company.Cheated = true;
+
+            company.UnlockedUpgrades.Add(WorldBuilder.Annex);
+            company.UnlockedUpgrades.Add(WorldBuilder.BarnRoom);
+            company.UnlockedUpgrades.Add(WorldBuilder.BigHall);
+            company.UnlockedUpgrades.Add(WorldBuilder.HallThree);
+            company.UnlockedUpgrades.Add(Core.Production.Upgrades.Deck);
+
+            WorldBuilder.Fit(Runtime);
+
+            string note;
+            var machine = company.Factory.Place(Runtime.Content, "bandsaw", 2f,
+                                                WorldBuilder.DeckArea.y, 0f,
+                                                Core.Simulation.Walk.Deck, out note);
+
+            Assert.IsNotNull(machine, note);
+            company.Factory.Moved();
+
+            yield return null;
+            yield return null;
+            yield return null;
+
+            var bodies = Object.FindObjectsByType<MachineThing>(FindObjectsSortMode.None);
+
+            MachineThing found = null;
+            for (int i = 0; i < bodies.Length; i++)
+                if (ReferenceEquals(bodies[i].Data, machine)) found = bodies[i];
+
+            Assert.IsNotNull(found, "Die Maschine hat keinen Koerper");
+            Assert.AreEqual(WorldBuilder.DeckTop, found.transform.position.y, 0.05f,
+                            "Die Maschine steht nicht auf dem Zwischenboden");
+        }
     }
 }

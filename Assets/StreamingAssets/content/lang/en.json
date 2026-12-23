@@ -734,5 +734,7 @@
   "award.roofs_1": "A roof in the yard",
   "award.roofs_1.note": "Rain is somebody else's problem",
   "award.spoiled_200": "Two hundred ruined",
-  "award.spoiled_200.note": "Firewood is a product too"
+  "award.spoiled_200.note": "Firewood is a product too",
+  "upgrade.steel_deck": "Steel for a mezzanine",
+  "upgrade.steel_deck.note": "Posts, beams and a plank floor over the third hall, with a stair up to it"
 }

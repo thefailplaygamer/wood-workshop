@@ -105,11 +105,16 @@ wirklich stehen kann. Eine Maschine braucht mit Gasse und Kistenanteil etwa fün
 | 4 | Halle | 12 x 12 m | 144 m² | 28 | Neubau |
 | 5 | Halle II | 24 x 12 m | 220 m² | 44 | Westwand |
 | 6 | Halle III | 24 x 22 m | 380 m² | 76 | Großauftrag |
-| 7 | Zwischenboden | plus 50 Prozent | offen | offen | Stahlbau |
+| 7 | Zwischenboden | 24 x 22 m auf zwei Ebenen | 492 m² | 98 | Stahlbau |
 | 8 | Sägewerk-Annex | eigenes Gebäude | offen | offen | Endgame |
 
 Dazu kommen draußen der Hof und zwei Stücke Grund, gepflastert und ohne Dach, auf denen eine
-Maschine mit Abschlag arbeitet. Die Stufen eins bis sechs stehen, sieben und acht nicht.
+Maschine mit Abschlag arbeitet. Die Stufen eins bis sieben stehen, acht nicht.
+
+Der Zwischenboden ist die einzige Stufe, die nicht in die Breite geht. Halle III wird dafür doppelt
+so hoch, und über ihre nördliche Hälfte kommt ein Bretterboden mit Geländer und einer Treppe an
+der Westwand. Unten bleibt alles begehbar, oben stehen Maschinen, und wer hinauf will, nimmt die
+Treppe. Bänder bleiben unten, bis es einen Aufzug gibt.
 
 Platzmangel ist ein echter Widerstand. Eine Blockbandsäge frisst drei auf sechs Meter, also muss
 man umbauen und nicht nur dazukaufen. Abriss gibt achtzig Prozent zurück, später lassen sich

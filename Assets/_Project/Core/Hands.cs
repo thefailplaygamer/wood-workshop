@@ -38,6 +38,9 @@ namespace WoodWorkshop.Core
         public float X;
         public float Z;
 
+        /// <summary>Which floor they are on while they walk. The stairs are the only way over.</summary>
+        public int Level;
+
         /// <summary>What it is doing right now.</summary>
         public Errand Doing = Errand.Standing;
 
@@ -249,7 +252,7 @@ namespace WoodWorkshop.Core
 
             // The place at this machine: beside it, since the machine itself fills its cells.
             float standX, standZ;
-            company.Floor.Spot(machine.X, machine.Z, out standX, out standZ);
+            company.Floor.Spot(machine.Level, machine.X, machine.Z, out standX, out standZ);
 
             if (hand.Doing == Apprentice.Errand.ToStore || hand.Doing == Apprentice.Errand.ToPost)
             {
@@ -267,7 +270,7 @@ namespace WoodWorkshop.Core
             }
 
             if (hand.Doing == Apprentice.Errand.Standing)
-                Send(company, hand, standX, standZ, Apprentice.Errand.ToPost);
+                Send(company, hand, standX, standZ, Apprentice.Errand.ToPost, machine.Level);
 
             // Standing at the machine is having arrived there, not being within some distance
             // of it: the way ends on the one spot that belongs to this machine.
@@ -383,7 +386,7 @@ namespace WoodWorkshop.Core
                 }
             }
 
-            Send(company, hand, standX, standZ, Apprentice.Errand.ToPost);
+            Send(company, hand, standX, standZ, Apprentice.Errand.ToPost, machine.Level);
         }
 
         /// <summary>How many pieces one of these carries at a time.</summary>
@@ -502,6 +505,7 @@ namespace WoodWorkshop.Core
                 {
                     hand.X = step.X;
                     hand.Z = step.Z;
+                    hand.Level = step.Level;
                     hand.Leg++;
                     left -= away;
                     continue;
@@ -524,9 +528,9 @@ namespace WoodWorkshop.Core
         /// walled in, and then they stand still instead of walking through a machine.
         /// </summary>
         static void Send(CompanyState company, Apprentice hand, float x, float z,
-                         Apprentice.Errand doing)
+                         Apprentice.Errand doing, int level = Simulation.Walk.Ground)
         {
-            if (Apart(hand.X, hand.Z, x, z) < 0.05f)
+            if (hand.Level == level && Apart(hand.X, hand.Z, x, z) < 0.05f)
             {
                 hand.Way = null;
                 hand.Leg = 0;
@@ -536,7 +540,8 @@ namespace WoodWorkshop.Core
             }
 
             var floor = company.Floor;
-            var way = floor != null ? floor.Find(hand.X, hand.Z, x, z) : null;
+            var way = floor != null
+                      ? floor.Find(hand.Level, hand.X, hand.Z, level, x, z) : null;
 
             if (way == null || way.Count == 0)
             {

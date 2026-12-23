@@ -203,6 +203,9 @@ namespace WoodWorkshop.Core
 
         /// <summary>What the workshop has achieved. Earned once, never lost.</summary>
         public readonly Progress.Awards Awards = new Progress.Awards();
+
+        /// <summary>Whether the steel is up, which is what makes the mezzanine a floor.</summary>
+        public bool Deckbuilt => IsUnlocked(Production.Upgrades.Deck);
         public SimClock Clock = new SimClock();
 
         /// <summary>Everybody who works here, each with their own pack.</summary>
@@ -413,7 +416,11 @@ namespace WoodWorkshop.Core
         /// it really stands somewhere.
         /// </summary>
         public Production.Machine TryBuyMachine(MachineDef def, float wishX, float wishZ, float yaw,
-                                                out string note)
+                                                out string note) =>
+            TryBuyMachine(def, wishX, wishZ, yaw, Simulation.Walk.Ground, out note);
+
+        public Production.Machine TryBuyMachine(MachineDef def, float wishX, float wishZ, float yaw,
+                                                int level, out string note)
         {
             note = null;
 
@@ -429,8 +436,14 @@ namespace WoodWorkshop.Core
                 return null;
             }
 
+            if (level == Simulation.Walk.Deck && !Deckbuilt)
+            {
+                note = "Dort oben ist noch kein Boden";
+                return null;
+            }
+
             float x, z;
-            if (!Factory.FreeSpotNear(_content, def.Id, wishX, wishZ, yaw, out x, out z))
+            if (!Factory.FreeSpotNear(_content, def.Id, wishX, wishZ, yaw, level, out x, out z))
             {
                 note = "Kein Platz dafür";
                 return null;
@@ -442,7 +455,7 @@ namespace WoodWorkshop.Core
                 return null;
             }
 
-            var machine = Factory.Place(_content, def.Id, x, z, yaw, out note);
+            var machine = Factory.Place(_content, def.Id, x, z, yaw, level, out note);
             if (machine == null) Wallet.Earn(new Money(def.PriceCents));
 
             return machine;

@@ -911,6 +911,27 @@ namespace WoodWorkshop.Game
         /// </summary>
         public static readonly Vector4 HallThreeArea = new Vector4(0f, 14.4f, 16.0f, 10.0f);
 
+        /// <summary>
+        /// The mezzanine over the third hall: how high its floor lies, how tall the hall has to
+        /// stand to carry it, and what the deck is called in the world. Two metres nine is head
+        /// room enough underneath, and the same again above it.
+        /// </summary>
+        public const float DeckTop = 2.9f;
+        public const float SteelHeight = 5.8f;
+        public const string DeckNode = "Zwischenboden";
+
+        /// <summary>
+        /// The deck itself, the hole the stair comes up through, and the flight. All of them in
+        /// the coordinates of the works, because that is what the walking grid speaks.
+        /// </summary>
+        public static readonly Vector4 DeckArea = new Vector4(0f, 15.9f, 16.0f, 7.0f);
+        public static readonly Vector4 WellArea = new Vector4(-7f, 14.9f, 2.0f, 5.0f);
+        public static readonly Vector4 StairArea = new Vector4(-7f, 14.9f, 1.6f, 4.6f);
+
+        /// <summary>How high above the floor a level lies. Nothing else in the world knows.</summary>
+        public static float LevelHeight(int level) =>
+            level == Core.Simulation.Walk.Deck ? DeckTop : 0f;
+
         /// <summary>The three pieces of ground, as places to stand things.</summary>
         public static readonly Vector4 YardWide = new Vector4(0f, -5.5f, 15.0f, 5.0f);
         public static readonly Vector4 GroundN = new Vector4(0f, 12.5f, 22.0f, 8.0f);
@@ -1055,6 +1076,26 @@ namespace WoodWorkshop.Game
 
                 walk.Block(at.x, at.z, size.x, size.z);
             }
+
+            Decked(walk);
+        }
+
+        /// <summary>
+        /// Lays the mezzanine into the walking grid, as long as one is standing in the world.
+        /// Upstairs is air until this runs: the deck, the hole the stair comes up through, and
+        /// the one cell where somebody can change floors.
+        /// </summary>
+        static void Decked(Core.Simulation.Walk walk)
+        {
+            var hall = Named(Bootstrap.WorldRoot, "Halle III");
+            if (hall == null || Named(hall, DeckNode) == null) return;
+
+            walk.Lay(DeckArea.x, DeckArea.y, DeckArea.z, DeckArea.w);
+            walk.Block(WellArea.x, WellArea.y, WellArea.z, WellArea.w, Core.Simulation.Walk.Deck);
+
+            // The top of the flight, where the stair meets the deck. Half a metre of it, which
+            // is one cell, and the only cell in the works that joins the two floors.
+            walk.Flight(StairArea.x, WellArea.y + WellArea.w / 2f - 0.45f, StairArea.z, 0.6f);
         }
 
         /// <summary>
@@ -1130,8 +1171,20 @@ namespace WoodWorkshop.Game
             if (runtime.Company.IsUnlocked(HallTwo) && Named(root, "Halle II") == null)
                 West(root);
 
+            // The steel raises the third hall and puts a floor into it, which means the room
+            // has to come down and go up again the day it is bought.
+            if (runtime.Company.Deckbuilt)
+            {
+                var standing = Named(root, "Halle III");
+                if (standing != null && Named(standing, DeckNode) == null)
+                {
+                    Object.DestroyImmediate(standing.gameObject);
+                    North(root, true);
+                }
+            }
+
             if (runtime.Company.IsUnlocked(HallThree) && Named(root, "Halle III") == null)
-                North(root);
+                North(root, runtime.Company.Deckbuilt);
 
             if (runtime.Company.IsUnlocked(YardPaved) && Named(root, "Hof") == null)
                 Pave(root, "Hof", YardWide, false);
@@ -1504,7 +1557,7 @@ namespace WoodWorkshop.Game
         /// The third hall, north of the big one. Sixteen metres by ten, with the way in through
         /// the hall window, which stops being a window the day somebody builds behind it.
         /// </summary>
-        static void North(Transform root)
+        static void North(Transform root, bool tall = false)
         {
             const float t = 0.2f;
             float h = WallHeight;
@@ -1523,7 +1576,8 @@ namespace WoodWorkshop.Game
                        5.5f - mine.x);
             }
 
-            var room = Shell(root, "Halle III", HallThreeArea, "south", "north east west");
+            float inside = tall ? SteelHeight : WallHeight;
+            var room = Shell(root, "Halle III", HallThreeArea, "south", "north east west", inside);
 
             // The south side faces the big hall over six metres and open ground over the other
             // ten, so it is a wall with a doorway and not an open side.
@@ -1531,8 +1585,126 @@ namespace WoodWorkshop.Game
                    HallThreeArea.z + 0.4f, h, t, 5.5f - HallThreeArea.x);
 
             // One bulb lights thirteen metres, and this room is sixteen across.
-            Lamp(room, new Vector3(-5.5f, h - 0.45f, 0f));
-            Lamp(room, new Vector3(5.5f, h - 0.45f, 0f));
+            Lamp(room, new Vector3(-5.5f, inside - 0.45f, 0f));
+            Lamp(room, new Vector3(5.5f, inside - 0.45f, 0f));
+
+            if (tall) Decking(room);
+        }
+
+        /// <summary>
+        /// The mezzanine: posts, a beam, the deck itself and the stair up to it. The hall is
+        /// twice as tall as the others once the steel is bought, so the floor goes in at head
+        /// height and the works grow upwards instead of sideways.
+        ///
+        /// Built in the room's own coordinates, which have the hall's middle at nought.
+        /// </summary>
+        static void Decking(Transform room)
+        {
+            var deck = new GameObject(DeckNode).transform;
+            deck.SetParent(room, false);
+
+            float south = DeckArea.y - DeckArea.w / 2f - HallThreeArea.y;   // the deck's near edge
+            float north = DeckArea.y + DeckArea.w / 2f - HallThreeArea.y;
+            float wellEast = WellArea.x + WellArea.z / 2f;
+            float wellNorth = WellArea.y + WellArea.w / 2f - HallThreeArea.y;
+
+            // The floor in two pieces, because the stair comes up through the third.
+            Box(deck, "Boden", new Vector3((wellEast + 8f) / 2f, DeckTop - 0.1f, (south + north) / 2f),
+                new Vector3(8f - wellEast, 0.2f, north - south), Materials.Floorboards);
+
+            Box(deck, "Boden Treppenseite",
+                new Vector3(WellArea.x, DeckTop - 0.1f, (wellNorth + north) / 2f),
+                new Vector3(WellArea.z, 0.2f, north - wellNorth), Materials.Floorboards);
+
+            // What carries it: a beam along the open edge and posts under the beam.
+            Box(deck, "Traeger", new Vector3(0f, DeckTop - 0.35f, south + 0.1f),
+                new Vector3(16f, 0.3f, 0.2f), Materials.Sheet);
+
+            for (int i = 0; i < 4; i++)
+            {
+                float x = -6f + i * 4.6f;
+                Box(deck, "Stuetze " + (i + 1), new Vector3(x, DeckTop / 2f - 0.25f, south + 0.1f),
+                    new Vector3(0.18f, DeckTop - 0.5f, 0.18f), Materials.Sheet);
+                Box(deck, "Stuetze Mitte " + (i + 1),
+                    new Vector3(x, DeckTop / 2f - 0.25f, (south + north) / 2f),
+                    new Vector3(0.18f, DeckTop - 0.5f, 0.18f), Materials.Sheet);
+            }
+
+            Rail(deck, "Gelaender", new Vector3((wellEast + 8f) / 2f, 0f, south + 0.05f),
+                 8f - wellEast, false);
+            Rail(deck, "Gelaender Treppe", new Vector3(wellEast - 0.05f, 0f, (south + wellNorth) / 2f),
+                 wellNorth - south, true);
+            Rail(deck, "Gelaender Treppe Nord", new Vector3(WellArea.x, 0f, wellNorth - 0.05f),
+                 WellArea.z, false);
+
+            Stair(deck, south, wellNorth);
+
+            // Under the deck the big lamps hang above it, so this half of the hall needs its
+            // own. Two of them, since a bulb lights about thirteen metres.
+            Lamp(room, new Vector3(-2.5f, DeckTop - 0.35f, (south + north) / 2f));
+            Lamp(room, new Vector3(5.5f, DeckTop - 0.35f, (south + north) / 2f));
+        }
+
+        /// <summary>
+        /// A railing along an open edge of the deck: a top rail, a knee rail and uprights every
+        /// two metres. A metre high, which is what a rail is for.
+        /// </summary>
+        static void Rail(Transform deck, string name, Vector3 at, float run, bool alongZ)
+        {
+            const float high = 1.0f;
+            const float t = 0.06f;
+
+            var rail = new GameObject(name).transform;
+            rail.SetParent(deck, false);
+            rail.localPosition = at;
+
+            var along = alongZ ? new Vector3(t, t, run) : new Vector3(run, t, t);
+
+            Box(rail, "Holm", new Vector3(0f, DeckTop + high, 0f), along, Materials.Sheet);
+            Box(rail, "Knieholm", new Vector3(0f, DeckTop + high / 2f, 0f), along, Materials.Sheet);
+
+            int posts = (int)(run / 2f) + 1;
+            for (int i = 0; i <= posts; i++)
+            {
+                float step = -run / 2f + run * i / posts;
+                Box(rail, "Pfosten " + (i + 1),
+                    new Vector3(alongZ ? 0f : step, DeckTop + high / 2f, alongZ ? step : 0f),
+                    new Vector3(t, high, t), Materials.Sheet);
+            }
+        }
+
+        /// <summary>
+        /// The flight up, under the deck and out through the hole: twelve steps of a quarter
+        /// metre, which is a works stair and not a ladder. A ramp carries whoever walks it, the
+        /// treads on top of it are what it looks like.
+        /// </summary>
+        static void Stair(Transform deck, float south, float wellNorth)
+        {
+            const int steps = 12;
+
+            float bottom = south + 0.2f;
+            float run = wellNorth - 0.2f - bottom;
+            float wide = StairArea.z;
+
+            var stair = new GameObject("Treppe").transform;
+            stair.SetParent(deck, false);
+            stair.localPosition = new Vector3(StairArea.x, 0f, bottom + run / 2f);
+
+            float slope = Mathf.Atan2(DeckTop, run) * Mathf.Rad2Deg;
+            float length = Mathf.Sqrt(run * run + DeckTop * DeckTop);
+
+            var ramp = Box(stair, "Lauf", new Vector3(0f, DeckTop / 2f, 0f),
+                           new Vector3(wide, 0.12f, length), Materials.Sheet);
+            ramp.transform.localRotation = Quaternion.Euler(-slope, 0f, 0f);
+
+            for (int i = 1; i <= steps; i++)
+            {
+                float rise = DeckTop * i / steps;
+                float tread = run * (i - 0.5f) / steps - run / 2f;
+
+                Box(stair, "Stufe " + i, new Vector3(0f, rise - 0.04f, tread),
+                    new Vector3(wide, 0.08f, run / steps + 0.02f), Materials.Floorboards);
+            }
         }
 
         /// <summary>
@@ -1620,10 +1792,10 @@ namespace WoodWorkshop.Game
         /// wall is the way in and a second wall behind it would only be a second wall.
         /// </summary>
         static Transform Shell(Transform root, string name, Vector4 area, string without,
-                               string glass = "")
+                               string glass = "", float height = 0f)
         {
             const float t = 0.2f;
-            float h = WallHeight;
+            float h = height > 0f ? height : WallHeight;
 
             // The room stands on its own middle, so every wall in it is measured from nought
             // and a window sits the way it sits in the garage.
@@ -1668,8 +1840,8 @@ namespace WoodWorkshop.Game
 
             Lamp(room, new Vector3(0f, h - 0.45f, 0f));
 
-            Haze.Hang(room, new Vector3(0f, 1.6f, 0f),
-                      new Vector3(wide - 0.4f, 2.6f, deep - 0.4f));
+            Haze.Hang(room, new Vector3(0f, h / 2f + 0.1f, 0f),
+                      new Vector3(wide - 0.4f, h - 0.4f, deep - 0.4f));
 
             return room;
         }

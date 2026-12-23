@@ -747,13 +747,16 @@ namespace WoodWorkshop.Game
 
                     float x, z;
                     Game.Machines.Metres(intent.A, out x, out z);
-                    float yaw = Core.Production.Factory.Quarter(intent.B * 90f);
+                    float yaw = Core.Production.Factory.Quarter((intent.B & 0xFF) * 90f);
+                    int level = (intent.B >> 8) & 0xFF;
 
                     // Near the person who is putting it down, and only where it may stand.
-                    if (Reaches(avatar, x, z) && Game.Machines.Fits(GameRuntime.Instance, machine, x, z, yaw))
+                    if (Reaches(avatar, x, z) &&
+                        Game.Machines.Fits(GameRuntime.Instance, machine, x, z, yaw, level))
                     {
                         machine.X = x;
                         machine.Z = z;
+                        machine.Level = level;
                         machine.Yaw = yaw;
                     }
 
