@@ -95,14 +95,14 @@ namespace WoodWorkshop.Tests
 
             _factory.Step(_content, 320);
 
-            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle", "spruce", Quality.Waxed)),
+            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle_8x40", "spruce", Quality.Waxed)),
                             "Das Buendel ist nicht gewachst");
-            Assert.AreEqual(0, bundler.Output.CountOf(new ItemKey("bundle", "spruce")),
+            Assert.AreEqual(0, bundler.Output.CountOf(new ItemKey("bundle_8x40", "spruce")),
                             "Das Buendel hat seine Guete verloren");
 
             // And the grade is in the money, otherwise the whole chain would be decoration.
-            var waxed = Pricing.ValueOf(new ItemKey("bundle", "spruce", Quality.Waxed), _content);
-            var plain = Pricing.ValueOf(new ItemKey("bundle", "spruce"), _content);
+            var waxed = Pricing.ValueOf(new ItemKey("bundle_8x40", "spruce", Quality.Waxed), _content);
+            var plain = Pricing.ValueOf(new ItemKey("bundle_8x40", "spruce"), _content);
 
             Assert.Greater(waxed.Cents, plain.Cents, "Gewachst bringt nicht mehr");
         }
@@ -120,9 +120,9 @@ namespace WoodWorkshop.Tests
 
             _factory.Step(_content, 700);
 
-            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle", "spruce")),
+            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle_8x40", "spruce")),
                             "Kein rohes Buendel");
-            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle", "spruce", Quality.Waxed)),
+            Assert.AreEqual(1, bundler.Output.CountOf(new ItemKey("bundle_8x40", "spruce", Quality.Waxed)),
                             "Kein gewachstes Buendel");
         }
 

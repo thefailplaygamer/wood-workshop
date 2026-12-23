@@ -223,7 +223,8 @@ namespace WoodWorkshop.Game
             foreach (var slot in company.Stand.Used())
             {
                 sold += slot.Count;
-                if (slot.Key.ItemId == "dowel_8x40") company.DowelsSold += slot.Count;
+                if (runtime.Content != null && runtime.Content.IsFamily(slot.Key.ItemId, "dowel"))
+                    company.DowelsSold += slot.Count;
 
                 // The trade remembers what it just took, and pays less for the next lot.
                 company.Market.Took(slot.Key.ItemId, slot.Count);

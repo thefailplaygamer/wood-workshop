@@ -38,12 +38,19 @@ namespace WoodWorkshop.UI
             float size = Mathf.Min(box.width, box.height);
             var area = new Rect(box.center.x - size / 2f, box.center.y - size / 2f, size, size);
 
-            switch (key.ItemId)
+            // Everything that comes in sizes gets the symbol of its family, so a new size in
+            // the file needs no new icon here.
+            var known = content != null ? content.Item(key.ItemId) : null;
+
+            string family = known != null ? known.Family : null;
+
+            if (family == "dowel") Dowels(area, wood, dark, light);
+            else if (family == "bundle") Bundle(area, wood, dark);
+            else switch (key.ItemId)
             {
                 case "log": Log(area, wood, dark); break;
                 case "billet": Block(area, 0.62f, 0.44f, wood, dark, light); break;
                 case "blank": Block(area, 0.26f, 0.68f, wood, dark, light); break;
-                case "dowel_8x40": Dowels(area, wood, dark, light); break;
                 case "offcut": Wedge(area, wood, dark); break;
                 case "firewood": Bundle(area, wood, dark); break;
                 case "sawdust": Heap(area, wood, dark); break;

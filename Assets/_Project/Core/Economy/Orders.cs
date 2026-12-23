@@ -113,6 +113,28 @@ namespace WoodWorkshop.Core.Economy
         }
 
         /// <summary>
+        /// The sizes the firm could turn today, which is what the best machine in the hall
+        /// allows. Nobody is asked for twenty millimetres while the only lathe is a hand lathe.
+        /// </summary>
+        static List<string> Turnable(CompanyState company, ContentDatabase content)
+        {
+            var best = AutomationLevel.Hand;
+
+            foreach (var machine in company.Factory.All)
+            {
+                var def = content.Machine(machine.KindId);
+                if (def != null && def.Level > best) best = def.Level;
+            }
+
+            var found = new List<string>();
+
+            for (int i = 0; i < content.Sizes.Count; i++)
+                if (content.Sizes[i].MinLevel <= best) found.Add(content.Sizes[i].Id);
+
+            return found;
+        }
+
+        /// <summary>
         /// Writes one offer. The wood and the grade come out of what the firm can really make,
         /// so the board never asks for teak before the right to fell it.
         /// </summary>
@@ -143,10 +165,21 @@ namespace WoodWorkshop.Core.Economy
             var kind = kinds[(int)(Roll(seed, 1) % (uint)kinds.Count)];
             string woodId = woods[(int)(Roll(seed, 2) % (uint)woods.Count)];
 
-            var item = content.Item(kind.Item);
+            string itemId = kind.Item;
+
+            if (kind.AnySize)
+            {
+                var sizes = Turnable(company, content);
+
+                if (sizes.Count > 0)
+                    itemId = Production.Factory.InSize(
+                        content, kind.Item, sizes[(int)(Roll(seed, 4) % (uint)sizes.Count)]);
+            }
+
+            var item = content.Item(itemId);
             int count = kind.Count + (int)(Roll(seed, 3) % (uint)(kind.Spread + 1));
 
-            var key = new ItemKey(kind.Item, item.HasWood ? woodId : null, kind.Quality);
+            var key = new ItemKey(itemId, item.HasWood ? woodId : null, kind.Quality);
             var worth = Pricing.ValueOf(key, content, count);
 
             Written++;
@@ -154,7 +187,7 @@ namespace WoodWorkshop.Core.Economy
             return new Order
             {
                 Id = "order" + Written,
-                Item = kind.Item,
+                Item = itemId,
                 WoodId = item.HasWood ? woodId : null,
                 Grade = kind.Quality,
                 Count = count,
@@ -197,7 +230,7 @@ namespace WoodWorkshop.Core.Economy
         /// Hands the order over: out of the box, money and reputation in. All of it at once,
         /// because half an order is not a delivery.
         /// </summary>
-        public bool Hand(string id, CompanyState company)
+        public bool Hand(string id, CompanyState company, ContentDatabase content = null)
         {
             var order = Find(id);
             if (order == null || !order.Taken || company == null) return false;
@@ -207,7 +240,8 @@ namespace WoodWorkshop.Core.Economy
             company.Wallet.Earn(new Money(order.PayCents));
             company.Reputation += order.Reputation;
 
-            if (order.Item == "dowel_8x40") company.DowelsSold += order.Count;
+            if (content != null && content.IsFamily(order.Item, "dowel"))
+                company.DowelsSold += order.Count;
 
             _orders.Remove(order);
             return true;

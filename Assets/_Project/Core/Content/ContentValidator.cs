@@ -6,6 +6,56 @@ namespace WoodWorkshop.Core.Content
     /// </summary>
     public static class ContentValidator
     {
+        /// <summary>
+        /// The dowel sizes, and the families that come in them. A family that is missing one
+        /// size is the worst of the lot: the machine would quietly keep making the size its
+        /// recipe names, and nobody would see why.
+        /// </summary>
+        static void CheckSizes(ContentLoadResult result, ContentDatabase db)
+        {
+            var families = new System.Collections.Generic.HashSet<string>();
+
+            for (int i = 0; i < db.Sizes.Count; i++)
+            {
+                var size = db.Sizes[i];
+
+                if (size.Diameter < 1) result.Error("sizes.json", size.Id + ": Durchmesser unter 1");
+                if (size.Length < 1) result.Error("sizes.json", size.Id + ": Laenge unter 1");
+                if (size.Seconds <= 0f) result.Error("sizes.json", size.Id + ": Zeitfaktor muss ueber null liegen");
+                if (size.Dust < 0) result.Error("sizes.json", size.Id + ": Saegemehl unter null");
+                if (string.IsNullOrEmpty(size.Name)) result.Warn("sizes.json", size.Id + ": kein Name");
+            }
+
+            foreach (var pair in db.Items)
+            {
+                var item = pair.Value;
+                bool hasFamily = !string.IsNullOrEmpty(item.Family);
+                bool hasSize = !string.IsNullOrEmpty(item.Size);
+
+                if (hasFamily != hasSize)
+                {
+                    result.Error("items.json", item.Id + ": Familie und Groesse gehoeren zusammen");
+                    continue;
+                }
+
+                if (!hasFamily) continue;
+
+                if (db.Size(item.Size) == null)
+                {
+                    result.Error("items.json", item.Id + ": unbekannte Groesse " + item.Size);
+                    continue;
+                }
+
+                families.Add(item.Family);
+            }
+
+            foreach (string family in families)
+                for (int i = 0; i < db.Sizes.Count; i++)
+                    if (db.Sized(family, db.Sizes[i].Id) == null)
+                        result.Error("items.json",
+                                     family + ": keine Ware in der Groesse " + db.Sizes[i].Id);
+        }
+
         public static void Validate(ContentLoadResult result)
         {
             var db = result.Database;
@@ -37,6 +87,7 @@ namespace WoodWorkshop.Core.Content
             }
 
             CheckMarket(result, db.Market);
+            CheckSizes(result, db);
 
             foreach (var pair in db.Items)
             {

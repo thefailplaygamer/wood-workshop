@@ -475,7 +475,8 @@ namespace WoodWorkshop.Game
                     if (intent.Target != null && intent.Target.StartsWith(Noticeboard.HandMark))
                     {
                         Company.Orders.Hand(intent.Target.Substring(Noticeboard.HandMark.Length),
-                                            Company);
+                                            Company, GameRuntime.Instance != null
+                                                     ? GameRuntime.Instance.Content : null);
                         _dirty = true;
                         break;
                     }
@@ -716,6 +717,19 @@ namespace WoodWorkshop.Game
                     }
 
                     // A post comes over as the hand and the machine it is put at.
+                    if (intent.Target != null && intent.Target.StartsWith(Shop.SizeMark))
+                    {
+                        string rest = intent.Target.Substring(Shop.SizeMark.Length);
+                        int cut = rest.IndexOf(':');
+                        int which;
+
+                        if (cut > 0 && int.TryParse(rest.Substring(0, cut), out which))
+                            Shop.Turn(company, runtime.Content, which, rest.Substring(cut + 1));
+
+                        _dirty = true;
+                        break;
+                    }
+
                     if (intent.Target != null && intent.Target.StartsWith(Shop.PostMark))
                     {
                         string rest = intent.Target.Substring(Shop.PostMark.Length);

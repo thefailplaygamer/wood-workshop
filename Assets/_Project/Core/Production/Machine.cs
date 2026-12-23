@@ -77,6 +77,14 @@ namespace WoodWorkshop.Core.Production
         public string SetRecipe;
         public string SetWood;
         public Content.Quality SetGrade;
+        public string SetSize;
+
+        /// <summary>
+        /// The dowel size this machine is changed over to, empty for what the recipe itself
+        /// says. Setting it is a decision of the player, not of the simulation, and changing it
+        /// costs the setup time like any other changeover.
+        /// </summary>
+        public string SizeId;
 
         /// <summary>Ticks into the running cycle.</summary>
         public long Progress;

@@ -604,12 +604,33 @@ namespace WoodWorkshop.Game
 
             var ids = new List<string>();
 
+            // The sizes this works really turns: what its machines stand changed over to, and
+            // what a machine makes when nobody has touched it. A sorter that offered all thirty
+            // sizes would be a list nobody presses through.
+            var sizes = new HashSet<string>();
+
+            foreach (var machine in runtime.Company.Factory.All)
+            {
+                string size = Core.Production.Factory.SizeOf(runtime.Content, machine);
+                if (!string.IsNullOrEmpty(size)) sizes.Add(size);
+            }
+
+            foreach (var pair in runtime.Content.Recipes)
+                for (int o = 0; o < pair.Value.Output.Count; o++)
+                {
+                    var made = runtime.Content.Item(pair.Value.Output[o].Item);
+                    if (made != null && !string.IsNullOrEmpty(made.Size)) sizes.Add(made.Size);
+                }
+
             foreach (var pair in runtime.Content.Items)
             {
                 var def = pair.Value;
 
                 // Tools are carried, not sorted.
                 if (def.Category == ItemCategory.Tool) continue;
+
+                // A size nobody in this works makes is not worth a press.
+                if (!string.IsNullOrEmpty(def.Size) && !sizes.Contains(def.Size)) continue;
 
                 ids.Add(pair.Key);
             }

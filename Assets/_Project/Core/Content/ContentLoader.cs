@@ -45,6 +45,7 @@ namespace WoodWorkshop.Core.Content
     {
         public const string WoodsFile = "woods.json";
         public const string ItemsFile = "items.json";
+        public const string SizesFile = "sizes.json";
         public const string RecipesFile = "recipes.json";
         public const string MachinesFile = "machines.json";
         public const string UpgradesFile = "upgrades.json";
@@ -139,6 +140,7 @@ namespace WoodWorkshop.Core.Content
             }
 
             ReadList<WoodDef>(result, directory, WoodsFile, d => d.Id, d => result.Database.Add(d));
+            ReadList<SizeDef>(result, directory, SizesFile, d => d.Id, d => result.Database.Add(d));
             ReadList<ItemDef>(result, directory, ItemsFile, d => d.Id, d => result.Database.Add(d));
             ReadList<RecipeDef>(result, directory, RecipesFile, d => d.Id, d => result.Database.Add(d));
             ReadList<MachineDef>(result, directory, MachinesFile, d => d.Id, d => result.Database.Add(d));

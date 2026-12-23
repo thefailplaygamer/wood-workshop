@@ -32,6 +32,11 @@ namespace WoodWorkshop.Core.Content
         readonly Dictionary<string, UpgradeDef> _upgrades = new Dictionary<string, UpgradeDef>();
         readonly Dictionary<string, CosmeticDef> _cosmetics = new Dictionary<string, CosmeticDef>();
         readonly List<ActDef> _acts = new List<ActDef>();
+        readonly Dictionary<string, SizeDef> _sizes = new Dictionary<string, SizeDef>();
+        readonly List<SizeDef> _sizeOrder = new List<SizeDef>();
+
+        /// <summary>Family and size to the one item that is both, for example dowel and 8x40.</summary>
+        readonly Dictionary<string, ItemDef> _byFamily = new Dictionary<string, ItemDef>();
 
         public IReadOnlyDictionary<string, WoodDef> Woods => _woods;
         public IReadOnlyDictionary<string, ItemDef> Items => _items;
@@ -55,6 +60,9 @@ namespace WoodWorkshop.Core.Content
 
         /// <summary>The acts in the order they are played.</summary>
         public IReadOnlyList<ActDef> Acts => _acts;
+
+        /// <summary>The dowel sizes in the order they stand in the file, thin ones first.</summary>
+        public IReadOnlyList<SizeDef> Sizes => _sizeOrder;
 
         ulong _mark = 14695981039346656037UL;
 
@@ -80,7 +88,48 @@ namespace WoodWorkshop.Core.Content
         }
 
         public void Add(WoodDef d) { _woods[d.Id] = d; }
-        public void Add(ItemDef d) { _items[d.Id] = d; }
+        public void Add(ItemDef d)
+        {
+            _items[d.Id] = d;
+            if (!string.IsNullOrEmpty(d.Family) && !string.IsNullOrEmpty(d.Size))
+                _byFamily[d.Family + "/" + d.Size] = d;
+        }
+
+        public void Add(SizeDef d)
+        {
+            if (!_sizes.ContainsKey(d.Id)) _sizeOrder.Add(d);
+            else _sizeOrder[_sizeOrder.FindIndex(s => s.Id == d.Id)] = d;
+
+            _sizes[d.Id] = d;
+        }
+
+        /// <summary>
+        /// Whether this item belongs to that family, for example every dowel of every size.
+        /// Everything that counts dowels asks here, so a new size counts from the day it is
+        /// written into the file.
+        /// </summary>
+        public bool IsFamily(string itemId, string family)
+        {
+            var item = Item(itemId);
+            return item != null && item.Family == family;
+        }
+
+        public SizeDef Size(string id)
+        {
+            SizeDef d;
+            return id != null && _sizes.TryGetValue(id, out d) ? d : null;
+        }
+
+        /// <summary>
+        /// The item of this family in this size, for example dowel and 8x40. Null when the
+        /// combination does not exist, which is how a machine falls back to what its recipe says.
+        /// </summary>
+        public ItemDef Sized(string family, string size)
+        {
+            ItemDef d;
+            return family != null && size != null && _byFamily.TryGetValue(family + "/" + size, out d)
+                ? d : null;
+        }
         public void Add(RecipeDef d) { _recipes[d.Id] = d; }
         public void Add(MachineDef d) { _machines[d.Id] = d; }
         public void Add(MachineLineDef d) { _lines[d.Id] = d; }

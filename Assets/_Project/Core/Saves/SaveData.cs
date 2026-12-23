@@ -52,6 +52,10 @@ namespace WoodWorkshop.Core.Saves
         public string SetRecipe;
         public string SetWood;
         public int SetGrade;
+
+        /// <summary>The dowel size it is changed over to, and the one it stands set up for. Version 24.</summary>
+        public string SizeId;
+        public string SetSize;
         public long Progress;
         public long Needed;
         public long TicksRun;

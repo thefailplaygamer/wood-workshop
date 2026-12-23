@@ -1,16 +1,712 @@
 [
-  { "Id": "log",       "Name": "Log",        "Category": "Raw",          "StackSize": 1,   "Heavy": true,  "Weight": 10.0, "BaseValueCents": 25 },
-  { "Id": "billet",    "Name": "Squared timber",     "Category": "Intermediate", "StackSize": 8,   "Weight": 3.0,  "BaseValueCents": 10 },
-  { "Id": "blank",     "Name": "Blank",      "Category": "Intermediate", "StackSize": 24,  "Weight": 1.0,  "BaseValueCents": 3 },
-  { "Id": "dowel_8x40","Name": "Dowel 8x40",  "Category": "Product",      "StackSize": 200, "Weight": 0.05, "BaseValueCents": 8 },
-  { "Id": "offcut",    "Name": "Slab offcut",     "Category": "Byproduct",    "StackSize": 20,  "Weight": 1.5,  "BaseValueCents": 4 },
-  { "Id": "firewood",  "Name": "Firewood",    "Category": "Product",      "StackSize": 40,  "Weight": 0.8,  "BaseValueCents": 8 },
-  { "Id": "sawdust",   "Name": "Sawdust",    "Category": "Byproduct",    "StackSize": 100, "Weight": 0.2,  "BaseValueCents": 2, "HasWood": false, "Extracted": true },
-  { "Id": "briquette", "Name": "Briquette",      "Category": "Product",      "StackSize": 50,  "Weight": 0.7,  "BaseValueCents": 45, "HasWood": false },
-  { "Id": "bundle",    "Name": "Bundle of fifty",  "Category": "Product",      "StackSize": 20,  "Weight": 2.6,  "BaseValueCents": 450 },
-
-  { "Id": "axe",     "Name": "Axe",          "Category": "Tool", "StackSize": 1, "Weight": 2.4, "BaseValueCents": 600,  "HasWood": false, "Tool": "fell_speed",  "ToolValue": 1.35, "BluntPerUse": 0.012, "ToolInHand": true },
-  { "Id": "chisel",  "Name": "Chisel",       "Category": "Tool", "StackSize": 1, "Weight": 0.6, "BaseValueCents": 1000, "HasWood": false, "Tool": "lathe_speed", "ToolValue": 1.25, "BluntPerUse": 0.09 },
-  { "Id": "chainsaw", "Name": "Chainsaw",       "Category": "Tool", "StackSize": 1, "Weight": 5.8, "BaseValueCents": 9500, "HasWood": false, "Tool": "fell_speed", "ToolValue": 2.40, "ToolInHand": true, "BluntPerUse": 0.02 },
-  { "Id": "handsaw", "Name": "Hand saw", "Category": "Tool", "StackSize": 1, "Weight": 1.3, "BaseValueCents": 1700, "HasWood": false, "Tool": "saw_speed",   "ToolValue": 1.30, "BluntPerUse": 0.02 }
+  {
+    "Id": "log",
+    "Name": "Log",
+    "Category": "Raw",
+    "StackSize": 1,
+    "Heavy": true,
+    "Weight": 10,
+    "BaseValueCents": 25
+  },
+  {
+    "Id": "billet",
+    "Name": "Squared timber",
+    "Category": "Intermediate",
+    "StackSize": 8,
+    "Weight": 3,
+    "BaseValueCents": 10
+  },
+  {
+    "Id": "blank",
+    "Name": "Blank",
+    "Category": "Intermediate",
+    "StackSize": 24,
+    "Weight": 1,
+    "BaseValueCents": 3
+  },
+  {
+    "Id": "dowel_6x30",
+    "Name": "Dowel 6x30",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.021,
+    "BaseValueCents": 4,
+    "Family": "dowel",
+    "Size": "6x30"
+  },
+  {
+    "Id": "dowel_6x40",
+    "Name": "Dowel 6x40",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.028,
+    "BaseValueCents": 5,
+    "Family": "dowel",
+    "Size": "6x40"
+  },
+  {
+    "Id": "dowel_6x50",
+    "Name": "Dowel 6x50",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.035,
+    "BaseValueCents": 6,
+    "Family": "dowel",
+    "Size": "6x50"
+  },
+  {
+    "Id": "dowel_6x60",
+    "Name": "Dowel 6x60",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.042,
+    "BaseValueCents": 7,
+    "Family": "dowel",
+    "Size": "6x60"
+  },
+  {
+    "Id": "dowel_6x80",
+    "Name": "Dowel 6x80",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.056,
+    "BaseValueCents": 9,
+    "Family": "dowel",
+    "Size": "6x80"
+  },
+  {
+    "Id": "dowel_8x30",
+    "Name": "Dowel 8x30",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.038,
+    "BaseValueCents": 6,
+    "Family": "dowel",
+    "Size": "8x30"
+  },
+  {
+    "Id": "dowel_8x40",
+    "Name": "Dowel 8x40",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.05,
+    "BaseValueCents": 8,
+    "Family": "dowel",
+    "Size": "8x40"
+  },
+  {
+    "Id": "dowel_8x50",
+    "Name": "Dowel 8x50",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.063,
+    "BaseValueCents": 10,
+    "Family": "dowel",
+    "Size": "8x50"
+  },
+  {
+    "Id": "dowel_8x60",
+    "Name": "Dowel 8x60",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.075,
+    "BaseValueCents": 11,
+    "Family": "dowel",
+    "Size": "8x60"
+  },
+  {
+    "Id": "dowel_8x80",
+    "Name": "Dowel 8x80",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.1,
+    "BaseValueCents": 14,
+    "Family": "dowel",
+    "Size": "8x80"
+  },
+  {
+    "Id": "dowel_10x30",
+    "Name": "Dowel 10x30",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.059,
+    "BaseValueCents": 9,
+    "Family": "dowel",
+    "Size": "10x30"
+  },
+  {
+    "Id": "dowel_10x40",
+    "Name": "Dowel 10x40",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.078,
+    "BaseValueCents": 12,
+    "Family": "dowel",
+    "Size": "10x40"
+  },
+  {
+    "Id": "dowel_10x50",
+    "Name": "Dowel 10x50",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.098,
+    "BaseValueCents": 14,
+    "Family": "dowel",
+    "Size": "10x50"
+  },
+  {
+    "Id": "dowel_10x60",
+    "Name": "Dowel 10x60",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.117,
+    "BaseValueCents": 17,
+    "Family": "dowel",
+    "Size": "10x60"
+  },
+  {
+    "Id": "dowel_10x80",
+    "Name": "Dowel 10x80",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.156,
+    "BaseValueCents": 21,
+    "Family": "dowel",
+    "Size": "10x80"
+  },
+  {
+    "Id": "dowel_12x30",
+    "Name": "Dowel 12x30",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.084,
+    "BaseValueCents": 12,
+    "Family": "dowel",
+    "Size": "12x30"
+  },
+  {
+    "Id": "dowel_12x40",
+    "Name": "Dowel 12x40",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.113,
+    "BaseValueCents": 16,
+    "Family": "dowel",
+    "Size": "12x40"
+  },
+  {
+    "Id": "dowel_12x50",
+    "Name": "Dowel 12x50",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.141,
+    "BaseValueCents": 19,
+    "Family": "dowel",
+    "Size": "12x50"
+  },
+  {
+    "Id": "dowel_12x60",
+    "Name": "Dowel 12x60",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.169,
+    "BaseValueCents": 22,
+    "Family": "dowel",
+    "Size": "12x60"
+  },
+  {
+    "Id": "dowel_12x80",
+    "Name": "Dowel 12x80",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.225,
+    "BaseValueCents": 29,
+    "Family": "dowel",
+    "Size": "12x80"
+  },
+  {
+    "Id": "dowel_16x30",
+    "Name": "Dowel 16x30",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.15,
+    "BaseValueCents": 20,
+    "Family": "dowel",
+    "Size": "16x30"
+  },
+  {
+    "Id": "dowel_16x40",
+    "Name": "Dowel 16x40",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.2,
+    "BaseValueCents": 26,
+    "Family": "dowel",
+    "Size": "16x40"
+  },
+  {
+    "Id": "dowel_16x50",
+    "Name": "Dowel 16x50",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.25,
+    "BaseValueCents": 31,
+    "Family": "dowel",
+    "Size": "16x50"
+  },
+  {
+    "Id": "dowel_16x60",
+    "Name": "Dowel 16x60",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.3,
+    "BaseValueCents": 37,
+    "Family": "dowel",
+    "Size": "16x60"
+  },
+  {
+    "Id": "dowel_16x80",
+    "Name": "Dowel 16x80",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.4,
+    "BaseValueCents": 47,
+    "Family": "dowel",
+    "Size": "16x80"
+  },
+  {
+    "Id": "dowel_20x30",
+    "Name": "Dowel 20x30",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.234,
+    "BaseValueCents": 30,
+    "Family": "dowel",
+    "Size": "20x30"
+  },
+  {
+    "Id": "dowel_20x40",
+    "Name": "Dowel 20x40",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.313,
+    "BaseValueCents": 38,
+    "Family": "dowel",
+    "Size": "20x40"
+  },
+  {
+    "Id": "dowel_20x50",
+    "Name": "Dowel 20x50",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.391,
+    "BaseValueCents": 46,
+    "Family": "dowel",
+    "Size": "20x50"
+  },
+  {
+    "Id": "dowel_20x60",
+    "Name": "Dowel 20x60",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.469,
+    "BaseValueCents": 54,
+    "Family": "dowel",
+    "Size": "20x60"
+  },
+  {
+    "Id": "dowel_20x80",
+    "Name": "Dowel 20x80",
+    "Category": "Product",
+    "StackSize": 200,
+    "Weight": 0.625,
+    "BaseValueCents": 68,
+    "Family": "dowel",
+    "Size": "20x80"
+  },
+  {
+    "Id": "offcut",
+    "Name": "Slab offcut",
+    "Category": "Byproduct",
+    "StackSize": 20,
+    "Weight": 1.5,
+    "BaseValueCents": 4
+  },
+  {
+    "Id": "firewood",
+    "Name": "Firewood",
+    "Category": "Product",
+    "StackSize": 40,
+    "Weight": 0.8,
+    "BaseValueCents": 8
+  },
+  {
+    "Id": "sawdust",
+    "Name": "Sawdust",
+    "Category": "Byproduct",
+    "StackSize": 100,
+    "Weight": 0.2,
+    "BaseValueCents": 2,
+    "HasWood": false,
+    "Extracted": true
+  },
+  {
+    "Id": "briquette",
+    "Name": "Briquette",
+    "Category": "Product",
+    "StackSize": 50,
+    "Weight": 0.7,
+    "BaseValueCents": 45,
+    "HasWood": false
+  },
+  {
+    "Id": "bundle_6x30",
+    "Name": "Bundle of fifty 6x30",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 1.15,
+    "BaseValueCents": 225,
+    "Family": "bundle",
+    "Size": "6x30"
+  },
+  {
+    "Id": "bundle_6x40",
+    "Name": "Bundle of fifty 6x40",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 1.5,
+    "BaseValueCents": 281,
+    "Family": "bundle",
+    "Size": "6x40"
+  },
+  {
+    "Id": "bundle_6x50",
+    "Name": "Bundle of fifty 6x50",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 1.85,
+    "BaseValueCents": 338,
+    "Family": "bundle",
+    "Size": "6x50"
+  },
+  {
+    "Id": "bundle_6x60",
+    "Name": "Bundle of fifty 6x60",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 2.2,
+    "BaseValueCents": 394,
+    "Family": "bundle",
+    "Size": "6x60"
+  },
+  {
+    "Id": "bundle_6x80",
+    "Name": "Bundle of fifty 6x80",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 2.9,
+    "BaseValueCents": 506,
+    "Family": "bundle",
+    "Size": "6x80"
+  },
+  {
+    "Id": "bundle_8x30",
+    "Name": "Bundle of fifty 8x30",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 2,
+    "BaseValueCents": 338,
+    "Family": "bundle",
+    "Size": "8x30"
+  },
+  {
+    "Id": "bundle_8x40",
+    "Name": "Bundle of fifty 8x40",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 2.6,
+    "BaseValueCents": 450,
+    "Family": "bundle",
+    "Size": "8x40"
+  },
+  {
+    "Id": "bundle_8x50",
+    "Name": "Bundle of fifty 8x50",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 3.25,
+    "BaseValueCents": 563,
+    "Family": "bundle",
+    "Size": "8x50"
+  },
+  {
+    "Id": "bundle_8x60",
+    "Name": "Bundle of fifty 8x60",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 3.85,
+    "BaseValueCents": 619,
+    "Family": "bundle",
+    "Size": "8x60"
+  },
+  {
+    "Id": "bundle_8x80",
+    "Name": "Bundle of fifty 8x80",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 5.1,
+    "BaseValueCents": 788,
+    "Family": "bundle",
+    "Size": "8x80"
+  },
+  {
+    "Id": "bundle_10x30",
+    "Name": "Bundle of fifty 10x30",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 3.05,
+    "BaseValueCents": 506,
+    "Family": "bundle",
+    "Size": "10x30"
+  },
+  {
+    "Id": "bundle_10x40",
+    "Name": "Bundle of fifty 10x40",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 4,
+    "BaseValueCents": 675,
+    "Family": "bundle",
+    "Size": "10x40"
+  },
+  {
+    "Id": "bundle_10x50",
+    "Name": "Bundle of fifty 10x50",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 5,
+    "BaseValueCents": 788,
+    "Family": "bundle",
+    "Size": "10x50"
+  },
+  {
+    "Id": "bundle_10x60",
+    "Name": "Bundle of fifty 10x60",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 5.95,
+    "BaseValueCents": 956,
+    "Family": "bundle",
+    "Size": "10x60"
+  },
+  {
+    "Id": "bundle_10x80",
+    "Name": "Bundle of fifty 10x80",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 7.9,
+    "BaseValueCents": 1181,
+    "Family": "bundle",
+    "Size": "10x80"
+  },
+  {
+    "Id": "bundle_12x30",
+    "Name": "Bundle of fifty 12x30",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 4.3,
+    "BaseValueCents": 675,
+    "Family": "bundle",
+    "Size": "12x30"
+  },
+  {
+    "Id": "bundle_12x40",
+    "Name": "Bundle of fifty 12x40",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 5.75,
+    "BaseValueCents": 900,
+    "Family": "bundle",
+    "Size": "12x40"
+  },
+  {
+    "Id": "bundle_12x50",
+    "Name": "Bundle of fifty 12x50",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 7.15,
+    "BaseValueCents": 1069,
+    "Family": "bundle",
+    "Size": "12x50"
+  },
+  {
+    "Id": "bundle_12x60",
+    "Name": "Bundle of fifty 12x60",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 8.55,
+    "BaseValueCents": 1238,
+    "Family": "bundle",
+    "Size": "12x60"
+  },
+  {
+    "Id": "bundle_12x80",
+    "Name": "Bundle of fifty 12x80",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 11.35,
+    "BaseValueCents": 1631,
+    "Family": "bundle",
+    "Size": "12x80"
+  },
+  {
+    "Id": "bundle_16x30",
+    "Name": "Bundle of fifty 16x30",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 7.6,
+    "BaseValueCents": 1125,
+    "Family": "bundle",
+    "Size": "16x30"
+  },
+  {
+    "Id": "bundle_16x40",
+    "Name": "Bundle of fifty 16x40",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 10.1,
+    "BaseValueCents": 1463,
+    "Family": "bundle",
+    "Size": "16x40"
+  },
+  {
+    "Id": "bundle_16x50",
+    "Name": "Bundle of fifty 16x50",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 12.6,
+    "BaseValueCents": 1744,
+    "Family": "bundle",
+    "Size": "16x50"
+  },
+  {
+    "Id": "bundle_16x60",
+    "Name": "Bundle of fifty 16x60",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 15.1,
+    "BaseValueCents": 2081,
+    "Family": "bundle",
+    "Size": "16x60"
+  },
+  {
+    "Id": "bundle_16x80",
+    "Name": "Bundle of fifty 16x80",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 20.1,
+    "BaseValueCents": 2644,
+    "Family": "bundle",
+    "Size": "16x80"
+  },
+  {
+    "Id": "bundle_20x30",
+    "Name": "Bundle of fifty 20x30",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 11.8,
+    "BaseValueCents": 1688,
+    "Family": "bundle",
+    "Size": "20x30"
+  },
+  {
+    "Id": "bundle_20x40",
+    "Name": "Bundle of fifty 20x40",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 15.75,
+    "BaseValueCents": 2138,
+    "Family": "bundle",
+    "Size": "20x40"
+  },
+  {
+    "Id": "bundle_20x50",
+    "Name": "Bundle of fifty 20x50",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 19.65,
+    "BaseValueCents": 2588,
+    "Family": "bundle",
+    "Size": "20x50"
+  },
+  {
+    "Id": "bundle_20x60",
+    "Name": "Bundle of fifty 20x60",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 23.55,
+    "BaseValueCents": 3038,
+    "Family": "bundle",
+    "Size": "20x60"
+  },
+  {
+    "Id": "bundle_20x80",
+    "Name": "Bundle of fifty 20x80",
+    "Category": "Product",
+    "StackSize": 20,
+    "Weight": 31.35,
+    "BaseValueCents": 3825,
+    "Family": "bundle",
+    "Size": "20x80"
+  },
+  {
+    "Id": "axe",
+    "Name": "Axe",
+    "Category": "Tool",
+    "StackSize": 1,
+    "Weight": 2.4,
+    "BaseValueCents": 600,
+    "HasWood": false,
+    "Tool": "fell_speed",
+    "ToolValue": 1.35,
+    "BluntPerUse": 0.012,
+    "ToolInHand": true
+  },
+  {
+    "Id": "chisel",
+    "Name": "Chisel",
+    "Category": "Tool",
+    "StackSize": 1,
+    "Weight": 0.6,
+    "BaseValueCents": 1000,
+    "HasWood": false,
+    "Tool": "lathe_speed",
+    "ToolValue": 1.25,
+    "BluntPerUse": 0.09
+  },
+  {
+    "Id": "chainsaw",
+    "Name": "Chainsaw",
+    "Category": "Tool",
+    "StackSize": 1,
+    "Weight": 5.8,
+    "BaseValueCents": 9500,
+    "HasWood": false,
+    "Tool": "fell_speed",
+    "ToolValue": 2.4,
+    "ToolInHand": true,
+    "BluntPerUse": 0.02
+  },
+  {
+    "Id": "handsaw",
+    "Name": "Hand saw",
+    "Category": "Tool",
+    "StackSize": 1,
+    "Weight": 1.3,
+    "BaseValueCents": 1700,
+    "HasWood": false,
+    "Tool": "saw_speed",
+    "ToolValue": 1.3,
+    "BluntPerUse": 0.02
+  }
 ]

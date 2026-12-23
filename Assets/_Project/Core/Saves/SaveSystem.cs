@@ -16,7 +16,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 23;
+        public const int CurrentSchemaVersion = 24;
 
         public static void Save(string path, SaveData data)
         {
@@ -452,7 +452,46 @@ namespace WoodWorkshop.Core.Saves
                 }
             },
 
+            // Version 24 gave the dowel a size. Everything that was ever turned is eight by
+            // forty, so every machine stands changed over to nothing in particular and the one
+            // bundle there was becomes the bundle of that size.
+            {
+                24, root =>
+                {
+                    var machines = root["Machines"] as JArray;
+
+                    if (machines != null)
+                        foreach (var machine in machines)
+                        {
+                            var one = machine as JObject;
+                            if (one == null) continue;
+
+                            if (one["SizeId"] == null) one["SizeId"] = "";
+                            if (one["SetSize"] == null) one["SetSize"] = "";
+                        }
+
+                    Rename(root, "bundle", "bundle_8x40");
+                }
+            },
+
         };
+
+        /// <summary>
+        /// Writes a new item id over an old one, everywhere a save can hold one: in every box,
+        /// on every belt, in every pack and on the board. Renaming an item without this would
+        /// leave the old thing lying in the store, nameless and worth nothing.
+        /// </summary>
+        static void Rename(JObject root, string was, string now)
+        {
+            foreach (var token in root.Descendants())
+            {
+                var one = token as JObject;
+                if (one == null) continue;
+
+                var item = one["Item"];
+                if (item != null && (string)item == was) one["Item"] = now;
+            }
+        }
 
         static void RotateBackups(string path)
         {

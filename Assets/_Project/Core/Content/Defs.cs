@@ -17,6 +17,36 @@ namespace WoodWorkshop.Core.Content
             def != null && def.Tool == effect ? def.ToolValue : 1f;
     }
 
+    /// <summary>
+    /// One dowel size: a diameter and a length in millimetres. The size is part of the item id,
+    /// so a works that makes four sizes has four products, four stock piles and four prices.
+    /// What a size is worth stands in items.json like every other price. What stands here is
+    /// what the size does to the machine that turns it.
+    /// </summary>
+    public sealed class SizeDef
+    {
+        public string Id;
+        public string Name;
+
+        /// <summary>The name in the language that is on.</summary>
+        public string Display => Lang.Of("size." + Id, Name);
+
+        public int Diameter;
+        public int Length;
+
+        /// <summary>How long a cycle takes against the eight by forty, which is one.</summary>
+        public float Seconds = 1f;
+
+        /// <summary>Pieces of waste the cut leaves. A thin dowel leaves more of the blank behind.</summary>
+        public int Dust = 1;
+
+        /// <summary>
+        /// The lowest kind of machine that turns this size. A hand lathe does the thin ones,
+        /// the thick ones need a bank with a drive behind it.
+        /// </summary>
+        public AutomationLevel MinLevel = AutomationLevel.Hand;
+    }
+
     public sealed class WoodDef
     {
         public string Id;
@@ -63,6 +93,16 @@ namespace WoodWorkshop.Core.Content
         public long BaseValueCents;
         /// <summary>True when the item keeps the wood it was made from.</summary>
         public bool HasWood = true;
+
+        /// <summary>
+        /// The family this item belongs to, for example dowel or bundle. Everything in a family
+        /// is the same thing in another size, and a machine set to a size makes the item of its
+        /// family that carries that size.
+        /// </summary>
+        public string Family;
+
+        /// <summary>The size out of sizes.json, for an item that has one.</summary>
+        public string Size;
 
         /// <summary>
         /// The effect this item lends while you carry it, for example fell_speed. A tool that
@@ -130,6 +170,12 @@ namespace WoodWorkshop.Core.Content
     /// </summary>
     public sealed class OrderDef
     {
+        /// <summary>
+        /// Whether the board may ask for this in any size it knows the firm could turn. An
+        /// order for a size nobody can make yet is not an offer, it is a joke.
+        /// </summary>
+        public bool AnySize;
+
         public string Id;
         public string Name;
 
@@ -222,6 +268,13 @@ namespace WoodWorkshop.Core.Content
         /// recipe for every grade.
         /// </summary>
         public string Grade;
+
+        /// <summary>
+        /// Marks the output that is waste: its count comes from the size being turned, not from
+        /// the line above. A thin dowel leaves more sawdust than a thick one out of the same
+        /// blank, and that is the only place where a size changes what a recipe gives.
+        /// </summary>
+        public bool Waste;
 
         public bool TakesAnyGrade => Grade == "Any";
         public bool KeepsGrade => Grade == "Keep";

@@ -334,6 +334,46 @@ namespace WoodWorkshop.Game
         /// <summary>Marks a post on the wire.</summary>
         public const string PostMark = "p:";
 
+        /// <summary>Marks a changeover on the wire.</summary>
+        public const string SizeMark = "z:";
+
+        /// <summary>
+        /// Changes a machine over to another dowel size. A guest asks, the host writes, which
+        /// is the path every other button on a machine takes.
+        /// </summary>
+        public static bool SetSize(int machine, string sizeId)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return false;
+
+            if (NetGame.IsGuest)
+            {
+                NetGame.Ask(IntentKind.Buy, SizeMark + machine + ":" + sizeId);
+                return true;
+            }
+
+            return Turn(runtime.Company, runtime.Content, machine, sizeId);
+        }
+
+        /// <summary>
+        /// Writes the size onto the machine. Refuses a size this machine cannot turn, because
+        /// a hand lathe does not do twenty millimetres however often the button is pressed.
+        /// </summary>
+        public static bool Turn(CompanyState company, Core.Content.ContentDatabase content, int index, string sizeId)
+        {
+            if (company == null || content == null) return false;
+            if (index < 0 || index >= company.Factory.Count) return false;
+
+            var machine = company.Factory.At(index);
+            if (machine == null) return false;
+
+            if (!Core.Production.Factory.Allows(content, content.Machine(machine.KindId), sizeId))
+                return false;
+
+            machine.SizeId = sizeId;
+            return true;
+        }
+
         /// <summary>
         /// Orders five logs into the yard. The expensive way to get wood, and that is the
         /// point: it buys time on a day when nobody wants to walk.

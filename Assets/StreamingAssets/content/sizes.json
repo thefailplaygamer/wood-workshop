@@ -1,0 +1,272 @@
+[
+  {
+    "Id": "6x30",
+    "Name": "Dowel 6x30",
+    "Diameter": 6,
+    "Length": 30,
+    "Seconds": 0.65,
+    "Dust": 2,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "6x40",
+    "Name": "Dowel 6x40",
+    "Diameter": 6,
+    "Length": 40,
+    "Seconds": 0.75,
+    "Dust": 2,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "6x50",
+    "Name": "Dowel 6x50",
+    "Diameter": 6,
+    "Length": 50,
+    "Seconds": 0.84,
+    "Dust": 2,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "6x60",
+    "Name": "Dowel 6x60",
+    "Diameter": 6,
+    "Length": 60,
+    "Seconds": 0.92,
+    "Dust": 2,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "6x80",
+    "Name": "Dowel 6x80",
+    "Diameter": 6,
+    "Length": 80,
+    "Seconds": 1.06,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "8x30",
+    "Name": "Dowel 8x30",
+    "Diameter": 8,
+    "Length": 30,
+    "Seconds": 0.87,
+    "Dust": 2,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "8x40",
+    "Name": "Dowel 8x40",
+    "Diameter": 8,
+    "Length": 40,
+    "Seconds": 1,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "8x50",
+    "Name": "Dowel 8x50",
+    "Diameter": 8,
+    "Length": 50,
+    "Seconds": 1.12,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "8x60",
+    "Name": "Dowel 8x60",
+    "Diameter": 8,
+    "Length": 60,
+    "Seconds": 1.22,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "8x80",
+    "Name": "Dowel 8x80",
+    "Diameter": 8,
+    "Length": 80,
+    "Seconds": 1.41,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "10x30",
+    "Name": "Dowel 10x30",
+    "Diameter": 10,
+    "Length": 30,
+    "Seconds": 1.08,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "10x40",
+    "Name": "Dowel 10x40",
+    "Diameter": 10,
+    "Length": 40,
+    "Seconds": 1.25,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "10x50",
+    "Name": "Dowel 10x50",
+    "Diameter": 10,
+    "Length": 50,
+    "Seconds": 1.4,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "10x60",
+    "Name": "Dowel 10x60",
+    "Diameter": 10,
+    "Length": 60,
+    "Seconds": 1.53,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "10x80",
+    "Name": "Dowel 10x80",
+    "Diameter": 10,
+    "Length": 80,
+    "Seconds": 1.77,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "12x30",
+    "Name": "Dowel 12x30",
+    "Diameter": 12,
+    "Length": 30,
+    "Seconds": 1.3,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "12x40",
+    "Name": "Dowel 12x40",
+    "Diameter": 12,
+    "Length": 40,
+    "Seconds": 1.5,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "12x50",
+    "Name": "Dowel 12x50",
+    "Diameter": 12,
+    "Length": 50,
+    "Seconds": 1.68,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "12x60",
+    "Name": "Dowel 12x60",
+    "Diameter": 12,
+    "Length": 60,
+    "Seconds": 1.84,
+    "Dust": 1,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "12x80",
+    "Name": "Dowel 12x80",
+    "Diameter": 12,
+    "Length": 80,
+    "Seconds": 2.12,
+    "Dust": 0,
+    "MinLevel": "Hand"
+  },
+  {
+    "Id": "16x30",
+    "Name": "Dowel 16x30",
+    "Diameter": 16,
+    "Length": 30,
+    "Seconds": 1.73,
+    "Dust": 1,
+    "MinLevel": "SemiAuto"
+  },
+  {
+    "Id": "16x40",
+    "Name": "Dowel 16x40",
+    "Diameter": 16,
+    "Length": 40,
+    "Seconds": 2,
+    "Dust": 0,
+    "MinLevel": "SemiAuto"
+  },
+  {
+    "Id": "16x50",
+    "Name": "Dowel 16x50",
+    "Diameter": 16,
+    "Length": 50,
+    "Seconds": 2.24,
+    "Dust": 0,
+    "MinLevel": "SemiAuto"
+  },
+  {
+    "Id": "16x60",
+    "Name": "Dowel 16x60",
+    "Diameter": 16,
+    "Length": 60,
+    "Seconds": 2.45,
+    "Dust": 0,
+    "MinLevel": "SemiAuto"
+  },
+  {
+    "Id": "16x80",
+    "Name": "Dowel 16x80",
+    "Diameter": 16,
+    "Length": 80,
+    "Seconds": 2.83,
+    "Dust": 0,
+    "MinLevel": "SemiAuto"
+  },
+  {
+    "Id": "20x30",
+    "Name": "Dowel 20x30",
+    "Diameter": 20,
+    "Length": 30,
+    "Seconds": 2.17,
+    "Dust": 0,
+    "MinLevel": "SemiAuto"
+  },
+  {
+    "Id": "20x40",
+    "Name": "Dowel 20x40",
+    "Diameter": 20,
+    "Length": 40,
+    "Seconds": 2.5,
+    "Dust": 0,
+    "MinLevel": "SemiAuto"
+  },
+  {
+    "Id": "20x50",
+    "Name": "Dowel 20x50",
+    "Diameter": 20,
+    "Length": 50,
+    "Seconds": 2.8,
+    "Dust": 0,
+    "MinLevel": "SemiAuto"
+  },
+  {
+    "Id": "20x60",
+    "Name": "Dowel 20x60",
+    "Diameter": 20,
+    "Length": 60,
+    "Seconds": 3.06,
+    "Dust": 0,
+    "MinLevel": "SemiAuto"
+  },
+  {
+    "Id": "20x80",
+    "Name": "Dowel 20x80",
+    "Diameter": 20,
+    "Length": 80,
+    "Seconds": 3.54,
+    "Dust": 0,
+    "MinLevel": "SemiAuto"
+  }
+]

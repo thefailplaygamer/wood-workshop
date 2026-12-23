@@ -12,7 +12,7 @@
   {
     "Id": "lathe_dowel", "Station": "lathe", "Seconds": 6.0, "MinLevel": "Hand",
     "Input":  [ { "Item": "blank", "Count": 1 } ],
-    "Output": [ { "Item": "dowel_8x40", "Count": 1 }, { "Item": "sawdust", "Count": 1 } ]
+    "Output": [ { "Item": "dowel_8x40", "Count": 1 }, { "Item": "sawdust", "Count": 1, "Waste": true } ]
   },
   {
     "Id": "blockband_log", "Station": "log_bandsaw", "Seconds": 6.0, "MinLevel": "FullAuto",
@@ -29,17 +29,17 @@
   {
     "Id": "lathe_semi_dowel", "Station": "lathe_semi", "Seconds": 5.0, "MinLevel": "SemiAuto",
     "Input":  [ { "Item": "blank", "Count": 1 } ],
-    "Output": [ { "Item": "dowel_8x40", "Count": 1 }, { "Item": "sawdust", "Count": 1 } ]
+    "Output": [ { "Item": "dowel_8x40", "Count": 1 }, { "Item": "sawdust", "Count": 1, "Waste": true } ]
   },
   {
     "Id": "mill_dowel", "Station": "rod_mill", "Seconds": 3.0, "MinLevel": "FullAuto",
     "Input":  [ { "Item": "blank", "Count": 1 } ],
-    "Output": [ { "Item": "dowel_8x40", "Count": 1 }, { "Item": "sawdust", "Count": 1 } ]
+    "Output": [ { "Item": "dowel_8x40", "Count": 1 }, { "Item": "sawdust", "Count": 1, "Waste": true } ]
   },
   {
     "Id": "cnc_dowel", "Station": "cnc_lathe", "Seconds": 10.0, "MinLevel": "FullAuto",
     "Input":  [ { "Item": "blank", "Count": 4 } ],
-    "Output": [ { "Item": "dowel_8x40", "Count": 4 }, { "Item": "sawdust", "Count": 4 } ]
+    "Output": [ { "Item": "dowel_8x40", "Count": 4 }, { "Item": "sawdust", "Count": 4, "Waste": true } ]
   },
   {
     "Id": "bandsaw_log", "Station": "bandsaw", "Seconds": 8.0, "MinLevel": "Tool",
@@ -69,12 +69,12 @@
   {
     "Id": "sand_by_hand", "Station": "bench", "Seconds": 5.0, "MinLevel": "Hand",
     "Input":  [ { "Item": "dowel_8x40", "Count": 1 } ],
-    "Output": [ { "Item": "dowel_8x40", "Count": 1, "Grade": "Sanded" }, { "Item": "sawdust", "Count": 1 } ]
+    "Output": [ { "Item": "dowel_8x40", "Count": 1, "Grade": "Sanded" }, { "Item": "sawdust", "Count": 1, "Waste": true } ]
   },
   {
     "Id": "sand_dowel", "Station": "sander", "Seconds": 6.0, "MinLevel": "Tool",
     "Input":  [ { "Item": "dowel_8x40", "Count": 4 } ],
-    "Output": [ { "Item": "dowel_8x40", "Count": 4, "Grade": "Sanded" }, { "Item": "sawdust", "Count": 2 } ]
+    "Output": [ { "Item": "dowel_8x40", "Count": 4, "Grade": "Sanded" }, { "Item": "sawdust", "Count": 2, "Waste": true } ]
   },
   {
     "Id": "flute_dowel", "Station": "flute", "Seconds": 5.0, "MinLevel": "Tool",
@@ -89,6 +89,6 @@
   {
     "Id": "bundle_dowels", "Station": "bundler", "Seconds": 12.0, "MinLevel": "SemiAuto",
     "Input":  [ { "Item": "dowel_8x40", "Count": 50, "Grade": "Any" } ],
-    "Output": [ { "Item": "bundle", "Count": 1, "Grade": "Keep" } ]
+    "Output": [ { "Item": "bundle_8x40", "Count": 1, "Grade": "Keep" } ]
   }
 ]

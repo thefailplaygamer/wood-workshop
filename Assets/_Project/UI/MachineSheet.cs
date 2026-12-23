@@ -19,7 +19,8 @@ namespace WoodWorkshop.UI
         protected override bool Wanted => MachineThing.Open != null && MachineThing.Open.Data != null;
 
         SlotGrid _in, _out;
-        Label _says, _numbers, _who;
+        Label _says, _numbers, _who, _size;
+        Button _turn;
         Button _service, _scrap, _next;
 
         VisualElement _lines;
@@ -69,6 +70,17 @@ namespace WoodWorkshop.UI
             _lines.style.marginTop = 14f;
             _lines.Add(Bits.Dim(Lang.T("line.title")));
             Body.Add(_lines);
+
+            // What the machine is changed over to, and one button through every size it can
+            // turn. A machine that makes nothing with a size keeps the row hidden.
+            var sizes = Bits.Row();
+            sizes.style.marginTop = 8f;
+            _size = Bits.Dim();
+            sizes.Add(_size);
+            sizes.Add(Bits.Grow());
+            _turn = Bits.Knob(Lang.T("machine.size.next"), Turn, "knob--quiet");
+            sizes.Add(_turn);
+            Body.Add(sizes);
 
             var hand = Bits.Row();
             hand.style.marginTop = 8f;
@@ -120,6 +132,7 @@ namespace WoodWorkshop.UI
 
             Bits.Say(_numbers, Numbers(runtime, machine, def));
             Lines(runtime, machine, def);
+            Sized(runtime, machine, def);
             Who(runtime, machine);
 
             Bits.Only(_service, def != null && machine.Wear(def) > 0.5f);
@@ -217,6 +230,81 @@ namespace WoodWorkshop.UI
             MachineThing.Say(Lang.T("line.raised",
                                     runtime.Content.MachineLine(line).Display,
                                     Upgrades.StepOf(thing.Data, line)));
+        }
+
+        /// <summary>
+        /// The size this machine is changed over to. Hidden on everything that has nothing to
+        /// change over: a saw cuts billets, and a billet has no diameter.
+        /// </summary>
+        void Sized(GameRuntime runtime, Machine machine, MachineDef def)
+        {
+            bool any = Changes(runtime, def);
+            Bits.Only(_size, any);
+            Bits.Only(_turn, any);
+            if (!any) return;
+
+            var size = runtime.Content.Size(machine.SizeId);
+            if (size == null) size = Plain(runtime, machine);
+            if (size == null) return;
+
+            Bits.Say(_size, Lang.T("machine.size.at", size.Display));
+        }
+
+        /// <summary>
+        /// The size a machine makes when nobody has changed it over: the one its own recipe
+        /// names. Every lathe comes out of the shop set to eight by forty.
+        /// </summary>
+        static SizeDef Plain(GameRuntime runtime, Machine machine) =>
+            runtime.Content.Size(Core.Production.Factory.SizeOf(runtime.Content, machine));
+
+        /// <summary>Whether anything this machine makes comes in sizes.</summary>
+        static bool Changes(GameRuntime runtime, MachineDef def)
+        {
+            if (def == null || runtime.Content.Sizes.Count == 0) return false;
+
+            for (int r = 0; r < def.Recipes.Count; r++)
+            {
+                var recipe = runtime.Content.Recipe(def.Recipes[r]);
+                if (recipe == null) continue;
+
+                for (int o = 0; o < recipe.Output.Count; o++)
+                {
+                    var item = runtime.Content.Item(recipe.Output[o].Item);
+                    if (item != null && !string.IsNullOrEmpty(item.Family)) return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>One press, the next size this machine can turn, and round again.</summary>
+        static void Turn()
+        {
+            var runtime = GameRuntime.Instance;
+            var thing = MachineThing.Open;
+            if (runtime == null || thing == null) return;
+
+            int index = Index(runtime, thing.Data);
+            if (index < 0) return;
+
+            var all = runtime.Content.Sizes;
+            var def = thing.Def;
+
+            int start = 0;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i].Id == thing.Data.SizeId) { start = i + 1; break; }
+
+            for (int step = 0; step < all.Count; step++)
+            {
+                var size = all[(start + step) % all.Count];
+                if (size.Id == thing.Data.SizeId) continue;
+                if (!Core.Production.Factory.Allows(runtime.Content, def, size.Id)) continue;
+
+                if (Shop.SetSize(index, size.Id))
+                    MachineThing.Say(Lang.T("machine.size.set", size.Display));
+
+                return;
+            }
         }
 
         /// <summary>Who stands at this machine, and one button through everybody who is free.</summary>

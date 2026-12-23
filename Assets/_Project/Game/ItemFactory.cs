@@ -69,6 +69,42 @@ namespace WoodWorkshop.Game
             // Wood lies across the arms, tools point the way they are used.
             inHand = Quaternion.Euler(0f, 0f, 90f);
 
+            // A dowel is a dowel in every size, and the size is what you see. The numbers come
+            // out of sizes.json, so a size nobody has drawn yet still looks like itself.
+            var runtime = GameRuntime.Instance;
+            var known = runtime != null && runtime.Content != null ? runtime.Content.Item(itemId) : null;
+            var shape = known != null ? runtime.Content.Size(known.Size) : null;
+
+            if (shape != null && known.Family == "dowel")
+            {
+                float thick = shape.Diameter * 0.005f;
+                float along = shape.Length * 0.005f;
+
+                Part(root, PrimitiveType.Cylinder, wood, Vector3.zero,
+                     new Vector3(thick, along / 2f, thick), Quaternion.Euler(90f, 0f, 0f));
+
+                size = new Vector3(thick, thick, along);
+                return;
+            }
+
+            if (shape != null && known.Family == "bundle")
+            {
+                float thick = shape.Diameter * 0.005f;
+                float along = shape.Length * 0.005f;
+                float wide = thick * 3.4f;
+
+                for (int i = -1; i <= 1; i++)
+                    Part(root, PrimitiveType.Cylinder, wood, new Vector3(i * thick * 1.1f, 0f, 0f),
+                         new Vector3(wide / 2.6f, along / 2f, wide / 2.6f), Quaternion.Euler(90f, 0f, 0f));
+
+                // The band around the middle, which is what makes it a bundle and not a pile.
+                Part(root, PrimitiveType.Cube, Materials.DarkWood, Vector3.zero,
+                     new Vector3(wide * 1.15f, wide * 1.15f, along * 0.18f));
+
+                size = new Vector3(wide * 1.2f, wide * 1.2f, along);
+                return;
+            }
+
             switch (itemId)
             {
                 case "log":
@@ -85,12 +121,6 @@ namespace WoodWorkshop.Game
                 case "blank":
                     Part(root, PrimitiveType.Cube, wood, Vector3.zero, new Vector3(0.05f, 0.05f, 0.3f));
                     size = new Vector3(0.05f, 0.05f, 0.3f);
-                    return;
-
-                case "dowel_8x40":
-                    Part(root, PrimitiveType.Cylinder, wood, Vector3.zero,
-                         new Vector3(0.04f, 0.05f, 0.04f), Quaternion.Euler(90f, 0f, 0f));
-                    size = new Vector3(0.04f, 0.04f, 0.1f);
                     return;
 
                 case "axe":

@@ -603,6 +603,56 @@ namespace WoodWorkshop.Dev
                 console.Print("Frei: " + args[0]);
             });
 
+            CommandRegistry.Add("groesse",
+                                "groesse [liste|<nummer> <6x30..20x80>]",
+                                "Ruestet eine Maschine auf eine Duebelgroesse um",
+                                (args, console) =>
+            {
+                var runtime = GameRuntime.Instance;
+                if (runtime == null) return;
+
+                var company = runtime.Company;
+
+                if (args.Length == 0 || args[0] == "liste")
+                {
+                    for (int i = 0; i < company.Factory.Count; i++)
+                    {
+                        var machine = company.Factory.At(i);
+                        var def = runtime.Content.Machine(machine.KindId);
+
+                        if (!Core.Production.Factory.Allows(runtime.Content, def, "20x80")
+                            && !Core.Production.Factory.Allows(runtime.Content, def, "6x30")) continue;
+
+                        console.Print(i + ": " + (def != null ? def.Display : machine.KindId)
+                                      + " auf " + (string.IsNullOrEmpty(machine.SizeId)
+                                                   ? "wie geliefert" : machine.SizeId));
+                    }
+
+                    var all = runtime.Content.Sizes;
+                    string line = "";
+                    for (int i = 0; i < all.Count; i++) line += (i > 0 ? " " : "") + all[i].Id;
+                    console.Print("Groessen: " + line);
+                    return;
+                }
+
+                int which;
+                if (args.Length < 2 || !int.TryParse(args[0], out which))
+                {
+                    console.Print("groesse <nummer> <6x30..20x80>");
+                    return;
+                }
+
+                if (runtime.Content.Size(args[1]) == null)
+                {
+                    console.Print("Keine Groesse: " + args[1]);
+                    return;
+                }
+
+                console.Print(Shop.Turn(company, runtime.Content, which, args[1])
+                              ? "Maschine " + which + " dreht jetzt " + args[1]
+                              : "Diese Maschine kann das nicht");
+            });
+
             CommandRegistry.Add("raum",
                                 "raum anbau|scheune|halle|halle2|halle3|saegewerk|hof|grund|alles",
                                 "Baut eine Ausbaustufe sofort",

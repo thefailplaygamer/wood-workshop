@@ -51,7 +51,7 @@ namespace WoodWorkshop.Core.Economy
                 company.Shipped++;
                 company.ShippedCents += paid.Cents;
 
-                if (key.ItemId == "dowel_8x40") company.DowelsSold++;
+                if (content != null && content.IsFamily(key.ItemId, "dowel")) company.DowelsSold++;
 
                 return true;
             }
