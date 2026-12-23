@@ -45,6 +45,12 @@ namespace WoodWorkshop.Net
         /// <summary>The lobby this transport is in, for an invitation. Nought when there is none.</summary>
         public ulong Lobby => _lobby.HasValue ? _lobby.Value.Id.Value : 0UL;
 
+        /// <summary>
+        /// Why it did not work, in one line. With the library in place the only thing that can
+        /// be missing is the client itself.
+        /// </summary>
+        public const string Missing = "Steam antwortet nicht, läuft der Client?";
+
         readonly Queue<NetEvent> _events = new Queue<NetEvent>();
         readonly Dictionary<int, SteamId> _peers = new Dictionary<int, SteamId>();
         readonly Dictionary<ulong, int> _numbers = new Dictionary<ulong, int>();

@@ -58,6 +58,25 @@ License", die Nutzungsbedingungen dazu auf https://mixkit.co/terms/ mit Stand 2.
 
 CC0 1.0 verlangt keine Namensnennung. Die Urheber stehen trotzdem oben, weil es sich gehört.
 
+## Fremder Code
+
+In `Assets/Plugins/Steamworks/` liegt Facepunch.Steamworks 2.5.2, geladen am 23. Dezember 2026
+von github.com/Facepunch/Facepunch.Steamworks aus dem Release 2.5.2. Die Bibliothek steht unter
+der MIT-Lizenz, Urheber ist Facepunch Studios. Sie ist die einzige Verbindung zu Steam und wird
+nur von `SteamTransport.cs` benutzt.
+
+Daneben liegen `steam_api64.dll`, `libsteam_api.so` und `libsteam_api.dylib`. Das sind Valves
+eigene Dateien aus dem Steamworks SDK, die mit der Bibliothek ausgeliefert werden. Sie dürfen
+mit einem Spiel weitergegeben werden, das Steam benutzt, und sonst nichts.
+
+| Datei | Wofür | Quelle | Urheber | Lizenz |
+|---|---|---|---|---|
+| `Facepunch.Steamworks.Win64.dll` | Steam unter Windows | Release 2.5.2 | Facepunch Studios | MIT |
+| `Facepunch.Steamworks.Posix.dll` | Steam unter Linux und macOS | Release 2.5.2 | Facepunch Studios | MIT |
+| `steam_api64.dll` | Valves Teil davon, Windows | dasselbe Release | Valve | Steamworks SDK |
+| `libsteam_api.so` | Valves Teil davon, Linux | dasselbe Release | Valve | Steamworks SDK |
+| `libsteam_api.dylib` | Valves Teil davon, macOS | dasselbe Release | Valve | Steamworks SDK |
+
 ## Noch ohne Nachweis
 
 In `Assets/StreamingAssets/sounds/` liegt noch eine Aufnahme, deren Herkunft nicht festgehalten

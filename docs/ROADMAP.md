@@ -397,8 +397,9 @@ sich, statt die Pakete in die Halle zu werfen. Zu kaufen gibt es ihn erst, wenn 
 
 Steht: Beitritt über Steam ohne Code. Der Gastgeber lädt über das Steam-Fenster ein, der Gast
 sieht im Menü die Freunde mit offener Werkstatt und geht hin. Eine angenommene Einladung reicht
-auch bei geschlossenem Spiel, weil `+connect_lobby` beim Start gelesen wird. Ungetestet, solange
-Facepunch.Steamworks nicht im Projekt liegt.
+auch bei geschlossenem Spiel, weil `+connect_lobby` beim Start gelesen wird. Die Bibliothek liegt
+seit dem 23. Dezember 2026 im Projekt, `WW_STEAM` steht, und eine echte Lobby ist auf- und
+wieder zugegangen. Ein Spiel zu zweit über Steam steht noch aus, dafür braucht es zwei Rechner.
 
 Offen: Sägewerk-Annex, Inhalte für die Zeit nach der Vollautomatik, Balancing, Playtests mit
 Freunden, Mod-Ordner.

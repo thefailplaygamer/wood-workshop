@@ -270,11 +270,16 @@ Facepunch.Steamworks deckt Lobby, P2P und Freundesliste ab.
 
 Der Transport dafür steht in `SteamTransport.cs` und ist der einzige Ort im Projekt mit
 Steam-Typen. Ohne das Symbol `WW_STEAM` kompiliert dieselbe Datei eine Fassung, die nur sagt,
-dass Steam fehlt. Scharf wird sie so:
+dass Steam fehlt. Scharf ist sie so geworden:
 
-1. Facepunch.Steamworks nach `Assets/Plugins/` legen, dazu `steam_api64.dll`
-2. `steam_appid.txt` mit `480` neben die Unity-Exe oder ins Projektverzeichnis
-3. In den Projekteinstellungen `WW_STEAM` zu den Scripting Define Symbols
+1. Facepunch.Steamworks liegt in `Assets/Plugins/Steamworks/`, dazu Valves eigene Dateien
+2. `steam_appid.txt` mit `480` liegt im Projektverzeichnis und ist nicht im Repository, weil es
+   zu jedem Rechner gehört und nicht zum Projekt
+3. `WW_STEAM` steht in den Scripting Define Symbols für Standalone
+
+Damit ist der Zweig scharf und wird mitkompiliert. Geprüft ist er auch: eine Lobby ging auf, gab
+ihren Code und ihre Nummer her und ging wieder zu, und die Freundesliste ließ sich lesen. Was
+noch aussteht, ist ein Spiel zu zweit über Steam, dafür braucht es einen zweiten Rechner.
 
 Danach geht `net host steam` und gibt einen achtstelligen Code aus, den der Gast mit
 `net join <code>` eingibt. Beitreten sucht die Lobby über `LobbyList.WithKeyValue`, die Pakete
@@ -289,9 +294,9 @@ Datei: es hält den Steam-Client offen, hört auf `OnGameLobbyJoinRequested` und
 ankommt. Ein Beitrittsziel der Form `steam:<Lobbynummer>` geht durch dieselbe Tür wie ein Code.
 Der Rest des Spiels kennt davon nur `OpenWorkshop`, einen Namen und eine Zahl.
 
-Weil die Bibliothek nicht im Projekt liegt, wird dieser Zweig hier nicht mitkompiliert. Geprüft
-wird er gegen nachgebaute Steam-Typen außerhalb des Projekts: das findet Tippfehler, aber nicht,
-ob bei Facepunch wirklich alles so heißt. Der erste echte Lauf steht aus.
+Ein Rechner ohne Steam-Client ist davon nicht betroffen: `SteamClient.Init` scheitert, der
+Transport sagt es in einer Zeile, und das Spiel läuft weiter. Der Test dazu prüft beide Fälle
+und öffnet dabei keine Lobby, weil ein Testlauf keine Werkstatt in Valves Testspiel stellen soll.
 
 ## Menü und Einstellungen
 

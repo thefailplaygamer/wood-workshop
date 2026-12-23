@@ -79,12 +79,26 @@ namespace WoodWorkshop.Tests
             Assert.IsFalse(LobbyCode.LooksLikeCode("localhost"));
         }
 
+        /// <summary>
+        /// Steam answers one way or the other and takes nothing down with it. Where the client
+        /// is running it says it is there, and no lobby is opened to prove it: that would put a
+        /// real workshop on Valve's test app from a test run. Where it is not running, it says
+        /// what is missing, which is the half that matters on a machine without Steam.
+        /// </summary>
         [Test]
-        public void SteamWithoutTheLibrarySaysSoInsteadOfCrashing()
+        public void SteamSagtObEsGehtOderWarumNicht()
         {
             using (var steam = new SteamTransport())
             {
-                Assert.IsFalse(steam.IsAvailable, "Ohne Bibliothek darf Steam nicht behaupten zu gehen");
+                StringAssert.Contains("Steam", SteamTransport.Missing);
+
+                if (steam.IsAvailable)
+                {
+                    Assert.AreEqual(LobbyState.Idle, steam.State,
+                                    "Steam geht und meldet trotzdem einen Fehler");
+                    Assert.AreEqual(0UL, steam.Lobby, "Ohne Lobby darf keine Nummer dastehen");
+                    return;
+                }
 
                 steam.Host(4);
                 Assert.AreEqual(LobbyState.Failed, steam.State);
