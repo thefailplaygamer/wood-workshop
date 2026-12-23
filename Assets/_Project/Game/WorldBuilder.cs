@@ -1670,8 +1670,12 @@ namespace WoodWorkshop.Game
             way.SetParent(root, false);
             way.localPosition = new Vector3(MillWay.x, 0f, MillWay.y);
 
+            // The concrete runs the whole way from one building to the other, not only under
+            // the roof: a strip of grass between two walls looks like something unfinished.
             Box(way, "Floor", new Vector3(0f, -0.03f, 0f),
-                new Vector3(MillWay.z + 0.8f, 0.1f, MillWay.w + 0.4f), Materials.Concrete);
+                new Vector3(MillWay.z + 0.8f, 0.1f,
+                            MillArea.w / 2f + HallThreeArea.w / 2f
+                            + (HallThreeArea.y - MillArea.y) + 0.6f), Materials.Concrete);
 
             Box(way, "Dach", new Vector3(0f, 3.5f, 0f),
                 new Vector3(MillWay.z + 1.2f, 0.2f, MillWay.w + 0.6f), Materials.Sheet);

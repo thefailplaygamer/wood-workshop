@@ -37,6 +37,10 @@ namespace WoodWorkshop.PlayTests
             yield return null;
 
             Assert.IsNotNull(Runtime, "Das Spiel ist nicht gestartet");
+
+            // The pictures unlock every room and fill the works with machines. None of that
+            // belongs in a save file, which the next run would read back in.
+            Runtime.Persistence = false;
         }
 
         /// <summary>
@@ -96,7 +100,11 @@ namespace WoodWorkshop.PlayTests
 
             foreach (var id in new[] { "shelves", "extraction", "shipping_ramp", "power_box",
                                        "grind_wheel", "power_strong", WorldBuilder.Annex,
-                                       WorldBuilder.BarnRoom, WorldBuilder.BigHall })
+                                       WorldBuilder.BarnRoom, WorldBuilder.BigHall,
+                                       WorldBuilder.HallTwo, WorldBuilder.YardPaved,
+                                       WorldBuilder.GroundNorth, WorldBuilder.GroundEast,
+                                       WorldBuilder.HallThree, Core.Production.Upgrades.Deck,
+                                       WorldBuilder.Sawmill, WorldBuilder.HallLights })
             {
                 company.UnlockedUpgrades.Add(id);
             }
@@ -135,6 +143,16 @@ namespace WoodWorkshop.PlayTests
 
             company.Factory.Place(Runtime.Content, "thru_sander", 6.3f, 6.4f, 90f, out note);
 
+            // The sawmill with the two machines that live in it, and a lathe upstairs on the
+            // mezzanine, because an empty room says nothing about what it is for.
+            var mill = WorldBuilder.MillArea;
+            company.Factory.Place(Runtime.Content, "gang_saw",
+                                  mill.x - 2.2f, mill.y + 0.2f, 0f, Core.Simulation.Walk.Ground, out note);
+            company.Factory.Place(Runtime.Content, "log_bandsaw",
+                                  mill.x + 2.8f, mill.y + 0.2f, 0f, Core.Simulation.Walk.Ground, out note);
+            company.Factory.Place(Runtime.Content, "cnc_lathe",
+                                  2f, WorldBuilder.DeckArea.y, 0f, Core.Simulation.Walk.Deck, out note);
+
             company.Store.Add(new ItemKey("log", "spruce"), 12);
             company.Store.Add(new ItemKey("dowel_8x40", "oak"), 60);
             company.Ramp.Add(new ItemKey("dowel_8x40", "beech"), 14);
@@ -166,6 +184,19 @@ namespace WoodWorkshop.PlayTests
             Shoot("08_anbau", new Vector3(3.6f, 1.7f, -2.4f), new Vector3(7.5f, 1.0f, 2.0f));
             Shoot("09_halle", new Vector3(4.2f, 1.7f, 4.2f), new Vector3(8.5f, 1.0f, 8.0f));
             Shoot("10_werk", new Vector3(-6f, 19f, -14f), new Vector3(3.2f, 0f, 4.0f), 1280, 720, 55f);
+
+            var sawmill = WorldBuilder.MillArea;
+            Shoot("25_saegewerk_aussen", new Vector3(27f, 12f, 31f),
+                  new Vector3(sawmill.x - 1f, 1.5f, sawmill.y), 1280, 720, 45f);
+            Shoot("26_saegewerk_tor", new Vector3(4.6f, 1.7f, WorldBuilder.MillWay.y),
+                  new Vector3(sawmill.x, 1.6f, WorldBuilder.MillWay.y + 0.4f));
+            Shoot("27_saegewerk_innen", new Vector3(sawmill.x + 3.4f, 3.2f, sawmill.y + 4f),
+                  new Vector3(sawmill.x - 2f, 0.9f, sawmill.y - 1f), 1280, 720, 65f);
+            Shoot("28_saegewerk_weg", new Vector3(8.9f, 2.1f, 10.5f),
+                  new Vector3(8.9f, 1.4f, 18.5f), 1280, 720, 60f);
+            Shoot("29_zwischenboden", new Vector3(-7.5f, 4.4f, 15.5f),
+                  new Vector3(4f, 2.9f, 18.5f), 1280, 720, 60f);
+            Shoot("30_alles", new Vector3(36f, 30f, -14f), new Vector3(4f, 0f, 11f), 1600, 900, 50f);
 
             yield return Face("11_oberflaeche");
 

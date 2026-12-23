@@ -99,6 +99,44 @@ namespace WoodWorkshop.Game
             Notice = null;
         }
 
+        /// <summary>
+        /// The gate of a frame saw, for the two machines in the sawmill. Uprights at both ends
+        /// of the table, a beam across the top, blades between them, and rollers in front of it
+        /// and behind it, so it reads as something a log is pushed through.
+        /// </summary>
+        void Frame(float width, float depth)
+        {
+            float tall = 1.9f;
+            float top = 0.92f + tall;
+
+            foreach (float side in new[] { -1f, 1f })
+                WorldBuilder.Box(transform, "Staender", new Vector3(side * (width / 2f - 0.3f), 0.92f + tall / 2f, 0f),
+                                 new Vector3(0.22f, tall, 0.34f), Materials.Metal);
+
+            WorldBuilder.Box(transform, "Joch", new Vector3(0f, top, 0f),
+                             new Vector3(width - 0.3f, 0.22f, 0.4f), Materials.Metal);
+
+            // The blades, a hand's width apart, which is what makes the squares.
+            int blades = Mathf.Clamp(Mathf.RoundToInt(width), 3, 7);
+            for (int i = 0; i < blades; i++)
+            {
+                float at = -width / 3f + width * 0.66f * i / (blades - 1);
+                var sheet = WorldBuilder.Box(transform, "Blatt " + i, new Vector3(at, 0.92f + tall / 2f, 0f),
+                                             new Vector3(0.03f, tall - 0.3f, 0.26f),
+                                             Materials.Flat("blatt", new Color(0.78f, 0.78f, 0.8f)));
+                Loose(sheet);
+            }
+
+            // Two rollers across the table, in front of the gate and behind it.
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var roller = WorldBuilder.Cylinder(transform, "Walze", new Vector3(0f, 1.02f, side * depth / 3.4f),
+                                                   new Vector3(0.16f, width / 2.6f, 0.16f), Materials.DarkWood);
+                roller.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                if (_turns == null) { _turns = roller.transform; _axis = Vector3.up; }
+            }
+        }
+
         /// <summary>Builds the body. Called once, by the manager, never by the machine itself.</summary>
         public void Dress(MachineDef def)
         {
@@ -137,7 +175,14 @@ namespace WoodWorkshop.Game
             // One part on top says what kind of machine this is. A saw gets the blade across
             // the table, a turning or sanding machine a drum along it, and everything after
             // that a closed lid, because a wax bath with a saw blade in it is a lie.
-            if (def.Stage <= 4)
+            if (def.Stage <= 4 && width >= 2.5f)
+            {
+                // A saw this big is a gate: two uprights, a beam across them and a row of
+                // blades hanging in it, with the log going through underneath. A single round
+                // blade on a table of four by six metres would look like a toy.
+                Frame(width, depth);
+            }
+            else if (def.Stage <= 4)
             {
                 var blade = WorldBuilder.Cylinder(transform, "Blatt", new Vector3(0f, 1.1f, 0f),
                                                   new Vector3(0.52f, 0.015f, 0.52f), Materials.Metal);
