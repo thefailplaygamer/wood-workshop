@@ -79,11 +79,11 @@ namespace WoodWorkshop.Game
                 float along = shape.Length * 0.005f + 0.1f;
                 float wide = shape.Diameter * 0.005f * 9f;
 
-                Part(root, PrimitiveType.Cube, Materials.DarkWood, Vector3.zero,
+                Part(root, PrimitiveType.Cube, Materials.Cardboard, Vector3.zero,
                      new Vector3(wide, wide, along));
 
-                // The band across it, so a carton is not just a box.
-                Part(root, PrimitiveType.Cube, Materials.Metal, Vector3.zero,
+                // The tape across it, so a carton is not just a box.
+                Part(root, PrimitiveType.Cube, Materials.Flat("tape", new Color(0.8f, 0.7f, 0.5f), 0.5f), Vector3.zero,
                      new Vector3(wide * 1.04f, wide * 0.12f, along * 1.02f));
 
                 size = new Vector3(wide, wide, along);
@@ -101,8 +101,14 @@ namespace WoodWorkshop.Game
                          new Vector3(i * wide * 0.36f, -0.06f, 0f),
                          new Vector3(wide * 0.26f, 0.1f, along));
 
-                Part(root, PrimitiveType.Cube, wood, new Vector3(0f, 0.16f, 0f),
-                     new Vector3(wide, 0.34f, along * 0.94f));
+                // Four cartons and the wood of what is in them as a label on the front.
+                for (int i = 0; i < 4; i++)
+                    Part(root, PrimitiveType.Cube, Materials.Cardboard,
+                         new Vector3((i % 2 - 0.5f) * wide * 0.5f, 0.16f, (i / 2 - 0.5f) * along * 0.47f),
+                         new Vector3(wide * 0.485f, 0.34f, along * 0.455f));
+
+                Part(root, PrimitiveType.Cube, wood, new Vector3(0f, 0.18f, 0f),
+                     new Vector3(wide * 0.5f, 0.14f, along * 0.94f));
 
                 size = new Vector3(wide, 0.5f, along);
                 return;
@@ -129,8 +135,12 @@ namespace WoodWorkshop.Game
             switch (itemId)
             {
                 case "log":
+                    // Bark around it and the cut wood at both ends, which is where a spruce
+                    // and an oak can be told apart.
+                    Part(root, PrimitiveType.Cylinder, Materials.Bark, Vector3.zero,
+                         new Vector3(0.34f, 0.54f, 0.34f), Quaternion.Euler(90f, 0f, 0f));
                     Part(root, PrimitiveType.Cylinder, wood, Vector3.zero,
-                         new Vector3(0.34f, 0.55f, 0.34f), Quaternion.Euler(90f, 0f, 0f));
+                         new Vector3(0.3f, 0.55f, 0.3f), Quaternion.Euler(90f, 0f, 0f));
                     size = new Vector3(0.34f, 0.34f, 1.1f);
                     return;
 
@@ -172,6 +182,49 @@ namespace WoodWorkshop.Game
                          new Vector3(0.04f, 0.13f, 0.12f));
                     size = new Vector3(0.05f, 0.16f, 0.6f);
                     inHand = Quaternion.Euler(-8f, 0f, 0f);
+                    return;
+
+                case "chainsaw":
+                    Part(root, PrimitiveType.Cube, Materials.Flat("chainsaw", new Color(0.82f, 0.36f, 0.12f), 0.4f),
+                         new Vector3(0f, 0f, -0.08f), new Vector3(0.14f, 0.18f, 0.3f));
+                    Part(root, PrimitiveType.Cube, Materials.Metal, new Vector3(0f, -0.02f, 0.3f),
+                         new Vector3(0.02f, 0.09f, 0.48f));
+                    Part(root, PrimitiveType.Cylinder, Materials.Rubber, new Vector3(0f, 0.15f, 0f),
+                         new Vector3(0.03f, 0.09f, 0.03f), Quaternion.Euler(0f, 0f, 90f));
+                    Part(root, PrimitiveType.Cube, Materials.Rubber, new Vector3(0f, 0.02f, -0.29f),
+                         new Vector3(0.04f, 0.12f, 0.14f));
+                    size = new Vector3(0.18f, 0.24f, 0.84f);
+                    inHand = Quaternion.Euler(-6f, 0f, 0f);
+                    return;
+
+                case "firewood":
+                    for (int i = 0; i < 3; i++)
+                        Part(root, PrimitiveType.Cube, wood,
+                             new Vector3((i - 1) * 0.07f, i == 1 ? 0.07f : 0f, 0f),
+                             new Vector3(0.08f, 0.08f, 0.32f), Quaternion.Euler(0f, (i - 1) * 7f, 45f));
+                    size = new Vector3(0.24f, 0.18f, 0.32f);
+                    return;
+
+                case "offcut":
+                    Part(root, PrimitiveType.Cube, wood, new Vector3(-0.03f, 0f, 0f),
+                         new Vector3(0.05f, 0.05f, 0.12f), Quaternion.Euler(0f, 20f, 0f));
+                    Part(root, PrimitiveType.Cube, wood, new Vector3(0.04f, 0f, 0.02f),
+                         new Vector3(0.05f, 0.05f, 0.08f), Quaternion.Euler(0f, -35f, 0f));
+                    size = new Vector3(0.16f, 0.06f, 0.16f);
+                    return;
+
+                case "sawdust":
+                    // A sack of it, because a heap does not lie in anybody's hand.
+                    Part(root, PrimitiveType.Sphere, Materials.Apron, Vector3.zero, new Vector3(0.24f, 0.28f, 0.24f));
+                    Part(root, PrimitiveType.Cylinder, Materials.Apron, new Vector3(0f, 0.15f, 0f),
+                         new Vector3(0.08f, 0.04f, 0.08f));
+                    size = new Vector3(0.24f, 0.32f, 0.24f);
+                    return;
+
+                case "briquette":
+                    Part(root, PrimitiveType.Cylinder, Materials.DarkWood, Vector3.zero,
+                         new Vector3(0.09f, 0.14f, 0.09f), Quaternion.Euler(90f, 0f, 0f));
+                    size = new Vector3(0.09f, 0.09f, 0.28f);
                     return;
 
                 default:

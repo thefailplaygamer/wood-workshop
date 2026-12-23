@@ -359,7 +359,7 @@ namespace WoodWorkshop.Game
                 if (m.HasProperty("_EmissionColor"))
                 {
                     m.EnableKeyword("_EMISSION");
-                    m.SetColor("_EmissionColor", warm * 3.2f);
+                    m.SetColor("_EmissionColor", warm * 1.6f);
                     m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
                 }
 
@@ -367,6 +367,34 @@ namespace WoodWorkshop.Game
                 return m;
             }
         }
+
+        /// <summary>The shade of a lamp: green outside, the way they have hung since 1920.</summary>
+        public static Material Enamel => Flat("enamel", new Color(0.13f, 0.27f, 0.22f), 0.62f);
+
+        /// <summary>
+        /// The painted housing of a machine. What it does decides the colour, so a hall full
+        /// of them can be read from the door: saws green, turning and sanding blue, dipping
+        /// and drying brown, packing grey.
+        /// </summary>
+        public static Material Housing(int stage)
+        {
+            if (stage <= 4) return Flat("housing_saw", new Color(0.20f, 0.34f, 0.27f), 0.42f);
+            if (stage <= 7) return Flat("housing_turn", new Color(0.21f, 0.31f, 0.41f), 0.42f);
+            if (stage <= 8) return Flat("housing_dip", new Color(0.42f, 0.32f, 0.23f), 0.42f);
+            return Flat("housing_pack", new Color(0.42f, 0.43f, 0.41f), 0.42f);
+        }
+
+        /// <summary>The planed cast iron a machine table is made of.</summary>
+        public static Material CastIron =>
+            Painted("castiron", Textures.Metal("castiron", new Color(0.44f, 0.45f, 0.46f)), Color.white, 0.38f, 0.45f);
+
+        /// <summary>Grass that stands up, a little lighter than the ground it stands on.</summary>
+        public static Material Tuft(int which) =>
+            Flat("tuft" + which % 3, new Color(0.30f + which % 3 * 0.045f, 0.43f + which % 3 * 0.035f, 0.17f), 0.02f);
+
+        /// <summary>Brown board, for everything that is packed.</summary>
+        public static Material Cardboard =>
+            Painted("cardboard", Textures.Plaster("cardboard", new Color(0.66f, 0.50f, 0.33f)), Color.white, 0.04f);
 
         public static Material Skin => Flat("skin", new Color(0.86f, 0.68f, 0.55f), 0.1f);
         public static Material Hair => Flat("hair", new Color(0.24f, 0.17f, 0.12f), 0.08f);

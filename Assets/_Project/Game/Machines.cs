@@ -150,8 +150,9 @@ namespace WoodWorkshop.Game
             // eye reads first, so it carries the colour when the machine is being carried.
             var housing = WorldBuilder.Box(transform, "Gehaeuse", new Vector3(0f, 0.52f, 0f),
                                           new Vector3(width * 0.86f, 0.62f, depth * 0.86f),
-                                          Materials.Metal);
+                                          Materials.Housing(def.Stage));
             _body = housing.GetComponent<Renderer>();
+            _paint = Materials.Housing(def.Stage);
 
             for (int i = 0; i < 4; i++)
             {
@@ -163,7 +164,7 @@ namespace WoodWorkshop.Game
             }
 
             WorldBuilder.Box(transform, "Tisch", new Vector3(0f, 0.88f, 0f),
-                             new Vector3(width + 0.08f, 0.08f, depth + 0.08f), Materials.DarkWood);
+                             new Vector3(width + 0.08f, 0.08f, depth + 0.08f), Materials.CastIron);
 
             // The motor hangs off the back, with a belt guard over it.
             WorldBuilder.Cylinder(transform, "Motor", new Vector3(-width / 2f + 0.1f, 0.58f, depth / 2f - 0.04f),
@@ -185,15 +186,20 @@ namespace WoodWorkshop.Game
             }
             else if (def.Stage <= 4)
             {
-                var blade = WorldBuilder.Cylinder(transform, "Blatt", new Vector3(0f, 1.1f, 0f),
-                                                  new Vector3(0.52f, 0.015f, 0.52f), Materials.Metal);
-                blade.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                // Half in the table and half out of it, which is where a saw blade is.
+                var blade = Meshes.Shape(transform, "Blatt", Meshes.Blade(), new Vector3(0f, 0.95f, 0f),
+                                         new Vector3(0.52f, 0.008f, 0.52f),
+                                         Materials.Flat("blatt", new Color(0.78f, 0.78f, 0.8f), 0.6f, 0.5f),
+                                         Quaternion.Euler(0f, 0f, 90f));
                 _turns = blade.transform;
                 _axis = Vector3.up;
 
+                Loose(WorldBuilder.Box(transform, "Spaltkeil", new Vector3(0f, 1.08f, 0.31f),
+                                       new Vector3(0.012f, 0.34f, 0.06f), Materials.Metal));
+
                 // The guard over the blade and the fence a board is pushed along.
-                WorldBuilder.Box(transform, "Schutz", new Vector3(0f, 1.34f, 0f),
-                                 new Vector3(0.1f, 0.1f, 0.56f), Materials.Flat("schutz", new Color(0.85f, 0.6f, 0.2f)));
+                WorldBuilder.Box(transform, "Schutz", new Vector3(0f, 1.25f, 0.04f),
+                                 new Vector3(0.05f, 0.05f, 0.58f), Materials.Flat("schutz", new Color(0.85f, 0.6f, 0.2f)));
 
                 WorldBuilder.Box(transform, "Anschlag", new Vector3(0f, 1.0f, depth / 2f - 0.16f),
                                  new Vector3(width, 0.1f, 0.06f), Materials.Metal);
@@ -320,6 +326,9 @@ namespace WoodWorkshop.Game
             if (hit != null) Object.Destroy(hit);
         }
 
+        /// <summary>The colour it was painted in, for when nobody is pushing it any more.</summary>
+        Material _paint;
+
         Transform _turns;
         Vector3 _axis = Vector3.up;
 
@@ -386,7 +395,7 @@ namespace WoodWorkshop.Game
                 return;
             }
 
-            if (_body != null) _body.sharedMaterial = Materials.Metal;
+            if (_body != null) _body.sharedMaterial = _paint;
             if (Data == null) return;
 
             switch (Data.Stop)

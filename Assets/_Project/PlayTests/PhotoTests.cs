@@ -50,14 +50,20 @@ namespace WoodWorkshop.PlayTests
         void Shoot(string name, Vector3 from, Vector3 look, int width = 1280, int height = 720,
                    float field = 60f)
         {
-            var go = new GameObject("Fotokamera");
-            var camera = go.AddComponent<Camera>();
+            // A copy of the player's eye, so the colours are the ones of the game.
+            var go = Object.Instantiate(Camera.main.gameObject);
+            go.name = "Fotokamera";
+            go.tag = "Untagged";
+            Object.DestroyImmediate(go.GetComponent<AudioListener>());
+            var camera = go.GetComponent<Camera>();
 
             camera.transform.position = from;
             camera.transform.rotation = Quaternion.LookRotation(look - from);
             camera.fieldOfView = field;
             camera.nearClipPlane = 0.05f;
             camera.farClipPlane = 300f;
+
+            foreach (var tag in Object.FindObjectsByType<Nameplate>(FindObjectsSortMode.None)) tag.Turn(camera);
 
             var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
             target.antiAliasing = 4;
@@ -115,6 +121,8 @@ namespace WoodWorkshop.PlayTests
             company.Factory.Place(Runtime.Content, "bandsaw", -1.6f, 1.4f, 0f, out note);
             company.Factory.Place(Runtime.Content, "tablesaw", 0.6f, 1.4f, 0f, out note);
             company.Factory.Place(Runtime.Content, "belt_sander", 2.0f, -1.6f, 90f, out note);
+
+            company.Factory.Place(Runtime.Content, "tablesaw", -9.3f, 0f, 0f, out note);
 
             // Two machines in the annex with a line between them, which is what the works
             // are supposed to look like once somebody has understood them.
@@ -221,6 +229,7 @@ namespace WoodWorkshop.PlayTests
                   new Vector3(4f, 2.9f, 18.5f), 1280, 720, 60f);
             Shoot("31_verpackung", new Vector3(-7f, 2.2f, 10.4f), new Vector3(1.5f, 1.0f, 12.8f));
             Shoot("32_zeichen", new Vector3(-2.2f, 1.7f, -1.2f), new Vector3(0.6f, 1.2f, 1.6f));
+            Shoot("33_saege", new Vector3(-7.9f, 1.75f, -1.7f), new Vector3(-9.3f, 0.85f, 0f));
             Shoot("30_alles", new Vector3(36f, 30f, -14f), new Vector3(4f, 0f, 11f), 1600, 900, 50f);
 
             yield return Face("11_oberflaeche");

@@ -158,14 +158,7 @@ namespace WoodWorkshop.Game
             head.transform.localScale = new Vector3(0.18f, 0.18f, 0.18f);
             Object.Destroy(head.GetComponent<Collider>());
 
-            var tag = new GameObject("Name").AddComponent<TextMesh>();
-            tag.transform.SetParent(root.transform, false);
-            tag.transform.localPosition = new Vector3(0f, Head + 0.26f, 0f);
-            tag.characterSize = 0.06f;
-            tag.fontSize = 64;
-            tag.anchor = TextAnchor.LowerCenter;
-            tag.alignment = TextAlignment.Center;
-            tag.color = Color.white;
+            Nameplate.Hang(root.transform, new Vector3(0f, Head + 0.16f, 0f), 30f, Color.white);
 
             return root;
         }
@@ -193,11 +186,6 @@ namespace WoodWorkshop.Game
                 string name = member != null ? member.Name : "";
 
                 tag.text = def != null ? def.Display + (name.Length > 0 ? "\n" + name : "") : name;
-
-                var camera = Camera.main;
-                if (camera != null)
-                    tag.transform.rotation =
-                        Quaternion.LookRotation(tag.transform.position - camera.transform.position);
             }
         }
 

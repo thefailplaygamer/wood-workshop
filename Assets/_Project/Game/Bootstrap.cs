@@ -77,6 +77,11 @@ namespace WoodWorkshop.Game
             NetThings.Forget();
             Belts.ForgetEnds();
 
+            // The camera sits in the head of the player, and it is the one from the scene with
+            // the colour grading on it. Going down with the body would leave a bare one.
+            var eye = Camera.main;
+            if (eye != null) eye.transform.SetParent(null, false);
+
             if (Player != null) Object.DestroyImmediate(Player.gameObject);
             if (WorldRoot != null) Object.DestroyImmediate(WorldRoot.gameObject);
 
@@ -107,7 +112,7 @@ namespace WoodWorkshop.Game
 
             var sun = go.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 1.25f;
+            sun.intensity = 1.35f;
             sun.color = new Color(1f, 0.95f, 0.86f);
             sun.shadows = LightShadows.Soft;
             sun.shadowBias = 0.03f;
@@ -124,8 +129,8 @@ namespace WoodWorkshop.Game
         {
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.55f, 0.62f, 0.74f);
-            RenderSettings.ambientEquatorColor = new Color(0.44f, 0.46f, 0.44f);
-            RenderSettings.ambientGroundColor = new Color(0.26f, 0.26f, 0.22f);
+            RenderSettings.ambientEquatorColor = new Color(0.40f, 0.40f, 0.38f);
+            RenderSettings.ambientGroundColor = new Color(0.27f, 0.25f, 0.21f);
             RenderSettings.ambientIntensity = 1f;
 
             RenderSettings.fog = true;

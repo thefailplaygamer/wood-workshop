@@ -56,15 +56,16 @@ namespace WoodWorkshop.Game
                     float u = x / (float)Size;
                     float v = y / (float)Size;
 
-                    // The grain runs along x. Rings are a wave across it, bent a little so it
-                    // does not look like a ruler.
-                    float bend = Wave(u, v, 3, 2, seed) * 0.35f;
-                    float rings = Mathf.Sin((v * 9f + bend) * Mathf.PI * 2f) * 0.5f + 0.5f;
+                    // The grain runs along x. Wide years and narrow years lie beside each
+                    // other without a beat, or a table top looks like corrugated iron.
+                    float bend = v + (Wave(u, v, 2, 3, seed) - 0.5f) * 0.05f;
+                    bend -= Mathf.Floor(bend);
+                    float rings = Wave(u, bend, 1, 11, seed + 3) * 0.6f + Wave(u, bend, 2, 37, seed + 4) * 0.4f;
 
                     float fibre = Wave(u, v, 64, 7, seed + 1) * 0.5f +
                                   Wave(u, v, 160, 18, seed + 2) * 0.25f;
 
-                    float shade = 0.82f + rings * 0.14f + fibre * 0.16f;
+                    float shade = 0.78f + rings * 0.22f + fibre * 0.16f;
 
                     // One faint knot. It repeats with the texture, so a strong one would turn
                     // every board into a leopard.
@@ -348,12 +349,10 @@ namespace WoodWorkshop.Game
                     float clump = Wave(u, v, 6, 6, 41) * 0.3f + Wave(u, v, 13, 13, 42) * 0.18f;
                     float blade = Grain(x, y, 43) * 0.18f;
 
-                    float shade = 0.82f + meadow * 0.3f + clump * 0.3f + blade;
-
-                    // Bare earth where the grass thins out, in patches and not in specks.
+                    // Quiet on purpose. The picture repeats every two metres, and from the
+                    // roof anything that stands out in it turns the meadow into a chessboard.
+                    float shade = 0.86f + (meadow + clump) * 0.12f + blade * 1.2f;
                     var colour = Shade(tone, shade);
-                    if (meadow + clump < 0.16f)
-                        colour = Shade(new Color(0.44f, 0.35f, 0.25f), 0.92f + blade);
 
                     pixels[y * Size + x] = colour;
                 }

@@ -82,17 +82,8 @@ namespace WoodWorkshop.Game
 
         void MakeTag(string name)
         {
-            var go = new GameObject("Schild");
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3(0f, 2.05f, 0f);
-
-            _tag = go.AddComponent<TextMesh>();
+            _tag = Nameplate.Hang(transform, new Vector3(0f, 1.98f, 0f), 45f, new Color(0.98f, 0.94f, 0.8f));
             _tag.text = name;
-            _tag.characterSize = 0.085f;
-            _tag.fontSize = 64;
-            _tag.anchor = TextAnchor.MiddleCenter;
-            _tag.alignment = TextAlignment.Center;
-            _tag.color = new Color(0.95f, 0.92f, 0.8f);
         }
 
         public void Rename(string name)
@@ -123,10 +114,6 @@ namespace WoodWorkshop.Game
             if (Head != null) Head.localRotation = Quaternion.Euler(_wantPitch > 180f ? _wantPitch - 360f : _wantPitch, 0f, 0f);
 
             Walk();
-
-            if (_tag != null && Camera.main != null)
-                _tag.transform.rotation = Quaternion.LookRotation(
-                    _tag.transform.position - Camera.main.transform.position);
         }
     }
 }

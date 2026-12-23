@@ -36,7 +36,10 @@ namespace WoodWorkshop.PlayTests
             _volume = Sounds.Volume;
             _tools = Sounds.ToolVolume;
             _signals = Sounds.SignalVolume;
+            _set = new[] { Settings.Volume, Settings.Tools, Settings.Signals };
         }
+
+        float[] _set;
 
         [TearDown]
         public void Afterwards()
@@ -44,6 +47,11 @@ namespace WoodWorkshop.PlayTests
             Sounds.Volume = _volume;
             Sounds.ToolVolume = _tools;
             Sounds.SignalVolume = _signals;
+
+            // The settings as well, or the next world that is built is a silent one.
+            Settings.Volume = _set[0];
+            Settings.Tools = _set[1];
+            Settings.Signals = _set[2];
 
             // Whatever a test opened, the next fixture wants the workshop.
             GameFlow.Begin();

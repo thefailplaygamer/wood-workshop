@@ -114,9 +114,14 @@ namespace WoodWorkshop.Game
 
                 var at = new Vector3(Mathf.Cos(turn) * away, 0f, Mathf.Sin(turn) * away);
 
-                var rock = Meshes.Shape(range, "Berg " + i, Meshes.Trunk(0.06f, 7),
+                // What is seen is broken rock, what is bumped into stays a plain cone.
+                var rock = Meshes.Shape(range, "Berg " + i, Meshes.Crag(i % 9),
                                         at - new Vector3(0f, 2f, 0f),
-                                        new Vector3(wide, high, wide), Materials.Rock);
+                                        new Vector3(wide * 1.1f, high, wide * 1.1f), Materials.Rock);
+
+                rock.GetComponent<MeshRenderer>().sharedMaterials = high < 44f
+                    ? new[] { Materials.Rock, Materials.Rock }
+                    : new[] { Materials.Rock, Materials.Snow };
 
                 var solid = rock.AddComponent<MeshCollider>();
                 solid.sharedMesh = Meshes.Trunk(0.06f, 7);
@@ -129,19 +134,16 @@ namespace WoodWorkshop.Game
                     float side = Random.Range(0f, Mathf.PI * 2f);
 
                     var shoulder = Meshes.Shape(range, "Schulter " + i + " " + s,
-                                 Meshes.Trunk(0.1f, 6),
+                                 Meshes.Crag((i + s * 4) % 9),
                                  at + new Vector3(Mathf.Cos(side) * wide * 0.4f, -2f,
                                                   Mathf.Sin(side) * wide * 0.4f),
                                  new Vector3(wide * 0.8f, high * lean, wide * 0.8f), Materials.Rock);
 
+                    shoulder.GetComponent<MeshRenderer>().sharedMaterials =
+                        new[] { Materials.Rock, Materials.Rock };
+
                     shoulder.AddComponent<MeshCollider>().sharedMesh = Meshes.Trunk(0.1f, 6);
                 }
-
-                if (high < 44f) continue;
-
-                Meshes.Shape(range, "Schnee " + i, Meshes.Trunk(0.06f, 7),
-                             at + new Vector3(0f, high * 0.58f - 2f, 0f),
-                             new Vector3(wide * 0.47f, high * 0.44f, wide * 0.47f), Materials.Snow);
             }
 
             Edge(range);
@@ -462,13 +464,12 @@ namespace WoodWorkshop.Game
             var light = lamp.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.88f, 0.68f);
-            light.intensity = 1.4f;
-            light.range = 7f;
+            light.intensity = 0.9f;
+            light.range = 6f;
             light.shadows = LightShadows.None;
 
-            Meshes.Shape(lamp.transform, "Schirm", Meshes.Trunk(0.4f), new Vector3(0f, 0.2f, 0f),
-                         new Vector3(0.32f, 0.2f, 0.32f), Materials.Metal,
-                         Quaternion.Euler(180f, 0f, 0f));
+            Meshes.Shape(lamp.transform, "Schirm", Meshes.Trunk(0.28f, 18), Vector3.zero,
+                         new Vector3(0.34f, 0.16f, 0.34f), Materials.Enamel);
         }
 
         /// <summary>
@@ -487,24 +488,40 @@ namespace WoodWorkshop.Game
                 lamp.transform.localPosition = new Vector3(0f, h - 0.45f, z);
 
                 Bulb(lamp.transform);
-
-                var light = lamp.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.color = new Color(1f, 0.94f, 0.82f);
-                light.intensity = 3.2f;
-                light.range = 11f;
-                light.shadows = i == 0 ? LightShadows.Soft : LightShadows.None;
-
-                Meshes.Shape(lamp.transform, "Schirm", Meshes.Trunk(0.35f), new Vector3(0f, 0.26f, 0f),
-                             new Vector3(0.5f, 0.26f, 0.5f), Materials.Metal,
-                             Quaternion.Euler(180f, 0f, 0f));
-
-                Box(lamp.transform, "Kabel", new Vector3(0f, 0.38f, 0f), new Vector3(0.04f, 0.46f, 0.04f),
-                    Materials.Metal);
-
-                Box(lamp.transform, "Birne", Vector3.zero, new Vector3(0.14f, 0.16f, 0.14f),
-                    Materials.Glow);
+                Shine(lamp, 0.45f, i == 0 ? LightShadows.Soft : LightShadows.None);
             }
+        }
+
+        /// <summary>
+        /// One lamp the way they hang in a workshop: a cable from the ceiling, an enamelled
+        /// shade and the light coming out from under it. The point the light sits on is a
+        /// little below the shade, so the shade itself is not what gets lit most.
+        /// </summary>
+        static void Shine(GameObject lamp, float cable, LightShadows shadows)
+        {
+            var under = new GameObject("Schein");
+            under.transform.SetParent(lamp.transform, false);
+            under.transform.localPosition = new Vector3(0f, -0.12f, 0f);
+
+            var light = under.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.91f, 0.76f);
+            light.intensity = 1.15f;
+            light.range = 10f;
+
+            // A wired workshop has dozens of these. Shadows from one of them in the garage and
+            // none anywhere else, or the big halls would cost more to light than to build.
+            light.shadows = shadows;
+
+            Meshes.Shape(lamp.transform, "Schirm", Meshes.Trunk(0.28f, 18), Vector3.zero,
+                         new Vector3(0.46f, 0.2f, 0.46f), Materials.Enamel);
+
+            Meshes.Shape(lamp.transform, "Birne", Meshes.Trunk(0.6f, 18), new Vector3(0f, -0.03f, 0f),
+                         new Vector3(0.36f, 0.04f, 0.36f), Materials.Glow);
+
+            if (cable > 0.2f)
+                Meshes.Shape(lamp.transform, "Kabel", Meshes.Trunk(1f, 6), new Vector3(0f, 0.19f, 0f),
+                             new Vector3(0.025f, cable - 0.19f, 0.025f), Materials.Rubber);
         }
 
         static void Interior(Transform root)
@@ -1390,9 +1407,37 @@ namespace WoodWorkshop.Game
                         float x = area.x - area.z / 2f + area.z * (a + 0.5f) / across;
                         float z = area.y - area.w / 2f + area.w * (b + 0.5f) / along;
 
-                        Lamp(all, new Vector3(x, WallHeight - 0.45f, z));
+                        // Passages overlap the rooms they join. One lamp per spot is enough.
+                        if (Lit(x, z, reach * 0.28f)) continue;
+
+                        Lamp(all, new Vector3(x, 0f, z), Ceiling(x, z));
                     }
             }
+        }
+
+        /// <summary>How high the ceiling is over a spot. The halls differ, and one has a deck in it.</summary>
+        static float Ceiling(float x, float z)
+        {
+            Physics.SyncTransforms();
+
+            RaycastHit hit;
+            return Physics.Raycast(new Vector3(x, 2.1f, z), Vector3.up, out hit, 9f)
+                   ? hit.point.y : WallHeight;
+        }
+
+        /// <summary>Whether a lamp hangs this close already.</summary>
+        static bool Lit(float x, float z, float near)
+        {
+            for (int i = 0; i < _bulbs.Count; i++)
+            {
+                if (_bulbs[i] == null) continue;
+
+                float dx = _bulbs[i].position.x - x;
+                float dz = _bulbs[i].position.z - z;
+                if (dx * dx + dz * dz < near * near) return true;
+            }
+
+            return false;
         }
 
         static int _roofsBuilt = -1;
@@ -1477,21 +1522,20 @@ namespace WoodWorkshop.Game
             Box(one, "Mast", new Vector3(0f, head / 2f, 0f), new Vector3(0.09f, head, 0.09f),
                 Materials.Metal);
 
-            Meshes.Shape(one, "Schirm", Meshes.Trunk(0.4f), new Vector3(0f, head + 0.1f, 0f),
-                         new Vector3(0.38f, 0.22f, 0.38f), Materials.Metal,
-                         Quaternion.Euler(180f, 0f, 0f));
+            Meshes.Shape(one, "Schirm", Meshes.Trunk(0.28f, 18), new Vector3(0f, head - 0.05f, 0f),
+                         new Vector3(0.44f, 0.2f, 0.44f), Materials.Enamel);
 
-            Box(one, "Birne", new Vector3(0f, head - 0.02f, 0f), new Vector3(0.12f, 0.14f, 0.12f),
-                Materials.Glow);
+            Meshes.Shape(one, "Birne", Meshes.Trunk(0.6f, 18), new Vector3(0f, head - 0.08f, 0f),
+                         new Vector3(0.34f, 0.04f, 0.34f), Materials.Glow);
 
             var bulb = new GameObject("Light");
             bulb.transform.SetParent(one, false);
-            bulb.transform.localPosition = new Vector3(0f, head - 0.05f, 0f);
+            bulb.transform.localPosition = new Vector3(0f, head - 0.2f, 0f);
 
             var light = bulb.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.95f, 0.85f);
-            light.intensity = 2.4f;
+            light.intensity = 0.35f * def.Reach;
             light.range = Mathf.Max(def.Reach * 1.8f, 6f);
             light.shadows = LightShadows.None;
         }
@@ -1584,7 +1628,7 @@ namespace WoodWorkshop.Game
             Box(barn, "Roof", new Vector3(0f, h + 0.34f, middle),
                 new Vector3(wide + 0.9f, 0.26f, deep + 0.9f), Materials.Sheet);
 
-            Lamp(barn, new Vector3(0f, 2.7f, middle));
+            Lamp(barn, new Vector3(0f, 0f, middle), WallHeight);
         }
 
         /// <summary>
@@ -1724,8 +1768,8 @@ namespace WoodWorkshop.Game
                    HallThreeArea.z + 0.4f, inside, t, 5.5f - HallThreeArea.x);
 
             // One bulb lights thirteen metres, and this room is sixteen across.
-            Lamp(room, new Vector3(-5.5f, inside - 0.45f, 0f));
-            Lamp(room, new Vector3(5.5f, inside - 0.45f, 0f));
+            Lamp(room, new Vector3(-5.5f, 0f, 0f), inside);
+            Lamp(room, new Vector3(5.5f, 0f, 0f), inside);
 
             if (tall) Decking(room);
         }
@@ -1749,8 +1793,8 @@ namespace WoodWorkshop.Game
 
             // Nine metres across is two bulbs, and the one in the middle of the shell makes
             // three, which is what a room this tall needs.
-            Lamp(room, new Vector3(-2.8f, MillHeight - 0.45f, 0f));
-            Lamp(room, new Vector3(2.8f, MillHeight - 0.45f, 0f));
+            Lamp(room, new Vector3(-2.8f, 0f, 0f), MillHeight);
+            Lamp(room, new Vector3(2.8f, 0f, 0f), MillHeight);
 
             Crossing(root);
         }
@@ -1853,8 +1897,8 @@ namespace WoodWorkshop.Game
 
             // Under the deck the big lamps hang above it, so this half of the hall needs its
             // own. Two of them, since a bulb lights about thirteen metres.
-            Lamp(room, new Vector3(-2.5f, DeckTop - 0.35f, (south + north) / 2f));
-            Lamp(room, new Vector3(5.5f, DeckTop - 0.35f, (south + north) / 2f));
+            Lamp(room, new Vector3(-2.5f, 0f, (south + north) / 2f), DeckTop - 0.1f);
+            Lamp(room, new Vector3(5.5f, 0f, (south + north) / 2f), DeckTop - 0.1f);
         }
 
         /// <summary>
@@ -2022,7 +2066,7 @@ namespace WoodWorkshop.Game
             Box(room, "Dach", new Vector3(0f, h + 0.34f, 0f),
                 new Vector3(wide + 0.9f, 0.26f, deep + 0.9f), Materials.Sheet);
 
-            Lamp(room, new Vector3(0f, h - 0.45f, 0f));
+            Lamp(room, Vector3.zero, h);
 
             Haze.Hang(room, new Vector3(0f, h / 2f + 0.1f, 0f),
                       new Vector3(wide - 0.4f, h - 0.4f, deep - 0.4f));
@@ -2030,27 +2074,27 @@ namespace WoodWorkshop.Game
             return room;
         }
 
-        /// <summary>A bulb under the ceiling, with the glow of a bulb and the reach of one.</summary>
-        static void Lamp(Transform room, Vector3 at)
+        /// <summary>
+        /// A lamp under a ceiling of this height. In the tall halls it comes down on a longer
+        /// cable, because light from six metres up does not reach a workbench.
+        /// </summary>
+        static void Lamp(Transform room, Vector3 at, float ceiling)
         {
+            float high = Mathf.Min(ceiling - 0.45f, 3.5f);
+
+            // Over the deck people walk where the lamp would hang.
+            var spot = room.position + at;
+            if (ceiling > DeckTop + 2f &&
+                Mathf.Abs(spot.x - DeckArea.x) < DeckArea.z / 2f &&
+                Mathf.Abs(spot.z - DeckArea.y) < DeckArea.w / 2f)
+                high = ceiling - 0.5f;
+
             var lamp = new GameObject("Light");
             lamp.transform.SetParent(room, false);
-            lamp.transform.localPosition = at;
+            lamp.transform.localPosition = new Vector3(at.x, high, at.z);
 
             Bulb(lamp.transform);
-
-            var light = lamp.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(1f, 0.93f, 0.8f);
-            light.intensity = 2.6f;
-            light.range = 13f;
-
-            // A wired workshop has dozens of these. None of them casts a shadow, or the big
-            // halls would cost more to light than to build.
-            light.shadows = LightShadows.None;
-
-            Box(lamp.transform, "Birne", Vector3.zero, new Vector3(0.14f, 0.16f, 0.14f),
-                Materials.Glow);
+            Shine(lamp, ceiling - high, LightShadows.None);
         }
 
         /// <summary>
@@ -2581,6 +2625,106 @@ namespace WoodWorkshop.Game
 
                 Object.Destroy(crown.GetComponent<Collider>());
             }
+
+            Backdrop(low);
+            Meadow(low);
+        }
+
+        /// <summary>
+        /// A second and a third row behind the far wood, where nobody gets close enough to
+        /// see that they are one single mesh. This is what makes a wood out of a row of trees.
+        /// </summary>
+        static void Backdrop(Transform low)
+        {
+            var firs = new List<CombineInstance>();
+            var broad = new List<CombineInstance>();
+
+            for (int i = 0; i < 260; i++)
+            {
+                float angle = i / 260f * Mathf.PI * 2f + Random.Range(-0.02f, 0.02f);
+                float distance = Random.Range(64f, 82f);
+                float tall = Random.Range(7f, 13f);
+
+                var at = new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                var turn = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+
+                if (i % 3 != 0)
+                {
+                    for (int skirt = 0; skirt < 3; skirt++)
+                        firs.Add(Meshes.Placed(Meshes.Cone(),
+                                 at + new Vector3(0f, tall * (0.12f + skirt * 0.24f), 0f), turn,
+                                 new Vector3(tall * (0.56f - skirt * 0.13f), tall * 0.42f,
+                                             tall * (0.56f - skirt * 0.13f))));
+                }
+                else
+                {
+                    broad.Add(Meshes.Placed(Meshes.Lump(300 + i % 20, 0.22f),
+                              at + new Vector3(0f, tall * 0.46f, 0f), turn,
+                              new Vector3(tall * 0.7f, tall * 0.8f, tall * 0.7f)));
+                }
+            }
+
+            Meshes.Shape(low, "Hinterwald Nadel", Meshes.Weld("hinterwald_nadel", firs), Vector3.zero,
+                         Vector3.one, Materials.Foliage(true, 2));
+            Meshes.Shape(low, "Hinterwald Laub", Meshes.Weld("hinterwald_laub", broad), Vector3.zero,
+                         Vector3.one, Materials.Foliage(false, 1));
+        }
+
+        /// <summary>
+        /// Grass, flowers and knee high firs, so the meadow is not a green table. All of it is
+        /// welded into a handful of meshes and none of it is solid.
+        /// </summary>
+        static void Meadow(Transform low)
+        {
+            const int plots = 6;
+
+            for (int plot = 0; plot < plots; plot++)
+            {
+                var tufts = new List<CombineInstance>();
+
+                for (int i = 0; i < 420; i++)
+                {
+                    float angle = (plot + Random.value) / plots * Mathf.PI * 2f;
+                    float distance = Mathf.Sqrt(Random.Range(36f, 1500f));
+                    var at = new Vector3(Mathf.Cos(angle) * distance, -0.05f, Mathf.Sin(angle) * distance);
+                    if (Trodden(at)) continue;
+
+                    float high = Random.Range(0.14f, 0.34f);
+                    tufts.Add(Meshes.Placed(Meshes.Tuft(i % 6), at,
+                                            Quaternion.Euler(0f, Random.Range(0f, 360f), 0f),
+                                            new Vector3(high * 1.7f, high, high * 1.7f)));
+                }
+
+                var grass = Meshes.Shape(low, "Gras " + plot, Meshes.Weld("gras_" + plot, tufts),
+                                         Vector3.zero, Vector3.one, Materials.Tuft(plot));
+                grass.GetComponent<MeshRenderer>().shadowCastingMode =
+                    UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            for (int i = 0; i < 46; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(12f, 46f);
+                var at = new Vector3(Mathf.Cos(angle) * distance, -0.05f, Mathf.Sin(angle) * distance);
+                if (Trodden(at)) continue;
+
+                float tall = Random.Range(0.6f, 1.2f);
+                for (int skirt = 0; skirt < 2; skirt++)
+                    Meshes.Shape(low, "Jungfichte", Meshes.Cone(),
+                                 at + new Vector3(0f, tall * (0.05f + skirt * 0.38f), 0f),
+                                 new Vector3(tall * (0.75f - skirt * 0.25f), tall * 0.62f,
+                                             tall * (0.75f - skirt * 0.25f)),
+                                 Materials.Foliage(true, i));
+            }
+        }
+
+        /// <summary>Where people walk and lorries turn, nothing grows.</summary>
+        static bool Trodden(Vector3 at)
+        {
+            if (Mathf.Abs(at.x) < 2.8f && at.z < 0f && at.z > -19f) return true;
+            if (Mathf.Abs(at.x) < 7f && at.z < 0f && at.z > -9f) return true;
+
+            return OnAPlace(at.x, at.z, 0.6f);
         }
 
         /// <summary>

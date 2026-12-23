@@ -240,6 +240,182 @@ namespace WoodWorkshop.Game
             return Keep(key, mesh);
         }
 
+        /// <summary>
+        /// A mountain: a cone in five rings with every point pushed about, and flat faces, so
+        /// it breaks the light like rock. The faces near the top are a part of their own,
+        /// for the snow. One unit wide and high, standing on zero.
+        /// </summary>
+        public static Mesh Crag(int seed)
+        {
+            string key = "crag_" + seed;
+
+            Mesh found;
+            if (Known(key, out found)) return found;
+
+            const int sides = 11;
+            const int rings = 6;
+
+            float Jolt(int side, int ring) =>
+                Mathf.Repeat(Mathf.Sin((side % sides) * 12.9f + ring * 78.2f + seed * 37.7f) * 437.5f, 1f) - 0.5f;
+
+            Vector3 Point(int side, int ring)
+            {
+                float up = ring / (float)rings;
+                float turn = (side % sides) / (float)sides * Mathf.PI * 2f + Jolt(side, ring + 9) * 0.3f;
+                float wide = 0.5f * Mathf.Lerp(1f, 0.03f, Mathf.Pow(up, 0.85f)) * (1f + Jolt(side, ring) * 0.42f);
+                float high = ring == 0 || ring == rings ? up : up + Jolt(side, ring + 20) * 0.09f;
+
+                return new Vector3(Mathf.Cos(turn) * wide, high, Mathf.Sin(turn) * wide);
+            }
+
+            var points = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var rock = new List<int>();
+            var snow = new List<int>();
+
+            void Face(Vector3 a, Vector3 b, Vector3 c)
+            {
+                float middle = (a.y + b.y + c.y) / 3f;
+                var into = middle > 0.66f + Jolt(points.Count, seed) * 0.16f ? snow : rock;
+
+                foreach (var p in new[] { a, b, c })
+                {
+                    into.Add(points.Count);
+                    points.Add(p);
+                    uv.Add(new Vector2(p.x + p.z, p.y));
+                }
+            }
+
+            for (int ring = 0; ring < rings; ring++)
+                for (int side = 0; side < sides; side++)
+                {
+                    var a = Point(side, ring);
+                    var b = Point(side, ring + 1);
+                    var c = Point(side + 1, ring);
+                    var d = Point(side + 1, ring + 1);
+
+                    Face(a, b, c);
+                    Face(b, d, c);
+                }
+
+            var mesh = new Mesh { subMeshCount = 2 };
+            mesh.SetVertices(points);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(rock, 0);
+            mesh.SetTriangles(snow, 1);
+
+            return Keep(key, mesh);
+        }
+
+        /// <summary>A tuft of grass: nine blades out of one root, seen from both sides.</summary>
+        public static Mesh Tuft(int seed)
+        {
+            string key = "tuft_" + seed;
+
+            Mesh found;
+            if (Known(key, out found)) return found;
+
+            var points = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var faces = new List<int>();
+
+            for (int i = 0; i < 9; i++)
+            {
+                float turn = (i + Mathf.Sin(seed * 3.1f + i) * 0.4f) / 9f * Mathf.PI * 2f;
+                float high = 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(seed * 7.7f + i * 2.3f));
+
+                var out_ = new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
+                var side = new Vector3(-out_.z, 0f, out_.x) * 0.055f;
+                var foot = out_ * 0.1f;
+                var tip = out_ * (0.28f + 0.2f * (1f - high)) + Vector3.up * high;
+
+                int at = points.Count;
+                points.Add(foot - side);
+                points.Add(foot + side);
+                points.Add(tip);
+
+                // Straight up, all of them: grass is lit like the ground it stands on.
+                for (int n = 0; n < 3; n++) { normals.Add(Vector3.up); uv.Add(new Vector2(0.5f, n / 2f)); }
+
+                faces.AddRange(new[] { at, at + 1, at + 2, at, at + 2, at + 1 });
+            }
+
+            var mesh = new Mesh();
+            mesh.SetVertices(points);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(faces, 0);
+            Keep(key, mesh);
+            mesh.SetNormals(normals);
+            return mesh;
+        }
+
+        /// <summary>
+        /// A round saw blade lying flat, one unit across and one thick, with teeth that lean
+        /// the way it turns.
+        /// </summary>
+        public static Mesh Blade(int teeth = 28)
+        {
+            string key = "blade_" + teeth;
+
+            Mesh found;
+            if (Known(key, out found)) return found;
+
+            var points = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var faces = new List<int>();
+            int rim = teeth * 2;
+
+            for (int cover = 0; cover < 2; cover++)
+            {
+                float y = cover == 0 ? 0.5f : -0.5f;
+                int middle = points.Count;
+                points.Add(new Vector3(0f, y, 0f));
+                uv.Add(new Vector2(0.5f, 0.5f));
+
+                for (int i = 0; i <= rim; i++)
+                {
+                    float turn = (i + (i % 2 == 0 ? 0f : 0.6f)) / rim * Mathf.PI * 2f;
+                    float far = i % 2 == 0 ? 0.5f : 0.455f;
+                    var p = new Vector3(Mathf.Cos(turn) * far, y, Mathf.Sin(turn) * far);
+                    points.Add(p);
+                    uv.Add(new Vector2(p.x + 0.5f, p.z + 0.5f));
+                }
+
+                for (int i = 1; i <= rim; i++)
+                {
+                    faces.Add(middle);
+                    faces.Add(middle + (cover == 0 ? i + 1 : i));
+                    faces.Add(middle + (cover == 0 ? i : i + 1));
+                }
+            }
+
+            var mesh = new Mesh();
+            mesh.SetVertices(points);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(faces, 0);
+            return Keep(key, mesh);
+        }
+
+        /// <summary>One piece of a mesh that is about to be welded.</summary>
+        public static CombineInstance Placed(Mesh mesh, Vector3 at, Quaternion turn, Vector3 size) =>
+            new CombineInstance { mesh = mesh, transform = Matrix4x4.TRS(at, turn, size) };
+
+        /// <summary>
+        /// Many small shapes as one mesh, which the graphics card draws in one go. Made new
+        /// with every world, so the one before it is let go.
+        /// </summary>
+        public static Mesh Weld(string key, List<CombineInstance> parts)
+        {
+            Mesh old;
+            if (Cache.TryGetValue(key, out old) && old != null) Object.Destroy(old);
+
+            var mesh = new Mesh { name = "WW_" + key, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.CombineMeshes(parts.ToArray(), true, true);
+            Cache[key] = mesh;
+            return mesh;
+        }
+
         /// <summary>Hangs a built mesh on a new object, without a collider.</summary>
         public static GameObject Shape(Transform parent, string name, Mesh mesh, Vector3 at,
                                        Vector3 size, Material material, Quaternion? turn = null)

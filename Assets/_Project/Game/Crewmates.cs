@@ -68,8 +68,6 @@ namespace WoodWorkshop.Game
         {
             public Figure Figure;
             public Transform Load;
-            public TextMesh Tag;
-            public Renderer Letters;
 
             Vector3 _was;
             float _walked;
@@ -89,21 +87,8 @@ namespace WoodWorkshop.Game
                                         new Vector3(0.3f, 0.2f, 0.3f), Materials.Wood);
                 body.Load.gameObject.SetActive(false);
 
-                var tag = new GameObject("Schild").transform;
-                tag.SetParent(body.Figure.Root, false);
-                tag.localPosition = new Vector3(0f, 2.0f, 0f);
-
-                body.Tag = tag.gameObject.AddComponent<TextMesh>();
-                body.Tag.text = hand.Name;
-                body.Tag.characterSize = 0.075f;
-                body.Tag.fontSize = 64;
-                body.Tag.anchor = TextAnchor.MiddleCenter;
-                body.Tag.alignment = TextAlignment.Center;
-                body.Tag.color = new Color(0.92f, 0.88f, 0.76f);
-
-                body.Letters = tag.GetComponent<Renderer>();
-                if (body.Letters != null)
-                    body.Letters.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Nameplate.Hang(body.Figure.Root, new Vector3(0f, 1.95f, 0f), 12f,
+                               new Color(0.92f, 0.88f, 0.76f)).text = hand.Name;
 
                 return body;
             }
@@ -145,7 +130,6 @@ namespace WoodWorkshop.Game
                                                                  Time.deltaTime * 240f);
                 }
 
-                Name();
 
                 bool carrying = hand.Carried > 0;
                 bool working = hand.AtPost && !carrying;
@@ -166,35 +150,6 @@ namespace WoodWorkshop.Game
                     float bulk = item != null ? 0.22f + Mathf.Min(hand.Carried, 40) * 0.004f : 0.25f;
                     Load.localScale = new Vector3(bulk, bulk * 0.7f, bulk);
                 }
-            }
-
-            /// <summary>
-            /// The name over the head. Letters drawn in the world sit in front of every wall,
-            /// so the tag is only on when the camera is close and nothing stands in the way,
-            /// and it always turns to face whoever is reading it.
-            /// </summary>
-            void Name()
-            {
-                if (Letters == null) return;
-
-                var eye = Camera.main;
-                if (eye == null) { Letters.enabled = false; return; }
-
-                var at = Tag.transform.position;
-                var from = eye.transform.position;
-
-                var away = at - from;
-                bool near = away.sqrMagnitude < 64f;
-
-                if (near)
-                {
-                    // Anything solid between the reader and the head hides the name.
-                    near = !Physics.Raycast(from, away.normalized, away.magnitude - 0.4f,
-                                            ~0, QueryTriggerInteraction.Ignore);
-                }
-
-                Letters.enabled = near;
-                if (near) Tag.transform.rotation = Quaternion.LookRotation(away);
             }
         }
     }
