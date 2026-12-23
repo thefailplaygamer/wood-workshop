@@ -53,8 +53,9 @@ Namensschild und sichtbarer Last, Prüfung der Inhaltsdateien beim Beitritt, Lob
 Adressen, alle Stationen für Gäste samt Drechselbank, Kiste, Stand und Tafel, Reichweitenprüfung
 auf dem Host, `net host`, `net join`, `net code`, `net lag`, `net fakeclients`.
 
-Der Steam-Transport ist geschrieben und liegt hinter `WW_STEAM`. Er wird erst scharf, wenn
-Facepunch.Steamworks im Projekt liegt, und ist bis dahin ungetestet.
+Der Steam-Transport ist geschrieben und liegt hinter `WW_STEAM`. Facepunch.Steamworks liegt
+seit dem 23. Dezember 2026 im Projekt, eine Lobby ging damit auf und wieder zu. Zu zweit über
+Steam gespielt wurde noch nicht.
 
 Dazu steht das Hauptmenü: Titel mit Blick in die Werkstatt, Einstellungen für Lautstärke und
 Maus, Hosten und Beitreten ohne Konsole, mehrere Spielstände mit Datum und Papierkorb, ein neues
