@@ -209,6 +209,48 @@ namespace WoodWorkshop.Game
                 WorldBuilder.Box(transform, "Auflage", new Vector3(0f, 0.98f, -depth / 2f + 0.12f),
                                  new Vector3(width * 0.8f, 0.06f, 0.12f), Materials.Metal);
             }
+            else if (def.Id == "carton_press")
+            {
+                // A press is a ram over a plate. What goes under it comes out as one piece,
+                // and that is the whole machine in two parts.
+                WorldBuilder.Box(transform, "Platte", new Vector3(0f, 0.96f, 0f),
+                                 new Vector3(width * 0.6f, 0.06f, depth * 0.6f), Materials.Metal);
+
+                for (int side = 0; side < 2; side++)
+                    WorldBuilder.Box(transform, "Saeule " + side,
+                                     new Vector3((side == 0 ? -1f : 1f) * width * 0.32f, 1.3f, 0f),
+                                     new Vector3(0.1f, 0.74f, 0.1f), Materials.Metal);
+
+                WorldBuilder.Box(transform, "Joch", new Vector3(0f, 1.66f, 0f),
+                                 new Vector3(width * 0.74f, 0.12f, depth * 0.5f), Materials.Metal);
+
+                var ram = WorldBuilder.Box(transform, "Stempel", new Vector3(0f, 1.42f, 0f),
+                                           new Vector3(width * 0.5f, 0.3f, depth * 0.45f),
+                                           Materials.Flat("stempel", new Color(0.72f, 0.3f, 0.2f)));
+                _turns = ram.transform;
+                _axis = Vector3.up;
+            }
+            else if (def.Id == "palletizer")
+            {
+                // An arm over a stack. The pallet lies on the floor beside it, because a
+                // pallet never stood on a table in its life.
+                WorldBuilder.Box(transform, "Saeule", new Vector3(-width * 0.34f, 1.4f, 0f),
+                                 new Vector3(0.18f, 0.96f, 0.18f), Materials.Metal);
+
+                var arm = WorldBuilder.Box(transform, "Arm", new Vector3(0f, 1.82f, 0f),
+                                           new Vector3(width * 0.8f, 0.12f, 0.16f), Materials.Metal);
+                _turns = arm.transform;
+                _axis = Vector3.up;
+
+                WorldBuilder.Box(transform, "Greifer", new Vector3(width * 0.22f, 1.6f, 0f),
+                                 new Vector3(0.3f, 0.3f, depth * 0.4f),
+                                 Materials.Flat("greifer", new Color(0.8f, 0.6f, 0.18f)));
+
+                for (int board = -1; board <= 1; board++)
+                    WorldBuilder.Box(transform, "Brett " + board,
+                                     new Vector3(width * 0.2f + board * 0.26f, 0.96f, 0f),
+                                     new Vector3(0.2f, 0.1f, depth * 0.6f), Materials.DarkWood);
+            }
             else
             {
                 WorldBuilder.Box(transform, "Deckel", new Vector3(0f, 1.0f, 0f),

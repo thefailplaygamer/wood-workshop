@@ -153,9 +153,32 @@ namespace WoodWorkshop.PlayTests
             company.Factory.Place(Runtime.Content, "cnc_lathe",
                                   2f, WorldBuilder.DeckArea.y, 0f, Core.Simulation.Walk.Deck, out note);
 
+            // The packing row in the third hall, with a pallet standing at the end of it.
+            var third = WorldBuilder.HallThreeArea;
+            company.Factory.Place(Runtime.Content, "counting_scale",
+                                  third.x - 3.2f, third.y - 1.6f, 0f, out note);
+            company.Factory.Place(Runtime.Content, "bundler",
+                                  third.x - 0.8f, third.y - 1.6f, 0f, out note);
+            var press = company.Factory.Place(Runtime.Content, "carton_press",
+                                              third.x + 1.8f, third.y - 1.6f, 0f, out note);
+            var stacker = company.Factory.Place(Runtime.Content, "palletizer",
+                                                third.x + 4.8f, third.y - 1.6f, 0f, out note);
+
+            if (press != null) press.Output.Add(new ItemKey("carton_8x40", "oak", Core.Content.Quality.Waxed), 3);
+            if (stacker != null)
+                stacker.Output.Add(new ItemKey("pallet_8x40", "oak", Core.Content.Quality.Waxed), 1);
+
             company.Store.Add(new ItemKey("log", "spruce"), 12);
             company.Store.Add(new ItemKey("dowel_8x40", "oak"), 60);
+            company.Store.Add(new ItemKey("dowel_20x80", "teak", Core.Content.Quality.Waxed), 300);
+            company.Store.Add(new ItemKey("bundle_12x60", "beech", Core.Content.Quality.Sanded), 20);
             company.Ramp.Add(new ItemKey("dowel_8x40", "beech"), 14);
+
+            // Two signs in the garage, so a picture shows what the key does.
+            company.Marks.Put(company.Clock, Runtime.Content, "here",
+                              company.Crew.Me.Key, 0.6f, 0.05f, 1.6f, 0);
+            company.Marks.Put(company.Clock, Runtime.Content, "broken",
+                              company.Crew.Me.Key, -1.4f, 0.05f, 2.2f, 0);
 
             var hand = company.Hands.Hire(Runtime.Content.Crew("apprentice"), company);
             if (hand != null)
@@ -196,6 +219,8 @@ namespace WoodWorkshop.PlayTests
                   new Vector3(8.9f, 1.4f, 18.5f), 1280, 720, 60f);
             Shoot("29_zwischenboden", new Vector3(-7.5f, 4.4f, 15.5f),
                   new Vector3(4f, 2.9f, 18.5f), 1280, 720, 60f);
+            Shoot("31_verpackung", new Vector3(-7f, 2.2f, 10.4f), new Vector3(1.5f, 1.0f, 12.8f));
+            Shoot("32_zeichen", new Vector3(-2.2f, 1.7f, -1.2f), new Vector3(0.6f, 1.2f, 1.6f));
             Shoot("30_alles", new Vector3(36f, 30f, -14f), new Vector3(4f, 0f, 11f), 1600, 900, 50f);
 
             yield return Face("11_oberflaeche");

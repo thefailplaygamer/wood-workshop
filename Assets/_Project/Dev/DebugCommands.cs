@@ -2116,6 +2116,53 @@ namespace WoodWorkshop.Dev
                     }
                 });
 
+            CommandRegistry.Add("verpacken",
+                "verpacken [<groesse>]",
+                "Stellt die Verpackungsreihe hin und legt Duebel daneben",
+                (args, console) =>
+                {
+                    var runtime = GameRuntime.Instance;
+                    if (runtime == null || runtime.Company == null) return;
+
+                    var company = runtime.Company;
+                    var player = Bootstrap.Player;
+                    if (player == null) return;
+
+                    string size = args.Length > 1 ? args[1] : "8x40";
+                    if (runtime.Content.Size(size) == null)
+                    {
+                        console.Print("Die Groesse kenne ich nicht: " + size);
+                        return;
+                    }
+
+                    company.Cheated = true;
+                    company.Factory.PowerSupply = 30f;
+
+                    var at = player.transform.position;
+                    string[] row = { "counting_scale", "bundler", "carton_press", "palletizer" };
+
+                    for (int i = 0; i < row.Length; i++)
+                    {
+                        string note;
+                        var made = company.Factory.Place(runtime.Content, row[i],
+                                                        at.x + 2f + i * 2.6f, at.z + 2f, 0f, out note);
+
+                        if (made == null)
+                        {
+                            console.Print(row[i] + ": " + note);
+                            continue;
+                        }
+
+                        made.SizeId = size;
+                        made.SetSize = size;
+                        console.Print(row[i] + " steht, eingestellt auf " + size);
+                    }
+
+                    // Enough for one pallet, so the whole row can be watched running once.
+                    company.Store.Add(new ItemKey("dowel_" + size, "spruce", Quality.Raw), 10000);
+                    console.Print("Zehntausend Duebel liegen im Lager, das ist genau eine Palette");
+                });
+
             CommandRegistry.Add("zeichen",
                 "zeichen [liste|setzen <art>|weg]",
                 "Setzt Zeichen im Raum und raeumt sie wieder weg",
