@@ -26,6 +26,10 @@ namespace WoodWorkshop.Game
             EnsureSun();
             Player = CreatePlayer(root, spawn);
 
+            // Mouse, angle and distance hang on the player and the camera, so they can only be
+            // set once both are there.
+            Settings.Apply();
+
             // One component for all machines and one for all transport, so nothing down there
             // gets an Update of its own.
             root.gameObject.AddComponent<Machines>();
@@ -78,6 +82,7 @@ namespace WoodWorkshop.Game
 
             EnsureSun();
             Player = CreatePlayer(root, spawn);
+            Settings.Apply();
             NetThings.Forget();
             Belts.ForgetEnds();
 
@@ -159,7 +164,6 @@ namespace WoodWorkshop.Game
             camera.transform.localPosition = Vector3.zero;
             camera.transform.localRotation = Quaternion.identity;
             camera.nearClipPlane = 0.05f;
-            camera.fieldOfView = 72f;
 
             // The same body everybody else sees of you, but from in here only its shadow is
             // drawn. The head stays off: the camera is in it.

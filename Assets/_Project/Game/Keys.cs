@@ -129,6 +129,31 @@ namespace WoodWorkshop.Game
             }
         }
 
+        static readonly string[] Marks = { "[E]", "[F]", "[R]", "[Q]", "[G]", "[B]", "[V]", "[M]" };
+        static readonly Bind[] Meant = { _use, _haul, _turn, _cancel, _let, _build, _wrench, _mark };
+
+        /// <summary>
+        /// The texts name the keys the game ships with. Whoever moved one gets to read the key
+        /// they put it on, and the language tables never have to know about it.
+        /// </summary>
+        public static string Hint(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('[') < 0) return text;
+
+            bool moved = false;
+            for (int i = 0; i < Meant.Length; i++)
+                if (Meant[i].Key != Meant[i].Standard) moved = true;
+
+            if (!moved) return text;
+
+            // Two passes, so a key that took another one's place is not swapped twice.
+            for (int i = 0; i < Marks.Length; i++) text = text.Replace(Marks[i], "[\u0001" + (char)('a' + i) + "]");
+            for (int i = 0; i < Marks.Length; i++)
+                text = text.Replace("\u0001" + (char)('a' + i), Name(Meant[i].Key));
+
+            return text;
+        }
+
         /// <summary>A key nobody may bind, because the game needs it for something else.</summary>
         public static bool Forbidden(KeyCode key) =>
             key == KeyCode.Escape || key == KeyCode.Return || key == KeyCode.F1 ||

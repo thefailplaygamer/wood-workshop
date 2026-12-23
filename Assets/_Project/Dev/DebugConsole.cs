@@ -69,7 +69,9 @@ namespace WoodWorkshop.Dev
 
         void Update()
         {
-            if (Input.GetKeyDown(KeyCode.F3)) Toggle();
+            // What a guest types here would change only what the guest sees, until the next
+            // picture from the host. So it stays shut in somebody else's workshop.
+            if (Input.GetKeyDown(KeyCode.F3) && (_open || !NetGame.IsGuest)) Toggle();
         }
 
         InputGate.State _modeBefore = InputGate.State.Play;

@@ -22,6 +22,11 @@ namespace WoodWorkshop.Game
         const string ViewKey = "ww_view";
         const string LookKey = "ww_look";
         const string KeptKey = "ww_kept";
+        const string AngleKey = "ww_angle";
+        const string InvertKey = "ww_invert";
+        const string SyncKey = "ww_sync";
+        const string WideKey = "ww_wide";
+        const string HighKey = "ww_high";
 
         public static float Volume = 0.55f;
         public static float Tools = 1f;
@@ -51,6 +56,19 @@ namespace WoodWorkshop.Game
 
         /// <summary>How far the eye reaches, in metres. The wood is what costs here.</summary>
         public static float ViewDistance = 140f;
+
+        /// <summary>How wide the eye is, in degrees from top to bottom.</summary>
+        public static float Angle = 72f;
+
+        /// <summary>Mouse up looks down. Some hands learned it that way round.</summary>
+        public static bool Invert;
+
+        /// <summary>Waits for the screen before showing a picture, which is calm but slower.</summary>
+        public static bool Sync = true;
+
+        /// <summary>The size of the picture. Nought means as the screen has it.</summary>
+        public static int Wide;
+        public static int High;
 
         /// <summary>
         /// What the person at this computer looks like. Kept here and not in the save, because
@@ -102,6 +120,11 @@ namespace WoodWorkshop.Game
             Quality = PlayerPrefs.GetInt(QualityKey, Quality);
             ViewDistance = PlayerPrefs.GetFloat(ViewKey, ViewDistance);
             Look = Core.Look.Unpack(PlayerPrefs.GetString(LookKey, ""));
+            Angle = PlayerPrefs.GetFloat(AngleKey, Angle);
+            Invert = PlayerPrefs.GetInt(InvertKey, 0) != 0;
+            Sync = PlayerPrefs.GetInt(SyncKey, 1) != 0;
+            Wide = PlayerPrefs.GetInt(WideKey, 0);
+            High = PlayerPrefs.GetInt(HighKey, 0);
 
             var kept = PlayerPrefs.GetString(KeptKey, "").Split(';');
             for (int i = 0; i < Places; i++) Kept[i] = i < kept.Length ? kept[i] : "";
@@ -123,6 +146,11 @@ namespace WoodWorkshop.Game
             PlayerPrefs.SetInt(QualityKey, Quality);
             PlayerPrefs.SetFloat(ViewKey, ViewDistance);
             PlayerPrefs.SetString(LookKey, (Look ?? new Core.Look()).Pack());
+            PlayerPrefs.SetFloat(AngleKey, Angle);
+            PlayerPrefs.SetInt(InvertKey, Invert ? 1 : 0);
+            PlayerPrefs.SetInt(SyncKey, Sync ? 1 : 0);
+            PlayerPrefs.SetInt(WideKey, Wide);
+            PlayerPrefs.SetInt(HighKey, High);
 
             for (int i = 0; i < Places; i++) if (Kept[i] == null) Kept[i] = "";
             PlayerPrefs.SetString(KeptKey, string.Join(";", Kept));
@@ -141,7 +169,10 @@ namespace WoodWorkshop.Game
 
             var player = Bootstrap.Player;
             if (player != null && player.Controller != null)
+            {
                 player.Controller.MouseSensitivity = Mathf.Clamp(MouseSpeed, 0.4f, 8f);
+                player.Controller.Inverted = Invert;
+            }
 
             Picture();
         }
@@ -154,24 +185,66 @@ namespace WoodWorkshop.Game
         {
             int step = Mathf.Clamp(Quality, 0, 2);
 
-            if (Screen.fullScreen != Fullscreen)
-                Screen.fullScreenMode = Fullscreen ? FullScreenMode.FullScreenWindow
-                                                   : FullScreenMode.Windowed;
+            Frame();
 
             QualitySettings.shadowDistance = step == 0 ? 18f : step == 1 ? 40f : 75f;
             QualitySettings.shadows = step == 0 ? ShadowQuality.HardOnly : ShadowQuality.All;
             QualitySettings.shadowResolution = step == 2 ? ShadowResolution.High
                                                          : ShadowResolution.Medium;
 
-            QualitySettings.vSyncCount = 1;
+            QualitySettings.vSyncCount = Sync ? 1 : 0;
+            Application.targetFrameRate = Sync ? -1 : 240;
 
             var camera = Camera.main;
-            if (camera != null) camera.farClipPlane = Mathf.Clamp(ViewDistance, 60f, 300f);
+            if (camera != null)
+            {
+                camera.farClipPlane = Mathf.Clamp(ViewDistance, 60f, 300f);
+                camera.fieldOfView = Mathf.Clamp(Angle, 55f, 100f);
+            }
 
             // The wind is the one thing that costs with distance, so it follows the setting.
             if (Wind.Instance != null) Wind.Instance.Reach = step == 0 ? 18f : step == 1 ? 34f : 60f;
 
             RenderSettings.fog = step > 0;
+        }
+
+        /// <summary>Window or full screen, and how many dots of it.</summary>
+        static void Frame()
+        {
+            if (Application.isBatchMode || Application.isEditor) return;
+
+            var mode = Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+            var own = Screen.currentResolution;
+
+            int wide = Wide > 0 ? Wide : Fullscreen ? own.width : Mathf.RoundToInt(own.width * 0.75f);
+            int high = High > 0 ? High : Fullscreen ? own.height : Mathf.RoundToInt(own.height * 0.75f);
+
+            string wish = mode + "/" + wide + "/" + high;
+            if (wish == _framed) return;
+
+            _framed = wish;
+            Screen.SetResolution(wide, high, mode);
+        }
+
+        static string _framed;
+
+        /// <summary>The next size of picture this screen can show, and then as it is again.</summary>
+        public static void NextSize()
+        {
+            var all = Screen.resolutions;
+            int wide = 0, high = 0;
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i].width < 1280 || all[i].width * all[i].height <= Wide * High) continue;
+                if (wide > 0 && all[i].width * all[i].height >= wide * high) continue;
+
+                wide = all[i].width;
+                high = all[i].height;
+            }
+
+            Wide = wide;
+            High = high;
         }
 
         /// <summary>A name that is neither empty nor long enough to cover somebody's head.</summary>

@@ -175,7 +175,7 @@ namespace WoodWorkshop.Game
                     return;
                 }
 
-                _guest = new NetClient();
+                _guest = new NetClient { Key = OwnKey() };
                 _guest.Look = Settings.Look.Pack();
                 _guest.Start(steam, this, _name, clean);
                 _wire = steam;
@@ -202,7 +202,7 @@ namespace WoodWorkshop.Game
             }
 
             var transport = new TcpTransport();
-            _guest = new NetClient();
+            _guest = new NetClient { Key = OwnKey() };
             _guest.Look = Settings.Look.Pack();
             _guest.Start(transport, this, _name, address);
             _wire = transport;
@@ -423,17 +423,46 @@ namespace WoodWorkshop.Game
 
         public string CompanyName => Company != null ? Company.CompanyName : "Holzwerkstatt";
 
-        public void Accept(int player, string name, string look)
+        public void Accept(int player, string key, string name, string look)
         {
             var company = Company;
             if (company == null) return;
 
-            // A direct join has no Steam id, so the host files them under the name they gave.
-            var member = company.Crew.Seat(player, "direkt:" + name, name);
+            // Filed under the number their computer made up, so a new name keeps the old pack.
+            // Two copies of the game on one computer share that number, the second gets a mark.
+            string id = "key:" + (string.IsNullOrEmpty(key) ? name : key);
+            string free = id;
+            for (int n = 2; Taken(company, free, player); n++) free = id + "#" + n;
+
+            var member = company.Crew.Seat(player, free, name);
             member.Appearance = look ?? "";
             Avatar(player, member);
             _dirty = true;
             Note("[Netz] " + name + " ist da");
+        }
+
+        /// <summary>The number this computer goes by in other people's workshops. Made up once.</summary>
+        static string OwnKey()
+        {
+            const string where = "ww.key";
+            string key = PlayerPrefs.GetString(where, "");
+            if (!string.IsNullOrEmpty(key)) return key;
+
+            key = System.Guid.NewGuid().ToString("N");
+            PlayerPrefs.SetString(where, key);
+            PlayerPrefs.Save();
+            return key;
+        }
+
+        /// <summary>Whether somebody who is in the workshop right now already goes by this key.</summary>
+        bool Taken(CompanyState company, string key, int player)
+        {
+            foreach (var seat in _avatars.Keys)
+            {
+                var who = seat != player ? company.Crew.At(seat) : null;
+                if (who != null && who.Key == key) return true;
+            }
+            return false;
         }
 
         public void Forget(int player)
@@ -996,7 +1025,10 @@ namespace WoodWorkshop.Game
 
             writer.Byte(1);
             WorldState.Write(company, writer);
+        }
 
+        public void WriteLive(NetWriter writer)
+        {
             writer.Byte((byte)Mathf.Min(_progress.Count, 255));
             int sent = 0;
             foreach (var pair in _progress)
@@ -1161,7 +1193,10 @@ namespace WoodWorkshop.Game
 
             // The host may have bought something that stands in the hall.
             WorldBuilder.Fit(GameRuntime.Instance);
+        }
 
+        public void ReadLive(NetReader reader)
+        {
             int stations = reader.Byte();
             _progress.Clear();
             for (int i = 0; i < stations; i++)
@@ -1260,7 +1295,7 @@ namespace WoodWorkshop.Game
 
         public void Dropped(string why)
         {
-            Trouble = why;
+            Trouble = Lang.Unpack(why);
             foreach (var avatar in _avatars.Values) if (avatar != null) Destroy(avatar.gameObject);
             _avatars.Clear();
         }

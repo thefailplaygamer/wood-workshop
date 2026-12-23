@@ -11,6 +11,7 @@ namespace WoodWorkshop.Game
         public float JumpSpeed = 4.2f;
         public float Gravity = -18f;
         public float MouseSensitivity = 2.4f;
+        public bool Inverted;
 
         /// <summary>Pulled down while carrying something heavy.</summary>
         public float SpeedFactor = 1f;
@@ -123,7 +124,7 @@ namespace WoodWorkshop.Game
         void Look()
         {
             float yaw = Input.GetAxisRaw("Mouse X") * MouseSensitivity;
-            float pitch = Input.GetAxisRaw("Mouse Y") * MouseSensitivity;
+            float pitch = Input.GetAxisRaw("Mouse Y") * MouseSensitivity * (Inverted ? -1f : 1f);
 
             transform.Rotate(0f, yaw, 0f);
             _pitch = Mathf.Clamp(_pitch - pitch, -89f, 89f);

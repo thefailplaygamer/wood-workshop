@@ -91,7 +91,7 @@ namespace WoodWorkshop.Net
         public static bool LooksLikeCode(string text)
         {
             if (string.IsNullOrEmpty(text)) return false;
-            if (text.IndexOf(':') >= 0) return false;
+            if (text.IndexOf(':') >= 0 || text.IndexOf('.') >= 0) return false;
 
             string clean = Clean(text);
             if (clean == null) return false;

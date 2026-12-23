@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UIElements;
+using WoodWorkshop.Game;
 
 namespace WoodWorkshop.UI
 {
@@ -12,7 +13,7 @@ namespace WoodWorkshop.UI
     {
         public static Label Text(string text = "", string extra = null)
         {
-            var label = new Label(text);
+            var label = new Label(Keys.Hint(text));
             label.AddToClassList("t");
             if (extra != null) label.AddToClassList(extra);
             return label;
@@ -92,6 +93,7 @@ namespace WoodWorkshop.UI
         public static void Say(Label label, string text)
         {
             if (label == null) return;
+            text = Keys.Hint(text);
             if (label.text != text) label.text = text;
         }
 

@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.IO.Compression;
 using System.Text;
 
 namespace WoodWorkshop.Net
@@ -88,6 +90,21 @@ namespace WoodWorkshop.Net
             _at += bytes.Length;
         }
 
+        /// <summary>
+        /// A whole sentence. The short text above is for names and ids, and a line that names
+        /// a person, a machine and a price is longer than that.
+        /// </summary>
+        public void Line(string value)
+        {
+            var bytes = string.IsNullOrEmpty(value) ? new byte[0] : Encoding.UTF8.GetBytes(value);
+            int length = bytes.Length > 2000 ? 2000 : bytes.Length;
+
+            Short((short)length);
+            Room(length);
+            Buffer.BlockCopy(bytes, 0, _data, _at, length);
+            _at += length;
+        }
+
         public void Bytes(byte[] value)
         {
             Int(value == null ? 0 : value.Length);
@@ -153,6 +170,16 @@ namespace WoodWorkshop.Net
             return value;
         }
 
+        public string Line()
+        {
+            int length = Short();
+            if (length <= 0) return "";
+            if (_at + length > _data.Length) length = _data.Length - _at;
+            string value = Encoding.UTF8.GetString(_data, _at, length);
+            _at += length;
+            return value;
+        }
+
         public byte[] Bytes()
         {
             int length = Int();
@@ -161,6 +188,35 @@ namespace WoodWorkshop.Net
             Buffer.BlockCopy(_data, _at, copy, 0, length);
             _at += length;
             return copy;
+        }
+    }
+
+    /// <summary>
+    /// Makes a picture of the workshop small. A works with three hundred belts says the same
+    /// few words thousands of times, and squeezed it is a tenth of the size.
+    /// </summary>
+    public static class Squeeze
+    {
+        public static byte[] Pack(byte[] plain)
+        {
+            using (var into = new MemoryStream())
+            {
+                using (var press = new DeflateStream(into, CompressionLevel.Fastest, true))
+                    press.Write(plain, 0, plain.Length);
+
+                return into.ToArray();
+            }
+        }
+
+        public static byte[] Unpack(byte[] small)
+        {
+            using (var from = new MemoryStream(small))
+            using (var press = new DeflateStream(from, CompressionMode.Decompress))
+            using (var into = new MemoryStream())
+            {
+                press.CopyTo(into);
+                return into.ToArray();
+            }
         }
     }
 }

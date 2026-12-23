@@ -61,7 +61,17 @@ namespace WoodWorkshop.Game
             }
 
             Slot = Chosen();
-            if (TryLoad() || !HasSave) return;
+            if (TryLoad()) return;
+
+            // The first start on this computer. There is nothing to protect yet, so the name
+            // is taken and the workshop belongs to it from the first log on.
+            if (!HasSave)
+            {
+                Company.CompanyName = Slot;
+                Company.FirstLogs();
+                Owned = true;
+                return;
+            }
 
             // There is a file and it cannot be read. It stays where it is, and nothing that is
             // done from here on is ever written over it.
@@ -306,6 +316,34 @@ namespace WoodWorkshop.Game
             if (!string.IsNullOrEmpty(last) && SaveSlots.Exists(last)) return last;
 
             return SaveSlots.Newest() ?? SaveSlots.FirstName;
+        }
+
+        /// <summary>
+        /// The open save was thrown away. The most recent of the others takes its place, and
+        /// without one an empty workshop does.
+        /// </summary>
+        public void Forgotten()
+        {
+            Owned = false;
+            Trouble = "";
+
+            string next = SaveSlots.Newest();
+            if (next != null && LoadSlot(next)) return;
+
+            Company = new CompanyState(Content, Money.FromEuro(0));
+            _written = 0L;
+
+            if (next == null)
+            {
+                Slot = SaveSlots.FirstName;
+                Company.CompanyName = Slot;
+                Company.FirstLogs();
+                Owned = true;
+            }
+            else
+            {
+                Trouble = Lang.T("note.save.unreadable", next);
+            }
         }
 
         /// <summary>Switches to another save and reads it. False when it is not readable.</summary>

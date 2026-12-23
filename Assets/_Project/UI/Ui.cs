@@ -130,6 +130,26 @@ namespace WoodWorkshop.UI
             Add(new HandSheet());
         }
 
+        /// <summary>
+        /// Builds every window again with the next frame. The words are written into them when
+        /// they are raised, so another language needs other windows.
+        /// </summary>
+        public void Again() => _again = true;
+
+        bool _again;
+
+        void Repaint()
+        {
+            _again = false;
+            _sheets.Clear();
+
+            Quiet.Clear();
+            Windows.Clear();
+            Cursor.Clear();
+
+            Fill();
+        }
+
         void Add(Sheet sheet)
         {
             sheet.Hang(sheet.OnTop ? Cursor : (sheet.Quietly ? Quiet : Windows));
@@ -152,6 +172,7 @@ namespace WoodWorkshop.UI
         void Update()
         {
             if (Root == null) return;
+            if (_again) Repaint();
 
             if (!MenuSheet.Blocking)
             {

@@ -665,7 +665,13 @@ namespace WoodWorkshop.Game
             if (ahead.sqrMagnitude < 0.001f) ahead = Vector3.forward;
             ahead.Normalize();
 
-            var spot = player.transform.position + ahead * 1.7f;
+            // Far enough ahead that it never comes down on the person pushing it. The frame saw
+            // is six metres long, and an arm's length was the middle of it.
+            float wide, deep;
+            Factory.Footprint(Held.Def, _heldYaw, out wide, out deep);
+            float arm = Mathf.Abs(ahead.x) * wide / 2f + Mathf.Abs(ahead.z) * deep / 2f + 0.6f;
+
+            var spot = player.transform.position + ahead * Mathf.Max(1.7f, arm);
 
             // Which floor it would land on is which floor the person is standing on.
             int level = player.transform.position.y > WorldBuilder.DeckTop - 1f
@@ -675,11 +681,27 @@ namespace WoodWorkshop.Game
                 new Vector3(spot.x, WorldBuilder.LevelHeight(level), spot.z);
             Held.transform.localRotation = Quaternion.Euler(0f, _heldYaw, 0f);
 
-            _fits = Fits(runtime, Held.Data, spot.x, spot.z, _heldYaw, level);
+            _fits = Fits(runtime, Held.Data, spot.x, spot.z, _heldYaw, level)
+                    && !OnSomebody(spot, wide, deep);
 
             if (Input.GetKeyDown(Keys.Use) || Input.GetKeyDown(Keys.Haul))
                 Put(runtime, spot.x, spot.z, level);
             else if (Input.GetKeyDown(Keys.Cancel)) Give(runtime);
+        }
+
+        /// <summary>Whether somebody else is standing where it would come down.</summary>
+        static bool OnSomebody(Vector3 spot, float width, float depth)
+        {
+            foreach (var other in FindObjectsByType<RemoteAvatar>(FindObjectsSortMode.None))
+            {
+                var at = other.transform.position;
+
+                if (Mathf.Abs(at.x - spot.x) < width / 2f + 0.3f &&
+                    Mathf.Abs(at.z - spot.z) < depth / 2f + 0.3f &&
+                    Mathf.Abs(at.y - spot.y) < 1.5f) return true;
+            }
+
+            return false;
         }
 
         void Grab(MachineThing target)

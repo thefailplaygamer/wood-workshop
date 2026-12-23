@@ -42,7 +42,6 @@ namespace WoodWorkshop.UI
         };
 
         string _saying;
-        Page _back = Page.Title;
         string _note;
         string _catching;
         string _askDiscard;
@@ -66,7 +65,37 @@ namespace WoodWorkshop.UI
             GameFlow.Dismiss = Hide;
             GameFlow.OpenPage = ByName;
 
-            if (!GameFlow.Started) Show(Page.Title);
+            // Built again in another language: the page that was up stays up.
+            if (Where != Page.None) Show(Where);
+            else if (!GameFlow.Started) Show(Page.Title);
+        }
+
+        /// <summary>Where the way back leads. Every page has one parent, however it was reached.</summary>
+        static Page Above(Page page)
+        {
+            switch (page)
+            {
+                case Page.Keys:
+                case Page.Looks: return Page.Options;
+                case Page.Book: return Page.Pause;
+                case Page.Fresh:
+                case Page.Slots: return Page.Title;
+                default: return GameFlow.Started ? Page.Pause : Page.Title;
+            }
+        }
+
+        /// <summary>One page back, with whatever was changed on this one kept.</summary>
+        void Back()
+        {
+            if (Where == Page.Options || Where == Page.Host || Where == Page.Join) Keep();
+
+            if (Where == Page.Looks)
+            {
+                Keep();
+                Wear();
+            }
+
+            Show(Above(Where));
         }
 
         /// <summary>The pages by the names the console uses.</summary>
@@ -96,9 +125,6 @@ namespace WoodWorkshop.UI
         public void Show(Page page)
         {
             if (page == Page.Title) GameFlow.BackToTitle();
-
-            if (page == Page.Options || page == Page.Host || page == Page.Join)
-                _back = GameFlow.Started ? Page.Pause : Page.Title;
 
             if (page != Page.Keys) _catching = null;
             if (page != Page.Looks) LookMirror.Away();
@@ -133,6 +159,16 @@ namespace WoodWorkshop.UI
         /// <summary>Into the workshop for the first time, or back to work after a break.</summary>
         void Begin()
         {
+            // A save that could not be read is not played on. Whoever wants to go on picks
+            // another one or starts a new game.
+            var runtime = GameRuntime.Instance;
+            if (runtime != null && !GameFlow.Started && !string.IsNullOrEmpty(runtime.Trouble))
+            {
+                Show(Page.Slots);
+                _note = runtime.Trouble;
+                return;
+            }
+
             Release();
             GameFlow.Begin();
         }
@@ -142,7 +178,10 @@ namespace WoodWorkshop.UI
             if (Where == Page.Pause) { Hide(); return true; }
             if (Where == Page.Title) return true;
 
-            Show(_back);
+            // The key that was meant for a line in the list is not also the way out.
+            if (_caught == Time.frameCount) return true;
+
+            Back();
             return true;
         }
 

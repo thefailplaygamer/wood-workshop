@@ -36,7 +36,7 @@ namespace WoodWorkshop.Tests
             public string ContentHash => Hash;
             public string CompanyName => Company.CompanyName;
 
-            public void Accept(int player, string name, string look)
+            public void Accept(int player, string key, string name, string look)
             {
                 var member = Company.Crew.Seat(player, "gast" + player, name);
                 member.Appearance = look ?? "";
@@ -77,6 +77,10 @@ namespace WoodWorkshop.Tests
                 Writes++;
                 WorldState.Write(Company, writer);
             }
+
+            public void WriteLive(NetWriter writer) { }
+
+            public void ReadLive(NetReader reader) { }
 
             public void Seated(int me, string companyName)
             {
@@ -247,7 +251,7 @@ namespace WoodWorkshop.Tests
             Join();
 
             Assert.IsFalse(_client.Seated, "Ein Gast mit anderen Zahlen kam herein");
-            StringAssert.Contains("Inhalt", _client.Trouble ?? "");
+            StringAssert.Contains("net.content", _client.Trouble ?? "");
         }
 
         [Test]

@@ -18,6 +18,7 @@ namespace WoodWorkshop.UI
         protected override bool Wanted => !MenuSheet.Blocking;
 
         VisualElement _dot;
+        Label _blunt;
         Label _money, _rate, _alone, _act, _goal, _keys, _prompt, _verdict;
         Meter _actBar;
 
@@ -78,6 +79,13 @@ namespace WoodWorkshop.UI
             _keys.style.left = 16f;
             _keys.style.bottom = 12f;
             sheet.Add(_keys);
+
+            _blunt = Bits.Text("", "t--accent");
+            _blunt.AddToClassList("shadow");
+            _blunt.style.position = Position.Absolute;
+            _blunt.style.left = 16f;
+            _blunt.style.bottom = 40f;
+            sheet.Add(_blunt);
 
             return sheet;
         }
@@ -186,13 +194,11 @@ namespace WoodWorkshop.UI
         {
             _guide = Bits.Box("dash");
 
-            var top = Bits.Row();
+            // Nothing to click on it: the mouse is busy looking around. The switch that puts it
+            // away stands in the settings.
             _guideLine = Bits.Text("", "t--accent");
             _guideLine.style.maxWidth = 300f;
-            top.Add(_guideLine);
-            top.Add(Bits.Grow());
-            top.Add(Bits.Knob(Lang.T("first.off"), Skip, "knob--quiet"));
-            _guide.Add(top);
+            _guide.Add(_guideLine);
 
             var dots = Bits.Row();
             dots.style.marginTop = 8f;
@@ -209,12 +215,6 @@ namespace WoodWorkshop.UI
             _guide.Add(dots);
 
             return _guide;
-        }
-
-        static void Skip()
-        {
-            var runtime = GameRuntime.Instance;
-            if (runtime != null && runtime.Company != null) runtime.Company.Guide.Skip();
         }
 
         /// <summary>Who else is in the workshop. Nothing at all when playing alone.</summary>
@@ -287,7 +287,10 @@ namespace WoodWorkshop.UI
 
             Bits.Only(_dot, Lathe.Active == null);
 
+            Bits.Say(_keys, Lang.T("hud.keys"));
+
             Numbers(runtime, company);
+            Blunt(runtime, company);
             Crewed(company);
             Guided(company);
             Winning(company);
@@ -349,6 +352,21 @@ namespace WoodWorkshop.UI
             Bits.Say(_act, Lang.T("hud.act", _now.Display, done, goals.Count));
             _actBar.Set(Acts.Part(_now, runtime.Content, company));
             Bits.Say(_goal, next ?? Lang.T("hud.act.done"));
+        }
+
+        /// <summary>
+        /// The tool in your hand, once it is worn enough to be felt. Said in time, because a
+        /// blunt axe only looks like a hard tree.
+        /// </summary>
+        void Blunt(GameRuntime runtime, CompanyState company)
+        {
+            var key = company != null && company.Pack != null ? company.Pack.SelectedKey : ItemKey.None;
+            var def = !key.IsEmpty ? runtime.Content.Item(key.ItemId) : null;
+            float edge = def != null && def.ToolValue > 1f ? company.Edge(def.Id) : 1f;
+
+            bool shown = edge < 0.35f;
+            Bits.Only(_blunt, shown);
+            if (shown) Bits.Say(_blunt, Lang.T("hud.blunt", def.Display, Mathf.RoundToInt(edge * 100f)));
         }
 
         /// <summary>One goal as a line: what it is, and how far along if counting helps.</summary>

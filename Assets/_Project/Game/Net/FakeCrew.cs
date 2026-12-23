@@ -68,14 +68,9 @@ namespace WoodWorkshop.Game
             if (reader.Byte() == 0) return;
 
             WorldState.Read(_mirror, reader);
-
-            int stations = reader.Byte();
-            for (int i = 0; i < stations; i++)
-            {
-                reader.Text();
-                reader.Float();
-            }
         }
+
+        public void ReadLive(NetReader reader) { }
 
         public void ShowOthers(List<PlayerFrame> frames, int me) { }
 

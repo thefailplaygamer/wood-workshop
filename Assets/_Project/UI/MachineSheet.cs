@@ -20,7 +20,7 @@ namespace WoodWorkshop.UI
 
         SlotGrid _in, _out;
         Label _says, _numbers, _who, _size;
-        Button _turn;
+        VisualElement _sizes;
         Button _service, _scrap, _next;
 
         VisualElement _lines;
@@ -71,16 +71,21 @@ namespace WoodWorkshop.UI
             _lines.Add(Bits.Dim(Lang.T("line.title")));
             Body.Add(_lines);
 
-            // What the machine is changed over to, and one button through every size it can
-            // turn. A machine that makes nothing with a size keeps the row hidden.
-            var sizes = Bits.Row();
-            sizes.style.marginTop = 8f;
+            // What the machine is changed over to, thickness and length each with a way up and
+            // a way down. A machine that makes nothing with a size keeps the row hidden.
+            _sizes = Bits.Row();
+            _sizes.style.marginTop = 8f;
             _size = Bits.Dim();
-            sizes.Add(_size);
-            sizes.Add(Bits.Grow());
-            _turn = Bits.Knob(Lang.T("machine.size.next"), Turn, "knob--quiet");
-            sizes.Add(_turn);
-            Body.Add(sizes);
+            _sizes.Add(_size);
+            _sizes.Add(Bits.Grow());
+            _sizes.Add(Bits.Text(Lang.T("machine.size.thick")));
+            _sizes.Add(Bits.Knob("<", () => Turn(true, -1), "knob--quiet"));
+            _sizes.Add(Bits.Knob(">", () => Turn(true, 1), "knob--quiet"));
+            _sizes.Add(Bits.Gap(16f));
+            _sizes.Add(Bits.Text(Lang.T("machine.size.long")));
+            _sizes.Add(Bits.Knob("<", () => Turn(false, -1), "knob--quiet"));
+            _sizes.Add(Bits.Knob(">", () => Turn(false, 1), "knob--quiet"));
+            Body.Add(_sizes);
 
             var hand = Bits.Row();
             hand.style.marginTop = 8f;
@@ -225,15 +230,17 @@ namespace WoodWorkshop.UI
         void Sized(GameRuntime runtime, Machine machine, MachineDef def)
         {
             bool any = Changes(runtime, def);
-            Bits.Only(_size, any);
-            Bits.Only(_turn, any);
+            Bits.Only(_sizes, any);
             if (!any) return;
 
             var size = runtime.Content.Size(machine.SizeId);
             if (size == null) size = Plain(runtime, machine);
             if (size == null) return;
 
-            Bits.Say(_size, Lang.T("machine.size.at", size.Display));
+            Bits.Say(_size, Lang.T("machine.size.at", size.Display) + "   "
+                            + (size.Give > size.Take
+                               ? Lang.T("machine.size.gives", size.Give, size.Take)
+                               : Lang.T("machine.size.takes", size.Take, size.Give)));
         }
 
         /// <summary>
@@ -263,8 +270,11 @@ namespace WoodWorkshop.UI
             return false;
         }
 
-        /// <summary>One press, the next size this machine can turn, and round again.</summary>
-        static void Turn()
+        /// <summary>
+        /// One press, one step thicker, thinner, longer or shorter. The other measure stays,
+        /// and at the end of the range it goes round again.
+        /// </summary>
+        static void Turn(bool thickness, int way)
         {
             var runtime = GameRuntime.Instance;
             var thing = MachineThing.Open;
@@ -276,22 +286,32 @@ namespace WoodWorkshop.UI
             var all = runtime.Content.Sizes;
             var def = thing.Def;
 
-            int start = 0;
-            for (int i = 0; i < all.Count; i++)
-                if (all[i].Id == thing.Data.SizeId) { start = i + 1; break; }
+            var now = runtime.Content.Size(thing.Data.SizeId) ?? Plain(runtime, thing.Data);
+            if (now == null) return;
 
-            for (int step = 0; step < all.Count; step++)
+            SizeDef next = null, round = null;
+
+            for (int i = 0; i < all.Count; i++)
             {
-                var size = all[(start + step) % all.Count];
-                if (size.Id == thing.Data.SizeId) continue;
+                var size = all[i];
+                if (thickness ? size.Length != now.Length : size.Diameter != now.Diameter) continue;
                 if (!Core.Production.Factory.Allows(runtime.Content, def, size.Id)) continue;
 
-                if (Shop.SetSize(index, size.Id))
-                    MachineThing.Say(Lang.T("machine.size.set", size.Display));
+                int far = (thickness ? size.Diameter - now.Diameter : size.Length - now.Length) * way;
 
-                return;
+                if (far > 0 && (next == null || far < Far(next, now, thickness, way))) next = size;
+                if (far < 0 && (round == null || far < Far(round, now, thickness, way))) round = size;
             }
+
+            next = next ?? round;
+            if (next == null) return;
+
+            if (Shop.SetSize(index, next.Id))
+                MachineThing.Say(Lang.T("machine.size.set", next.Display));
         }
+
+        static int Far(SizeDef size, SizeDef now, bool thickness, int way) =>
+            (thickness ? size.Diameter - now.Diameter : size.Length - now.Length) * way;
 
         /// <summary>Who stands at this machine, and one button through everybody who is free.</summary>
         void Who(GameRuntime runtime, Machine machine)

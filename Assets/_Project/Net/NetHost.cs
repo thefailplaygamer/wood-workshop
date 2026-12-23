@@ -16,6 +16,7 @@ namespace WoodWorkshop.Net
             public string Look;
             public bool Seated;
             public double Quiet;
+            public string Key;
         }
 
         readonly Dictionary<int, Guest> _byPeer = new Dictionary<int, Guest>();
@@ -31,6 +32,9 @@ namespace WoodWorkshop.Net
         public bool Running => _transport != null;
         public int CrewCount => _byPeer.Count + 1;
         public IEnumerable<Guest> Guests => _byPeer.Values;
+        /// <summary>Why the doors are shut again, packed. Null while all is well.</summary>
+        public string Trouble { get; private set; }
+
         /// <summary>Counts what went out, so `net status` can show it.</summary>
         public int SentMessages { get; private set; }
 
@@ -40,6 +44,7 @@ namespace WoodWorkshop.Net
             _world = world;
             _byPeer.Clear();
             _nextId = 1;
+            Trouble = null;
             transport.Host(maxPlayers);
         }
 
@@ -49,7 +54,7 @@ namespace WoodWorkshop.Net
 
             var bye = new NetWriter(4);
             bye.Byte((byte)ToGuest.Closed);
-            bye.Text("Der Host hat geschlossen");
+            bye.Line("net.closed");
             _transport.Broadcast(bye.ToArray());
 
             _transport.Leave();
@@ -68,7 +73,7 @@ namespace WoodWorkshop.Net
 
                 var note = new NetWriter(64);
                 note.Byte((byte)ToGuest.Chat);
-                note.Text(line);
+                note.Line(line);
                 _transport.Send(guest.Peer, note.ToArray());
                 SentMessages++;
                 return;
@@ -82,6 +87,8 @@ namespace WoodWorkshop.Net
             NetEvent what;
             while (_transport.Poll(out what)) Handle(what);
 
+            Lost(deltaTime);
+
             _since += deltaTime;
             if (_since < Protocol.SendInterval) return;
             _since = 0.0;
@@ -89,10 +96,31 @@ namespace WoodWorkshop.Net
             Broadcast();
         }
 
+        /// <summary>
+        /// Whoever says nothing for a while is gone, whatever the wire claims. A pulled plug
+        /// never sends a goodbye, and the bench they stood at should not stay taken.
+        /// </summary>
+        void Lost(double deltaTime)
+        {
+            int gone = -1;
+
+            foreach (var pair in _byPeer)
+            {
+                pair.Value.Quiet += deltaTime;
+                if (pair.Value.Quiet > Protocol.Silence) gone = pair.Key;
+            }
+
+            if (gone >= 0) Drop(gone);
+        }
+
         void Handle(NetEvent what)
         {
             switch (what.Kind)
             {
+                case NetEventKind.Failed:
+                    Trouble = what.Note ?? "net.failed";
+                    break;
+
                 case NetEventKind.Connected:
                     // Nothing yet. A peer counts as crew once it says hello.
                     break;
@@ -162,7 +190,11 @@ namespace WoodWorkshop.Net
             int version = reader.Int();
             string hash = reader.Text();
             string name = reader.Text();
+            string key = reader.Text();
             string look = reader.Text();
+
+            // Asked twice, because the first answer got lost. The seat is the same one.
+            Drop(peer);
 
             Refusal no = Refusal.None;
             if (version != Protocol.Version) no = Refusal.WrongVersion;
@@ -183,18 +215,19 @@ namespace WoodWorkshop.Net
             {
                 Id = _nextId++,
                 Peer = peer,
-                Name = string.IsNullOrEmpty(name) ? "Geselle" : name,
+                Name = string.IsNullOrEmpty(name) ? "?" : name,
+                Key = key,
                 Look = look ?? "",
                 Seated = true
             };
             _byPeer[peer] = guest;
-            _world.Accept(guest.Id, guest.Name, guest.Look);
+            _world.Accept(guest.Id, guest.Key, guest.Name, guest.Look);
 
             _out.Reset();
             _out.Byte((byte)ToGuest.Welcome);
             _out.Byte((byte)guest.Id);
             _out.Text(_world.CompanyName);
-            _world.WriteWorld(_out);
+            _out.Bytes(Picture());
             _transport.Send(peer, _out.ToArray());
             SentMessages++;
         }
@@ -214,12 +247,29 @@ namespace WoodWorkshop.Net
             _out.Byte((byte)_frames.Count);
             for (int i = 0; i < _frames.Count; i++) _frames[i].Write(_out);
 
-            // The workshop itself only goes out when it moved. Walking does not change it.
-            _out.Bool(world);
-            if (world) _world.WriteWorld(_out);
+            _live.Reset();
+            _world.WriteLive(_live);
+            _out.Bytes(_live.ToArray());
 
-            _transport.Broadcast(_out.ToArray());
+            // The workshop itself only goes out when it is due. Walking does not change it.
+            _out.Bytes(world ? Picture() : null);
+
+            // Only to whoever has a seat. Somebody still at the door has no use for it yet.
+            var data = _out.ToArray();
+            foreach (var guest in _byPeer.Values)
+                if (guest.Seated) _transport.Send(guest.Peer, data);
+
             SentMessages++;
+        }
+
+        readonly NetWriter _live = new NetWriter(512);
+        readonly NetWriter _picture = new NetWriter(8192);
+
+        byte[] Picture()
+        {
+            _picture.Reset();
+            _world.WriteWorld(_picture);
+            return Squeeze.Pack(_picture.ToArray());
         }
     }
 }

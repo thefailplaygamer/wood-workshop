@@ -36,6 +36,7 @@ namespace WoodWorkshop.UI
             Woods(runtime);
             Hands(runtime);
             Upgrades(runtime, "tool", Lang.T("shop.tools"), Lang.T("shop.tools.note"));
+            Upgrades(runtime, "right", Lang.T("shop.rights"), Lang.T("shop.rights.note"));
             Upgrades(runtime, "crew", Lang.T("shop.crew"), Lang.T("shop.crew.note"));
             Upgrades(runtime, "perk", Lang.T("shop.perks"), Lang.T("shop.perks.note"));
         }

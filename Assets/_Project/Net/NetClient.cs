@@ -23,6 +23,9 @@ namespace WoodWorkshop.Net
         /// </summary>
         public string Look;
 
+        /// <summary>The number this computer goes by, made up once and kept.</summary>
+        public string Key;
+
         public int Me { get; private set; } = -1;
         public bool Seated => Me >= 0;
         public bool Running => _transport != null;
@@ -36,7 +39,8 @@ namespace WoodWorkshop.Net
         {
             _transport = transport;
             _world = world;
-            _name = string.IsNullOrEmpty(name) ? "Geselle" : name;
+            _name = name ?? "";
+            Quiet = 0.0;
             Me = -1;
             Trouble = null;
 
@@ -75,6 +79,13 @@ namespace WoodWorkshop.Net
             if (_transport == null) return;
 
             Quiet += deltaTime;
+
+            if (Quiet > (Seated ? Protocol.Silence : Protocol.DoorPatience))
+            {
+                Lost(Seated ? "net.silent" : "net.noanswer");
+                return;
+            }
+
             if (!Seated) return;
 
             _since += deltaTime;
@@ -95,7 +106,7 @@ namespace WoodWorkshop.Net
 
                 case NetEventKind.Failed:
                 case NetEventKind.Disconnected:
-                    Lost(what.Note ?? "Verbindung weg");
+                    Lost(what.Note ?? "net.lost");
                     break;
 
                 case NetEventKind.Data:
@@ -111,6 +122,7 @@ namespace WoodWorkshop.Net
             _out.Int(Protocol.Version);
             _out.Text(_world.ContentHash);
             _out.Text(_name);
+            _out.Text(Key);
             _out.Text(Look ?? "");
             _transport.Send(0, _out.ToArray());
         }
@@ -125,8 +137,8 @@ namespace WoodWorkshop.Net
                 case ToGuest.Welcome:
                     Me = reader.Byte();
                     CompanyName = reader.Text();
-                    _world.ReadWorld(reader);
                     _world.Seated(Me, CompanyName);
+                    Picture(reader.Bytes());
                     break;
 
                 case ToGuest.Refused:
@@ -134,22 +146,33 @@ namespace WoodWorkshop.Net
                     break;
 
                 case ToGuest.Snapshot:
+                    // Nothing that is said before we have a seat is meant for us.
+                    if (!Seated) break;
+
                     Tick = reader.Int();
                     int count = reader.Byte();
                     _frames.Clear();
                     for (int i = 0; i < count; i++) _frames.Add(PlayerFrame.Read(reader));
-                    if (reader.Bool()) _world.ReadWorld(reader);
+                    var live = reader.Bytes();
+                    Picture(reader.Bytes());
+                    if (live.Length > 0) _world.ReadLive(new NetReader(live));
                     _world.ShowOthers(_frames, Me);
                     break;
 
                 case ToGuest.Chat:
-                    _world.Told(reader.Text());
+                    _world.Told(reader.Line());
                     break;
 
                 case ToGuest.Closed:
-                    Lost(reader.Text());
+                    Lost(reader.Line());
                     break;
             }
+        }
+
+        void Picture(byte[] small)
+        {
+            if (small != null && small.Length > 0)
+                _world.ReadWorld(new NetReader(Squeeze.Unpack(small)));
         }
 
         void SendFrame()
@@ -178,21 +201,25 @@ namespace WoodWorkshop.Net
         void Lost(string why)
         {
             Trouble = why;
-            Me = -1;
-            if (_world != null) _world.Dropped(why);
-            if (_transport != null) _transport.Leave();
+
+            // The wire first. Whoever hears about it may well start the next connection.
+            var wire = _transport;
             _transport = null;
+            if (wire != null) wire.Leave();
+
+            if (_world != null) _world.Dropped(why);
+            Me = -1;
         }
 
         static string Why(Refusal no)
         {
             switch (no)
             {
-                case Refusal.WrongVersion: return "Andere Spielversion";
-                case Refusal.WrongContent: return "Andere Inhaltsdateien";
-                case Refusal.Full: return "Werkstatt ist voll";
-                case Refusal.Closing: return "Der Host schließt gerade";
-                default: return "Abgelehnt";
+                case Refusal.WrongVersion: return "net.version";
+                case Refusal.WrongContent: return "net.content";
+                case Refusal.Full: return "net.full";
+                case Refusal.Closing: return "net.closed";
+                default: return "net.failed";
             }
         }
     }

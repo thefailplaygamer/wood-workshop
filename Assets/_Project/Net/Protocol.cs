@@ -10,9 +10,15 @@ namespace WoodWorkshop.Net
         /// Goes up whenever the meaning of a message changes. Two versions that differ never
         /// talk, because a silent mismatch is a desync nobody can read.
         /// </summary>
-        public const int Version = 4;
+        public const int Version = 5;
 
         public const int MaxPlayers = 10;
+
+        /// <summary>How long a guest waits at the door before it gives up, in seconds.</summary>
+        public const double DoorPatience = 25.0;
+
+        /// <summary>How long either side listens to nothing before the other one counts as gone.</summary>
+        public const double Silence = 15.0;
 
         /// <summary>Ten per second, the simulation tick. Nothing goes out between two ticks.</summary>
         public const float SendInterval = 0.1f;
@@ -54,18 +60,27 @@ namespace WoodWorkshop.Net
     public enum IntentKind : byte
     {
         None = 0,
-        /// <summary>Press on whatever is in reach. Target names the thing.</summary>
+        /// <summary>
+        /// Press on whatever is in reach. Target names the thing. At a tree A is where the
+        /// marker stood on the guest's own screen, in thousandths and one more, nought for none.
+        /// </summary>
         Use = 1,
         HoldBegin = 2,
         HoldEnd = 3,
-        /// <summary>Pick the slot in hand. A says which.</summary>
+        /// <summary>
+        /// Pick the slot in hand. A says which, B counts the picks, so the guest knows when the
+        /// host has caught up with it.
+        /// </summary>
         Select = 4,
         Drop = 5,
         /// <summary>Move something between pack, crate and stand. A and B are the slots.</summary>
         Shift = 6,
         Buy = 7,
         Sell = 8,
-        /// <summary>One stroke at a station, A says which hand at the sawhorse.</summary>
+        /// <summary>
+        /// One stroke at a station. A says which hand at the sawhorse, B where the marker stood
+        /// at a bench, in thousandths and one more.
+        /// </summary>
         Stroke = 9,
         /// <summary>A turn of the wheel at the lathe, A is the direction.</summary>
         Wheel = 10,

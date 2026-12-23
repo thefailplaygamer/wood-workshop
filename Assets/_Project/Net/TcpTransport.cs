@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using WoodWorkshop.Core;
 
 namespace WoodWorkshop.Net
 {
@@ -25,7 +26,9 @@ namespace WoodWorkshop.Net
             public TcpClient Socket;
             public NetworkStream Stream;
             public Thread Reader;
-            public readonly object SendLock = new object();
+            public Thread Sender;
+            public readonly BlockingCollection<byte[]> Out = new BlockingCollection<byte[]>();
+            public long Waiting;
             public volatile bool Gone;
         }
 
@@ -37,6 +40,15 @@ namespace WoodWorkshop.Net
         Thread _accepting;
         Peer _host;
         volatile bool _stop;
+
+        /// <summary>
+        /// Goes up with every new attempt. A knock that is answered after somebody gave up and
+        /// went elsewhere must not open the old door.
+        /// </summary>
+        int _attempt;
+
+        /// <summary>More than this waiting for one person means they stopped listening.</summary>
+        const long TooMuch = 16L << 20;
         int _next = 1;
 
         public TransportKind Kind => TransportKind.Direct;
@@ -70,11 +82,11 @@ namespace WoodWorkshop.Net
             }
             catch (Exception trouble)
             {
-                Fail("Port " + DefaultPort + " ist belegt: " + trouble.Message);
+                Fail(Lang.Pack("net.port", DefaultPort, trouble.Message));
                 return;
             }
 
-            _accepting = new Thread(Accept) { IsBackground = true, Name = "Werkstatt Tür" };
+            _accepting = new Thread(Accept) { IsBackground = true, Name = "Door" };
             _accepting.Start();
             Become(LobbyState.Hosting);
         }
@@ -96,12 +108,14 @@ namespace WoodWorkshop.Net
                 int.TryParse(joinInfo.Substring(colon + 1), out port);
             }
 
+            int attempt = ++_attempt;
+
             // Connecting can hang on a dead address, so it never happens on the game's thread.
-            var dial = new Thread(() => Dial(address, port)) { IsBackground = true, Name = "Anklopfen" };
+            var dial = new Thread(() => Dial(address, port, attempt)) { IsBackground = true, Name = "Knocking" };
             dial.Start();
         }
 
-        void Dial(string address, int port)
+        void Dial(string address, int port, int attempt)
         {
             try
             {
@@ -110,23 +124,27 @@ namespace WoodWorkshop.Net
                 if (!result.AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(5)) || !socket.Connected)
                 {
                     socket.Close();
-                    Fail("Keine Antwort von " + address + ":" + port);
+                    if (attempt == _attempt) Fail(Lang.Pack("net.noanswer.at", address + ":" + port));
                     return;
                 }
 
                 socket.EndConnect(result);
-                socket.NoDelay = true;
 
-                _host = new Peer { Id = 0, Socket = socket, Stream = socket.GetStream() };
-                _host.Reader = new Thread(() => ReadFrom(_host)) { IsBackground = true, Name = "Host hören" };
-                _host.Reader.Start();
+                if (attempt != _attempt)
+                {
+                    socket.Close();
+                    return;
+                }
+
+                _host = Meet(0, socket);
 
                 Become(LobbyState.Connected);
                 _events.Enqueue(new NetEvent { Kind = NetEventKind.Connected, Peer = 0 });
             }
             catch (Exception trouble)
             {
-                Fail(trouble.Message);
+                if (attempt == _attempt)
+                    Fail(Lang.Pack("net.noanswer.why", address + ":" + port, trouble.Message));
             }
         }
 
@@ -137,22 +155,73 @@ namespace WoodWorkshop.Net
                 try
                 {
                     var socket = _listener.AcceptTcpClient();
-                    socket.NoDelay = true;
 
-                    var peer = new Peer { Id = _next++, Socket = socket, Stream = socket.GetStream() };
+                    var peer = Meet(_next++, socket);
                     lock (_peerLock) _peers[peer.Id] = peer;
-
-                    peer.Reader = new Thread(() => ReadFrom(peer)) { IsBackground = true, Name = "Gast hören" };
-                    peer.Reader.Start();
 
                     _events.Enqueue(new NetEvent { Kind = NetEventKind.Connected, Peer = peer.Id });
                 }
                 catch
                 {
-                    if (!_stop) Thread.Sleep(20);
-                    return;
+                    // One caller who hung up halfway must not shut the door for the rest.
+                    if (_stop) return;
+                    Thread.Sleep(20);
                 }
             }
+        }
+
+        /// <summary>
+        /// Somebody on the line: one thread that listens and one that talks. Talking has its
+        /// own, because a guest with a slow line would otherwise stop the host's whole game
+        /// for as long as his packet takes.
+        /// </summary>
+        Peer Meet(int id, TcpClient socket)
+        {
+            socket.NoDelay = true;
+            socket.SendTimeout = 8000;
+
+            var peer = new Peer { Id = id, Socket = socket, Stream = socket.GetStream() };
+
+            peer.Reader = new Thread(() => ReadFrom(peer)) { IsBackground = true, Name = "Listening " + id };
+            peer.Sender = new Thread(() => TalkTo(peer)) { IsBackground = true, Name = "Talking " + id };
+            peer.Reader.Start();
+            peer.Sender.Start();
+
+            return peer;
+        }
+
+        static void TalkTo(Peer peer)
+        {
+            var head = new byte[4];
+
+            try
+            {
+                foreach (var data in peer.Out.GetConsumingEnumerable())
+                {
+                    Interlocked.Add(ref peer.Waiting, -data.Length);
+
+                    head[0] = (byte)data.Length;
+                    head[1] = (byte)(data.Length >> 8);
+                    head[2] = (byte)(data.Length >> 16);
+                    head[3] = (byte)(data.Length >> 24);
+
+                    peer.Stream.Write(head, 0, 4);
+                    peer.Stream.Write(data, 0, data.Length);
+                }
+            }
+            catch
+            {
+                // The line is dead. Closing it wakes the listener, and that one reports it.
+            }
+
+            Hang(peer);
+        }
+
+        static void Hang(Peer peer)
+        {
+            peer.Gone = true;
+            try { peer.Stream.Close(); } catch { }
+            try { peer.Socket.Close(); } catch { }
         }
 
         void ReadFrom(Peer peer)
@@ -166,7 +235,7 @@ namespace WoodWorkshop.Net
                     if (!Fill(peer.Stream, head, 4)) break;
 
                     int length = head[0] | (head[1] << 8) | (head[2] << 16) | (head[3] << 24);
-                    if (length <= 0 || length > 1 << 20) break;
+                    if (length <= 0 || length > 1 << 24) break;
 
                     var body = new byte[length];
                     if (!Fill(peer.Stream, body, length)) break;
@@ -179,8 +248,12 @@ namespace WoodWorkshop.Net
                 }
             }
 
+            bool ours = peer.Gone;
             peer.Gone = true;
-            _events.Enqueue(new NetEvent { Kind = NetEventKind.Disconnected, Peer = peer.Id });
+
+            // Nobody is told about a line we cut ourselves.
+            if (!ours || IsHost)
+                _events.Enqueue(new NetEvent { Kind = NetEventKind.Disconnected, Peer = peer.Id });
         }
 
         static bool Fill(NetworkStream stream, byte[] into, int count)
@@ -221,27 +294,16 @@ namespace WoodWorkshop.Net
 
         void Write(Peer peer, byte[] data)
         {
-            if (peer == null || peer.Gone || data == null) return;
+            if (peer == null || peer.Gone || data == null || data.Length == 0) return;
 
-            var head = new byte[4];
-            head[0] = (byte)data.Length;
-            head[1] = (byte)(data.Length >> 8);
-            head[2] = (byte)(data.Length >> 16);
-            head[3] = (byte)(data.Length >> 24);
+            if (Interlocked.Add(ref peer.Waiting, data.Length) > TooMuch)
+            {
+                try { peer.Socket.Close(); } catch { }
+                return;
+            }
 
-            try
-            {
-                lock (peer.SendLock)
-                {
-                    peer.Stream.Write(head, 0, 4);
-                    peer.Stream.Write(data, 0, data.Length);
-                    peer.Stream.Flush();
-                }
-            }
-            catch
-            {
-                peer.Gone = true;
-            }
+            try { peer.Out.Add(data); }
+            catch (InvalidOperationException) { }
         }
 
         public bool Poll(out NetEvent what)
@@ -272,6 +334,7 @@ namespace WoodWorkshop.Net
         public void Leave()
         {
             _stop = true;
+            _attempt++;
 
             if (_listener != null)
             {
@@ -295,11 +358,16 @@ namespace WoodWorkshop.Net
             Become(LobbyState.Idle);
         }
 
+        /// <summary>
+        /// Says what is still to be said and hangs up. The goodbye is the last thing in the
+        /// queue, and a line cut before it is out leaves the others guessing.
+        /// </summary>
         static void Close(Peer peer)
         {
             peer.Gone = true;
-            try { if (peer.Stream != null) peer.Stream.Close(); } catch { }
-            try { if (peer.Socket != null) peer.Socket.Close(); } catch { }
+            try { peer.Out.CompleteAdding(); } catch { }
+
+            if (peer.Sender == null || !peer.Sender.Join(400)) Hang(peer);
         }
 
         void Fail(string note)
@@ -311,6 +379,20 @@ namespace WoodWorkshop.Net
         /// <summary>The address a guest on the same network has to type in.</summary>
         public static string Address()
         {
+            // The machine is asked which of its addresses it would use to get out. Nothing is
+            // sent for that, and it does not name the card of some virtual machine.
+            try
+            {
+                using (var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+                {
+                    probe.Connect("10.255.255.255", 1);
+                    var own = probe.LocalEndPoint as IPEndPoint;
+                    if (own != null && !IPAddress.IsLoopback(own.Address) &&
+                        !own.Address.Equals(IPAddress.Any)) return own.Address.ToString();
+                }
+            }
+            catch { }
+
             try
             {
                 foreach (var ip in Dns.GetHostAddresses(Dns.GetHostName()))

@@ -10,7 +10,7 @@ namespace WoodWorkshop.UI
     /// <summary>The pages of the menu, one method each, built once and then only written into.</summary>
     public sealed partial class MenuSheet
     {
-        Label _titleLine, _titleSlot;
+        Label _titleLine, _titleSlot, _titleTrouble;
         Button _titleStart;
 
         VisualElement Title()
@@ -41,7 +41,12 @@ namespace WoodWorkshop.UI
             Wide(band, Lang.T("menu.quit"), Quit);
 
             band.Add(Bits.Grow());
-            band.Add(Bits.Dim(Lang.T("menu.milestone")));
+            _titleTrouble = Bits.Text("", "t--accent");
+            _titleTrouble.style.maxWidth = 420f;
+            _titleTrouble.style.whiteSpace = WhiteSpace.Normal;
+            band.Add(_titleTrouble);
+
+            band.Add(Bits.Dim(Lang.T("menu.milestone", Application.version)));
 
             return page;
         }
@@ -49,6 +54,16 @@ namespace WoodWorkshop.UI
         void PaintTitle()
         {
             Bits.Say(_titleLine, Lang.T(_saying));
+
+            // What was said on the way here counts too: a host that shut the workshop sends
+            // everybody back to this page, and they want to know why.
+            var runtime = GameRuntime.Instance;
+            string trouble = !string.IsNullOrEmpty(_note) ? _note
+                             : runtime != null ? runtime.Trouble : null;
+
+            Bits.Only(_titleTrouble, !string.IsNullOrEmpty(trouble));
+            Bits.Say(_titleTrouble, trouble ?? "");
+
             Bits.Only(_titleSlot, _again);
 
             if (_again)
@@ -101,16 +116,21 @@ namespace WoodWorkshop.UI
             Show(guest ? Page.Join : Page.Host);
         }
 
-        Slider _volume, _tools, _signals, _mouse;
-        Label _volumeSays, _toolsSays, _signalsSays, _mouseSays;
-        Button _full;
+        Slider _volume, _tools, _signals, _mouse, _angle, _far;
+        Label _volumeSays, _toolsSays, _signalsSays, _mouseSays, _angleSays, _farSays;
+        Button _full, _invert, _sync, _size, _guide;
         readonly List<Button> _quality = new List<Button>();
         readonly List<Button> _tongues = new List<Button>();
 
         VisualElement Options()
         {
             VisualElement body;
-            var page = Card(Lang.T("menu.options"), Lang.T("menu.options.note"), 620f, out body);
+            var page = Card(Lang.T("menu.options"), Lang.T("menu.options.note"), 660f, out body);
+
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.style.maxHeight = 640f;
+            body.Add(scroll);
+            body = scroll.contentContainer;
 
             Group(body, Lang.T("menu.sound"));
             _volume = Bar(body, Lang.T("menu.volume"), 0f, 1f, out _volumeSays);
@@ -119,6 +139,7 @@ namespace WoodWorkshop.UI
 
             Group(body, Lang.T("menu.control"));
             _mouse = Bar(body, Lang.T("menu.mouse"), 0.4f, 8f, out _mouseSays);
+            _invert = Switch(body, () => Settings.Invert = !Settings.Invert);
 
             Group(body, Lang.T("menu.picture"));
 
@@ -142,13 +163,20 @@ namespace WoodWorkshop.UI
 
             body.Add(steps);
 
-            _full = Bits.Knob("", () =>
+            _full = Switch(body, () => Settings.Fullscreen = !Settings.Fullscreen);
+            _size = Switch(body, Settings.NextSize);
+            _sync = Switch(body, () => Settings.Sync = !Settings.Sync);
+
+            _angle = Bar(body, Lang.T("menu.view.angle"), 55f, 100f, out _angleSays);
+            _far = Bar(body, Lang.T("menu.view.far"), 60f, 300f, out _farSays);
+
+            Group(body, Lang.T("menu.guide"));
+            _guide = Switch(body, () =>
             {
-                Settings.Fullscreen = !Settings.Fullscreen;
-                Settings.Picture();
+                var game = GameRuntime.Instance;
+                if (game != null && game.Company != null)
+                    game.Company.Guide.Off = !game.Company.Guide.Off;
             });
-            _full.style.marginTop = 8f;
-            body.Add(_full);
 
             Tongue(body);
 
@@ -162,9 +190,23 @@ namespace WoodWorkshop.UI
             foot.Add(Note());
             foot.Add(Bits.Grow());
             foot.Add(Bits.Knob(Lang.T("menu.keep"), Keep, "knob--quiet"));
-            foot.Add(Bits.Knob(Lang.T("ui.back"), () => { Keep(); Show(_back); }));
+            foot.Add(Bits.Knob(Lang.T("ui.back"), Back));
 
             return page;
+        }
+
+        /// <summary>A knob that goes through its few settings and says which one it is on.</summary>
+        static Button Switch(VisualElement into, System.Action hit)
+        {
+            var knob = Bits.Knob("", () =>
+            {
+                hit();
+                Settings.Apply();
+            });
+
+            knob.style.marginTop = 8f;
+            into.Add(knob);
+            return knob;
         }
 
         /// <summary>
@@ -179,18 +221,43 @@ namespace WoodWorkshop.UI
             _tools.value = Settings.Tools;
             _signals.value = Settings.Signals;
             _mouse.value = Settings.MouseSpeed;
+            _angle.value = Settings.Angle;
+            _far.value = Settings.ViewDistance;
         }
 
         void PaintOptions()
         {
+            bool pulled = false;
+
             Settings.Volume = Read(_volume, Settings.Volume, _volumeSays,
                                    Settings.Volume <= 0.001f ? Lang.T("menu.volume.off")
-                                                             : Percent(Settings.Volume));
-            Settings.Tools = Read(_tools, Settings.Tools, _toolsSays, Percent(Settings.Tools));
-            Settings.Signals = Read(_signals, Settings.Signals, _signalsSays, Percent(Settings.Signals));
+                                                             : Percent(Settings.Volume), ref pulled);
+            Settings.Tools = Read(_tools, Settings.Tools, _toolsSays, Percent(Settings.Tools),
+                                  ref pulled);
+            Settings.Signals = Read(_signals, Settings.Signals, _signalsSays,
+                                    Percent(Settings.Signals), ref pulled);
             Settings.MouseSpeed = Read(_mouse, Settings.MouseSpeed, _mouseSays,
                                        Settings.MouseSpeed > 6.5f ? Lang.T("menu.mouse.fast")
-                                                                  : Settings.MouseSpeed.ToString("0.0"));
+                                                                  : Settings.MouseSpeed.ToString("0.0"),
+                                       ref pulled);
+            Settings.Angle = Read(_angle, Settings.Angle, _angleSays,
+                                  Lang.T("menu.degrees", Mathf.RoundToInt(Settings.Angle)), ref pulled);
+            Settings.ViewDistance = Read(_far, Settings.ViewDistance, _farSays,
+                                         Lang.T("menu.metres", Mathf.RoundToInt(Settings.ViewDistance)),
+                                         ref pulled);
+
+            // After the numbers are in, not before. The other way round every pull was heard
+            // one pull late.
+            if (pulled) Settings.Apply();
+
+            _invert.text = Lang.T(Settings.Invert ? "menu.invert.on" : "menu.invert.off");
+            _sync.text = Lang.T(Settings.Sync ? "menu.vsync.on" : "menu.vsync.off");
+            _size.text = Settings.Wide > 0 ? Lang.T("menu.size.of", Settings.Wide, Settings.High)
+                                           : Lang.T("menu.size.own");
+
+            var runtime = GameRuntime.Instance;
+            var guide = runtime != null && runtime.Company != null ? runtime.Company.Guide : null;
+            _guide.text = Lang.T(guide != null && guide.Off ? "menu.guide.off" : "menu.guide.on");
 
             for (int i = 0; i < _quality.Count; i++)
                 _quality[i].EnableInClassList("knob--lit", Settings.Quality == i);
@@ -205,13 +272,13 @@ namespace WoodWorkshop.UI
         /// A slider is the one thing here that is read rather than written. What the player
         /// pulled is taken over, and only a real change goes to the sound.
         /// </summary>
-        static float Read(Slider bar, float value, Label says, string text)
+        static float Read(Slider bar, float value, Label says, string text, ref bool pulled)
         {
             Bits.Say(says, text);
 
             if (Mathf.Approximately(bar.value, value)) return value;
 
-            Settings.Apply();
+            pulled = true;
             return bar.value;
         }
 
@@ -261,6 +328,7 @@ namespace WoodWorkshop.UI
 
                     var game = GameRuntime.Instance;
                     if (game != null) game.Speak(pick);
+                    if (Ui.Instance != null) Ui.Instance.Again();
                 });
 
                 knob.userData = code;
@@ -332,6 +400,8 @@ namespace WoodWorkshop.UI
             }
         }
 
+        int _caught = -1;
+
         /// <summary>While a line is waiting, the next key that goes down lands on it.</summary>
         void Catch()
         {
@@ -339,6 +409,7 @@ namespace WoodWorkshop.UI
 
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                _caught = Time.frameCount;
                 _catching = null;
                 FillKeys();
                 return;
@@ -384,12 +455,7 @@ namespace WoodWorkshop.UI
             var foot = Foot(page);
             foot.Add(Bits.Grow());
             foot.Add(Bits.Knob(Lang.T("menu.keep"), () => { Keep(); Wear(); }, "knob--quiet"));
-            foot.Add(Bits.Knob(Lang.T("ui.back"), () =>
-            {
-                Keep();
-                Wear();
-                Show(Page.Options);
-            }));
+            foot.Add(Bits.Knob(Lang.T("ui.back"), Back));
 
             return page;
         }
@@ -652,7 +718,7 @@ namespace WoodWorkshop.UI
             var foot = Foot(page);
             foot.Add(Note());
             foot.Add(Bits.Grow());
-            foot.Add(Bits.Knob(Lang.T("ui.back"), () => Show(_back)));
+            foot.Add(Bits.Knob(Lang.T("ui.back"), Back));
 
             return page;
         }
@@ -713,7 +779,7 @@ namespace WoodWorkshop.UI
             var foot = Foot(page);
             foot.Add(Note());
             foot.Add(Bits.Grow());
-            foot.Add(Bits.Knob(Lang.T("ui.back"), () => Show(_back)));
+            foot.Add(Bits.Knob(Lang.T("ui.back"), Back));
 
             return page;
         }
@@ -931,7 +997,7 @@ namespace WoodWorkshop.UI
             var foot = Foot(page);
             foot.Add(Bits.Grow());
             foot.Add(Bits.Knob(Lang.T("menu.fresh.start"), StartOver, "knob--strong"));
-            foot.Add(Bits.Knob(Lang.T("menu.cancel"), () => Show(_back)));
+            foot.Add(Bits.Knob(Lang.T("menu.cancel"), Back));
 
             return page;
         }
@@ -973,7 +1039,7 @@ namespace WoodWorkshop.UI
             foot.Add(Note());
             foot.Add(Bits.Grow());
             foot.Add(Bits.Knob(Lang.T("menu.new"), () => Show(Page.Fresh), "knob--quiet"));
-            foot.Add(Bits.Knob(Lang.T("ui.back"), () => Show(_back)));
+            foot.Add(Bits.Knob(Lang.T("ui.back"), Back));
 
             return page;
         }
@@ -1075,7 +1141,19 @@ namespace WoodWorkshop.UI
             _slots = SaveSlots.List();
 
             var runtime = GameRuntime.Instance;
+
+            // The one that was open is gone. What stands behind the title is the next one, or
+            // an empty workshop, and not a company that would write its file again.
+            if (runtime != null && gone != null && SaveSlots.Clean(name) == runtime.Slot)
+            {
+                Release();
+                runtime.Forgotten();
+                Bootstrap.Rebuild();
+                Park();
+            }
+
             _again = runtime != null && runtime.HasSave;
+            if (_again) _current = SaveSlots.Peek(runtime.Slot);
 
             FillSaves();
         }

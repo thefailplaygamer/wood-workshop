@@ -122,14 +122,10 @@ namespace WoodWorkshop.UI
 
                 Bits.Say((Label)row[1], new Money(order.PayCents).ToString());
 
+                // The button keeps its click and only learns which order it stands for. A new
+                // click every frame would throw away the press before the finger is up again.
                 var button = (Button)row[2];
-                string id = order.Id;
-
-                button.clickable = new Clickable(() =>
-                {
-                    if (taken) Noticeboard.Hand(id);
-                    else Noticeboard.Take(id);
-                });
+                button.userData = order.Id;
 
                 if (taken) Bits.Able(button, OrderBoard.Ready(order, runtime.Company));
             }
@@ -152,7 +148,16 @@ namespace WoodWorkshop.UI
             pay.style.width = 140f;
             row.Add(pay);
 
-            row.Add(Bits.Knob(Lang.T(taken ? "ui.board.hand" : "ui.board.take"), null));
+            Button button = null;
+            button = Bits.Knob(Lang.T(taken ? "ui.board.hand" : "ui.board.take"), () =>
+            {
+                string id = button.userData as string;
+                if (string.IsNullOrEmpty(id)) return;
+
+                if (taken) Noticeboard.Hand(id);
+                else Noticeboard.Take(id);
+            });
+            row.Add(button);
             return row;
         }
     }

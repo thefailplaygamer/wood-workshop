@@ -17,8 +17,11 @@ namespace WoodWorkshop.Net
 
         string CompanyName { get; }
 
-        /// <summary>Somebody joined. Returns the crew key the host filed them under.</summary>
-        void Accept(int player, string name, string look);
+        /// <summary>
+        /// Somebody joined. The key is a random number their computer made up once, so they
+        /// get their own pack back even after they changed their name.
+        /// </summary>
+        void Accept(int player, string key, string name, string look);
 
         void Forget(int player);
 
@@ -36,6 +39,12 @@ namespace WoodWorkshop.Net
 
         /// <summary>The whole shared state: money, store, stand, packs, stations.</summary>
         void WriteWorld(NetWriter writer);
+
+        /// <summary>
+        /// What moves too fast to wait for the next picture: beats, the piece on a bench, how
+        /// far somebody has got, and what could be heard.
+        /// </summary>
+        void WriteLive(NetWriter writer);
     }
 
     /// <summary>The workshop as a guest sees it: a picture the host sends, and nothing else.</summary>
@@ -43,10 +52,15 @@ namespace WoodWorkshop.Net
     {
         string ContentHash { get; }
 
-        /// <summary>The host accepted us and we are this number.</summary>
+        /// <summary>
+        /// The host accepted us and we are this number. Said before the first picture arrives,
+        /// so the own workshop can be put away before anything is written over it.
+        /// </summary>
         void Seated(int me, string companyName);
 
         void ReadWorld(NetReader reader);
+
+        void ReadLive(NetReader reader);
 
         /// <summary>Everybody else, to be shown. Our own frame is in there too and is ignored.</summary>
         void ShowOthers(List<PlayerFrame> frames, int me);
@@ -57,7 +71,10 @@ namespace WoodWorkshop.Net
         /// <summary>A line the host meant for us alone, like the verdict on our own dowel.</summary>
         void Told(string line);
 
-        /// <summary>The host is gone or turned us away.</summary>
+        /// <summary>
+        /// The host is gone or turned us away. The reason is a packed line, so it is read in
+        /// the language of whoever it happens to.
+        /// </summary>
         void Dropped(string why);
     }
 }

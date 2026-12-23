@@ -71,6 +71,13 @@ namespace WoodWorkshop.Game
 
         IHoldInteractable _holding;
 
+        /// <summary>
+        /// The use key, or the left mouse button in front of a tree. An axe is swung with the
+        /// hand that also looks, and the rest of the rhythm work is on the mouse as well.
+        /// </summary>
+        static bool Pressed() =>
+            Input.GetKeyDown(Keys.Use) || (Target is FellableTree && Input.GetMouseButtonDown(0));
+
         void Update()
         {
             Scan();
@@ -113,7 +120,7 @@ namespace WoodWorkshop.Game
 
                 // A station that has nothing to work on still answers a tap, that is how its
                 // tray gets cleared.
-                if (Input.GetKeyDown(Keys.Use) && Target != null && (Ready || holdable != null))
+                if (Pressed() && Target != null && (Ready || holdable != null))
                     Target.Interact(Actor);
             }
 
@@ -161,7 +168,7 @@ namespace WoodWorkshop.Game
                 }
                 HoldProgress = 0f;
 
-                if (Input.GetKeyDown(Keys.Use) && Target != null)
+                if (Pressed() && Target != null)
                 {
                     // A window belongs on this screen. What is moved in it is asked for
                     // afterwards, slot by slot.
