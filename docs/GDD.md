@@ -220,6 +220,7 @@ CNC (gar nichts mehr tun).
 ### Werkzeug gehört dir
 
 Axt, Beitel und Fuchsschwanz sind Gegenstände im Rucksack, keine dauerhafte Freischaltung. Sie
+wiegen nichts, damit niemand wegen seines Werkzeugs langsamer geht. Sie
 wirken nur, solange du sie dabei hast. Die Axt muss in der Hand liegen, weil du sie schwingst.
 Beitel und Säge reichen im Rucksack, weil an der Station die Hand das Werkstück hält.
 
@@ -265,29 +266,17 @@ statt für alle gleich zu sein.
 
 ### Zu mehreren
 
-Mit einer Station von jeder Sorte rechnet sich die Mannschaft so, nach dem Simulationslauf in
-`tools/balance-runner`:
+Wie viel eine Mannschaft von Hand schafft, rechnet `tools/balance-runner` aus. Bis zwei Leute
+verdoppelt sich das Tempo einfach. Ab drei ist die eine Drechselbank dicht, weil sie allein
+sechsunddreißig Sekunden Arbeit pro Stamm hält, der Sägebock dreizehn und die Werkbank sechzehn.
+Deshalb kostet die zweite Bank nur zwölf Euro und die dritte vierundzwanzig. Zu viert steht damit
+niemand daneben und schaut zu.
 
-| Leute | Sekunden pro Stamm | Euro pro Stunde | Engstelle |
-|---|---|---|---|
-| 1 | 98 | 17,72 | niemand wartet |
-| 2 | 49 | 35,45 | niemand wartet |
-| 3 | 36 | 48,00 | Drechselbank voll |
-| 6 | 36 | 48,00 | Drechselbank voll |
-
-Bis zwei Leute verdoppelt sich das Tempo einfach. Ab drei ist die eine Drechselbank dicht, weil
-sie allein sechsunddreißig Sekunden Arbeit pro Stamm hält, der Sägebock dreizehn und die
-Werkbank sechzehn. Das heißt für das Design: eine zweite Drechselbank muss früh und billig zu
-haben sein, und zwar vor jedem anderen Ausbau, sonst stehen bei vier Spielern zwei Leute daneben
-und schauen zu. Jede weitere Station danach wird nach derselben Rechnung eingeplant statt nach
-Gefühl.
-
-Zwei Bänke sind aber auch das Ende der Handarbeit, und bei zwölfhundert Dübeln die Stunde wäre
-das Werk fertig, bevor es angefangen hat. Deshalb geht die Leiter am Drehen weiter: Halbautomat
-für fünfundneunzig Euro, der dreht und nur noch eingelegt werden will, Rundstabfräse für
-zweihundertzwanzig, die niemanden mehr braucht, und der CNC-Drehautomat für vierhundertachtzig,
-der vier auf einmal nimmt. Erst damit hängt die Decke des Werks an Fläche, Strom und Holz statt
-an zwei Paar Händen.
+Drei Bänke sind aber auch das Ende der Handarbeit. Die Leiter am Drehen geht darum weiter:
+Halbautomat für fünfundsiebzig Euro, der dreht und nur noch eingelegt werden will, Rundstabfräse
+für zweihundertzwanzig, die niemanden mehr braucht, und der CNC-Drehautomat für
+vierhundertachtzig, der vier auf einmal nimmt. Erst damit hängt die Decke des Werks an Fläche,
+Strom und Holz statt an ein paar Händen.
 
 ### Tragen
 
@@ -457,15 +446,16 @@ Kein Prestige-Reset. Der würde Coop-Spielstände zerstören. Endlos skaliert wi
 Exportmärkte und Meisterbrief-Perks, also kleine dauerhafte Boni für erreichte Meilensteine.
 
 Drei harte Taktvorgaben: Der erste verkaufte Dübel liegt unter drei Minuten nach Spielstart. Die
-erste Maschine, die mitarbeitet, unter zwei Stunden, der erste Vollautomat vor dem Ende von Akt
-II. Danach darf zwischen zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei
+erste Maschine, die mitarbeitet, steht allein nach rund einer Dreiviertelstunde, der erste
+Vollautomat vor dem Ende von Akt II. Danach darf zwischen zwei Momenten, in denen etwas Neues von allein läuft, nie mehr als zwei
 Stunden liegen.
 
 Holz kaufen statt holen wird in Akt III freigeschaltet, bleibt aber immer teurer als selbst
 fällen. Es ist eine Bequemlichkeit für Spieler, die lieber in der Halle bleiben, keine Abkürzung.
 
-Erklärt wird einmal und dann nicht mehr. Die sieben Schritte des ersten Tages führen bis zum
-ersten Band, danach ist Ruhe. Was eine Maschine tut, steht bei ihr im Baumenü, woran man gerade
+Erklärt wird einmal und dann nicht mehr. Die acht Schritte des ersten Tages beginnen am Baum:
+mit den Händen fällen, sägen, Rohlinge, drehen, verkaufen, dann erst die Axt, dann Maschine und
+Band. Danach ist Ruhe. Was eine Maschine tut, steht bei ihr im Baumenü, woran man gerade
 arbeitet, steht auf dem Zielbrett. Keine Wegweiser am Bildschirmrand, keine Hinweise, die
 wiederkommen.
 
@@ -508,8 +498,8 @@ und damit läuft der Betrieb zum ersten Mal von der Säge bis zum Geld ohne eine
 
 Der Preis steht nicht fest. Jede Ware hat eine Laune, die alle zwei Stunden neu ist, zwischen
 82 und 124 Prozent, und am Stand steht, wie es gerade aussieht. Das allein wäre nur Rauschen,
-deshalb gibt es den zweiten Teil: wer sechstausend Dübel auf einmal abgibt, bekommt für die
-letzten davon die Hälfte. Unter fünfunddreißig Prozent geht es nie, und der Handel vergisst die
+deshalb gibt es den zweiten Teil: wer zwölftausend Dübel auf einmal abgibt, bekommt für die
+letzten davon die Hälfte. Unter fünfundvierzig Prozent geht es nie, und der Handel vergisst die
 Menge wieder, Runde um Runde, aber nicht sofort.
 
 Die Zahl ist mit Absicht so hoch, dass ein ganzes Werk sie erreicht und eine Werkstatt nicht.
@@ -519,11 +509,10 @@ selbst und muss etwas dagegen tun.
 Damit ist Lagern eine Entscheidung. Eine Kiste voll Ware ist kein toter Bestand, sondern etwas,
 das man in Portionen abgibt, oder über einen Auftrag, der seinen Preis schon zugesagt hat.
 
-Der zweite Ausweg ist das Bündel. Fünfzig Dübel werden ein Stück, und der Handel zählt Stücke:
-ein Werk, das bündelt, legt dem Markt ein Fünfzigstel der Menge hin und bekommt obendrein mehr
-als die Summe der einzelnen Dübel. Deshalb steht die Bündelmaschine am Ende der Kette und nicht
-als Beiwerk daneben. Sie verdreifacht den Ertrag eines Werks, das an der Marktgrenze
-produziert, und kostet mit neunhundert Euro mehr als jede andere Maschine in der Halle.
+Verpacken ist kein Trick am Markt vorbei. Ein Bündel drückt den Preis wie die fünfzig Dübel
+darin, eine Palette wie zehntausend. Dafür zahlt der Handel für die Arbeit: ein Bündel bringt
+gut zwölf Prozent mehr als seine Dübel einzeln, ein Karton neunzehn, eine Palette vierundzwanzig.
+Und zehntausend Dübel trägt niemand von Hand zur Rampe.
 
 ## Leute, die man bezahlt
 
@@ -549,6 +538,13 @@ Host ist autoritativ, die Fabrik rechnet ausschließlich dort.
 Die Firma gehört zum Spielstand des Hosts: Geld, Maschinen, Forschung, Halle, Lager,
 freigeschaltete Kosmetik. Mitspieler besitzen nichts davon und nehmen nichts mit.
 
+Wer mitspielt, darf alles: kaufen, bauen, verkaufen. Es ist ein gemeinsames Konto, und wer etwas
+damit tut, steht mit Namen in einer Zeile auf jedem Bildschirm.
+
+Die eigene Werkstatt eines Gastes bleibt unangetastet liegen, solange er woanders ist. Geht der
+Host, ist der Abend für alle zu Ende: seine Firma ist gespeichert, und die Gäste stehen mit einer
+klaren Meldung wieder im Hauptmenü.
+
 Charaktere gehören ebenfalls zum Spielstand. Wer einer Lobby zum ersten Mal beitritt, legt einen
 neuen Charakter an. Beim nächsten Besuch derselben Firma ist genau dieser Charakter wieder da,
 mit Namen, Aussehen, Kleidung, Statistik und persönlichem Spind. In einer anderen Firma fängt man
@@ -569,9 +565,6 @@ Nochmal drücken sagt das nächste, einmal mehr nimmt ihn weg. Jeder hat vier da
 Minuten gehen sie von selbst, und wer die Werkstatt verlässt, nimmt seine mit. Gespeichert wird
 nichts davon: was den Abend überlebt, gehört auf die Tafel und nicht in den Raum.
 
-In den Lobby-Optionen stellt der Host Schwierigkeit, Unfälle, Baurechte für Gäste und den
-Verkaufsschutz ein, damit niemand aus Spaß die Blockbandsäge verkauft.
-
 ## Charakter und Optik
 
 First-Person mit sichtbarem Körper, Mitspieler voll sichtbar mit Namensschild.
@@ -590,8 +583,8 @@ Stil: stilisiert-realistisch. Echte PBR-Holztexturen, bei denen man Fichte von E
 unterscheidet, dazu vereinfachte Formen, warmes Licht, Staub in der Luft, Späne auf dem Boden.
 
 Die Halle ist kein Kasten. Satteldach mit Überstand, Rinne und Fallrohr, Bretter um den Sockel,
-Fenster, durch die die Sonne auf den Boden fällt, Balken unter der Decke, zwei Lampen mit
-Schirm. Draußen ein Holzstapel, ein Zaun zur Straße, eine Bank neben der Tür, eine Regentonne
+Fenster, durch die die Sonne auf den Boden fällt, Balken unter der Decke, Lampen mit
+Emailschirm am Kabel. Maschinen tragen Farbe nach ihrer Stufe, mit Tischen aus Guss. Draußen ein Holzstapel, ein Zaun zur Straße, eine Bank neben der Tür, eine Regentonne
 unter dem Rohr. Nichts davon tut etwas, alles sagt, dass hier jemand arbeitet.
 
 Laufende Maschinen drehen ihr Blatt, Bänder ziehen sichtbar mit, Bäume stehen im Wind. Die

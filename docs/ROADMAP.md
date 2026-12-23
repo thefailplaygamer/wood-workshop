@@ -454,8 +454,22 @@ zwanzig Kartons eine Palette, also zehntausend Dübel in einem Stück. Von Hand 
 dann Zählwaage, Bündelmaschine, Kartonpresse und Palettierer, und eine Palette trägt niemand mit
 den Händen. Der Handel zählt Stücke, darum hält jede Stufe den Preis weiter oben.
 
-Offen: Inhalte für die Zeit nach der Vollautomatik, eine Geldsenke, die nicht endet, Playtests
-mit Freunden, Mod-Ordner.
+Steht: der Durchgang vor dem ersten Abend mit Freunden, Version 0.4.5. Alles einmal geprüft und
+gerichtet, was die Teile bisher trennte. Türen und Durchgänge sind offen, Bäume und Lose auf dem
+Boden gehören dem Kern und stehen im Spielstand, die ersten Stunden sind auf Handarbeit
+ausgelegt, Verpacken umgeht den Markt nicht mehr, dicke Dübel kosten mehr Holz, und Fristen
+stehen, solange das Spiel zu ist. Spielstand Version 25.
+
+Steht: Coop neu gebaut. Boden, Ablagen, Bäume, Stationen, Töne und Hände sind für alle dieselben.
+Ein Gast behält seine eigene Firma und in jeder fremden seinen Rucksack, und wenn der Host geht,
+steht im Menü warum. Geprüft mit einem Host und drei Gästen als vier laufende Spiele auf einem
+Rechner.
+
+Steht: der neue Anstrich. Lampen mit Schirm statt weißer Würfel, Farbe an den Maschinen, Wald und
+Berge mit Kanten, Gras, und keine überbelichtete Halle nach dem Laden.
+
+Offen: der erste Abend mit Freunden und was er zeigt, ein Spiel zu zweit über Steam, Inhalte für
+die Zeit nach der Vollautomatik, eine Geldsenke, die nicht endet, Mod-Ordner.
 
 Dauer: Monate.
 

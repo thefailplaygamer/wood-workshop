@@ -22,8 +22,8 @@ einzeln aufrüstbar, Förderbänder, die man in der Welt zieht, Lehrlinge, die z
 Aufträge, die Rampe, Strom und sechs Räume samt Hof, in denen das alles steht. Dazu
 Simulationskern, Spielstand mit Migration, Debug-Konsole und Tests, die ohne Unity laufen.
 
-Im Katalog steht als früher Kauf eine zweite Drechselbank. Sie ist keine Zahl, sondern eine
-Maschine: nach dem Kauf steht sie an der Westwand und zwei Leute drechseln nebeneinander.
+Im Katalog stehen als frühe Käufe eine zweite und eine dritte Drechselbank. Nach dem Kauf stehen
+sie in der Garage, und drei Leute drechseln nebeneinander.
 
 Ein Dübel hat eine Größe, sechs Durchmesser mal fünf Längen, und jede Maschine wird darauf
 umgerüstet. Verpackt wird bis zur Palette: fünfzig Dübel sind ein Bündel, zehn Bündel ein
@@ -117,7 +117,11 @@ eigene.
 Alles geht zu mehreren: fällen, sägen, drechseln, einlagern, auslegen, verkaufen und kaufen.
 Fenster öffnen immer auf dem eigenen Bildschirm, und was darin bewegt wird, entscheidet der
 Host. Wer hereinkommt, bekommt die ganze Werkstatt an der Tür, bis hin zu den Zeichen, die
-gerade im Raum stehen.
+gerade im Raum stehen. Die eigene Werkstatt eines Gastes liegt derweil unberührt daneben. Geht der
+Host, ist seine Firma gespeichert, und alle anderen stehen mit einer Meldung im Hauptmenü.
+
+Alle brauchen dieselbe Version. Der Launcher sorgt dafür, wenn jeder ihn vor dem Abend einmal
+startet.
 
 Mit `M` stellst du einen Pfosten dorthin, wo du stehst, mit farbigem Kopf und deinem Namen
 daran: hier, das hier holen, kaputt, meine Ecke. Nochmal drücken sagt das nächste, einmal mehr

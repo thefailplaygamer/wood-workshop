@@ -129,7 +129,7 @@ Es wird mit allem anderen umgezogen, die Seiten und ihre Wege bleiben.
 ITransport                 Bytes hin und her, sonst nichts
  +- TcpTransport           Adresse und Port, ein Lesefaden je Verbindung
  +- LoopbackTransport      Host und Gast in einem Prozess, mit Verzögerung und Verlust
- +- SteamTransport         kommt mit der Lobby
+ +- SteamTransport         Lobby und P2P über Steam
 
 NetHost                    nimmt auf, wendet Absichten an, schickt zehnmal die Sekunde
 NetClient                  schickt Platz und Wünsche, glaubt alles andere
@@ -143,12 +143,29 @@ falscher Inhaltsdateien.
 
 Wer hereinkommt, bekommt die ganze Werkstatt an der Tür: die Willkommensnachricht trägt den
 vollen Zustand, Geld, Lager, Maschinen mit ihrer Einstellung, Bänder, Aufträge, Mannschaft und
-die Zeichen im Raum. Das ist der Spielstand, den ein Gast nie als Datei bekommt. Die
-Protokollnummer steht auf 4, und zwei verschiedene Nummern reden nicht miteinander.
+die Zeichen im Raum, dazu was auf dem Boden liegt, was in den Ablagen wartet und welche Bäume
+stehen. Das ist der Spielstand, den ein Gast nie als Datei bekommt. Die Protokollnummer steht auf
+5, und zwei verschiedene Nummern reden nicht miteinander.
 
-Ein Schnappschuss trägt immer die Spielerbilder und nur dann die Werkstatt, wenn sich daran
-etwas geändert hat. Laufen ändert nichts, also kostet Laufen fünfzehn Bytes je Person und nicht
-das ganze Lager. Positionen gehen in Zentimetern, Winkel in einem Byte.
+Beim Hereinkommen legt `NetGame` die eigene Firma des Gastes beiseite und sperrt das Speichern.
+`NetGame.Away` sagt dem Rest des Spiels, dass gerade eine fremde Werkstatt auf dem Schirm ist.
+Nach dem Abschied, egal ob gegangen, gekappt oder vom Host geschlossen, kommt die eigene Firma
+zurück und der Grund steht im Hauptmenü.
+
+Wiedererkannt wird ein Gast an einem Schlüssel, den sein Rechner einmal würfelt und in den
+`PlayerPrefs` behält. Damit findet er in jeder Firma, in der er schon war, seinen Rucksack
+wieder, auch unter einem anderen Namen.
+
+Ein Schnappschuss hat drei Teile. Die Spielerbilder gehen immer mit, Positionen in Zentimetern,
+Winkel in einem Byte. Danach kommt, was sich zehnmal in der Sekunde ändert, solange jemand
+arbeitet: welches Fach jeder in der Hand hat, wie weit eine Station ist und wo ihre Marke steht,
+das Werkstück auf jeder Drechselbank, angeschlagene Bäume und die Töne der anderen. Die Werkstatt
+selbst steht nur darin, wenn sich etwas geändert hat, und je größer ihr Bild ist, desto länger
+wartet das nächste, höchstens eine halbe Sekunde.
+
+Welches Fach ein Gast gewählt hat, zählt er mit. Der Host schickt die Nummer der letzten Wahl
+zurück, die er gehört hat, und erst wenn sie stimmt, gilt sein Fach. Sonst springt die Hand beim
+schnellen Drehen am Mausrad zurück.
 
 Bewegung entscheidet der Gast selbst, alles andere der Host. Das ist die eine Ausnahme von
 "Clients senden Absichten": eine Figur, die auf die Antwort des Hosts wartet, fühlt sich kaputt
@@ -191,6 +208,16 @@ Maschinen, die man kauft, stehen nicht im Spielstand, sondern folgen aus ihm. Na
 beim Bauen der Welt und wenn ein Gast die Upgrades des Hosts hört, läuft dieselbe Prüfung:
 besitzt die Firma die zweite Bank und steht sie noch nicht da, dann stell sie hin. Drei Wege,
 ein Ergebnis.
+
+Ob zwei Rechner dasselbe sehen, prüft ein Lauf ohne Zuschauer. `-wwScript <Datei>` spielt eine
+Liste von Konsolenzeilen ab, `wait 3` wartet, `tour` spielt die ersten Minuten als Gast,
+`picture` schreibt die Werkstatt in eine Zeile, `quit` beendet. Vier davon auf einem Rechner sind
+ein Host und drei Gäste, und ihre Zeilen müssen gleich lauten. Gespeichert wird in so einem Lauf
+nie.
+
+```
+WoodWorkshop.exe -batchmode -nographics -wwScript host.txt -logFile host.log
+```
 
 ## Töne
 
@@ -239,7 +266,8 @@ Umbau verloren. Version 2 kam mit dem Rucksack des Spielers und der Auslage des 
 alte Spielstände starten dort leer und behalten ihr Lager. Version 3 machte aus Axt, Beitel und
 Säge Gegenstände und legt sie einmalig ins Lager. Version 4 gab jedem Mann seinen eigenen
 Rucksack und schob den einen Rucksack, den ein alter Spielstand hatte, zum Host. Version 5
-nahm die Maschinen dazu, ein älterer Stand bekommt eine leere Halle. Für jeden Schritt gibt es
+nahm die Maschinen dazu, ein älterer Stand bekommt eine leere Halle. Version 25 nahm den Boden,
+die Ablagen und die Baumstümpfe auf, die vorher nur in der Welt lagen und beim Laden weg waren. Für jeden Schritt gibt es
 einen Test, der einen alten Spielstand lädt und nachsieht.
 
 Im Spielstand steht auch die Belegschaft: eine Liste von Spielerschlüsseln (Steam-ID oder bei
@@ -416,7 +444,8 @@ verlädt die Schicht weiter. Spielstand Version 15.
 Der Preis einer Ware ist der Grundwert mal Holz mal Güte, und darüber liegt der Markt. Der Markt
 hat zwei Teile. Die Laune kommt aus Takt und Name, zwischen 82 und 124 Prozent, und steht zwei
 Stunden Spielzeit lang. Das Zweite ist selbstverschuldet: was der Handel gerade abgenommen hat,
-zieht den Preis dieser einen Ware herunter, 600 Stück halbieren ihn, und jede Runde fällt die
+zieht den Preis dieser einen Größe herunter, zwölftausend Dübel halbieren ihn, und jede Runde
+fällt die
 Menge um die Hälfte, bis sie weg ist. Unter 45 Prozent geht nichts.
 
 Gerundet wird einmal am Ende, damit hundert Stück hundertmal eins wert sind.
@@ -493,6 +522,9 @@ Gezogen wird aus einer Zahl, die aus dem Takt kommt, nicht aus dem Zufall der Ma
 Spielstand müssen dieselbe Tafel schreiben, sonst wäre Laden ein neuer Würfelwurf. Gefragt wird
 nur nach Holz, das die Firma verarbeiten darf, also nie nach Teak ohne Forstrecht.
 
+Solange das Spiel zu ist, steht die Frist. Beim Laden rücken alle Termine um die verpasste Zeit
+weiter, denn liefern konnte in der Zwischenzeit niemand.
+
 Eine versäumte Frist kostet den Ruf, den der Auftrag gebracht hätte. Ein Angebot, das niemand
 genommen hat, kostet nichts: es war kein Versprechen. Abgeliefert wird vollständig aus der Kiste,
 halb ist keine Lieferung.
@@ -531,7 +563,7 @@ Holzarten dieses Sektors auch verarbeiten: die Liste der bekannten Arten kommt i
 Nachwachsen bleibt beim Grove. Ein Setzling merkt sich seinen Sektor, damit auf einem
 Eichenstumpf wieder eine Eiche steht.
 
-Holzzukauf ist `Pricing.Delivery`: fünf Stämme, achtzig Prozent über ihrem Wert. Teuer bleibt
+Holzzukauf ist `Pricing.Delivery`: fünf Stämme zum Sechsfachen ihres Werts. Teuer bleibt
 hier Absicht, denn wer in den Wald geht, soll immer besser dastehen.
 
 ## Umrüsten
@@ -559,6 +591,10 @@ Dübel und alle 8x40. Eine neue Größe ist eine Zeile JSON und dreimal zwei War
 Die Rezepte nennen weiter `dowel_8x40`. Beim Durchgang setzt `Factory.InSize` die Ware ein, auf
 die die Maschine eingestellt ist, und `Factory.Length` multipliziert den Zeitfaktor dazu. Wer
 nichts umstellt, bekommt genau das, was im Rezept steht, und alles Alte läuft weiter.
+
+Dicke Dübel fressen Holz. `Take` und `Give` sagen je Größe, wie viele Rohlinge hineingehen und
+wie viele Dübel herauskommen: ein 6x30 kommt zu zweit aus einem Rohling, die dicksten brauchen
+mehrere. Ohne Eintrag steht beides auf eins.
 
 Wer zählt, zählt über die Familie. `ContentDatabase.IsFamily` beantwortet "ist das ein Dübel",
 und sowohl der Verkauf als auch die Aufträge und die Statistik fragen dort, damit eine neue
@@ -762,8 +798,17 @@ Renderer. So trägt ein sechs Meter langer Boden nicht ein einziges gestrecktes 
 trotzdem teilen sich alle Böden ein Material. `Materials.Tile` setzt das, und
 `WorldBuilder.Box` ruft es für jedes Teil selbst auf.
 
-Drei Formen kann ein Quader nicht: Giebel, verjüngter Stamm, Krone. Die liegen in `Meshes.cs`
-und werden einmal gebaut und geteilt, nicht einmal pro Baum.
+Was ein Quader nicht kann, liegt in `Meshes.cs`: Giebel, verjüngter Stamm, Krone, Felskante,
+Grasbüschel, Sägeblatt mit Zähnen. Jede Form wird einmal gebaut und geteilt, nicht einmal pro
+Baum.
+
+Die Kamera überlebt den Umbau der Welt in `Bootstrap.Rebuild`. An ihr hängt die Farbkorrektur,
+und eine neue Kamera nach dem Laden hatte keine: die Halle war dann überbelichtet und blieb es
+bis zum Neustart.
+
+Namen über Köpfen und auf Zeichen hängen an `Nameplate`. Unity zeichnet Schrift in der Welt vor
+jede Wand, also fragt die Komponente selbst, ob etwas dazwischen steht, und hält die Buchstaben
+auf jede Entfernung etwa gleich groß.
 
 ## Bewegung in der Welt
 
@@ -775,7 +820,7 @@ Der Wind ist ein Manager für den ganzen Wald (`Wind.cs`). Er kippt nur Bäume i
 mit eigenem Takt aus seiner Position, und lässt einen Baum los, sobald er fällt. Zwei Dinge, die
 dieselbe Transform drehen, zerren sonst aneinander.
 
-Bilder ohne Editor: `PhotoTests` rendert fünf Ansichten der Werkstatt in Dateien. Der Test
+Bilder ohne Editor: `PhotoTests` rendert dreiunddreißig Ansichten der Werkstatt in Dateien. Der Test
 überspringt sich selbst, wenn Unity ohne Grafik läuft, und läuft im Tor deshalb nicht mit.
 
 ```
