@@ -5,7 +5,7 @@ namespace WoodWorkshop.Net
 {
     /// <summary>
     /// Runs the lobby. Takes in guests, applies what they ask for, and sends the workshop back
-    /// out ten times a second. The host is player zero and never waits for anybody.
+    /// out: what changed ten times a second, where everybody stands twenty times. The host is player zero and never waits for anybody.
     /// </summary>
     public sealed class NetHost
     {
@@ -27,6 +27,7 @@ namespace WoodWorkshop.Net
         ITransport _transport;
         IHostWorld _world;
         double _since;
+        double _stepped;
         int _nextId = 1;
 
         public int Tick { get; private set; }
@@ -89,6 +90,13 @@ namespace WoodWorkshop.Net
             while (_transport.Poll(out what)) Handle(what);
 
             Lost(deltaTime);
+
+            _stepped += deltaTime;
+            if (_stepped >= Protocol.StepInterval)
+            {
+                _stepped = 0.0;
+                Steps();
+            }
 
             _since += deltaTime;
             if (_since < Protocol.SendInterval) return;
@@ -228,17 +236,32 @@ namespace WoodWorkshop.Net
             _out.Byte((byte)ToGuest.Welcome);
             _out.Byte((byte)guest.Id);
             _out.Text(_world.CompanyName);
-            _out.Bytes(Picture());
+            _out.Bytes(Picture(true));
             _transport.Send(peer, _out.ToArray());
             SentMessages++;
         }
 
-        void Broadcast()
+        /// <summary>Where everybody stands, on a message of its own that nothing waits for.</summary>
+        void Steps()
         {
             if (_byPeer.Count == 0) return;
 
             _frames.Clear();
             _world.CollectFrames(_frames);
+
+            _out.Reset();
+            _out.Byte((byte)ToGuest.Steps);
+            _out.Byte((byte)_frames.Count);
+            for (int i = 0; i < _frames.Count; i++) _frames[i].Write(_out);
+
+            var data = _out.ToArray();
+            foreach (var guest in _byPeer.Values)
+                if (guest.Seated) _transport.Send(guest.Peer, data, false);
+        }
+
+        void Broadcast()
+        {
+            if (_byPeer.Count == 0) return;
 
             _rest -= Protocol.SendInterval;
             bool world = _rest <= 0.0 && _world.WorldChanged;
@@ -246,15 +269,13 @@ namespace WoodWorkshop.Net
             _out.Reset();
             _out.Byte((byte)ToGuest.Snapshot);
             _out.Int(Tick);
-            _out.Byte((byte)_frames.Count);
-            for (int i = 0; i < _frames.Count; i++) _frames[i].Write(_out);
 
             _live.Reset();
             _world.WriteLive(_live);
             _out.Bytes(_live.ToArray());
 
             // The workshop itself only goes out when it is due. Walking does not change it.
-            _out.Bytes(world ? Picture() : null);
+            _out.Bytes(world ? Picture(false) : null);
 
             // Only to whoever has a seat. Somebody still at the door has no use for it yet.
             var data = _out.ToArray();
@@ -269,15 +290,16 @@ namespace WoodWorkshop.Net
         readonly NetWriter _live = new NetWriter(512);
         readonly NetWriter _picture = new NetWriter(8192);
 
-        byte[] Picture()
+        byte[] Picture(bool all)
         {
             _picture.Reset();
-            _world.WriteWorld(_picture);
+            _world.WriteWorld(_picture, all);
+            if (_picture.Length == 0) return null;
 
             // A small workshop is told ten times a second, a big works less often. That way
             // the line of the host carries both.
             var small = Squeeze.Pack(_picture.ToArray());
-            _rest = Math.Min(small.Length / 60000.0, 0.5);
+            if (!all) _rest = Math.Min(small.Length / 60000.0, 0.5);
             return small;
         }
     }

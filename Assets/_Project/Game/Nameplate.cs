@@ -15,6 +15,27 @@ namespace WoodWorkshop.Game
         float _next;
         bool _seen;
 
+        string _key;
+        float _half;
+
+        /// <summary>
+        /// Letters painted on a sign. They stay where they are and look the way their parent
+        /// looks, and only somebody in front of the sign can read them.
+        /// </summary>
+        public static TextMesh Paint(Transform parent, Vector3 at, string key, float size, float half,
+                                     float far, Color colour)
+        {
+            var letters = Hang(parent, at, far, colour, TextAnchor.MiddleCenter);
+            letters.transform.localScale = Vector3.one * size;
+            letters.fontStyle = FontStyle.Bold;
+
+            var plate = letters.GetComponent<Nameplate>();
+            plate._key = key;
+            plate._half = half;
+            letters.text = Core.Lang.T(key);
+            return letters;
+        }
+
         /// <summary>A tag under this parent, in the one size all of them have.</summary>
         public static TextMesh Hang(Transform parent, Vector3 at, float far, Color colour,
                                     TextAnchor anchor = TextAnchor.LowerCenter)
@@ -47,6 +68,14 @@ namespace WoodWorkshop.Game
             if (Time.unscaledTime >= _next)
             {
                 _next = Time.unscaledTime + 0.12f;
+
+                // Whoever changes the language gets another sign.
+                if (_key != null)
+                {
+                    string says = Core.Lang.T(_key);
+                    if (_letters.text != says) _letters.text = says;
+                }
+
                 _seen = Visible(eye);
             }
 
@@ -70,14 +99,33 @@ namespace WoodWorkshop.Game
             float distance = away.magnitude;
 
             if (distance > _far) return false;
+            if (_key != null)
+            {
+                // Unity draws letters over everything, so half a sign behind a corner has to
+                // go as a whole.
+                if (Vector3.Dot(away, transform.forward) <= 0f) return false;
+                return Free(from, transform.position - transform.right * _half) &&
+                       Free(from, transform.position + transform.right * _half);
+            }
+
             if (distance < 0.8f) return false;
 
             // The body the name belongs to does not stand in its own way.
             return !Physics.Raycast(from, away / distance, distance - 0.4f, ~0, QueryTriggerInteraction.Ignore);
         }
 
+        static bool Free(Vector3 from, Vector3 to)
+        {
+            var away = to - from;
+            float distance = away.magnitude;
+            return distance < 0.3f || !Physics.Raycast(from, away / distance, distance - 0.12f, ~0,
+                                                       QueryTriggerInteraction.Ignore);
+        }
+
         void Face(Camera eye)
         {
+            if (_key != null) return;
+
             var away = transform.position - eye.transform.position;
             transform.rotation = Quaternion.LookRotation(away);
 

@@ -89,6 +89,13 @@ namespace WoodWorkshop.UI
             element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
+        /// <summary>Lets the mouse go straight through, through everything inside it as well.</summary>
+        public static void Air(VisualElement element)
+        {
+            element.pickingMode = PickingMode.Ignore;
+            foreach (var child in element.Children()) Air(child);
+        }
+
         /// <summary>Writes a label only when the text changed, which keeps the layout still.</summary>
         public static void Say(Label label, string text)
         {

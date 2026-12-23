@@ -44,7 +44,7 @@ WASD        gehen
 Shift       rennen
 Maus        umsehen
 1 bis 9     Fach wählen, Mausrad geht auch
-E           benutzen, halten für Arbeit an einer Station
+E           benutzen, an einer Station einmal zum Anfangen und einmal zum Aufhören
 Maustasten  arbeiten, an jeder Station anders
 Mausrad     an der Drechselbank die Spantiefe
 M           Zeichen setzen, nochmal für das nächste

@@ -72,10 +72,13 @@ namespace WoodWorkshop.Tests
                 }
             }
 
-            public void WriteWorld(NetWriter writer)
+            public readonly WorldPicture Picture = new WorldPicture();
+            public int Came;
+
+            public void WriteWorld(NetWriter writer, bool all)
             {
                 Writes++;
-                WorldState.Write(Company, writer);
+                Picture.Write(Company, writer, all);
             }
 
             public void WriteLive(NetWriter writer) { }
@@ -89,7 +92,7 @@ namespace WoodWorkshop.Tests
                 Company.Crew.SitHere(me, "gast" + me, "Gast");
             }
 
-            public void ReadWorld(NetReader reader) => WorldState.Read(Company, reader);
+            public void ReadWorld(NetReader reader) => Came = WorldState.Read(Company, reader);
 
             public void ShowOthers(List<PlayerFrame> frames, int me)
             {
@@ -416,6 +419,101 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual("Jonas", there.Name);
             Assert.AreEqual(4, there.Pack.Selected, "Die Hand sitzt auf dem falschen Fach");
             Assert.AreEqual(1, there.Pack.Items.Slot(4).Count, "Der Stamm liegt im falschen Fach");
+        }
+
+        static int Told(int came)
+        {
+            int parts = 0;
+            for (int i = 0; i < WorldState.Parts; i++) if ((came & (1 << i)) != 0) parts++;
+            return parts;
+        }
+
+        /// <summary>
+        /// Only what changed goes over the wire, and one piece more in turn. A till that rings
+        /// used to send the whole hall along, ten times a second and to everybody.
+        /// </summary>
+        [Test]
+        public void NurWasSichGeaendertHatGehtHinaus()
+        {
+            Join();
+
+            _host.Company.Stand.Add(new ItemKey("log", "spruce"), 1);
+            _host.Dirty = true;
+            Run(1);
+
+            Assert.IsTrue(WorldState.Has(_guest.Came, WorldState.Part.Stand), "Der Stand kam nicht mit");
+            Assert.LessOrEqual(Told(_guest.Came), 3, "Es geht mehr hinaus, als sich geaendert hat");
+            Assert.AreEqual(1, _guest.Company.Stand.TotalItems);
+        }
+
+        /// <summary>
+        /// Somebody comes in while a log lies on the counter for a moment. For the others it
+        /// was never there, for them it was, so the next picture has to be a whole one.
+        /// </summary>
+        [Test]
+        public void NachEinemBeitrittGehtAllesNocheinmalHinaus()
+        {
+            var picture = new WorldPicture();
+            var company = _host.Company;
+            picture.Write(company, new NetWriter(), false);
+
+            company.Stand.Add(new ItemKey("log", "spruce"), 1);
+            picture.Write(company, new NetWriter(), true);
+            company.Stand.Clear();
+
+            var next = new NetWriter();
+            picture.Write(company, next, false);
+            int came = WorldState.Read(_guest.Company, new NetReader(next.ToArray()));
+
+            Assert.AreEqual(WorldState.Parts, Told(came), "Dem Neuen fehlt etwas");
+        }
+
+        /// <summary>
+        /// A guest that shows something else than the host is put right within one round, even
+        /// when nothing changes at the host.
+        /// </summary>
+        [Test]
+        public void EinFalschesBildWirdVonAlleinWiederRichtig()
+        {
+            _host.Company.Store.Add(new ItemKey("log", "spruce"), 2);
+            Join();
+            _guest.Company.Store.Clear();
+
+            for (int i = 0; i <= WorldState.Parts; i++) { _host.Dirty = true; Run(1); }
+
+            Assert.AreEqual(2, _guest.Company.Store.TotalItems, "Der Irrtum bleibt stehen");
+        }
+
+        /// <summary>
+        /// Steps may get lost, wishes may not. With a line that loses everything it is allowed
+        /// to lose, the work still arrives.
+        /// </summary>
+        [Test]
+        public void SchritteDuerfenVerlorenGehenWuenscheNicht()
+        {
+            Join();
+            var line = _wire;
+            line.Loss = 1.0;
+
+            _client.Want(IntentKind.Buy, "handcart");
+            _host.Dirty = true;
+            Run(3);
+
+            Assert.AreEqual(1, _host.Heard.Count, "Der Wunsch ging verloren");
+            Assert.IsTrue(_client.Seated);
+        }
+
+        /// <summary>A wish goes out with the next frame and does not wait for the next step.</summary>
+        [Test]
+        public void EinWunschWartetAufNichts()
+        {
+            Join();
+
+            _client.Want(IntentKind.Stroke, "bench", 1, Aim.Pack(0f));
+            _client.Update(0.001);
+            _server.Update(0.0);
+
+            Assert.AreEqual(1, _host.Heard.Count, "Der Schlag wartet auf den naechsten Takt");
         }
 
         void Send()

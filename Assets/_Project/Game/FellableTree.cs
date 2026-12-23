@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Minigames;
+using WoodWorkshop.Net;
 
 namespace WoodWorkshop.Game
 {
@@ -9,6 +11,9 @@ namespace WoodWorkshop.Game
     /// A tree that can be chopped down. Every press is one swing. A marker runs back and forth,
     /// and a swing that lands in the middle counts double, so paying attention is worth more
     /// than hammering the key.
+    ///
+    /// A guest's swing lands on their own screen at once and travels to the host, who does the
+    /// same sum and has the last word about the trunk.
     ///
     /// Named FellableTree because UnityEngine already has a Tree.
     /// </summary>
@@ -33,9 +38,22 @@ namespace WoodWorkshop.Game
 
         /// <summary>
         /// The timing bar. Every hit in the green makes the next one harder, every miss makes it
-        /// easier again, so the tree asks for as much as the player can give.
+        /// easier again, so the tree asks for as much as the player can give. This one belongs
+        /// to whoever sits at this computer. Everybody else at the same tree has their own, or
+        /// one person's hit would make the green jump for the other.
         /// </summary>
         public RhythmBar Bar { get; } = new RhythmBar();
+
+        readonly Dictionary<PlayerActor, RhythmBar> _others = new Dictionary<PlayerActor, RhythmBar>();
+
+        RhythmBar BarOf(PlayerActor actor)
+        {
+            if (actor.IsLocal) return Bar;
+
+            RhythmBar bar;
+            if (!_others.TryGetValue(actor, out bar)) _others[actor] = bar = new RhythmBar();
+            return bar;
+        }
 
         public int Hits => Bar.Level;
         public float SweetHalf => Bar.Half;
@@ -52,8 +70,7 @@ namespace WoodWorkshop.Game
         /// When whoever swings may swing again. Everybody has an axe of their own, so two at
         /// the same tree are twice as fast.
         /// </summary>
-        readonly System.Collections.Generic.Dictionary<PlayerActor, float> _next =
-            new System.Collections.Generic.Dictionary<PlayerActor, float>();
+        readonly Dictionary<PlayerActor, float> _next = new Dictionary<PlayerActor, float>();
 
         float Next(PlayerActor actor)
         {
@@ -76,24 +93,23 @@ namespace WoodWorkshop.Game
         public bool Started { get; private set; }
 
         /// <summary>
-        /// How many trees are being worked on right now. The host sends the beat only while
-        /// this is above zero, so a quiet forest costs nothing.
+        /// The trees somebody has hit so far. The host tells about these and not about the
+        /// other two hundred, so a quiet forest costs nothing.
         /// </summary>
-        public static int Busy { get; private set; }
+        public static readonly List<FellableTree> Touched = new List<FellableTree>();
 
         void Wake()
         {
             if (Started) return;
             Started = true;
-            Busy++;
+            Touched.Add(this);
         }
 
         void Sleep()
         {
             if (!Started) return;
             Started = false;
-            Busy--;
-            if (Busy < 0) Busy = 0;
+            Touched.Remove(this);
         }
 
         void OnDestroy() => Sleep();
@@ -105,39 +121,38 @@ namespace WoodWorkshop.Game
             if (!_falling && Started) Bar.Advance(Time.deltaTime);
         }
 
-        /// <summary>On a guest: the beat and the state of the trunk as the host has them.</summary>
-        public void Mirror(int level, float health)
+        /// <summary>
+        /// On a guest: the trunk as the host has it, less what we have taken out of it since.
+        /// </summary>
+        public void Mirror(float health)
         {
-            // The answer to our own swing: a flash for a hit, a stuck axe for a miss.
-            if (health < Health - 0.001f && Time.time - _swung < 1.2f)
-            {
-                bool sweet = !Started || level > Bar.Level;
-                LastHitTime = Time.time;
-                LastHitWasSweet = sweet;
-                if (!sweet && Bootstrap.Player != null)
-                    _next[Bootstrap.Player] = Time.time + MissCooldown - SwingCooldown;
-                _swung = -10f;
-            }
+            foreach (var cut in _owed) if (ReferenceEquals(cut.Tree, this)) health -= cut.Took;
 
             Wake();
-            Health = health;
-            Bar.Follow(level, SweetCentre);
+            Health = Mathf.Max(health, 0f);
         }
 
-        float _swung = -10f;
-
-        /// <summary>
-        /// On a guest: whether the axe is free, and where the marker stands for it. Nought
-        /// means there is no marker yet, minus one that the axe is still on its way.
-        /// </summary>
-        public int Swung()
+        struct Cut
         {
-            var me = Bootstrap.Player;
-            if (_falling || me == null || Time.time < Next(me)) return -1;
+            public FellableTree Tree;
+            public float Took;
+        }
 
-            _next[me] = Time.time + SwingCooldown;
-            _swung = Time.time;
-            return Started ? 1 + Mathf.RoundToInt(Bar.Phase * 1000f) : 0;
+        /// <summary>On a guest: the swings the host has not answered yet, oldest first.</summary>
+        static readonly Queue<Cut> _owed = new Queue<Cut>();
+        static int _sent;
+
+        /// <summary>On a guest: the host has worked through this many of our swings.</summary>
+        public static void Answered(int swings)
+        {
+            while (_owed.Count > 0 && _sent - _owed.Count < swings) _owed.Dequeue();
+        }
+
+        /// <summary>A new workshop, and nobody has swung anything in it yet.</summary>
+        public static void Forget()
+        {
+            _owed.Clear();
+            _sent = 0;
         }
 
         public string Prompt(PlayerActor actor)
@@ -157,7 +172,25 @@ namespace WoodWorkshop.Game
                        runtime.Company.ToolBonus("fell_speed", runtime.Content, Who(actor)) > 1f;
             var wood = runtime != null ? runtime.Content.Wood(WoodId) : null;
             string name = wood != null ? wood.Display : WoodId;
-            return axe ? Lang.T("prompt.fell.axe", name) : Lang.T("prompt.fell.fist", name);
+            return axe || Carries(actor, runtime)
+                ? Lang.T("prompt.fell.axe", name)
+                : Lang.T("prompt.fell.fist", name);
+        }
+
+        /// <summary>An axe in the pack counts, the first swing takes it into the hand.</summary>
+        static bool Carries(PlayerActor actor, GameRuntime runtime)
+        {
+            var pack = actor != null ? actor.Pack : null;
+            if (pack == null || runtime == null) return false;
+
+            for (int i = 0; i < pack.Items.SlotCount; i++)
+            {
+                var slot = pack.Items.Slot(i);
+                var def = slot.IsEmpty ? null : runtime.Content.Item(slot.Key.ItemId);
+                if (def != null && def.Tool == "fell_speed") return true;
+            }
+
+            return false;
         }
 
         static CrewMember Who(PlayerActor actor) =>
@@ -179,18 +212,58 @@ namespace WoodWorkshop.Game
 
         public bool CanInteract(PlayerActor actor) => !_falling && Mine(GameRuntime.Instance);
 
-        public void Interact(PlayerActor actor) => Swing(actor, -1f);
+        public void Interact(PlayerActor actor)
+        {
+            Reach(actor);
+            Swing(actor, Started ? Aim.Pack(Bar.Beside) : 0);
+        }
 
         /// <summary>
-        /// One swing. Seen is where the marker stood for a guest, minus one for the marker
-        /// that runs here. The wire bunches messages up, so a guest gets a little leeway.
+        /// Takes the axe into the hand if one is in the pack. Nobody with an axe on them wants
+        /// to beat a tree with a log.
         /// </summary>
-        public void Swing(PlayerActor actor, float seen)
+        static void Reach(PlayerActor actor)
         {
-            if (_falling || actor == null) return;
-            if (Time.time < Next(actor) - (actor.IsLocal ? 0f : 0.15f)) return;
-            if (!Mine(GameRuntime.Instance)) return;
-            _next[actor] = Time.time + SwingCooldown;
+            var runtime = GameRuntime.Instance;
+            var pack = actor != null ? actor.Pack : null;
+            if (runtime == null || pack == null || !actor.IsLocal) return;
+
+            int best = -1;
+            float worth = 1f;
+            for (int i = 0; i < pack.Items.SlotCount; i++)
+            {
+                var slot = pack.Items.Slot(i);
+                var def = slot.IsEmpty ? null : runtime.Content.Item(slot.Key.ItemId);
+                if (def == null || def.Tool != "fell_speed") continue;
+
+                // Whoever holds one already chose it.
+                if (i == pack.Selected) return;
+                if (def.ToolValue <= worth) continue;
+
+                best = i;
+                worth = def.ToolValue;
+            }
+
+            if (best >= 0) actor.Carry.Select(best);
+        }
+
+        /// <summary>
+        /// One swing. Seen is how far beside the green the marker stood for whoever swings, and
+        /// nought when there was no marker yet. The wire bunches messages up, so a guest gets a
+        /// little leeway.
+        /// </summary>
+        public bool Swing(PlayerActor actor, int seen)
+        {
+            if (_falling || actor == null) return false;
+            if (Time.time < Next(actor) - (actor.IsLocal ? 0f : HandStation.Leeway)) return false;
+            if (!Mine(GameRuntime.Instance)) return false;
+
+            // Cut through already, only the host has not said so yet.
+            bool ahead = NetGame.IsGuest && actor.IsLocal;
+            if (ahead && Health <= 0f) return false;
+
+            float from = Mathf.Max(Time.time, Next(actor));
+            _next[actor] = from + SwingCooldown;
 
             var runtime = GameRuntime.Instance;
             float hardness = 1f;
@@ -208,34 +281,50 @@ namespace WoodWorkshop.Game
             // The first swing just lands and wakes the bar up. After that a hit in the green
             // counts double and tightens the band, while a miss barely scratches the tree,
             // leaves the axe stuck for twice as long, and loosens the band again.
-            bool first = !Started;
+            bool first = seen <= 0;
             Wake();
-            if (seen >= 0f) Bar.Put(seen);
 
-            bool sweet = first || Bar.Strike();
+            bool sweet = first || BarOf(actor).Strike(Aim.Unpack(seen));
             if (actor.IsLocal)
             {
                 LastHitTime = Time.time;
                 LastHitWasSweet = sweet;
+                actor.Swing(sweet ? 0f : MissCooldown - SwingCooldown);
             }
 
-            if (!sweet) _next[actor] = Time.time + MissCooldown;
+            if (!sweet) _next[actor] = from + MissCooldown;
 
-            Health -= BaseDamage * tool / hardness * (first ? 1f : (sweet ? 2f : 0.25f));
+            float took = BaseDamage * tool / hardness * (first ? 1f : (sweet ? 2f : 0.25f));
+            Health -= took;
+
+            Sounds.Play(sweet ? Sounds.Chop : Sounds.Clunk, transform.position + Vector3.up,
+                        sweet ? 1f : 0.7f, sweet ? Random.Range(0.94f, 1.08f) : 1f);
+
+            if (ahead)
+            {
+                if (Health < 0f) Health = 0f;
+                _sent++;
+                _owed.Enqueue(new Cut { Tree = this, Took = took });
+                NetGame.Ask(IntentKind.Use, NetId, seen, SwingMark);
+                return true;
+            }
 
             // A swing that lands takes the edge off. A miss leaves the axe in the wood, which
             // does not sharpen it either.
             if (runtime != null)
                 runtime.Company.Worked("fell_speed", runtime.Content, sweet ? 1f : 0.5f, hardness,
                                        Who(actor));
-            Sounds.Play(sweet ? Sounds.Chop : Sounds.Clunk, transform.position + Vector3.up,
-                        sweet ? 1f : 0.7f, sweet ? Random.Range(0.94f, 1.08f) : 1f);
 
-            if (Health > 0f || runtime == null) return;
+            if (Health > 0f || runtime == null) return true;
 
             // From here on it is down for everybody. The logs come once it lies.
             if (runtime.Company.Fell(NetId, WoodId)) Topple();
+            NetGame.Touch();
+            return true;
         }
+
+        /// <summary>Says that a press was a swing, so the host can count them.</summary>
+        public const int SwingMark = 1;
 
         /// <summary>
         /// Lets the tree come down. The host does it when the last swing lands, a guest when it

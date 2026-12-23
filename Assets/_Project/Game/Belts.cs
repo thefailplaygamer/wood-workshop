@@ -11,9 +11,9 @@ namespace WoodWorkshop.Game
     /// One section of transport as you see it. The section itself is a row in a list; this is
     /// the frame, the rollers and the parcels lying on it. No Update of its own.
     ///
-    /// Holding the key is the work: at a crank belt it turns the handle, and the first moment
-    /// of the hold lays on what you carry or takes the front parcel off. One key, both things,
-    /// which is what makes one person crank while the other lays on.
+    /// One press lays on what you carry or takes the front parcel off. At a crank belt it also
+    /// starts the handle, which turns until the key is pressed again with empty hands. That is
+    /// what makes one person crank while the other lays on.
     /// </summary>
     public sealed class BeltThing : MonoBehaviour, IHoldInteractable, INetThing
     {
@@ -52,13 +52,34 @@ namespace WoodWorkshop.Game
                               Says(Data));
 
             string what = actor != null && actor.Carry != null && actor.Carry.IsCarrying
-                          ? Lang.T("belt.put")
-                          : Data.Load.Count > 0 ? Lang.T("belt.take") : Lang.T("belt.nothing");
+                          ? "belt.put"
+                          : Data.Load.Count > 0 ? "belt.take" : null;
 
-            if (def != null && def.NeedsCrank) what = Lang.T("belt.crank");
+            if (def != null && def.NeedsCrank) what = "belt.crank";
 
-            return Lang.T("prompt.belt", name, what, Says(Data))
-                   + "   " + Lang.T("prompt.belt.wrench");
+            string line = what == null
+                ? Lang.T("prompt.belt.bare", name, Says(Data))
+                : Lang.T("prompt.belt", name, Lang.T(what), Says(Data));
+
+            // The wrench does one of two things, so the hint says which one.
+            string wrench = !Tapped ? "prompt.belt.wrench"
+                          : Data.Tap ? "prompt.belt.untap" : "prompt.belt.tap";
+
+            return line + "   " + Lang.T(wrench);
+        }
+
+        /// <summary>Whether this section starts at something it could help itself from.</summary>
+        bool Tapped
+        {
+            get
+            {
+                var def = Def;
+                if (def == null || Belts.Ends == null) return false;
+
+                float x, z;
+                Data.Start(def, out x, out z);
+                return Belts.Ends.Giving(x, z, Data.Height) != null;
+            }
         }
 
         /// <summary>What a sorter is set to, in words.</summary>
@@ -92,7 +113,17 @@ namespace WoodWorkshop.Game
 
         public void Interact(PlayerActor actor) => Hands(actor);
 
-        public void BeginHold(PlayerActor actor) => Hands(actor);
+        /// <summary>A guest's hands are the host's doing, and the host hears of the start itself.</summary>
+        public void BeginHold(PlayerActor actor)
+        {
+            if (!NetGame.IsGuest || !actor.IsLocal) Hands(actor);
+        }
+
+        public bool Lasts(PlayerActor actor)
+        {
+            var def = Def;
+            return def != null && def.NeedsCrank && Data != null && Belts.Held == null;
+        }
 
         public void Hold(PlayerActor actor, float deltaTime)
         {
@@ -410,13 +441,9 @@ namespace WoodWorkshop.Game
                 return;
             }
 
-            var def = Def;
-            if (def == null) return;
+            if (Def == null) return;
 
-            float x, z;
-            Data.Start(def, out x, out z);
-
-            if (Belts.Ends.Giving(x, z, Data.Height) != null)
+            if (Tapped)
             {
                 Data.Tap = !Data.Tap;
                 Belts.Say(Lang.T(Data.Tap ? "belt.tap.on" : "belt.tap.off"));

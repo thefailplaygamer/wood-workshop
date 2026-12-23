@@ -21,6 +21,14 @@ namespace WoodWorkshop.Net
 
         public void Reset() => _at = 0;
 
+        /// <summary>Whether exactly this is what has been written so far.</summary>
+        public bool Is(byte[] other)
+        {
+            if (other == null || other.Length != _at) return false;
+            for (int i = 0; i < _at; i++) if (_data[i] != other[i]) return false;
+            return true;
+        }
+
         void Room(int bytes)
         {
             if (_at + bytes <= _data.Length) return;
@@ -120,6 +128,15 @@ namespace WoodWorkshop.Net
             Room(value.Length);
             Buffer.BlockCopy(value, 0, _data, _at, value.Length);
             _at += value.Length;
+        }
+
+        /// <summary>Everything another writer holds, with its length in front.</summary>
+        public void Bytes(NetWriter other)
+        {
+            Int(other._at);
+            Room(other._at);
+            Buffer.BlockCopy(other._data, 0, _data, _at, other._at);
+            _at += other._at;
         }
 
         public byte[] ToArray()

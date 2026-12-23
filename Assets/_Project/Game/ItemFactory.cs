@@ -213,14 +213,21 @@ namespace WoodWorkshop.Game
 
                 case "axe":
                     // Shaft forward, head across the far end, like it hangs from a hand.
-                    Part(root, PrimitiveType.Cube, Materials.DarkWood, new Vector3(0f, 0f, 0.02f),
-                         new Vector3(0.045f, 0.045f, 0.62f));
-                    Part(root, PrimitiveType.Cube, Materials.Metal, new Vector3(0.05f, 0f, 0.3f),
-                         new Vector3(0.14f, 0.1f, 0.06f));
-                    Part(root, PrimitiveType.Cube, Materials.Metal, new Vector3(0.13f, 0f, 0.3f),
-                         new Vector3(0.05f, 0.06f, 0.09f));
-                    size = new Vector3(0.2f, 0.1f, 0.66f);
-                    inHand = Quaternion.Euler(-18f, 0f, 0f);
+                    // Painted down to the bright edge, so it reads as an axe from any side.
+                    Part(root, PrimitiveType.Cube, Materials.Wood, new Vector3(0f, 0f, 0.02f),
+                         new Vector3(0.04f, 0.05f, 0.62f));
+                    Part(root, PrimitiveType.Cube, Materials.Rubber, new Vector3(0f, 0f, -0.24f),
+                         new Vector3(0.046f, 0.056f, 0.14f));
+                    Part(root, PrimitiveType.Cube, Materials.Rubber, new Vector3(-0.045f, 0f, 0.28f),
+                         new Vector3(0.05f, 0.05f, 0.07f));
+                    Part(root, PrimitiveType.Cube, Materials.Flat("axe_head", new Color(0.66f, 0.13f, 0.09f), 0.45f),
+                         new Vector3(0.05f, 0f, 0.28f), new Vector3(0.15f, 0.042f, 0.1f));
+                    Part(root, PrimitiveType.Cube, Materials.Flat("axe_edge", new Color(0.86f, 0.88f, 0.9f), 0.75f),
+                         new Vector3(0.145f, 0f, 0.28f), new Vector3(0.05f, 0.02f, 0.17f));
+                    size = new Vector3(0.24f, 0.06f, 0.66f);
+
+                    // The edge looks down, the way somebody carries one who is about to use it.
+                    inHand = Quaternion.Euler(-24f, 0f, -90f);
                     return;
 
                 case "chisel":

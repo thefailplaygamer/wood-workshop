@@ -67,20 +67,23 @@ namespace WoodWorkshop.Game
 
             float edge = runtime.Company.Edge(tool.Id);
 
+            if (ReferenceEquals(Interactor.Holding, this))
+                return Lang.T("prompt.grind.going", tool.Display, (int)(edge * 100f));
+
             return edge >= 0.999f
                    ? Lang.T("prompt.grind.sharp", tool.Display)
                    : Lang.T("prompt.grind", tool.Display, (int)(edge * 100f));
         }
 
-        public void Interact(PlayerActor actor)
-        {
-            // A tap does nothing worth a sound. Holding is the work.
-        }
+        public void Interact(PlayerActor actor) { }
 
-        public void BeginHold(PlayerActor actor)
+        public void BeginHold(PlayerActor actor) { }
+
+        /// <summary>Until the edge is back, or somebody puts the tool away.</summary>
+        public bool Lasts(PlayerActor actor)
         {
-            if (NetGame.IsGuest && actor != null && actor.IsLocal)
-                NetGame.Ask(IntentKind.HoldBegin, NetId);
+            var tool = Tool(actor, GameRuntime.Instance);
+            return tool != null && GameRuntime.Instance.Company.Edge(tool.Id) < 0.999f;
         }
 
         public void Hold(PlayerActor actor, float deltaTime)
@@ -110,12 +113,6 @@ namespace WoodWorkshop.Game
             if (_shown >= 0.999f) runtime.Note(Lang.T("note.grind.done", tool.Display));
         }
 
-        public void EndHold(PlayerActor actor)
-        {
-            Turning = false;
-
-            if (NetGame.IsGuest && actor != null && actor.IsLocal)
-                NetGame.Ask(IntentKind.HoldEnd, NetId);
-        }
+        public void EndHold(PlayerActor actor) => Turning = false;
     }
 }

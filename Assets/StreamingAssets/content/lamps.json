@@ -1,4 +1,4 @@
 [
-  { "Id": "lamp_work",  "Name": "Work lamp",   "Reach": 4.5, "Height": 2.3, "PriceCents": 1600, "Note": "A shade on a post, enough for one machine" },
-  { "Id": "lamp_flood", "Name": "Floodlight",  "Reach": 8.5, "Height": 3.6, "PriceCents": 4800, "Note": "Lights a whole corner from up on its mast" }
+  { "Id": "lamp_work",  "Name": "Work lamp",   "Reach": 4.5, "Height": 2.3, "PriceCents": 1600, "Note": "Enough light for one machine" },
+  { "Id": "lamp_flood", "Name": "Floodlight",  "Reach": 8.5, "Height": 3.6, "PriceCents": 4800, "Note": "Lights a whole corner" }
 ]

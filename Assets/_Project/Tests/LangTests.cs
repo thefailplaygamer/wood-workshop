@@ -143,6 +143,47 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// The English name of a thing stands in its content file and in the table. In English
+        /// the file wins, so a text that is only changed in the table changes nothing.
+        /// </summary>
+        [Test]
+        public void InhaltUndTabelleSagenDasselbe()
+        {
+            var content = ContentLoader.LoadDirectory(Folder).Database;
+            var english = ContentLoader.LoadLanguage(Folder, "en");
+            var apart = new List<string>();
+
+            void Same(string key, string written)
+            {
+                string word;
+                if (string.IsNullOrEmpty(written) || !english.TryGetValue(key, out word)) return;
+                if (word != written) apart.Add(key);
+            }
+
+            foreach (var pair in content.Items) Same("item." + pair.Key, pair.Value.Name);
+
+            foreach (var pair in content.Machines)
+            {
+                Same("machine." + pair.Key, pair.Value.Name);
+                Same("machine." + pair.Key + ".note", pair.Value.Note);
+            }
+
+            foreach (var pair in content.Belts)
+            {
+                Same("belt." + pair.Key, pair.Value.Name);
+                Same("belt." + pair.Key + ".note", pair.Value.Note);
+            }
+
+            foreach (var pair in content.Upgrades)
+            {
+                Same("upgrade." + pair.Key, pair.Value.Name);
+                Same("upgrade." + pair.Key + ".note", pair.Value.Note);
+            }
+
+            Assert.IsEmpty(apart, "Datei und Tabelle gehen auseinander: " + string.Join(", ", apart));
+        }
+
+        /// <summary>
         /// Everything the content data carries a name for has one in the tables too, because a
         /// German workshop selling an English "Squared timber" would be the gap you see first.
         /// </summary>

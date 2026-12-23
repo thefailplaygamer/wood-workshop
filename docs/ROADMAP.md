@@ -473,6 +473,12 @@ Getragenes liegt vor dem Körper und nicht darin, die Figuren haben Gesichter, j
 ihren eigenen Baum, Hinweise stehen oben statt in der Mitte, und Händler und Baumenü sind neu
 gebaut, mit Seiten, Karten und Bildern. Spielstand Version 26, Protokoll 6.
 
+Steht: die zweite Liste aus dem eigenen Spielen. Minispiele antworten beim Gast sofort, ins Netz
+geht nur noch, was sich geändert hat, und E wird einmal gedrückt statt gehalten. Die Axt schwingt
+sichtbar, in den Kisten lässt sich ziehen, über jedem Fach steht der Name. Die Auftragstafel hängt
+beschriftet innen und außen, und gut dreihundert Knöpfe und Hinweise sagen jetzt, was sie tun.
+Protokoll 7.
+
 Offen: der erste Abend mit Freunden und was er zeigt, ein Spiel zu zweit über Steam, Inhalte für
 die Zeit nach der Vollautomatik, eine Geldsenke, die nicht endet, Mod-Ordner.
 

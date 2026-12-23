@@ -14,7 +14,122 @@ namespace WoodWorkshop.Net
     /// </summary>
     public static class WorldState
     {
+        /// <summary>
+        /// The workshop in pieces. A piece travels only when something in it changed, so a till
+        /// that rings does not send three hundred belts along with it.
+        /// </summary>
+        public enum Part : byte
+        {
+            Numbers, Upgrades, Store, Stand, Pile, Machines, Belts, Edges, Orders, Hands, Market,
+            Ramp, Marks, Forest, Yard, Awards, Ground, Trays, Trees, Crew
+        }
+
+        public const int Parts = 20;
+
+        const byte End = 255;
+
+        /// <summary>Whether a piece is among those that came in.</summary>
+        public static bool Has(int came, Part part) => (came & (1 << (int)part)) != 0;
+
+        /// <summary>Everything, for somebody who comes in.</summary>
         public static void Write(CompanyState company, NetWriter writer)
+        {
+            var piece = new NetWriter(4096);
+
+            for (int i = 0; i < Parts; i++)
+            {
+                piece.Reset();
+                WritePart(company, (Part)i, piece);
+                writer.Byte((byte)i);
+                writer.Bytes(piece);
+            }
+
+            writer.Byte(End);
+        }
+
+        /// <summary>Takes in whatever pieces came and says which those were.</summary>
+        public static int Read(CompanyState company, NetReader reader)
+        {
+            int came = 0;
+
+            while (!reader.AtEnd)
+            {
+                int part = reader.Byte();
+                if (part == End) break;
+
+                var piece = reader.Bytes();
+                if (part >= Parts) continue;
+
+                ReadPart(company, (Part)part, new NetReader(piece));
+                came |= 1 << part;
+            }
+
+            return came;
+        }
+
+        internal static void WritePart(CompanyState company, Part part, NetWriter writer)
+        {
+            switch (part)
+            {
+                case Part.Numbers: WriteNumbers(company, writer); break;
+                case Part.Upgrades: WriteUpgrades(company, writer); break;
+                case Part.Store: WriteInventory(company.Store, writer); break;
+                case Part.Stand: WriteInventory(company.Stand, writer); break;
+                case Part.Pile: WriteInventory(company.Pile, writer); break;
+                case Part.Machines: WriteMachines(company, writer); break;
+                case Part.Belts: WriteBelts(company, writer); break;
+                case Part.Edges: WriteEdges(company, writer); break;
+                case Part.Orders: WriteOrders(company, writer); break;
+                case Part.Hands: WriteHands(company, writer); break;
+                case Part.Market: WriteMarket(company, writer); break;
+                case Part.Ramp:
+                    WriteInventory(company.Ramp, writer);
+                    writer.Int(company.Shipped);
+                    writer.Long(company.ShippedCents);
+                    break;
+                case Part.Marks: WriteMarks(company, writer); break;
+                case Part.Forest: WriteForest(company, writer); break;
+                case Part.Yard: WriteYard(company, writer); break;
+                case Part.Awards: WriteAwards(company, writer); break;
+                case Part.Ground: WriteGround(company, writer); break;
+                case Part.Trays: WriteTrays(company, writer); break;
+                case Part.Trees: WriteTrees(company, writer); break;
+                case Part.Crew: WriteCrew(company, writer); break;
+            }
+        }
+
+        static void ReadPart(CompanyState company, Part part, NetReader reader)
+        {
+            switch (part)
+            {
+                case Part.Numbers: ReadNumbers(company, reader); break;
+                case Part.Upgrades: ReadUpgrades(company, reader); break;
+                case Part.Store: ReadInventory(company.Store, reader); break;
+                case Part.Stand: ReadInventory(company.Stand, reader); break;
+                case Part.Pile: ReadInventory(company.Pile, reader); break;
+                case Part.Machines: ReadMachines(company, reader); break;
+                case Part.Belts: ReadBelts(company, reader); break;
+                case Part.Edges: ReadEdges(company, reader); break;
+                case Part.Orders: ReadOrders(company, reader); break;
+                case Part.Hands: ReadHands(company, reader); break;
+                case Part.Market: ReadMarket(company, reader); break;
+                case Part.Ramp:
+                    ReadInventory(company.Ramp, reader);
+                    company.Shipped = reader.Int();
+                    company.ShippedCents = reader.Long();
+                    break;
+                case Part.Marks: ReadMarks(company, reader); break;
+                case Part.Forest: ReadForest(company, reader); break;
+                case Part.Yard: ReadYard(company, reader); break;
+                case Part.Awards: ReadAwards(company, reader); break;
+                case Part.Ground: ReadGround(company, reader); break;
+                case Part.Trays: ReadTrays(company, reader); break;
+                case Part.Trees: ReadTrees(company, reader); break;
+                case Part.Crew: ReadCrew(company, reader); break;
+            }
+        }
+
+        static void WriteNumbers(CompanyState company, NetWriter writer)
         {
             writer.Long(company.Wallet.Balance.Cents);
             writer.Long(company.Clock.Tick);
@@ -32,52 +147,9 @@ namespace WoodWorkshop.Net
             writer.Byte((byte)company.Guide.Now);
             writer.Float(company.Output.PerHour(company.Clock.Seconds));
             writer.Float(company.Output.Alone(company.Clock.Seconds));
-
-            writer.Short((short)company.UnlockedUpgrades.Count);
-            foreach (var id in company.UnlockedUpgrades) writer.Text(id);
-
-            writer.Byte((byte)company.UnlockedWoods.Count);
-            foreach (var id in company.UnlockedWoods) writer.Text(id);
-
-            WriteInventory(company.Store, writer);
-            WriteInventory(company.Stand, writer);
-            WriteInventory(company.Pile, writer);
-
-            WriteMachines(company, writer);
-            WriteBelts(company, writer);
-            WriteEdges(company, writer);
-            WriteOrders(company, writer);
-            WriteHands(company, writer);
-            WriteMarket(company, writer);
-            WriteInventory(company.Ramp, writer);
-            writer.Int(company.Shipped);
-            writer.Long(company.ShippedCents);
-
-            WriteMarks(company, writer);
-            WriteForest(company, writer);
-            WriteYard(company, writer);
-            WriteAwards(company, writer);
-            WriteGround(company, writer);
-            WriteTrays(company, writer);
-            WriteTrees(company, writer);
-
-            var crew = company.Crew.Members;
-            writer.Byte((byte)crew.Count);
-            for (int i = 0; i < crew.Count; i++)
-            {
-                var member = crew[i];
-                writer.Text(member.Key);
-                writer.Text(member.Name);
-                writer.Text(member.Appearance ?? "");
-                writer.Short((short)member.Seat);
-                writer.Byte((byte)(member.Helpers < 255 ? member.Helpers : 255));
-                writer.Byte((byte)member.Pack.Selected);
-                writer.Float(member.Pack.BaseLimit);
-                WriteInventory(member.Pack.Items, writer);
-            }
         }
 
-        public static void Read(CompanyState company, NetReader reader)
+        static void ReadNumbers(CompanyState company, NetReader reader)
         {
             company.Wallet.SetBalance(new Money(reader.Long()));
             company.Clock.ResetTo(reader.Long());
@@ -95,7 +167,19 @@ namespace WoodWorkshop.Net
 
             float rate = reader.Float();
             company.Output.Tell(rate, reader.Float());
+        }
 
+        static void WriteUpgrades(CompanyState company, NetWriter writer)
+        {
+            writer.Short((short)company.UnlockedUpgrades.Count);
+            foreach (var id in company.UnlockedUpgrades) writer.Text(id);
+
+            writer.Byte((byte)company.UnlockedWoods.Count);
+            foreach (var id in company.UnlockedWoods) writer.Text(id);
+        }
+
+        static void ReadUpgrades(CompanyState company, NetReader reader)
+        {
             int upgrades = reader.Short();
             company.UnlockedUpgrades.Clear();
             for (int i = 0; i < upgrades; i++)
@@ -113,29 +197,28 @@ namespace WoodWorkshop.Net
             }
 
             company.Fitting();
+        }
 
-            ReadInventory(company.Store, reader);
-            ReadInventory(company.Stand, reader);
-            ReadInventory(company.Pile, reader);
+        static void WriteCrew(CompanyState company, NetWriter writer)
+        {
+            var crew = company.Crew.Members;
+            writer.Byte((byte)crew.Count);
+            for (int i = 0; i < crew.Count; i++)
+            {
+                var member = crew[i];
+                writer.Text(member.Key);
+                writer.Text(member.Name);
+                writer.Text(member.Appearance ?? "");
+                writer.Short((short)member.Seat);
+                writer.Byte((byte)(member.Helpers < 255 ? member.Helpers : 255));
+                writer.Byte((byte)member.Pack.Selected);
+                writer.Float(member.Pack.BaseLimit);
+                WriteInventory(member.Pack.Items, writer);
+            }
+        }
 
-            ReadMachines(company, reader);
-            ReadBelts(company, reader);
-            ReadEdges(company, reader);
-            ReadOrders(company, reader);
-            ReadHands(company, reader);
-            ReadMarket(company, reader);
-            ReadInventory(company.Ramp, reader);
-            company.Shipped = reader.Int();
-            company.ShippedCents = reader.Long();
-
-            ReadMarks(company, reader);
-            ReadForest(company, reader);
-            ReadYard(company, reader);
-            ReadAwards(company, reader);
-            ReadGround(company, reader);
-            ReadTrays(company, reader);
-            ReadTrees(company, reader);
-
+        static void ReadCrew(CompanyState company, NetReader reader)
+        {
             int count = reader.Byte();
             var members = new List<CrewMember>();
             for (int i = 0; i < count; i++)

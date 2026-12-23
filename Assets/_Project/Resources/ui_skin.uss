@@ -275,6 +275,27 @@
     border-bottom-color: var(--accent);
 }
 
+.tip {
+    position: absolute;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    background-color: rgba(16, 15, 14, 0.96);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: var(--accent);
+    border-right-color: var(--line);
+    border-top-color: var(--line);
+    border-bottom-color: var(--line);
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+}
+
 .slot__count {
     position: absolute;
     right: 4px;
@@ -402,7 +423,8 @@
 }
 
 .t--title {
-    font-size: 54px;
+    font-size: 44px;
+    white-space: nowrap;
     -unity-font-style: bold;
     color: var(--ink);
     margin-bottom: 4px;

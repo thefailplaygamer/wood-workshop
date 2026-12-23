@@ -219,7 +219,7 @@
   },
   {
     "Id": "thru_sander", "Shelf": "finish",
-    "Name": "Through feed sander",
+    "Name": "Automatic sander",
     "Stage": 6,
     "Level": "FullAuto",
     "PriceCents": 16500,

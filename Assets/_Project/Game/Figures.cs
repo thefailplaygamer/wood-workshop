@@ -28,6 +28,32 @@ namespace WoodWorkshop.Game
         /// <summary>How far this figure has walked, in metres. Drives the legs.</summary>
         public float Walked;
 
+        /// <summary>When the arms last came down on something.</summary>
+        public float SwungAt = -10f;
+
+        /// <summary>
+        /// Where a swing is after so many seconds: minus one is all the way up, one is in the
+        /// wood, nought is at rest. The way down is short, because the sound is already there.
+        /// </summary>
+        public static float Swing(float since, float stuck = 0f)
+        {
+            const float up = 0.07f, down = 0.15f, rest = 0.2f, back = 0.42f;
+
+            if (since < 0f) return 0f;
+            if (since < up) return -Mathf.SmoothStep(0f, 1f, since / up);
+            if (since < down)
+            {
+                float part = (since - up) / (down - up);
+                return Mathf.Lerp(-1f, 1f, part * part);
+            }
+
+            if (since < rest + stuck) return 1f;
+            return 1f - Mathf.SmoothStep(0f, 1f, (since - rest - stuck) / (back - rest));
+        }
+
+        /// <summary>How far that lifts the arms of a figure, in degrees.</summary>
+        public static float Raise(float swing) => swing < 0f ? swing * 105f : swing * 18f;
+
         /// <summary>
         /// Builds one. The parent decides where it stands, this only decides what it looks
         /// like.
@@ -315,6 +341,20 @@ namespace WoodWorkshop.Game
             return hinge;
         }
 
+        /// <summary>One arm on its own, for somebody who sees their own fist fly at a tree.</summary>
+        public static Transform Fist(Transform parent, Core.Look look)
+        {
+            var arm = new GameObject("Faust").transform;
+            arm.SetParent(parent, false);
+
+            Part(arm, "Aermel", new Vector3(0f, 0f, -0.2f), new Vector3(0.12f, 0.12f, 0.34f),
+                 Materials.Woven("shirt" + look.Shirt, look.ShirtHex));
+            Part(arm, "Hand", new Vector3(0f, 0f, 0.03f), new Vector3(0.11f, 0.12f, 0.13f),
+                 Materials.Plain("skin" + look.Skin, look.SkinHex));
+
+            return arm;
+        }
+
         /// <summary>How the thing in the arms wants to be held.</summary>
         enum Holding { Across, OneHand }
 
@@ -373,6 +413,16 @@ namespace WoodWorkshop.Game
 
             // The hip rides up and down with the step, a centimetre, no more.
             Hip.localPosition = new Vector3(0f, 0.9f + Mathf.Abs(Mathf.Cos(phase)) * 0.012f, 0f);
+
+            float chop = Swing(Time.time - SwungAt);
+            if (chop != 0f)
+            {
+                // Both fists on the handle, over the head and down.
+                float high = -Lifted + Raise(chop);
+                ArmLeft.localRotation = Quaternion.Euler(high, 34f, 0f);
+                ArmRight.localRotation = Quaternion.Euler(high, 0f, 0f);
+                return;
+            }
 
             if (carrying)
             {

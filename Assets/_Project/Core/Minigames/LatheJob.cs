@@ -69,7 +69,9 @@ namespace WoodWorkshop.Core.Minigames
 
         /// <summary>
         /// Takes the state of the piece from somewhere else. Only a guest uses this, where the
-        /// wood on the screen has to follow the wood on the host, not the other way round.
+        /// wood on the screen has to follow the wood on the host, not the other way round. A
+        /// piece that looked finished or snapped over here is not, as long as the host still has
+        /// it in the bench.
         /// </summary>
         public void Overwrite(float depth, float[] radius, int torn)
         {
@@ -80,6 +82,24 @@ namespace WoodWorkshop.Core.Minigames
 
             int count = radius.Length < Radius.Length ? radius.Length : Radius.Length;
             for (int i = 0; i < count; i++) Radius[i] = radius[i];
+
+            Broken = false;
+            Done = false;
+        }
+
+        /// <summary>
+        /// Whether a piece in this state is the one that lies here, down to what a byte on the
+        /// wire can tell apart.
+        /// </summary>
+        public bool Same(float depth, float[] radius, int torn)
+        {
+            if (radius == null || Torn != torn || Math.Abs(Depth - depth) > 0.001f) return false;
+
+            int count = radius.Length < Radius.Length ? radius.Length : Radius.Length;
+            for (int i = 0; i < count; i++)
+                if (Math.Abs(Radius[i] - radius[i]) > 0.006f) return false;
+
+            return true;
         }
 
         public void SetDepth(float depth)

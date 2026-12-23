@@ -1,5 +1,5 @@
 [
-  { "Id": "drive", "Name": "Drive",   "Steps": 3, "PerStep": 0.15, "PriceShare": 0.22, "PriceRise": 1.7, "Note": "Fifteen percent faster for every step" },
-  { "Id": "guide", "Name": "Guide",   "Steps": 3, "PerStep": 0.20, "PriceShare": 0.18, "PriceRise": 1.7, "Note": "Shorter changeover and fewer pieces spoiled on the way in" },
-  { "Id": "store", "Name": "Storage", "Steps": 3, "PerStep": 2.0,  "PriceShare": 0.14, "PriceRise": 1.6, "Note": "Two more slots in and two more out for every step" }
+  { "Id": "drive", "Name": "Speed",   "Steps": 3, "PerStep": 0.15, "PriceShare": 0.22, "PriceRise": 1.7, "Note": "15 percent faster per step" },
+  { "Id": "guide", "Name": "Precision",   "Steps": 3, "PerStep": 0.20, "PriceShare": 0.18, "PriceRise": 1.7, "Note": "Faster changeover and fewer spoiled pieces" },
+  { "Id": "store", "Name": "Slots", "Steps": 3, "PerStep": 2.0,  "PriceShare": 0.14, "PriceRise": 1.6, "Note": "Two more input and output slots per step" }
 ]

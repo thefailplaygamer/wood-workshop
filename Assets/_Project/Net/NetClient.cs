@@ -61,13 +61,18 @@ namespace WoodWorkshop.Net
             Me = -1;
         }
 
-        /// <summary>Asks the host for something. It happens when the host says so, not before.</summary>
-        public void Want(NetIntent intent)
+        /// <summary>
+        /// Asks the host for something. It happens when the host says so, not before. False when
+        /// there is no room for it, which takes a player with more than ten hands.
+        /// </summary>
+        public bool Want(NetIntent intent)
         {
-            if (_wanted.Count < 32) _wanted.Add(intent);
+            if (_wanted.Count >= 250) return false;
+            _wanted.Add(intent);
+            return true;
         }
 
-        public void Want(IntentKind kind, string target = null, int a = 0, int b = 0) =>
+        public bool Want(IntentKind kind, string target = null, int a = 0, int b = 0) =>
             Want(new NetIntent(kind, target, a, b));
 
         public void Update(double deltaTime)
@@ -88,12 +93,14 @@ namespace WoodWorkshop.Net
 
             if (!Seated) return;
 
+            // A wish goes out at once. Somebody is waiting for the answer to it.
+            SendWants();
+
             _since += deltaTime;
-            if (_since < Protocol.SendInterval) return;
+            if (_since < Protocol.StepInterval) return;
             _since = 0.0;
 
             SendFrame();
-            SendWants();
         }
 
         void Handle(NetEvent what)
@@ -150,12 +157,17 @@ namespace WoodWorkshop.Net
                     if (!Seated) break;
 
                     Tick = reader.Int();
-                    int count = reader.Byte();
-                    _frames.Clear();
-                    for (int i = 0; i < count; i++) _frames.Add(PlayerFrame.Read(reader));
                     var live = reader.Bytes();
                     Picture(reader.Bytes());
                     if (live.Length > 0) _world.ReadLive(new NetReader(live));
+                    break;
+
+                case ToGuest.Steps:
+                    if (!Seated) break;
+
+                    int count = reader.Byte();
+                    _frames.Clear();
+                    for (int i = 0; i < count; i++) _frames.Add(PlayerFrame.Read(reader));
                     _world.ShowOthers(_frames, Me);
                     break;
 
@@ -183,7 +195,7 @@ namespace WoodWorkshop.Net
             _out.Reset();
             _out.Byte((byte)ToHost.Frame);
             frame.Write(_out);
-            _transport.Send(0, _out.ToArray());
+            _transport.Send(0, _out.ToArray(), false);
         }
 
         void SendWants()

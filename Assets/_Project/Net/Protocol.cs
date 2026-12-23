@@ -10,7 +10,7 @@ namespace WoodWorkshop.Net
         /// Goes up whenever the meaning of a message changes. Two versions that differ never
         /// talk, because a silent mismatch is a desync nobody can read.
         /// </summary>
-        public const int Version = 6;
+        public const int Version = 7;
 
         public const int MaxPlayers = 10;
 
@@ -22,6 +22,12 @@ namespace WoodWorkshop.Net
 
         /// <summary>Ten per second, the simulation tick. Nothing goes out between two ticks.</summary>
         public const float SendInterval = 0.1f;
+
+        /// <summary>
+        /// Where everybody stands goes out twice as often and on its own, without waiting for
+        /// anything. A step that got lost is replaced by the next one.
+        /// </summary>
+        public const float StepInterval = 0.05f;
     }
 
     public enum ToHost : byte
@@ -41,7 +47,9 @@ namespace WoodWorkshop.Net
         Snapshot = 3,
         Chat = 4,
         Pong = 5,
-        Closed = 6
+        Closed = 6,
+        /// <summary>Where everybody stands. May get lost, the next one is on its way.</summary>
+        Steps = 7
     }
 
     public enum Refusal : byte
@@ -61,8 +69,8 @@ namespace WoodWorkshop.Net
     {
         None = 0,
         /// <summary>
-        /// Press on whatever is in reach. Target names the thing. At a tree A is where the
-        /// marker stood on the guest's own screen, in thousandths and one more, nought for none.
+        /// Press on whatever is in reach. Target names the thing. At a tree A is how far beside
+        /// the green the guest's marker stood, see <see cref="Aim"/>, nought for no marker yet.
         /// </summary>
         Use = 1,
         HoldBegin = 2,
@@ -78,13 +86,19 @@ namespace WoodWorkshop.Net
         Buy = 7,
         Sell = 8,
         /// <summary>
-        /// One stroke at a station. A says which hand at the sawhorse, B where the marker stood
-        /// at a bench, in thousandths and one more.
+        /// One stroke at a station. A says for which piece since the work began, with the hand
+        /// at the sawhorse as its sign. B is how far beside the green the marker stood, see
+        /// <see cref="Aim"/>, or at the sawhorse the time since the last pull in thousandths
+        /// and one more.
         /// </summary>
         Stroke = 9,
         /// <summary>A turn of the wheel at the lathe, A is the direction.</summary>
         Wheel = 10,
-        /// <summary>Where the chisel sits along the piece, A is a thousandth.</summary>
+        /// <summary>
+        /// One cut at the lathe. A is where the chisel sits along the piece, B how far it
+        /// travelled, both in hundred thousandths. The guest cuts the same piece with the same
+        /// two numbers, so both end up with the same wood.
+        /// </summary>
         Guide = 11,
         /// <summary>Take a machine into your hands. Target names it.</summary>
         Haul = 12,
@@ -107,6 +121,21 @@ namespace WoodWorkshop.Net
         /// the host takes the floor from where that guest really is.
         /// </summary>
         Mark = 17
+    }
+
+    /// <summary>
+    /// How a stroke travels: how far beside the green the marker stood on the screen of
+    /// whoever pressed. Where the green sat does not matter then, it jumps after every hit and
+    /// jumps somewhere else on every computer.
+    /// </summary>
+    public static class Aim
+    {
+        const float Fine = 100000f;
+
+        /// <summary>Always above nought, because nought says there was no marker.</summary>
+        public static int Pack(float beside) => 1 + (int)((beside + 1f) * Fine + 0.5f);
+
+        public static float Unpack(int packed) => (packed - 1) / Fine - 1f;
     }
 
     /// <summary>One thing a guest wants done. Four numbers cover everything so far.</summary>
@@ -152,6 +181,11 @@ namespace WoodWorkshop.Net
     public struct PlayerFrame
     {
         public int Id;
+        /// <summary>
+        /// When this was, in milliseconds on the clock of whoever it is about. The others move
+        /// the body along these and not along the moments the messages happened to come in.
+        /// </summary>
+        public int Stamp;
         public float X;
         public float Y;
         public float Z;
@@ -162,10 +196,13 @@ namespace WoodWorkshop.Net
         public string HeldWood;
         public byte HeldQuality;
         public bool Working;
+        /// <summary>Counts the swings at a tree, so the arm goes on every screen.</summary>
+        public byte Swings;
 
         public void Write(NetWriter writer)
         {
             writer.Byte((byte)Id);
+            writer.Int(Stamp);
             writer.Small(X);
             writer.Small(Y);
             writer.Small(Z);
@@ -175,12 +212,14 @@ namespace WoodWorkshop.Net
             writer.Text(HeldWood);
             writer.Byte(HeldQuality);
             writer.Bool(Working);
+            writer.Byte(Swings);
         }
 
         public static PlayerFrame Read(NetReader reader)
         {
             var frame = new PlayerFrame();
             frame.Id = reader.Byte();
+            frame.Stamp = reader.Int();
             frame.X = reader.Small();
             frame.Y = reader.Small();
             frame.Z = reader.Small();
@@ -190,6 +229,7 @@ namespace WoodWorkshop.Net
             frame.HeldWood = reader.Text();
             frame.HeldQuality = reader.Byte();
             frame.Working = reader.Bool();
+            frame.Swings = reader.Byte();
             return frame;
         }
     }

@@ -345,6 +345,113 @@ namespace WoodWorkshop.PlayTests
         }
 
         /// <summary>
+        /// What the hands do, the board on the wall, the stack in the yard and the slots with
+        /// something under the mouse. On its own, because these are looked at more often.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Haende()
+        {
+            GameFlow.Begin();
+            yield return null;
+
+            var company = Runtime.Company;
+            company.Cheated = true;
+            company.Pile.Add(new ItemKey("log", "oak"), 5);
+
+            Settings.Language = "de";
+            Runtime.Speak("de");
+            UI.Ui.Instance.Again();
+            yield return new WaitForSeconds(0.7f);
+
+            Shoot("50_tafel_hof", new Vector3(-1.6f, 1.65f, -8.2f), new Vector3(-2.2f, 1.6f, -3.2f));
+            Shoot("51_tafel_nah", new Vector3(-2.0f, 1.65f, -5.0f), new Vector3(-2.2f, 1.75f, -3.2f));
+            Shoot("52_tafel_innen", new Vector3(-0.6f, 1.65f, 0.4f), new Vector3(-2.0f, 1.55f, -2.97f));
+            Shoot("53_stapel", new Vector3(-0.6f, 1.7f, -5.4f), new Vector3(-4.5f, 0.6f, -4.2f));
+
+            var player = Bootstrap.Player;
+            var tree = (FellableTree)NetThings.Find(company.Forest.Spots[0].Id);
+            var trunk = tree.transform.position;
+            var body = player.GetComponent<CharacterController>();
+            player.Controller.enabled = false;
+            body.enabled = false;
+            InputGate.Mode = InputGate.State.Menu;
+            player.transform.position = trunk + new Vector3(0f, 0.05f, 1.5f);
+            player.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            player.Head.localRotation = Quaternion.Euler(4f, 0f, 0f);
+
+            foreach (var tool in new[] { "", "axe", "chainsaw" })
+            {
+                company.Pack.Items.Clear();
+                if (tool != "") company.Pack.Items.Add(new ItemKey(tool), 1);
+                player.Carry.Select(0);
+                yield return new WaitForSeconds(0.6f);
+
+                string name = "54_" + (tool == "" ? "faust" : tool);
+                if (tool != "") Own(name + "_ruhe");
+
+                player.Swing();
+                yield return new WaitUntil(() => Time.time - player.SwungAt >= 0.055f);
+                Own(name + "_hoch");
+                yield return new WaitUntil(() => Time.time - player.SwungAt >= 0.15f);
+                Own(name + "_drin");
+            }
+
+            // The same from outside, on somebody else.
+            var mate = RemoteAvatar.Build(3, "Jonas", null, null);
+            mate.Member = company.Crew.Seat(3, "bild", "Jonas");
+            mate.Actor.Carry.Member = mate.Member;
+            mate.Member.Pack.Items.AddAt(0, new ItemKey("axe"), 1);
+            mate.Member.Pack.Selected = 0;
+            mate.Aim(new Net.PlayerFrame { X = trunk.x + 1.1f, Z = trunk.z + 0.4f, Yaw = 250f });
+            player.transform.position = trunk + new Vector3(6f, 0f, 6f);
+            yield return new WaitForSeconds(0.4f);
+
+            var eye = trunk + new Vector3(2.6f, 1.6f, 2.9f);
+            var spot = trunk + new Vector3(0.7f, 1.2f, 0.3f);
+            Shoot("55_mitspieler_ruhe", eye, spot, 1280, 720, 45f);
+            mate.Actor.Swing();
+            yield return new WaitUntil(() => Time.time - mate.Actor.SwungAt >= 0.055f);
+            Shoot("55_mitspieler_hoch", eye, spot, 1280, 720, 45f);
+            yield return new WaitUntil(() => Time.time - mate.Actor.SwungAt >= 0.15f);
+            Shoot("55_mitspieler_drin", eye, spot, 1280, 720, 45f);
+            Object.Destroy(mate.gameObject);
+            InputGate.Mode = InputGate.State.Play;
+            body.enabled = true;
+            player.Controller.enabled = true;
+
+            company.Pack.Items.Clear();
+            company.Pack.Items.Add(new ItemKey("axe"), 1);
+            company.Pack.Items.Add(new ItemKey("billet", "beech"), 2);
+            company.Store.Add(new ItemKey("dowel_8x40", "oak", Core.Content.Quality.Sanded), 60);
+            company.Store.Add(new ItemKey("log", "spruce"), 2);
+
+            Crate crate = null;
+            foreach (var one in Object.FindObjectsByType<Crate>(FindObjectsSortMode.None))
+                if (one.Holds == Holder.Store) crate = one;
+
+            crate.Interact(null);
+            for (int i = 0; i < 4; i++) yield return null;
+            UI.SlotGrid.Point(UI.Ui.Instance.Windows, 0);
+            yield return Face("56_name");
+            crate.Close();
+
+            var menu = UI.MenuSheet.Instance;
+            menu.Show(UI.MenuSheet.Page.Options);
+            yield return Face("57_einstellungen");
+            menu.Show(UI.MenuSheet.Page.Host);
+            yield return Face("58_mitspieler");
+            menu.Show(UI.MenuSheet.Page.Title);
+            yield return Face("59_titel");
+        }
+
+        /// <summary>What the player sees, hands included.</summary>
+        void Own(string name)
+        {
+            var eye = Camera.main.transform;
+            Shoot(name, eye.position, eye.position + eye.forward, 1280, 720, Camera.main.fieldOfView);
+        }
+
+        /// <summary>
         /// Opens the window of the first thing of its kind that stands in the workshop, takes
         /// its picture and shuts it again.
         /// </summary>

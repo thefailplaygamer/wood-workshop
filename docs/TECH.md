@@ -133,6 +133,7 @@ ITransport                 Bytes hin und her, sonst nichts
 
 NetHost                    nimmt auf, wendet Absichten an, schickt zehnmal die Sekunde
 NetClient                  schickt Platz und Wünsche, glaubt alles andere
+WorldPicture               merkt sich, was die Gäste schon wissen, und schickt nur den Rest
 IHostWorld / IGuestWorld   die Naht zum Spiel, ohne eine einzige Maschine zu kennen
 NetGame                    die Unity-Seite, beide Enden in einer Komponente
 ```
@@ -145,7 +146,7 @@ Wer hereinkommt, bekommt die ganze Werkstatt an der Tür: die Willkommensnachric
 vollen Zustand, Geld, Lager, Maschinen mit ihrer Einstellung, Bänder, Aufträge, Mannschaft und
 die Zeichen im Raum, dazu was auf dem Boden liegt, was in den Ablagen wartet und welche Bäume
 stehen. Das ist der Spielstand, den ein Gast nie als Datei bekommt. Die Protokollnummer steht auf
-6, und zwei verschiedene Nummern reden nicht miteinander.
+7, und zwei verschiedene Nummern reden nicht miteinander.
 
 Beim Hereinkommen legt `NetGame` die eigene Firma des Gastes beiseite und sperrt das Speichern.
 `NetGame.Away` sagt dem Rest des Spiels, dass gerade eine fremde Werkstatt auf dem Schirm ist.
@@ -156,16 +157,34 @@ Wiedererkannt wird ein Gast an einem Schlüssel, den sein Rechner einmal würfel
 `PlayerPrefs` behält. Damit findet er in jeder Firma, in der er schon war, seinen Rucksack
 wieder, auch unter einem anderen Namen.
 
-Ein Schnappschuss hat drei Teile. Die Spielerbilder gehen immer mit, Positionen in Zentimetern,
-Winkel in einem Byte. Danach kommt, was sich zehnmal in der Sekunde ändert, solange jemand
-arbeitet: welches Fach jeder in der Hand hat, wie weit eine Station ist und wo ihre Marke steht,
-das Werkstück auf jeder Drechselbank, angeschlagene Bäume und die Töne der anderen. Die Werkstatt
-selbst steht nur darin, wenn sich etwas geändert hat, und je größer ihr Bild ist, desto länger
-wartet das nächste, höchstens eine halbe Sekunde.
+Schritte und Werkstatt reisen getrennt. Die Spielerbilder gehen zwanzigmal in der Sekunde
+hinaus, Positionen in Zentimetern, Winkel in einem Byte, und dürfen verloren gehen: über Steam
+laufen sie unzuverlässig, denn ein verlorener Schritt ist beim nächsten vergessen, während ein
+wiederholter alles dahinter aufhält. Jeder Schritt trägt die Uhr seines Absenders. Der Körper
+eines Mitspielers läuft 120 Millisekunden hinter dem letzten Wort her und geht zwischen zwei
+Schritten, statt zu springen.
+
+Ein Schnappschuss kommt zehnmal in der Sekunde und sicher an. Er trägt, was sich ändert, solange
+jemand arbeitet: welches Fach jeder in der Hand hat, wie weit eine Station ist, das Werkstück auf
+jeder Drechselbank, angeschlagene Bäume und die Töne der anderen. Die Werkstatt selbst ist in
+zwanzig Teile zerlegt (`WorldState.Part`), und `WorldPicture` schickt nur die, deren Bytes sich
+geändert haben, dazu reihum einen weiteren. Damit steht ein falsches Bild nach spätestens zwanzig
+Bildern wieder richtig. Eine klingelnde Kasse schickte vorher die ganze Halle an alle.
+
+Der Autospeicher schreibt auf einem eigenen Faden. Vorher stand der Host dafür einen Moment lang
+still, und mit ihm alle Gäste.
 
 Welches Fach ein Gast gewählt hat, zählt er mit. Der Host schickt die Nummer der letzten Wahl
 zurück, die er gehört hat, und erst wenn sie stimmt, gilt sein Fach. Sonst springt die Hand beim
 schnellen Drehen am Mausrad zurück.
+
+Die Minispiele rechnet jeder auf dem eigenen Rechner. Säge, Hobelbank, Drechselbank und Axt
+antworten im selben Bild, in dem geklickt wird. Zum Host geht nicht das Ergebnis, sondern der
+Schlag selbst: am Baum und an der Werkbank, wie weit die Marke neben dem Grünen stand
+(`Aim.Pack`), an der Säge die Seite und der Abstand zum letzten Zug. Der Host spielt denselben
+Schlag nach und kommt zum selben Urteil. Sein Fortschritt zählt am Ende, und weicht er ab, holt
+der Gast ihn ein. Zugtempo und Pause zwischen zwei Hieben prüft der Host mit drei Zehnteln
+Nachsicht, weil das Netz Nachrichten bündelt.
 
 Bewegung entscheidet der Gast selbst, alles andere der Host. Das ist die eine Ausnahme von
 "Clients senden Absichten": eine Figur, die auf die Antwort des Hosts wartet, fühlt sich kaputt
@@ -184,6 +203,9 @@ Fenster und Maus gehören dem, der davor sitzt. Eine Station fragt `actor.IsLoca
 ein Fenster öffnet oder `Input` liest, sonst würde ein Gast am Sägebock die Maus des Hosts
 benutzen.
 
+Arbeit beginnt mit einem Druck auf die Taste und läuft weiter, bis sie noch einmal gedrückt wird,
+jemand weggeht oder nichts mehr zu tun ist. `IHoldInteractable.Lasts` sagt, ob es weitergeht.
+
 Kiste, Stand und Tafel sind `ILocalWindow`. Ein Gast öffnet sie auf dem eigenen Schirm und
 bewegt darin nichts selbst, sondern schickt je Zug eine Bitte: aus welchem Behälter, aus welchem
 Fach, in welchen Behälter, in welches Fach. Der Host prüft, ob der Gast überhaupt an der Kiste
@@ -192,10 +214,10 @@ Kern. Auf dem Schirm des Gastes passiert der Zug sofort, und das nächste Bild v
 ihn gerade, falls er nicht durchging.
 
 Die Drechselbank ist der Sonderfall, weil sie Maus und Bild braucht. Der Host hält das
-Werkstück, der Gast schickt zehnmal die Sekunde, wie weit er den Beitel gezogen hat und wie oft
-das Rad geklickt hat, und schneidet dieselbe Bewegung sofort in seine eigene Ansicht. Der Host
-schickt die Radien aller vierundzwanzig Abschnitte als je ein Byte zurück, feiner als das Band,
-das über sauber oder krumm entscheidet. Wer am Ende welchen Dübel bekommt, steht beim Host, und
+Werkstück, der Gast schickt jeden Schnitt einzeln, in Hunderttausendsteln, und macht ihn sofort
+in seiner eigenen Ansicht. Beide schneiden dieselbe Folge mit denselben Zahlen, also entsteht auf
+beiden Seiten dasselbe Holz. Der Host zählt die Schnitte und schickt die Zahl mit den Radien
+zurück, und verglichen wird nur, wenn beide gleich weit sind. Wer am Ende welchen Dübel bekommt, steht beim Host, und
 das Urteil geht als Zeile an genau diesen einen Gast.
 
 Im Bild der Welt steht nicht eine Bank, sondern jede Bank mit einem Werkstück darin, so wie bei
@@ -715,7 +737,7 @@ und jeder Zentimeter am Beitel nehmen etwas mit, multipliziert mit der Härte de
 viel, steht in den Inhaltsdaten; was dort keine Zahl hat, wird nie stumpf, und das ist für den
 Handwagen richtig.
 
-Zurück kommt der Schliff am Schleifstein neben der Tür. Gehalten wird die Taste, geschliffen
+Zurück kommt der Schliff am Schleifstein neben der Tür. Ein Druck beginnt, geschliffen
 wird, was in der Hand liegt, und der Schleifbock aus dem Katalog verdoppelt das Tempo. Nichts
 davon läuft von allein, denn eine stumpfe Axt soll ein Grund sein, dorthin zu gehen.
 
@@ -734,12 +756,13 @@ Im Code steht kein Satz für den Spieler. `Lang.T("menu.start")` holt das Wort,
 Übersetzung sie umstellen kann. Deutsch klebt Holz und Gegenstand zusammen, Englisch setzt ein
 Leerzeichen dazwischen: auch das ist ein Wort in der Tabelle und keine Regel im Code.
 
-Inhaltsdaten bringen ihren englischen Namen mit. Die Tabelle gewinnt, wenn sie einen hat,
-sonst steht der Name aus der JSON-Datei da. Darum braucht eine neue Maschine keinen Eintrag in
+Inhaltsdaten bringen ihren englischen Namen mit. Eine Übersetzung gewinnt, wenn sie einen hat,
+sonst steht der Name aus der JSON-Datei da. Auf Englisch gilt also die Datei, und wer dort ein
+Wort ändert, ändert es auch in `en.json`. Darum braucht eine neue Maschine keinen Eintrag in
 zwei Dateien, um sichtbar zu sein, aber einen, um deutsch zu heißen.
 
-Drei Tests halten das zusammen: jede Sprache kennt jedes Wort, die Lücken passen zusammen, und
-jeder Inhalt mit Namen hat auch ein deutsches Wort. In der Konsole listet `language keys`, was
+Vier Tests halten das zusammen: jede Sprache kennt jedes Wort, die Lücken passen zusammen, jeder
+Inhalt mit Namen hat auch ein deutsches Wort, und Datei und englische Tabelle sagen dasselbe. In der Konsole listet `language keys`, was
 in der laufenden Sprache fehlt.
 
 Die Sprache gehört zum Rechner und nicht zur Firma. Sie steht in den Einstellungen neben
@@ -840,9 +863,16 @@ behält das Bild.
 Ein Satz des Spiels an den Spieler steht auf `RemarkSheet`, einer eigenen Platte im oberen Fünftel.
 In der Mitte steht nur, was `[E]` gerade tut.
 
+Was am Mauszeiger hängt, nimmt keine Klicks an (`Bits.Air`). Der gezogene Stapel liegt genau unter
+der Maus und fing früher jedes Loslassen ab, darum ging Ziehen nicht.
+
+Den Hieb rechnet `Figure.Swing`: eine Kurve von hoch bis im Holz, dieselbe für die eigene Hand und
+für die Arme der anderen. Ein Zähler im Spielerbild sagt, wann jemand ausgeholt hat.
+
 Namen über Köpfen und auf Zeichen hängen an `Nameplate`. Unity zeichnet Schrift in der Welt vor
 jede Wand, also fragt die Komponente selbst, ob etwas dazwischen steht, und hält die Buchstaben
-auf jede Entfernung etwa gleich groß.
+auf jede Entfernung etwa gleich groß. `Nameplate.Paint` malt dagegen auf ein Schild: die Buchstaben
+bleiben, wo sie sind, und nur wer davorsteht, sieht sie.
 
 ## Bewegung in der Welt
 

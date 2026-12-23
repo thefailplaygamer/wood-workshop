@@ -94,6 +94,9 @@ namespace WoodWorkshop.UI
             root.style.right = 0;
             root.style.bottom = 0;
 
+            root.RegisterCallback<PointerMoveEvent>(e => HandSheet.At = e.position, TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerUpEvent>(SlotGrid.Missed);
+
             Quiet = Layer("Anzeige", false);
             Windows = Layer("Fenster", true);
             Cursor = Layer("Hand", false);
@@ -129,6 +132,7 @@ namespace WoodWorkshop.UI
 
             Add(new RemarkSheet());
             Add(new HandSheet());
+            Add(new TipSheet());
         }
 
         /// <summary>

@@ -179,6 +179,8 @@ namespace WoodWorkshop.Dev
             Told("picked the log up");
 
             yield return Saw();
+            yield return Plane();
+            yield return Turn();
             yield return Fell();
 
             int owned = Company.UnlockedUpgrades.Count;
@@ -198,11 +200,11 @@ namespace WoodWorkshop.Dev
             TakeInHand("log");
             yield return new WaitForSeconds(0.6f);
 
-            NetGame.Ask(IntentKind.HoldBegin, "sawhorse");
-            yield return Until(() => horse.Mine, 3f);
-            Told("the sawhorse is ours");
+            Hands.Begin(horse);
+            _ok = horse.Mine;
+            Told("the sawhorse is ours in the same frame");
 
-            int side = 1, pulls = 0;
+            int side = 1, pulls = 0, late = 0;
             float next = 0f;
             var tray = Company.Tray("sawhorse");
 
@@ -213,21 +215,99 @@ namespace WoodWorkshop.Dev
                     next = Time.unscaledTime + 0.4f;
                     side = -side;
                     pulls++;
-                    NetGame.Ask(IntentKind.Stroke, "sawhorse", side,
-                                1 + Mathf.RoundToInt(Mathf.Min(horse.Since(), 9f) * 1000f));
+
+                    float before = horse.Progress;
+                    horse.PullSide(side);
+                    if (horse.Progress <= before) late++;
                 }
 
                 return tray.TotalItems > 0 || Has("billet") > 0;
             }, 40f);
-            Told("sawed a log in " + pulls + " pulls");
+            Told("sawed a log in " + pulls + " pulls, " + late + " of them without an answer");
 
-            NetGame.Ask(IntentKind.HoldEnd, "sawhorse");
+            Hands.Quit();
             yield return Until(() => !horse.Working, 3f);
             Told("let go of the sawhorse");
 
             if (tray.TotalItems > 0) NetGame.Ask(IntentKind.Use, "sawhorse");
             yield return Until(() => Has("billet") > 0 && Company.Tray("sawhorse").TotalItems == 0, 3f);
             Told("took the billets out of the tray");
+        }
+
+        static Interactor Hands => FindFirstObjectByType<Interactor>();
+
+        /// <summary>From the billet to the blank, on the beat.</summary>
+        IEnumerator Plane()
+        {
+            var bench = NetThings.Find("bench") as HandStation;
+            _ok = bench != null;
+            if (!_ok) { Told("no workbench"); yield break; }
+
+            Stand(bench.transform.position);
+            TakeInHand("billet");
+            yield return new WaitForSeconds(0.6f);
+
+            Hands.Begin(bench);
+            int hits = 0;
+
+            yield return Until(() =>
+            {
+                if (bench.Mine && !bench.Stuck && bench.Bar.InBand) { bench.Beat(); hits++; }
+                return Has("blank") > 0 || Company.Tray("bench").TotalItems > 0;
+            }, 40f);
+            Told("planed a blank with " + hits + " strokes");
+
+            Hands.Quit();
+            yield return Until(() => !bench.Working, 3f);
+            if (Has("blank") == 0) NetGame.Ask(IntentKind.Use, "bench");
+            yield return Until(() => Has("blank") > 0, 3f);
+        }
+
+        /// <summary>
+        /// Turns a dowel as a guest. The same cuts on both sides have to end in the same wood,
+        /// so the host is the one who says it is done and the verdict is a clean piece.
+        /// </summary>
+        IEnumerator Turn()
+        {
+            var bench = NetThings.Find("lathe") as Lathe;
+            _ok = bench != null;
+            if (!_ok) { Told("no lathe"); yield break; }
+
+            Stand(bench.transform.position);
+            TakeInHand("blank");
+            yield return new WaitForSeconds(0.6f);
+
+            NetGame.Ask(IntentKind.Use, "lathe");
+            bench.Ahead(Bootstrap.Player);
+            _ok = bench.Job != null;
+            Told("the blank spins in the same frame");
+            if (!_ok) yield break;
+
+            bool right = true;
+            float next = 0f;
+
+            yield return Until(() =>
+            {
+                var job = bench.Job;
+                if (job == null) return true;
+
+                float top = 0f;
+                for (int i = 0; i < job.Radius.Length; i++) top = Mathf.Max(top, job.Radius[i]);
+
+                if (Time.unscaledTime >= next && top - job.Depth < 0.01f && job.Depth > job.Target + 0.02f)
+                {
+                    bench.Move(0f, 1);
+                    next = Time.unscaledTime + 0.1f;
+                }
+
+                if (bench.Cursor > 1.1f) right = false;
+                if (bench.Cursor < -0.1f) right = true;
+                bench.Move((right ? 60f : -60f) * Time.deltaTime, 0);
+                return false;
+            }, 60f);
+            Told("turned a dowel: " + Lathe.Verdict);
+
+            yield return Until(() => Company.Pack.Items.TotalItems > 0, 3f);
         }
 
         IEnumerator Fell()
@@ -244,7 +324,6 @@ namespace WoodWorkshop.Dev
             _ok = tree != null;
             if (!_ok) { Told("no tree"); yield break; }
 
-            string id = tree.NetId;
             int down = Company.Trees.Count, swings = 0, lying = Company.Ground.Count;
             Stand(tree.transform.position);
             yield return new WaitForSeconds(0.8f);
@@ -254,12 +333,11 @@ namespace WoodWorkshop.Dev
                 if (Company.Trees.Count > down) return true;
                 if (tree == null) return false;
 
+                if (tree.Started && !tree.Bar.InBand) return false;
 
-                bool sweet = !tree.Started || tree.Bar.InBand;
-                if (!sweet) return false;
-
-                int seen = tree.Swung();
-                if (seen >= 0) { NetGame.Ask(IntentKind.Use, id, seen); swings++; }
+                float stood = tree.Health;
+                tree.Interact(Bootstrap.Player);
+                if (tree.Health < stood) swings++;
                 return false;
             }, 90f);
             Told("felled a tree with " + swings + " swings");

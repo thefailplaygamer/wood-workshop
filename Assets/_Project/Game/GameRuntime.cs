@@ -119,7 +119,7 @@ namespace WoodWorkshop.Game
             if (AutosaveSeconds > 0f && _sinceSave >= AutosaveSeconds)
             {
                 _sinceSave = 0f;
-                SaveNow();
+                SaveAside();
             }
         }
 
@@ -310,13 +310,44 @@ namespace WoodWorkshop.Game
                  $"{LoadResult.Issues.Count} notes");
         }
 
+        /// <summary>One file, one hand on it at a time.</summary>
+        static readonly object _writing = new object();
+        static volatile string _wentWrong;
+
+        /// <summary>
+        /// The save in between. What goes into it is put together here and now, squeezing and
+        /// writing it happens on the side, because the disk takes long enough for everybody in
+        /// the workshop to feel it.
+        /// </summary>
+        void SaveAside()
+        {
+            if (_wentWrong != null)
+            {
+                UnityEngine.Debug.LogError("[Save] fehlgeschlagen: " + _wentWrong);
+                _wentWrong = null;
+            }
+
+            if (!Owned || NetGame.Away) return;
+
+            string path = SavePath;
+            var data = SaveMapper.ToSave(Company);
+
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try { lock (_writing) SaveSystem.Save(path, data); }
+                catch (System.Exception e) { _wentWrong = e.Message; }
+            });
+
+            Note(Lang.T("note.save.written", path));
+        }
+
         public void SaveNow()
         {
             if (!Owned || NetGame.Away) return;
 
             try
             {
-                SaveSystem.Save(SavePath, SaveMapper.ToSave(Company));
+                lock (_writing) SaveSystem.Save(SavePath, SaveMapper.ToSave(Company));
                 Note(Lang.T("note.save.written", SavePath));
             }
             catch (System.Exception e)

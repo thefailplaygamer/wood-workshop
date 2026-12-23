@@ -311,11 +311,12 @@ namespace WoodWorkshop.Net
             Become(LobbyState.Idle);
         }
 
-        public void Send(int peer, byte[] data)
+        public void Send(int peer, byte[] data, bool surely = true)
         {
             SteamId target;
             if (!_peers.TryGetValue(IsHost ? peer : 0, out target)) return;
-            SteamNetworking.SendP2PPacket(target, data, data.Length);
+            SteamNetworking.SendP2PPacket(target, data, data.Length, 0,
+                                          surely ? P2PSend.Reliable : P2PSend.Unreliable);
         }
 
         public void Broadcast(byte[] data)
@@ -589,7 +590,7 @@ namespace WoodWorkshop.Net
         public void Host(int maxPlayers) => Fail();
         public void Join(string joinInfo) => Fail();
         public void Leave() { }
-        public void Send(int peer, byte[] data) { }
+        public void Send(int peer, byte[] data, bool surely = true) { }
         public void Broadcast(byte[] data) { }
 
         public bool Poll(out NetEvent what)

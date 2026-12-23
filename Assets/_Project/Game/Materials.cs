@@ -312,6 +312,9 @@ namespace WoodWorkshop.Game
             Painted("rock", Textures.Gravel("rock", new Color(0.40f, 0.38f, 0.36f)), Color.white, 0.02f);
 
         /// <summary>Snow on the tops, a touch blue in the shade.</summary>
+        /// <summary>What a board you can pin something to is made of.</summary>
+        public static Material Cork => Flat("cork", new Color(0.62f, 0.45f, 0.28f), 0.05f);
+
         public static Material Snow => Flat("snow", new Color(0.92f, 0.94f, 0.97f), 0.18f);
 
         public static Material Gravel =>

@@ -332,7 +332,9 @@ namespace WoodWorkshop.Game
             _hauling.Clear();
             _haulingBelt.Clear();
             _picked.Clear();
+            _swings.Clear();
             _heard.Clear();
+            _picture.Again();
 
             foreach (var avatar in _avatars.Values) if (avatar != null) Destroy(avatar.gameObject);
             _avatars.Clear();
@@ -615,12 +617,13 @@ namespace WoodWorkshop.Game
         {
             EndHold(player);
 
-            foreach (var bench in FindObjectsByType<Lathe>(FindObjectsSortMode.None))
+            foreach (var bench in Lathe.All)
                 if (bench.Job != null && bench.Seat == player) bench.Give();
 
             _hauling.Remove(player);
             _haulingBelt.Remove(player);
             _picked.Remove(player);
+            _swings.Remove(player);
         }
 
         public void Place(int player, PlayerFrame frame)
@@ -639,6 +642,15 @@ namespace WoodWorkshop.Game
             {
                 case IntentKind.Use:
                 {
+                    // Counted whether it lands or not. The guest waits for the count and not for
+                    // the hit, see FellableTree.
+                    if (intent.B == FellableTree.SwingMark)
+                    {
+                        int before;
+                        _swings.TryGetValue(player, out before);
+                        _swings[player] = before + 1;
+                    }
+
                     // The board is not a thing you press, it is a window with buttons, so its
                     // two answers come over the same key with a mark in front.
                     if (intent.Target != null && intent.Target.StartsWith(Noticeboard.TakeMark))
@@ -674,8 +686,9 @@ namespace WoodWorkshop.Game
                     var tree = thing as FellableTree;
                     if (tree != null)
                     {
-                        if (tree.CanInteract(actor))
-                            tree.Swing(actor, intent.A > 0 ? (intent.A - 1) / 1000f : -1f);
+                        _quiet = player;
+                        if (tree.CanInteract(actor)) tree.Swing(actor, intent.A);
+                        _quiet = -1;
                         break;
                     }
 
@@ -716,6 +729,9 @@ namespace WoodWorkshop.Game
 
                     work.BeginHold(actor);
                     _holding[player] = work;
+
+                    var place = work as HandStation;
+                    if (place != null) place.Round = intent.A;
                     break;
                 }
 
@@ -744,18 +760,16 @@ namespace WoodWorkshop.Game
                     var station = NetThings.Find(intent.Target) as HandStation;
                     if (station == null || station.Seat != player) break;
 
-                    float seen = intent.B > 0 ? (intent.B - 1) / 1000f : -1f;
-                    if (station.Move == HandStation.Motion.Pull) station.PullSide(intent.A, seen);
-                    else station.Beat(seen);
+                    _quiet = player;
+                    station.Hear(intent.A, intent.B);
+                    _quiet = -1;
                     break;
                 }
 
                 case IntentKind.Guide:
                 {
                     var lathe = NetThings.Find(intent.Target) as Lathe;
-                    if (lathe != null && lathe.Seat == player)
-                        lathe.Guide(intent.A / 1000f, intent.B / 1000f);
-                    _dirty = true;
+                    if (lathe != null && lathe.Seat == player) lathe.Guide(intent.A, intent.B);
                     break;
                 }
 
@@ -763,7 +777,6 @@ namespace WoodWorkshop.Game
                 {
                     var lathe = NetThings.Find(intent.Target) as Lathe;
                     if (lathe != null && lathe.Seat == player) lathe.Turn(intent.A);
-                    _dirty = true;
                     break;
                 }
 
@@ -1055,6 +1068,11 @@ namespace WoodWorkshop.Game
             // A machine box says which machine in the target, the others need no name.
             var machine = Machine(target);
 
+            // They have already moved it on their own screen. Whatever comes of it here, both
+            // sides go out again with the next picture.
+            _picture.Again(PartOf(fromWhere));
+            _picture.Again(PartOf(toWhere));
+
             if (!Allowed(avatar, fromWhere, machine) || !Allowed(avatar, toWhere, machine)) return;
 
             var from = Bag(company, member, fromWhere, machine);
@@ -1065,6 +1083,21 @@ namespace WoodWorkshop.Game
             Transfers.Move(from, fromSlot, to, toSlot, count,
                            intoPack ? company.LimitFor(member) : 0f,
                            intoPack ? member.Pack : null);
+        }
+
+        /// <summary>Which piece of the picture a store travels in.</summary>
+        static WorldState.Part PartOf(int where)
+        {
+            switch ((Holder)where)
+            {
+                case Holder.Store: return WorldState.Part.Store;
+                case Holder.Pile: return WorldState.Part.Pile;
+                case Holder.Stand: return WorldState.Part.Stand;
+                case Holder.Ramp: return WorldState.Part.Ramp;
+                case Holder.MachineIn:
+                case Holder.MachineOut: return WorldState.Part.Machines;
+                default: return WorldState.Part.Crew;
+            }
         }
 
         static Inventory Bag(CompanyState company, CrewMember member, int where,
@@ -1155,15 +1188,13 @@ namespace WoodWorkshop.Game
                 var avatar = pair.Value;
                 if (avatar == null) continue;
 
-                var frame = new PlayerFrame
-                {
-                    Id = pair.Key,
-                    X = avatar.transform.position.x,
-                    Y = avatar.transform.position.y,
-                    Z = avatar.transform.position.z,
-                    Yaw = avatar.transform.eulerAngles.y,
-                    Pitch = avatar.Head != null ? avatar.Head.localEulerAngles.x : 0f
-                };
+                // The way they said it and not the way the body here has got to, or everybody
+                // else would see a copy of a copy.
+                var frame = avatar.Last;
+                frame.Id = pair.Key;
+                frame.HeldItem = null;
+                frame.HeldWood = null;
+                frame.HeldQuality = 0;
 
                 var held = avatar.Member != null ? avatar.Member.Pack : null;
                 if (held != null && held.HasSelection)
@@ -1183,6 +1214,8 @@ namespace WoodWorkshop.Game
             var frame = new PlayerFrame
             {
                 Id = seat,
+                Stamp = Now,
+                Swings = player.Swings,
                 X = player.transform.position.x,
                 Y = player.transform.position.y,
                 Z = player.transform.position.z,
@@ -1198,9 +1231,12 @@ namespace WoodWorkshop.Game
                 frame.HeldQuality = (byte)pack.SelectedKey.Quality;
             }
 
-            frame.Working = Interactor.HoldProgress > 0f;
+            frame.Working = Interactor.Holding != null;
             return frame;
         }
+
+        /// <summary>Milliseconds on the clock of this computer.</summary>
+        public static int Now => (int)(Time.unscaledTimeAsDouble * 1000.0);
 
         public bool WorldChanged
         {
@@ -1229,7 +1265,9 @@ namespace WoodWorkshop.Game
             if (Instance != null) Instance._dirty = true;
         }
 
-        public void WriteWorld(NetWriter writer)
+        readonly WorldPicture _picture = new WorldPicture();
+
+        public void WriteWorld(NetWriter writer, bool all)
         {
             var company = Company;
             if (company == null)
@@ -1239,7 +1277,7 @@ namespace WoodWorkshop.Game
             }
 
             writer.Byte(1);
-            WorldState.Write(company, writer);
+            _picture.Write(company, writer, all);
         }
 
         public void WriteLive(NetWriter writer)
@@ -1251,20 +1289,28 @@ namespace WoodWorkshop.Game
             WriteSounds(writer);
         }
 
-        /// <summary>Which slot everybody holds, and up to which pick the host has heard them.</summary>
+        /// <summary>On the host: how many swings at trees came in from every seat.</summary>
+        readonly Dictionary<int, int> _swings = new Dictionary<int, int>();
+
+        /// <summary>
+        /// Which slot everybody holds, and up to which pick and which swing the host has heard
+        /// them.
+        /// </summary>
         void WriteHands(NetWriter writer)
         {
             writer.Byte((byte)_avatars.Count);
 
             foreach (var pair in _avatars)
             {
-                int heard;
+                int heard, swings;
                 _picked.TryGetValue(pair.Key, out heard);
+                _swings.TryGetValue(pair.Key, out swings);
                 var member = pair.Value != null ? pair.Value.Member : null;
 
                 writer.Byte((byte)pair.Key);
                 writer.Byte((byte)(member != null ? member.Pack.Selected : 0));
                 writer.Int(heard);
+                writer.Int(swings);
             }
         }
 
@@ -1278,6 +1324,9 @@ namespace WoodWorkshop.Game
                 int seat = reader.Byte();
                 int slot = reader.Byte();
                 int heard = reader.Int();
+                int swings = reader.Int();
+
+                if (me != null && seat == me.Seat) FellableTree.Answered(swings);
 
                 // The host moves the hand on when a slot runs empty. That counts, unless a
                 // pick of our own is still on its way.
@@ -1311,6 +1360,9 @@ namespace WoodWorkshop.Game
                 writer.Bool(station.Side > 0);
                 writer.Float(station.LastStroke);
                 writer.Bool(station.Stuck);
+                writer.Short((short)station.Made);
+                writer.Int(station.Strokes);
+                writer.Byte((byte)station.Round);
             }
         }
 
@@ -1337,11 +1389,14 @@ namespace WoodWorkshop.Game
                 int side = reader.Bool() ? 1 : -1;
                 float stroke = reader.Float();
                 bool stuck = reader.Bool();
+                int made = reader.Short();
+                int strokes = reader.Int();
+                int round = reader.Byte();
 
                 var station = NetThings.Find(id) as HandStation;
                 if (station == null) continue;
 
-                station.Mirror(seat, progress, level, centre, side, stroke, stuck);
+                station.Mirror(seat, progress, level, centre, side, stroke, stuck, made, strokes, round);
                 _stillBusy.Add(station);
             }
 
@@ -1360,7 +1415,12 @@ namespace WoodWorkshop.Game
             public Vector3 At;
             public float Volume;
             public float Pitch;
+            /// <summary>Whoever made it has heard it already, in the moment they made it.</summary>
+            public sbyte By;
         }
+
+        /// <summary>On the host: whose stroke is being worked through right now, minus one for none.</summary>
+        int _quiet = -1;
 
         readonly List<Noise> _heard = new List<Noise>();
 
@@ -1372,7 +1432,7 @@ namespace WoodWorkshop.Game
             {
                 if (!ReferenceEquals(Sounds.ByName(Sounds.Names[i]), clip)) continue;
 
-                _heard.Add(new Noise { Name = (byte)i, At = at, Volume = volume, Pitch = pitch });
+                _heard.Add(new Noise { Name = (byte)i, At = at, Volume = volume, Pitch = pitch, By = (sbyte)_quiet });
                 return;
             }
         }
@@ -1389,14 +1449,17 @@ namespace WoodWorkshop.Game
                 writer.Small(_heard[i].At.z);
                 writer.Small(_heard[i].Volume);
                 writer.Small(_heard[i].Pitch);
+                writer.Byte((byte)_heard[i].By);
             }
 
             _heard.Clear();
         }
 
-        static void ReadSounds(NetReader reader)
+        void ReadSounds(NetReader reader)
         {
             int count = reader.Byte();
+            int me = Company != null ? Company.Crew.Me.Seat : -1;
+
 
             for (int i = 0; i < count; i++)
             {
@@ -1404,8 +1467,9 @@ namespace WoodWorkshop.Game
                 var at = new Vector3(reader.Small(), reader.Small(), reader.Small());
                 float volume = reader.Small();
                 float pitch = reader.Small();
+                int by = (sbyte)reader.Byte();
 
-                if (name < Sounds.Names.Length)
+                if (name < Sounds.Names.Length && (by < 0 || by != me))
                     Sounds.Here(Sounds.ByName(Sounds.Names[name]), at, volume, pitch);
             }
         }
@@ -1416,20 +1480,13 @@ namespace WoodWorkshop.Game
         /// </summary>
         void WriteTrees(NetWriter writer)
         {
-            var trees = Object.FindObjectsByType<FellableTree>(FindObjectsSortMode.None);
+            var trees = FellableTree.Touched;
+            int count = Mathf.Min(trees.Count, 255);
 
-            int count = 0;
-            for (int i = 0; i < trees.Length; i++) if (trees[i].Started) count++;
-
-            writer.Byte((byte)Mathf.Min(count, 255));
-            int sent = 0;
-            for (int i = 0; i < trees.Length && sent < 255; i++)
+            writer.Byte((byte)count);
+            for (int i = 0; i < count; i++)
             {
-                if (!trees[i].Started) continue;
-                sent++;
-
                 writer.Text(trees[i].NetId);
-                writer.Byte((byte)Mathf.Clamp(trees[i].Bar.Level, 0, 255));
                 writer.Float(trees[i].Health);
             }
         }
@@ -1440,11 +1497,10 @@ namespace WoodWorkshop.Game
             for (int i = 0; i < count; i++)
             {
                 string id = reader.Text();
-                int level = reader.Byte();
                 float health = reader.Float();
 
                 var tree = NetThings.Find(id) as FellableTree;
-                if (tree != null) tree.Mirror(level, health);
+                if (tree != null) tree.Mirror(health);
             }
         }
 
@@ -1455,15 +1511,15 @@ namespace WoodWorkshop.Game
         /// </summary>
         void WriteLathe(NetWriter writer)
         {
-            var benches = Object.FindObjectsByType<Lathe>(FindObjectsSortMode.None);
+            var benches = Lathe.All;
 
             int count = 0;
-            for (int i = 0; i < benches.Length; i++) if (benches[i].Job != null) count++;
+            for (int i = 0; i < benches.Count; i++) if (benches[i].Job != null) count++;
 
             writer.Byte((byte)Mathf.Min(count, 255));
 
             int sent = 0;
-            for (int i = 0; i < benches.Length && sent < 255; i++)
+            for (int i = 0; i < benches.Count && sent < 255; i++)
             {
                 var job = benches[i].Job;
                 if (job == null) continue;
@@ -1475,6 +1531,7 @@ namespace WoodWorkshop.Game
                 writer.Float(job.Tolerance);
                 writer.Float(job.Depth);
                 writer.Short((short)job.Torn);
+                writer.Int(benches[i].Moves);
 
                 writer.Byte((byte)job.Radius.Length);
                 for (int k = 0; k < job.Radius.Length; k++)
@@ -1504,6 +1561,7 @@ namespace WoodWorkshop.Game
                 float band = reader.Float();
                 float depth = reader.Float();
                 int torn = reader.Short();
+                int moves = reader.Int();
 
                 // Read to the end even when there is no such bench here, the bytes of the
                 // next entry sit behind them.
@@ -1521,7 +1579,7 @@ namespace WoodWorkshop.Game
                 if (bench.Job != null && bench.Seat != seat) bench.Give();
 
                 if (bench.Job == null) bench.Watch(wood, band, seat, seat == me);
-                bench.Mirror(depth, _radius, torn);
+                bench.Mirror(depth, _radius, torn, moves);
                 _stillTurning.Add(bench);
             }
 
@@ -1535,8 +1593,14 @@ namespace WoodWorkshop.Game
 
         // ---------------------------------------------------------------- guest side
 
-        /// <summary>Called for the windows after every new picture, so nothing in the hand doubles.</summary>
-        public static System.Action Painted;
+        /// <summary>
+        /// Called for the windows after every new picture, so nothing in the hand doubles. It is
+        /// handed the pieces that came in.
+        /// </summary>
+        public static System.Action<int> Painted;
+
+        /// <summary>Whether a store is in the picture that just came in.</summary>
+        public static bool Came(int came, int where) => WorldState.Has(came, PartOf(where));
 
         public void Seated(int me, string companyName)
         {
@@ -1549,6 +1613,7 @@ namespace WoodWorkshop.Game
             _visiting = true;
             _arriving = true;
             _picks = 0;
+            FellableTree.Forget();
 
             var company = Company;
             company.CompanyName = companyName;
@@ -1562,7 +1627,7 @@ namespace WoodWorkshop.Game
             if (reader.Byte() == 0 || company == null) return;
 
             int held = company.Crew.Me.Pack.Selected;
-            WorldState.Read(company, reader);
+            int came = WorldState.Read(company, reader);
 
             if (_arriving)
             {
@@ -1579,10 +1644,11 @@ namespace WoodWorkshop.Game
             if (player != null && player.Carry != null) player.Carry.Member = company.Crew.Me;
 
             // The host may have bought something that stands in the hall.
-            WorldBuilder.Fit(GameRuntime.Instance);
+            if (WorldState.Has(came, WorldState.Part.Upgrades) || WorldState.Has(came, WorldState.Part.Forest))
+                WorldBuilder.Fit(GameRuntime.Instance);
 
             var painted = Painted;
-            if (painted != null) painted();
+            if (painted != null) painted(came);
         }
 
         public void ReadLive(NetReader reader)

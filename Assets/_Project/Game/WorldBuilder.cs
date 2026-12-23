@@ -2265,7 +2265,10 @@ namespace WoodWorkshop.Game
             // West of the yard, where the old stack stood. One metre further south it was
             // standing in the trader, and a man with a van does not sell from inside a log.
             pile.localPosition = new Vector3(-4.5f, 0f, -4.2f);
-            pile.localRotation = Quaternion.Euler(0f, 90f, 0f);
+
+            // The board is the back and stands to the field. The open side looks at the yard,
+            // where people come from with a log on their shoulder.
+            pile.localRotation = Quaternion.Euler(0f, 270f, 0f);
 
             foreach (var side in new[] { -1f, 1f })
             {
@@ -2412,18 +2415,86 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
-        /// The board beside the door, on the inside of the south wall. Flat against the wall,
-        /// so it takes no floor and nothing has to be reserved for it.
+        /// The board beside the door, once on the inside of the south wall and once outside.
+        /// Flat against the wall, so it takes no floor and nothing has to be reserved for it.
         /// </summary>
         static void Board(Transform root)
         {
-            var board = Box(root, "Noticeboard", new Vector3(-2.0f, 1.5f, -2.98f),
-                            new Vector3(1.4f, 0.9f, 0.06f), Materials.DarkWood);
+            Orders(root, "Noticeboard", new Vector3(-2.0f, 1.55f, -2.97f), 180f, "board");
 
-            Box(board.transform, "Paper", new Vector3(0f, 0f, -0.05f), new Vector3(0.82f, 0.74f, 0.02f),
-                Materials.Cloth);
+            // The same board again on the outside, over the bench. From the yard nobody saw
+            // the one indoors, and that is where the logs come from.
+            Orders(root, "Noticeboard Hof", new Vector3(-2.2f, 1.78f, -3.2f), 0f, "board.yard");
+        }
 
-            board.AddComponent<Noticeboard>();
+        /// <summary>
+        /// A board with a painted head, a little roof and slips of paper on it. It looks along
+        /// minus z, so a turn of nought hangs it on the outside of the south wall.
+        /// </summary>
+        static void Orders(Transform root, string name, Vector3 at, float turn, string id)
+        {
+            var place = new GameObject(name).transform;
+            place.SetParent(root, false);
+            place.localPosition = at;
+            place.localRotation = Quaternion.Euler(0f, turn, 0f);
+
+            const float wide = 1.5f, high = 0.86f;
+
+            var plate = Box(place, "Platte", Vector3.zero, new Vector3(wide, high, 0.05f), Materials.Cork);
+
+            foreach (var side in new[] { -1f, 1f })
+                Box(place, "Leiste " + side, new Vector3(side * (wide * 0.5f + 0.02f), 0f, -0.015f),
+                    new Vector3(0.07f, high + 0.06f, 0.09f), Materials.DarkWood);
+
+            Box(place, "Leiste unten", new Vector3(0f, -high * 0.5f - 0.02f, -0.015f),
+                new Vector3(wide + 0.11f, 0.07f, 0.09f), Materials.DarkWood);
+
+            var head = Box(place, "Kopf", new Vector3(0f, high * 0.5f + 0.13f, -0.02f),
+                           new Vector3(wide + 0.11f, 0.28f, 0.08f),
+                           Materials.Flat("board_head", new Color(0.72f, 0.2f, 0.12f), 0.3f));
+            Object.Destroy(head.GetComponent<Collider>());
+
+            var roof = Box(place, "Dach", new Vector3(0f, high * 0.5f + 0.31f, -0.08f),
+                           new Vector3(wide + 0.3f, 0.04f, 0.3f), Materials.DarkWood);
+            roof.transform.localRotation = Quaternion.Euler(-14f, 0f, 0f);
+
+            Nameplate.Paint(place, new Vector3(0f, high * 0.5f + 0.13f, -0.07f), "sign.orders",
+                            1.45f, 0.6f, 60f, new Color(1f, 0.96f, 0.85f));
+
+            // Slips in rows, none of them hung with a spirit level.
+            var paper = new[]
+            {
+                Materials.Flat("slip_white", new Color(0.93f, 0.91f, 0.84f), 0.05f),
+                Materials.Flat("slip_yellow", new Color(0.95f, 0.82f, 0.42f), 0.05f),
+                Materials.Flat("slip_blue", new Color(0.62f, 0.76f, 0.85f), 0.05f)
+            };
+            var ink = Materials.Flat("slip_ink", new Color(0.3f, 0.28f, 0.26f), 0.05f);
+            var pin = Materials.Flat("slip_pin", new Color(0.8f, 0.12f, 0.1f), 0.5f);
+
+            for (int i = 0; i < 8; i++)
+            {
+                var slip = new GameObject("Zettel " + i).transform;
+                slip.SetParent(place, false);
+                slip.localPosition = new Vector3(-0.54f + (i % 4) * 0.36f, 0.2f - (i / 4) * 0.4f, -0.032f);
+                slip.localRotation = Quaternion.Euler(0f, 0f, ((i * 37) % 9) - 4f);
+
+                Bare(slip, "Papier", Vector3.zero, new Vector3(0.25f, 0.32f, 0.006f), paper[(i * 5) % 3]);
+                Bare(slip, "Nadel", new Vector3(0f, 0.13f, -0.008f), new Vector3(0.025f, 0.025f, 0.02f), pin);
+
+                for (int line = 0; line < 4; line++)
+                    Bare(slip, "Zeile " + line, new Vector3(line == 3 ? -0.04f : 0f, 0.07f - line * 0.05f, -0.004f),
+                         new Vector3(line == 3 ? 0.1f : 0.18f, line == 0 ? 0.022f : 0.01f, 0.004f), ink);
+            }
+
+            var board = plate.AddComponent<Noticeboard>();
+            board.Named = id;
+        }
+
+        /// <summary>A box that is only there to be looked at.</summary>
+        static void Bare(Transform parent, string name, Vector3 at, Vector3 size, Material material)
+        {
+            var box = Box(parent, name, at, size, material);
+            Object.Destroy(box.GetComponent<Collider>());
         }
 
         /// <summary>

@@ -359,7 +359,7 @@ und verdoppelt beinahe die Fläche. Gekauft wird sie im Katalog, die Wand öffne
 Werkzeug wird stumpf, und zwar vom Arbeiten. Die Axt nach zehn Bäumen, der Beitel nach einer
 Handvoll Dübeln, harte Hölzer schneller. Eine halb stumpfe Axt gibt die Hälfte von dem, was sie
 gekostet hat, eine ganz stumpfe gar nichts. Am Schleifstein neben der Tür kommt die Schneide
-zurück, gehalten wird die Taste, geschliffen wird, was in der Hand liegt.
+zurück. Ein Druck auf die Taste reicht, geschliffen wird, was in der Hand liegt.
 
 ### Transport wird gezogen, nicht gemalt
 

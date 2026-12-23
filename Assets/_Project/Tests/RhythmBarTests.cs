@@ -93,6 +93,34 @@ namespace WoodWorkshop.Tests
             Assert.IsTrue(moved, "Das Band bleibt immer in der Mitte");
         }
 
+        /// <summary>
+        /// A stroke travels as the distance to the green. The green sits somewhere else on the
+        /// host's screen and the verdict is still the same on both.
+        /// </summary>
+        [Test]
+        public void EinSchlagZaehltBeimHostGenausoWieBeimGast()
+        {
+            var guest = new RhythmBar();
+            var host = new RhythmBar();
+            int hits = 0;
+
+            for (int i = 0; i < 400; i++)
+            {
+                guest.Advance(0.037f);
+                int packed = WoodWorkshop.Net.Aim.Pack(guest.Beside);
+                Assert.Greater(packed, 0, "Null heisst, dass es keine Marke gab");
+
+                float beside = WoodWorkshop.Net.Aim.Unpack(packed);
+                bool here = guest.Strike(beside);
+                if (here) { hits++; guest.Shuffle(); }
+
+                Assert.AreEqual(here, host.Strike(beside), "Host und Gast sind sich nicht einig");
+                Assert.AreEqual(guest.Level, host.Level);
+            }
+
+            Assert.Greater(hits, 10, "Kein Treffer, der Test prueft nichts");
+        }
+
         [Test]
         public void StandingStillChangesNothing()
         {

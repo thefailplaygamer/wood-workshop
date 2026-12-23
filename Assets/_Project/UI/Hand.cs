@@ -32,8 +32,10 @@ namespace WoodWorkshop.UI
         {
             if (!Dragging) { Clear(); return; }
 
+            // Its own slot first, so a stack that was only looked at lies where it lay.
             int left = HeldCount;
-            if (_from != null) left = _from.Add(Held, left);
+            if (_from != null) left = _from.AddAt(_fromSlot, Held, left);
+            if (_from != null && left > 0) left = _from.Add(Held, left);
 
             var runtime = Game.GameRuntime.Instance;
             if (left > 0 && runtime != null && runtime.Company != null)
@@ -48,9 +50,10 @@ namespace WoodWorkshop.UI
         /// A new picture of the workshop came in while something is in the air. For the host it
         /// still lies in its slot, so it is lifted out of the picture again.
         /// </summary>
-        public static void Again()
+        public static void Again(int came)
         {
             if (!Dragging || _from == null || _fromSlot < 0) return;
+            if (!Game.NetGame.Came(came, _fromWhere)) return;
 
             var slot = _from.Slot(_fromSlot);
             int there = !slot.IsEmpty && slot.Key.Equals(Held) ? slot.Count : 0;
@@ -234,6 +237,30 @@ namespace WoodWorkshop.UI
 
             HeldCount -= moved;
             if (HeldCount <= 0) Clear();
+        }
+
+        /// <summary>
+        /// Letting go over a slot. Unlike a click this always ends with an empty hand: what
+        /// lay there, or what did not fit, goes back to where the stack came from.
+        /// </summary>
+        public static void Drop(Inventory inventory, int where, int index, float weightLimit,
+                                PlayerPack pack)
+        {
+            var from = _from;
+            int fromWhere = _fromWhere, fromSlot = _fromSlot;
+
+            int before = HeldCount;
+            var what = Held;
+            Place(inventory, where, index, weightLimit, pack);
+
+            if (Dragging && Held == what && HeldCount == before)
+                Game.Remark.Say(Lang.T(Allowed(before, weightLimit, pack) <= 0
+                    ? "hand.heavy.much" : "ui.nothing.fits"));
+
+            _from = from;
+            _fromWhere = fromWhere;
+            _fromSlot = fromSlot;
+            PutBack();
         }
 
         public static void PlaceOne(Inventory inventory, int where, int index, float weightLimit,

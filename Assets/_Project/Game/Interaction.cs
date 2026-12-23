@@ -13,12 +13,17 @@ namespace WoodWorkshop.Game
         void Interact(PlayerActor actor);
     }
 
-    /// <summary>Work that takes time and stops when the key is let go.</summary>
+    /// <summary>
+    /// Work that takes time. One press begins it, and it goes on until the key is pressed again,
+    /// somebody walks away or there is nothing left to work on.
+    /// </summary>
     public interface IHoldInteractable : IInteractable
     {
         void BeginHold(PlayerActor actor);
         void Hold(PlayerActor actor, float deltaTime);
         void EndHold(PlayerActor actor);
+        /// <summary>Whether there is still something to do here for this person.</summary>
+        bool Lasts(PlayerActor actor);
         float Progress { get; }
     }
 
@@ -40,6 +45,25 @@ namespace WoodWorkshop.Game
         /// or reads the mouse, because a guest's hands are somebody else's hands.
         /// </summary>
         public bool IsLocal => ReferenceEquals(Bootstrap.Player, this);
+
+        /// <summary>Counts the swings of the axe, so the view and the others know of each one.</summary>
+        public byte Swings { get; private set; }
+
+        /// <summary>When the last one was.</summary>
+        public float SwungAt { get; private set; } = -10f;
+
+        /// <summary>How long the blade sits in the wood before it comes out again.</summary>
+        public float Stuck { get; private set; }
+
+        public void Swing(float stuck = 0f)
+        {
+            Swings++;
+            SwungAt = Time.time;
+            Stuck = stuck;
+
+            if (Controller != null && Controller.Body != null) Controller.Body.SwungAt = SwungAt;
+            if (Carry != null && Carry.Body != null) Carry.Body.SwungAt = SwungAt;
+        }
 
         /// <summary>
         /// Builds the body again after somebody changed their look in the editor. The head
@@ -71,6 +95,12 @@ namespace WoodWorkshop.Game
 
         IHoldInteractable _holding;
 
+        /// <summary>Where the work began. Whoever walks further away than this has stopped.</summary>
+        Vector3 _from;
+        const float Leash = 1.2f;
+
+        static int _rounds;
+
         /// <summary>
         /// The use key, or the left mouse button in front of a tree. An axe is swung with the
         /// hand that also looks, and the rest of the rhythm work is on the mouse as well.
@@ -97,113 +127,90 @@ namespace WoodWorkshop.Game
                 return;
             }
 
-            if (NetGame.IsGuest)
+            if (_holding != null) Work();
+            else if (Pressed() && Target != null) Press();
+
+            HoldProgress = _holding == null ? 0f
+                : NetGame.IsGuest && !(_holding is HandStation)
+                    ? NetGame.ProgressOf(NetThings.IdOf(_holding))
+                    : _holding.Progress;
+
+            if (!Input.GetKeyDown(Keys.Let)) return;
+
+            if (NetGame.IsGuest) NetGame.Ask(IntentKind.Drop);
+            else if (Actor.Carry.IsCarrying) Actor.Carry.Drop();
+        }
+
+        /// <summary>One more moment at the bench, or the end of it.</summary>
+        void Work()
+        {
+            var away = Actor.transform.position - _from;
+            away.y = 0f;
+
+            if (away.sqrMagnitude > Leash * Leash) { StopHold(); return; }
+
+            if (Input.GetKeyDown(Keys.Use))
             {
-                AsGuest();
+                // Whoever turns the crank with something in their hands lays it on, and the
+                // crank keeps turning.
+                if (!(_holding is BeltThing) || !Actor.Carry.IsCarrying) { StopHold(); return; }
+                _holding.Interact(Actor);
+            }
+
+            _holding.Hold(Actor, Time.deltaTime);
+            if (!_holding.Lasts(Actor)) StopHold();
+        }
+
+        void Press()
+        {
+            var work = Target as IHoldInteractable;
+
+            if (work != null && Ready && Input.GetKeyDown(Keys.Use))
+            {
+                Begin(work);
                 return;
             }
 
-            var holdable = Target as IHoldInteractable;
-            if (holdable != null && Ready && Input.GetKey(Keys.Use))
+            if (!NetGame.IsGuest)
             {
-                if (!ReferenceEquals(_holding, holdable))
-                {
-                    StopHold();
-                    _holding = holdable;
-                    holdable.BeginHold(Actor);
-                }
-                holdable.Hold(Actor, Time.deltaTime);
-            }
-            else
-            {
-                StopHold();
-
                 // A station that has nothing to work on still answers a tap, that is how its
                 // tray gets cleared.
-                if (Pressed() && Target != null && (Ready || holdable != null))
-                    Target.Interact(Actor);
+                if (Ready || work != null) Target.Interact(Actor);
+                return;
             }
 
-            HoldProgress = _holding != null ? _holding.Progress : 0f;
+            // As a guest a press turns into a wish, the host does the work and the answer comes
+            // back with the next picture. What has to feel like a tool in the hand happens on
+            // this screen as well and in the same moment: a swing, a stroke, a cut. A window
+            // belongs on this screen anyway.
+            var bench = Target as Lathe;
 
-            if (Input.GetKeyDown(Keys.Let) && Actor.Carry.IsCarrying)
-                Actor.Carry.Drop();
+            if (Target is ILocalWindow || Target is FellableTree) Target.Interact(Actor);
+            else NetGame.Ask(IntentKind.Use, NetThings.IdOf(Target));
+
+            if (bench != null) bench.Ahead(Actor);
         }
 
-        /// <summary>
-        /// As a guest nothing happens here. Every key turns into a wish, the host does the work
-        /// and the answer comes back with the next snapshot. That is the whole reason a guest
-        /// cannot cheat itself rich.
-        /// </summary>
-        void AsGuest()
+        /// <summary>Starts working at something. The key can be let go from here on.</summary>
+        public void Begin(IHoldInteractable work)
         {
-            var holdable = Target as IHoldInteractable;
-            string id = NetThings.IdOf(Target);
+            StopHold();
 
-            if (holdable != null && Ready && Input.GetKey(Keys.Use))
+            _holding = work;
+            _from = Actor.transform.position;
+
+            if (NetGame.IsGuest)
             {
-                if (!ReferenceEquals(_holding, holdable))
-                {
-                    if (_holding != null) NetGame.Ask(IntentKind.HoldEnd);
-                    _holding = holdable;
-                    NetGame.Ask(IntentKind.HoldBegin, id);
-                }
+                _rounds = _rounds % 250 + 1;
+                NetGame.Ask(IntentKind.HoldBegin, NetThings.IdOf(work), _rounds);
 
-                // The bar belongs to the host, so it is the host's number that is shown.
-                HoldProgress = NetGame.ProgressOf(id);
-
-                var station = holdable as HandStation;
-                if (station != null) Stroke(station, id);
-            }
-            else
-            {
-                if (_holding != null)
-                {
-                    NetGame.Ask(IntentKind.HoldEnd);
-                    _holding = null;
-                }
-                HoldProgress = 0f;
-
-                if (Pressed() && Target != null)
-                {
-                    // A window belongs on this screen. What is moved in it is asked for
-                    // afterwards, slot by slot.
-                    var tree = Target as FellableTree;
-                    int seen = tree != null ? tree.Swung() : 0;
-
-                    if (Target is ILocalWindow) Target.Interact(Actor);
-                    else if (tree != null)
-                    {
-                        if (seen >= 0) NetGame.Ask(IntentKind.Use, id, seen);
-                    }
-                    else NetGame.Ask(IntentKind.Use, id);
-                }
+                var station = work as HandStation;
+                if (station != null) station.Round = _rounds;
             }
 
-            if (Input.GetKeyDown(Keys.Let)) NetGame.Ask(IntentKind.Drop);
-        }
-
-        /// <summary>
-        /// A guest's hands at a bench. The marker runs here and the stroke says where it stood,
-        /// so a slow line costs a moment and not the hit.
-        /// </summary>
-        static void Stroke(HandStation station, string id)
-        {
-            station.Rehearse(Time.deltaTime);
-
-            bool left = Input.GetMouseButtonDown(0);
-            bool right = Input.GetMouseButtonDown(1);
-
-            if (station.Move == HandStation.Motion.Pull)
-            {
-                if (left || right)
-                    NetGame.Ask(IntentKind.Stroke, id, left ? -1 : 1,
-                                1 + Mathf.RoundToInt(Mathf.Min(station.Since(), 9f) * 1000f));
-            }
-            else if (left && !station.Stuck)
-            {
-                NetGame.Ask(IntentKind.Stroke, id, -1, 1 + Mathf.RoundToInt(station.Bar.Phase * 1000f));
-            }
+            work.BeginHold(Actor);
+            work.Hold(Actor, Time.deltaTime);
+            if (!work.Lasts(Actor)) StopHold();
         }
 
         /// <summary>What the one at this computer is holding on to, for the picture the others get.</summary>
@@ -211,12 +218,15 @@ namespace WoodWorkshop.Game
 
         void LateUpdate() => Holding = _holding;
 
+        /// <summary>Puts the work down, the way a second press of the key does.</summary>
+        public void Quit() => StopHold();
+
         void StopHold()
         {
             if (_holding != null)
             {
                 if (NetGame.IsGuest) NetGame.Ask(IntentKind.HoldEnd);
-                else _holding.EndHold(Actor);
+                if ((_holding as MonoBehaviour) != null) _holding.EndHold(Actor);
                 _holding = null;
             }
             HoldProgress = 0f;
@@ -227,6 +237,16 @@ namespace WoodWorkshop.Game
             Target = null;
             Prompt = null;
             Ready = false;
+
+            // Whoever is working looks at the work, wherever the head turns.
+            if (_holding != null && (_holding as MonoBehaviour) == null) StopHold();
+            if (_holding != null)
+            {
+                Target = _holding;
+                Prompt = _holding.Prompt(Actor);
+                Ready = true;
+                return;
+            }
 
             RaycastHit hit;
             Vector3 from = transform.position + transform.forward * 0.15f;

@@ -276,7 +276,7 @@ namespace WoodWorkshop.Net
             return true;
         }
 
-        public void Send(int peer, byte[] data)
+        public void Send(int peer, byte[] data, bool surely = true)
         {
             Peer target = _host;
             if (IsHost)

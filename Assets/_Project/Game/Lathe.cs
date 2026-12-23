@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
@@ -92,6 +93,20 @@ namespace WoodWorkshop.Game
         /// <summary>True when this bench only shows what somebody else is turning.</summary>
         public bool Mirrored => _mirror;
 
+        /// <summary>Every bench there is, so nobody has to search the whole world for them.</summary>
+        public static readonly List<Lathe> All = new List<Lathe>();
+
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
+
+        /// <summary>
+        /// Cuts and notches since the piece was chucked up: sent on a guest, heard on the host.
+        /// </summary>
+        public int Moves { get; private set; }
+
+        /// <summary>On a guest: the host has said that this is really our piece.</summary>
+        bool _known;
+
         public void Begin(PlayerActor actor)
         {
             if (Job == null && !Holding(actor)) return;
@@ -106,12 +121,11 @@ namespace WoodWorkshop.Game
             Seat = SeatOf(actor);
             actor.Carry.Consume();
 
-            // A steady hand widens the band that counts as finished.
-            float band = 0.07f * runtime.Company.Multiplier("lathe_band", runtime.Content);
-            Job = new LatheJob(24, 1f, 0.45f, band);
+            Job = new LatheJob(24, 1f, 0.45f, Band(runtime));
             Wake();
             Since = Time.time;
             Cursor = 0.5f;
+            Still();
 
             BuildBlank();
 
@@ -124,8 +138,27 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// On a guest: sits down at the bench in the same moment as asking for it. The host
+        /// clears it again when somebody else was quicker.
+        /// </summary>
+        public void Ahead(PlayerActor actor)
+        {
+            var runtime = GameRuntime.Instance;
+            if (runtime == null || !CanInteract(actor)) return;
+
+            Watch((actor.Pack ?? runtime.Company.Pack).SelectedKey.WoodId, Band(runtime),
+                  SeatOf(actor), true);
+            _known = false;
+            Sounds.Play(Sounds.Spin, _centre);
+        }
+
+        /// <summary>A steady hand widens the band that counts as finished.</summary>
+        static float Band(GameRuntime runtime) =>
+            0.07f * runtime.Company.Multiplier("lathe_band", runtime.Content);
+
+        /// <summary>
         /// On a guest: the host says there is a piece in this bench. When it is our own, the
-        /// window and the view come with it. The wood itself is cut over there.
+        /// window and the view come with it.
         /// </summary>
         public void Watch(string woodId, float band, int seat, bool mine)
         {
@@ -133,14 +166,14 @@ namespace WoodWorkshop.Game
 
             _user = mine ? Bootstrap.Player : null;
             _mirror = true;
-            _ahead = 0f;
-            _notches = 0;
+            _known = true;
             WoodId = woodId;
             Seat = seat;
             Job = new LatheJob(24, 1f, 0.45f, band);
             Wake();
             Since = Time.time;
             Cursor = 0.5f;
+            Still();
 
             BuildBlank();
             if (mine) Look();
@@ -297,20 +330,41 @@ namespace WoodWorkshop.Game
             _cameraHome = null;
         }
 
-        /// <summary>Hand movement a guest has not sent yet, in one tenth of a second.</summary>
-        float _ahead;
+        /// <summary>
+        /// Hand movement since the last cut. The chisel cuts sixty times a second at most, so
+        /// a guest with a fast screen does not send a message for every picture it draws.
+        /// </summary>
+        float _sideways, _travel, _step;
         int _notches;
-        float _send;
+
+        const float Step = 1f / 60f;
+
+        /// <summary>
+        /// The two numbers of a cut are rounded before anybody cuts with them. Host and guest
+        /// then cut with the very same ones and end up with the very same wood.
+        /// </summary>
+        const float Fine = 100000f;
+
+        void Still()
+        {
+            _sideways = _travel = _step = 0f;
+            _notches = 0;
+            Moves = 0;
+        }
 
         void Update()
         {
             if (Job == null) return;
 
+            // Somebody else got the bench, or the message never got through.
+            if (_mirror && !_known && Time.time - Since > 3f) { Give(); return; }
+
             if (Active == this) Drive();
+            if (Job == null) return;
 
             ShowBlank();
 
-            // The wood only comes off where the piece belongs. A guest draws, the host cuts.
+            // Whether a piece is done is for the host to say. A guest waits for it.
             if (!_mirror && (Job.Broken || Job.Done)) Finish();
         }
 
@@ -323,41 +377,57 @@ namespace WoodWorkshop.Game
                 return;
             }
 
-            float sideways = Input.GetAxisRaw("Mouse X");
-            float travel = Mathf.Abs(sideways);
-            Cursor = Mathf.Clamp(Cursor + sideways * CursorSpeed, -Job.Overrun, 1f + Job.Overrun);
-
             // Wheel forward sets the chisel one stage deeper, wheel back lifts it. The depth
             // line is what makes a straight dowel possible: it never cuts below itself, so the
             // wood ends up as even as the line was steady.
             float wheel = Input.GetAxisRaw("Mouse ScrollWheel");
-            int notch = Mathf.Abs(wheel) > 0.0001f ? (int)Mathf.Sign(wheel) : 0;
-            if (notch != 0) Job.SetDepth(Job.Depth - notch * DepthStep);
+            Move(Input.GetAxisRaw("Mouse X"), Mathf.Abs(wheel) > 0.0001f ? (int)Mathf.Sign(wheel) : 0);
 
-            if (travel > 0.0001f) Cut(travel);
+            _step += Time.deltaTime;
+            if (_step < Step) return;
+            _step = 0f;
 
-            Spray(Job.LastTaken);
-            Hiss(Job.LastTaken, travel);
+            int turn = _notches > 0 ? 1 : -1;
+            for (; _notches != 0; _notches -= turn)
+            {
+                Notch(turn);
+                if (_mirror) Send(IntentKind.Wheel, turn, 0);
+            }
 
-            if (!_mirror) return;
+            float at = Mathf.Clamp(Cursor + _sideways * CursorSpeed, -Job.Overrun, 1f + Job.Overrun);
+            int where = Mathf.RoundToInt(at * Fine);
+            int far = Mathf.RoundToInt(_travel * Fine);
+            float travel = far / Fine;
+            _sideways = _travel = 0f;
 
-            // A guest cuts its own picture at once and sends the same movement on. The host
-            // does the real cut, and its answer corrects whatever drifted apart.
-            _ahead += travel;
-            _notches += notch;
-            _send += Time.deltaTime;
-            if (_send < Protocol.SendInterval) return;
+            if (far > 0)
+            {
+                Cursor = where / Fine;
+                Cut(travel);
+                if (_mirror) Send(IntentKind.Guide, where, far);
+            }
 
-            _send = 0f;
-            for (int i = 0; i < Mathf.Abs(_notches); i++)
-                NetGame.Ask(IntentKind.Wheel, NetId, _notches > 0 ? 1 : -1);
-            _notches = 0;
-
-            if (_ahead > 0.0001f)
-                NetGame.Ask(IntentKind.Guide, NetId,
-                            Mathf.RoundToInt(Cursor * 1000f), Mathf.RoundToInt(_ahead * 1000f));
-            _ahead = 0f;
+            float taken = far > 0 ? Job.LastTaken : 0f;
+            Spray(taken);
+            Hiss(taken, travel);
         }
+
+        /// <summary>A hand on the chisel. The mouse and the rehearsal both come through here.</summary>
+        public void Move(float sideways, int notches)
+        {
+            _sideways += sideways;
+            _travel += Mathf.Abs(sideways);
+            _notches += notches;
+        }
+
+        /// <summary>The same movement goes to the host, who cuts the real piece with it.</summary>
+        void Send(IntentKind kind, int a, int b)
+        {
+            Moves++;
+            NetGame.Ask(kind, NetId, a, b);
+        }
+
+        void Notch(int direction) => Job.SetDepth(Job.Depth - Mathf.Sign(direction) * DepthStep);
 
         void Cut(float travel)
         {
@@ -376,20 +446,22 @@ namespace WoodWorkshop.Game
             actor != null && actor.Carry != null ? actor.Carry.Member : null;
 
         /// <summary>A guest pulled the chisel. Same movement, same cut, on the host's wood.</summary>
-        public void Guide(float position, float travel)
+        public void Guide(int where, int far)
         {
             if (Job == null || _mirror) return;
 
-            Cursor = Mathf.Clamp(position, -Job.Overrun, 1f + Job.Overrun);
-            if (travel > 0.0001f) Cut(travel);
-            if (Job.Broken || Job.Done) Finish();
+            Moves++;
+            Cursor = Mathf.Clamp(where / Fine, -Job.Overrun, 1f + Job.Overrun);
+            if (far > 0) Cut(far / Fine);
         }
 
         /// <summary>One notch of a guest's wheel.</summary>
         public void Turn(int direction)
         {
             if (Job == null || _mirror || direction == 0) return;
-            Job.SetDepth(Job.Depth - Mathf.Sign(direction) * DepthStep);
+
+            Moves++;
+            Notch(direction);
         }
 
         /// <summary>Takes the piece off the bench unfinished and gives it back.</summary>
@@ -427,10 +499,17 @@ namespace WoodWorkshop.Game
             Say(Lang.Unpack(text));
         }
 
-        /// <summary>On a guest: the state of the piece as the host sees it.</summary>
-        public void Mirror(float depth, float[] radius, int torn)
+        /// <summary>
+        /// On a guest: the state of the piece as the host sees it. Our own piece is ahead of
+        /// that as long as the host has not heard every cut, and the same afterwards.
+        /// </summary>
+        public void Mirror(float depth, float[] radius, int torn, int moves = 0)
         {
-            if (Job != null && _mirror) Job.Overwrite(depth, radius, torn);
+            if (Job == null || !_mirror) return;
+
+            _known = true;
+            if (Active == this && (moves != Moves || Job.Same(depth, radius, torn))) return;
+            Job.Overwrite(depth, radius, torn);
         }
 
         Vector3 Drop() => OutputPoint != null
@@ -464,6 +543,7 @@ namespace WoodWorkshop.Game
             int seat = Seat;
             var user = _user;
             Stop();
+            NetGame.Touch();
 
             if (broken || quality == Quality.Scrap) Sounds.Play(Sounds.Snap, where, 0.9f);
             else Sounds.Play(Sounds.Tap, where, 0.9f, clean ? 1.5f : 1.1f);

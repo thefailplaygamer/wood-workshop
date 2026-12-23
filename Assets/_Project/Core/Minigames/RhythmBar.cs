@@ -37,7 +37,16 @@ namespace WoodWorkshop.Core.Minigames
 
         public float Speed => SlowSpeed + SpeedStep * Level;
 
-        public bool InBand => (Phase > Centre ? Phase - Centre : Centre - Phase) <= Half;
+        /// <summary>
+        /// How far the marker stands beside the middle of the green, left of it below nought.
+        /// This is what a stroke says when it travels, because the green sits somewhere else on
+        /// every screen.
+        /// </summary>
+        public float Beside => Phase - Centre;
+
+        public bool InBand => Hits(Beside);
+
+        bool Hits(float beside) => (beside < 0f ? -beside : beside) <= Half;
 
         /// <summary>
         /// Moves the green somewhere else. Work that wants a mark hit rather than a beat kept
@@ -63,23 +72,23 @@ namespace WoodWorkshop.Core.Minigames
         }
 
         /// <summary>One swing or one stroke. True when it landed in the green.</summary>
-        public bool Strike()
+        public bool Strike() => Strike(Beside);
+
+        /// <summary>
+        /// The same for a marker that was seen on another screen. What counts is where it stood
+        /// for the person who pressed, and not how long the message took to get here.
+        /// </summary>
+        public bool Strike(float beside)
         {
-            bool good = InBand;
+            bool good = Hits(beside);
             if (good) Level++;
             else if (Level > 0) Level--;
             return good;
         }
 
         /// <summary>
-        /// The same for a marker that was seen on another screen. What counts is where it stood
-        /// for the person who pressed, and not how long the message took to get here.
-        /// </summary>
-        public void Put(float phase) => Phase = phase < 0f ? 0f : (phase > 1f ? 1f : phase);
-
-        /// <summary>
-        /// On a guest: how hard it is and where the green sits, as the host has it. The marker
-        /// keeps running where it is, one that is put back ten times a second cannot be hit.
+        /// On a guest who watches somebody else: how hard it is and where the green sits, as the
+        /// host has it. The marker keeps running where it is.
         /// </summary>
         public void Follow(int level, float centre)
         {
@@ -88,8 +97,7 @@ namespace WoodWorkshop.Core.Minigames
         }
 
         /// <summary>
-        /// Takes the beat from somewhere else. A guest swinging an axe has to see the marker
-        /// the host is judging, not one of its own that happens to look similar.
+        /// Puts the bar into a state somebody names, for the console and the tests.
         /// </summary>
         public void Overwrite(int level, float phase)
         {

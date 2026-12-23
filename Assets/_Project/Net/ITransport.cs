@@ -49,8 +49,12 @@ namespace WoodWorkshop.Net
         void Join(string joinInfo);
         void Leave();
 
-        /// <summary>To one guest from the host, or to the host from a guest.</summary>
-        void Send(int peer, byte[] data);
+        /// <summary>
+        /// To one guest from the host, or to the host from a guest. What does not have to arrive
+        /// may get lost or come out of order, and holds nothing up when it does: a step from a
+        /// moment ago is worth nothing once the next one is there.
+        /// </summary>
+        void Send(int peer, byte[] data, bool surely = true);
 
         /// <summary>To everybody. On a guest the same as sending to the host.</summary>
         void Broadcast(byte[] data);

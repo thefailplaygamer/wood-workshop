@@ -38,7 +38,7 @@ namespace WoodWorkshop.Net
 
         /// <summary>One way delay in seconds, set by `net lag`.</summary>
         public double Lag;
-        /// <summary>Share of messages thrown away, zero to one.</summary>
+        /// <summary>Share of the messages that may get lost and do, zero to one.</summary>
         public double Loss;
 
         public TransportKind Kind => TransportKind.Loopback;
@@ -113,11 +113,11 @@ namespace WoodWorkshop.Net
             Become(LobbyState.Idle);
         }
 
-        public void Send(int peer, byte[] data)
+        public void Send(int peer, byte[] data, bool surely = true)
         {
             Wire wire;
             if (!_wires.TryGetValue(IsHost ? peer : 0, out wire)) return;
-            if (Loss > 0.0 && _dice.NextDouble() < Loss) return;
+            if (!surely && Loss > 0.0 && _dice.NextDouble() < Loss) return;
 
             var parcel = new Parcel { Data = data, Due = Now + Lag };
             if (IsHost) wire.ToGuest.Enqueue(parcel);

@@ -57,6 +57,7 @@ namespace WoodWorkshop.Game
             _me.Yaw = -_turn * Mathf.Rad2Deg + 90f;
             _me.Pitch = 0f;
             _me.Id = _seat;
+            _me.Stamp = NetGame.Now;
         }
 
         public void Seated(int me, string companyName) => _seat = me;

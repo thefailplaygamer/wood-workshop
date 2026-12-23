@@ -1,7 +1,7 @@
 [
   {
     "Id": "6x30",
-    "Name": "Dowel 6x30",
+    "Name": "6 x 30 mm",
     "Diameter": 6,
     "Length": 30,
     "Seconds": 0.65,
@@ -11,7 +11,7 @@
   },
   {
     "Id": "6x40",
-    "Name": "Dowel 6x40",
+    "Name": "6 x 40 mm",
     "Diameter": 6,
     "Length": 40,
     "Seconds": 0.75,
@@ -21,7 +21,7 @@
   },
   {
     "Id": "6x50",
-    "Name": "Dowel 6x50",
+    "Name": "6 x 50 mm",
     "Diameter": 6,
     "Length": 50,
     "Seconds": 0.84,
@@ -32,7 +32,7 @@
   },
   {
     "Id": "6x60",
-    "Name": "Dowel 6x60",
+    "Name": "6 x 60 mm",
     "Diameter": 6,
     "Length": 60,
     "Seconds": 0.92,
@@ -41,7 +41,7 @@
   },
   {
     "Id": "6x80",
-    "Name": "Dowel 6x80",
+    "Name": "6 x 80 mm",
     "Diameter": 6,
     "Length": 80,
     "Seconds": 1.06,
@@ -50,7 +50,7 @@
   },
   {
     "Id": "8x30",
-    "Name": "Dowel 8x30",
+    "Name": "8 x 30 mm",
     "Diameter": 8,
     "Length": 30,
     "Seconds": 0.87,
@@ -61,7 +61,7 @@
   },
   {
     "Id": "8x40",
-    "Name": "Dowel 8x40",
+    "Name": "8 x 40 mm",
     "Diameter": 8,
     "Length": 40,
     "Seconds": 1,
@@ -70,7 +70,7 @@
   },
   {
     "Id": "8x50",
-    "Name": "Dowel 8x50",
+    "Name": "8 x 50 mm",
     "Diameter": 8,
     "Length": 50,
     "Seconds": 1.12,
@@ -81,7 +81,7 @@
   },
   {
     "Id": "8x60",
-    "Name": "Dowel 8x60",
+    "Name": "8 x 60 mm",
     "Diameter": 8,
     "Length": 60,
     "Seconds": 1.22,
@@ -92,7 +92,7 @@
   },
   {
     "Id": "8x80",
-    "Name": "Dowel 8x80",
+    "Name": "8 x 80 mm",
     "Diameter": 8,
     "Length": 80,
     "Seconds": 1.41,
@@ -102,7 +102,7 @@
   },
   {
     "Id": "10x30",
-    "Name": "Dowel 10x30",
+    "Name": "10 x 30 mm",
     "Diameter": 10,
     "Length": 30,
     "Seconds": 1.08,
@@ -111,7 +111,7 @@
   },
   {
     "Id": "10x40",
-    "Name": "Dowel 10x40",
+    "Name": "10 x 40 mm",
     "Diameter": 10,
     "Length": 40,
     "Seconds": 1.25,
@@ -122,7 +122,7 @@
   },
   {
     "Id": "10x50",
-    "Name": "Dowel 10x50",
+    "Name": "10 x 50 mm",
     "Diameter": 10,
     "Length": 50,
     "Seconds": 1.4,
@@ -132,7 +132,7 @@
   },
   {
     "Id": "10x60",
-    "Name": "Dowel 10x60",
+    "Name": "10 x 60 mm",
     "Diameter": 10,
     "Length": 60,
     "Seconds": 1.53,
@@ -142,7 +142,7 @@
   },
   {
     "Id": "10x80",
-    "Name": "Dowel 10x80",
+    "Name": "10 x 80 mm",
     "Diameter": 10,
     "Length": 80,
     "Seconds": 1.77,
@@ -152,7 +152,7 @@
   },
   {
     "Id": "12x30",
-    "Name": "Dowel 12x30",
+    "Name": "12 x 30 mm",
     "Diameter": 12,
     "Length": 30,
     "Seconds": 1.3,
@@ -163,7 +163,7 @@
   },
   {
     "Id": "12x40",
-    "Name": "Dowel 12x40",
+    "Name": "12 x 40 mm",
     "Diameter": 12,
     "Length": 40,
     "Seconds": 1.5,
@@ -173,7 +173,7 @@
   },
   {
     "Id": "12x50",
-    "Name": "Dowel 12x50",
+    "Name": "12 x 50 mm",
     "Diameter": 12,
     "Length": 50,
     "Seconds": 1.68,
@@ -183,7 +183,7 @@
   },
   {
     "Id": "12x60",
-    "Name": "Dowel 12x60",
+    "Name": "12 x 60 mm",
     "Diameter": 12,
     "Length": 60,
     "Seconds": 1.84,
@@ -193,7 +193,7 @@
   },
   {
     "Id": "12x80",
-    "Name": "Dowel 12x80",
+    "Name": "12 x 80 mm",
     "Diameter": 12,
     "Length": 80,
     "Seconds": 2.12,
@@ -203,7 +203,7 @@
   },
   {
     "Id": "16x30",
-    "Name": "Dowel 16x30",
+    "Name": "16 x 30 mm",
     "Diameter": 16,
     "Length": 30,
     "Seconds": 1.73,
@@ -213,7 +213,7 @@
   },
   {
     "Id": "16x40",
-    "Name": "Dowel 16x40",
+    "Name": "16 x 40 mm",
     "Diameter": 16,
     "Length": 40,
     "Seconds": 2,
@@ -223,7 +223,7 @@
   },
   {
     "Id": "16x50",
-    "Name": "Dowel 16x50",
+    "Name": "16 x 50 mm",
     "Diameter": 16,
     "Length": 50,
     "Seconds": 2.24,
@@ -233,7 +233,7 @@
   },
   {
     "Id": "16x60",
-    "Name": "Dowel 16x60",
+    "Name": "16 x 60 mm",
     "Diameter": 16,
     "Length": 60,
     "Seconds": 2.45,
@@ -243,7 +243,7 @@
   },
   {
     "Id": "16x80",
-    "Name": "Dowel 16x80",
+    "Name": "16 x 80 mm",
     "Diameter": 16,
     "Length": 80,
     "Seconds": 2.83,
@@ -253,7 +253,7 @@
   },
   {
     "Id": "20x30",
-    "Name": "Dowel 20x30",
+    "Name": "20 x 30 mm",
     "Diameter": 20,
     "Length": 30,
     "Seconds": 2.17,
@@ -263,7 +263,7 @@
   },
   {
     "Id": "20x40",
-    "Name": "Dowel 20x40",
+    "Name": "20 x 40 mm",
     "Diameter": 20,
     "Length": 40,
     "Seconds": 2.5,
@@ -273,7 +273,7 @@
   },
   {
     "Id": "20x50",
-    "Name": "Dowel 20x50",
+    "Name": "20 x 50 mm",
     "Diameter": 20,
     "Length": 50,
     "Seconds": 2.8,
@@ -283,7 +283,7 @@
   },
   {
     "Id": "20x60",
-    "Name": "Dowel 20x60",
+    "Name": "20 x 60 mm",
     "Diameter": 20,
     "Length": 60,
     "Seconds": 3.06,
@@ -293,7 +293,7 @@
   },
   {
     "Id": "20x80",
-    "Name": "Dowel 20x80",
+    "Name": "20 x 80 mm",
     "Diameter": 20,
     "Length": 80,
     "Seconds": 3.54,

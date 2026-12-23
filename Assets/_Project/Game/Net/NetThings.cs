@@ -29,11 +29,18 @@ namespace WoodWorkshop.Game
     public static class NetThings
     {
         static readonly Dictionary<string, IInteractable> _byId = new Dictionary<string, IInteractable>();
+
+        /// <summary>
+        /// Names nobody answered to, and when that was. A tree that is already down over here is
+        /// asked for ten times a second, and every search goes through the whole world.
+        /// </summary>
+        static readonly Dictionary<string, float> _missing = new Dictionary<string, float>();
         static int _known;
 
         public static void Forget()
         {
             _byId.Clear();
+            _missing.Clear();
             _known = 0;
         }
 
@@ -46,8 +53,14 @@ namespace WoodWorkshop.Game
             // A machine is called by its place in the list, and that changes when one goes.
             if (_byId.TryGetValue(id, out found) && !Gone(found) && IdOf(found) == id) return found;
 
+            float asked;
+            if (_missing.TryGetValue(id, out asked) && Time.unscaledTime - asked < 0.5f) return null;
+
             Sweep();
-            return _byId.TryGetValue(id, out found) && !Gone(found) ? found : null;
+            if (_byId.TryGetValue(id, out found) && !Gone(found)) return found;
+
+            _missing[id] = Time.unscaledTime;
+            return null;
         }
 
         public static string IdOf(IInteractable thing)

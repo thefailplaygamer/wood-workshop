@@ -13,7 +13,10 @@ namespace WoodWorkshop.Game
     /// </summary>
     public sealed class Noticeboard : MonoBehaviour, IInteractable, INetThing, ILocalWindow
     {
-        public string NetId => "board";
+        /// <summary>There is one inside and one on the outer wall, and both show the same orders.</summary>
+        public string Named = "board";
+
+        public string NetId => Named;
 
         public static Noticeboard Open { get; private set; }
         public static string Notice { get; private set; }

@@ -42,7 +42,7 @@ namespace WoodWorkshop.PlayTests
 
             public bool WorldChanged => true;
 
-            public void WriteWorld(NetWriter writer)
+            public void WriteWorld(NetWriter writer, bool all)
             {
                 writer.Byte(1);
                 WorldState.Write(Company, writer);
@@ -193,6 +193,51 @@ namespace WoodWorkshop.PlayTests
 
             yield return Wait(() => _office.Asked.Exists(a => a.Kind == IntentKind.Select && a.A == 5),
                               "Der Host weiss nichts davon");
+        }
+
+        /// <summary>
+        /// A guest's own strokes count in the frame they are made in. This host never answers
+        /// one, so whatever moves here moves by itself.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EigeneSchlaegeWartenAufNiemand()
+        {
+            yield return Join();
+
+            var me = _office.Company.Crew.At(1);
+            me.Pack.Items.AddAt(0, new ItemKey("log", "spruce"), 1);
+            yield return Wait(() => Runtime.Company.Pack.Items.TotalItems == 1, "Der Stamm fehlt");
+            Bootstrap.Player.Carry.Select(0);
+
+            var horse = (HandStation)NetThings.Find("sawhorse");
+            Bootstrap.Player.transform.position = horse.transform.position + new Vector3(0f, 0f, -1.2f);
+
+            var hands = Object.FindFirstObjectByType<Interactor>();
+            hands.Begin(horse);
+            Assert.IsTrue(horse.Mine, "Der Bock wartet auf den Host");
+
+            float before = horse.Progress;
+            horse.PullSide(-1);
+            Assert.Greater(horse.Progress, before, "Der Zug wartet auf den Host");
+
+            // Nobody holds a key down here, and the work goes on.
+            yield return null;
+            yield return null;
+            Assert.IsTrue(horse.Mine, "Ohne gehaltene Taste hoert die Arbeit auf");
+            Assert.AreSame(horse, Interactor.Target);
+
+            hands.Quit();
+            Assert.IsFalse(horse.Mine, "Der Bock laesst nicht los");
+
+            var tree = (FellableTree)NetThings.Find(Runtime.Company.Forest.Spots[0].Id);
+            float stood = tree.Health;
+            tree.Interact(Bootstrap.Player);
+            Assert.Less(tree.Health, stood, "Der Hieb wartet auf den Host");
+
+            yield return Wait(() => _office.Asked.Exists(a => a.Kind == IntentKind.Use &&
+                                    a.B == FellableTree.SwingMark), "Der Hieb kam nicht an");
+            Assert.IsTrue(_office.Asked.Exists(a => a.Kind == IntentKind.Stroke && a.A == -1),
+                          "Der Zug kam nicht an");
         }
 
         [UnityTest]

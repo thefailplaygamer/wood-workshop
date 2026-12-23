@@ -249,12 +249,12 @@ namespace WoodWorkshop.PlayTests
             Assert.Less(lathe.Job.Depth, lathe.Job.Start, "Das Mausrad des Gastes tut nichts");
 
             float before = lathe.Job.Radius[12];
-            world.Apply(guest.Seat, new NetIntent(IntentKind.Guide, "lathe", 500, 400));
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Guide, "lathe", 50000, 40000));
             Assert.Less(lathe.Job.Radius[12], before, "Der Gast nimmt kein Holz ab");
 
             // Nobody else may drive this piece.
             float mid = lathe.Job.Radius[12];
-            world.Apply(9, new NetIntent(IntentKind.Guide, "lathe", 500, 400));
+            world.Apply(9, new NetIntent(IntentKind.Guide, "lathe", 50000, 40000));
             Assert.AreEqual(mid, lathe.Job.Radius[12], "Ein Fremder drechselt mit");
 
             world.Apply(guest.Seat, new NetIntent(IntentKind.HoldEnd, "lathe"));
@@ -310,7 +310,7 @@ namespace WoodWorkshop.PlayTests
             // The guest drives its own bench and leaves the other one alone.
             float before = first.Job.Radius[12];
             world.Apply(guest.Seat, new NetIntent(IntentKind.Wheel, "lathe2", 1));
-            world.Apply(guest.Seat, new NetIntent(IntentKind.Guide, "lathe2", 500, 400));
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Guide, "lathe2", 50000, 40000));
 
             Assert.Less(second.Job.Radius[12], 1f, "Der Gast nimmt nichts ab");
             Assert.AreEqual(before, first.Job.Radius[12], "Der Gast drechselt am fremden Stueck");

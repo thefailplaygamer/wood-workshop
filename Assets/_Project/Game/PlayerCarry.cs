@@ -143,7 +143,108 @@ namespace WoodWorkshop.Game
 
             Refresh(false);
             if (Body == null) Tuck();
+            Chop();
             Load(pack);
+        }
+
+        PlayerActor _actor;
+        Transform _fist;
+
+        /// <summary>Whether what is in the hand is made for felling.</summary>
+        bool Fells
+        {
+            get
+            {
+                var runtime = GameRuntime.Instance;
+                if (_shown == null || runtime == null) return false;
+
+                var def = runtime.Content.Item(_shownKey.ItemId);
+                return def != null && def.Tool == "fell_speed";
+            }
+        }
+
+        /// <summary>
+        /// Lets the hand follow a swing. The axe goes up and comes down into the wood, the
+        /// chainsaw is pushed in and shakes, and whoever has neither sees their own fist.
+        /// </summary>
+        void Chop()
+        {
+            if (HoldPoint == null) return;
+            if (_actor == null) _actor = GetComponent<PlayerActor>();
+            if (_actor == null) return;
+
+            if (Body != null)
+            {
+                if (!_knowsHome)
+                {
+                    _holdHome = HoldPoint.localPosition;
+                    _knowsHome = true;
+                }
+
+                HoldPoint.localPosition = _holdHome;
+            }
+
+            HoldPoint.localRotation = Quaternion.identity;
+
+            float since = Time.time - _actor.SwungAt;
+            float swing = Figure.Swing(since, _actor.Stuck);
+            bool fells = Fells;
+
+            if (Body != null)
+            {
+                // The thing in the hands turns around the shoulder, together with the arms.
+                if (swing == 0f || !fells) return;
+
+                var turn = Quaternion.Euler(Figure.Raise(swing), 0f, 0f);
+                var shoulder = new Vector3(0f, 0.3f, 0f);
+                HoldPoint.localPosition = shoulder + turn * (_holdHome - shoulder);
+                HoldPoint.localRotation = turn;
+                return;
+            }
+
+            Punch(fells ? 0f : swing);
+            if (swing == 0f || !fells) return;
+
+            // A swing needs the room it needs, whatever stands in front of the hand.
+            var rest = Vector3.Lerp(HoldPoint.localPosition, _holdHome, Mathf.Abs(swing));
+
+            if (_shownKey.ItemId == "chainsaw")
+            {
+                float bite = Mathf.Max(0f, swing);
+                HoldPoint.localPosition = rest + new Vector3(-0.14f, 0.06f, 0.2f) * bite +
+                                          Random.insideUnitSphere * (0.012f * bite);
+                HoldPoint.localRotation = Quaternion.Euler(0f, -14f * bite, 0f);
+                return;
+            }
+
+            // Around the fist at the end of the handle: back over the right shoulder, then
+            // down and across into the middle of the picture, where the tree is.
+            var way = swing < 0f
+                ? Quaternion.Euler(62f * swing, -16f * swing, 0f)
+                : Quaternion.Euler(34f * swing, -30f * swing, 0f);
+            var shift = swing < 0f
+                ? new Vector3(-0.02f, -0.16f, 0.04f) * swing
+                : new Vector3(-0.12f, 0.1f, 0.16f) * swing;
+            var grip = new Vector3(0f, 0f, -0.26f);
+
+            HoldPoint.localPosition = rest + grip - way * grip + shift;
+            HoldPoint.localRotation = way;
+        }
+
+        /// <summary>The bare fist, for whoever goes at a tree without anything.</summary>
+        void Punch(float swing)
+        {
+            if (swing == 0f)
+            {
+                if (_fist != null && _fist.gameObject.activeSelf) _fist.gameObject.SetActive(false);
+                return;
+            }
+
+            if (_fist == null) _fist = Figure.Fist(HoldPoint.parent, Settings.Look);
+
+            _fist.gameObject.SetActive(true);
+            float reach = swing < 0f ? swing * 0.12f : swing * 0.3f;
+            _fist.localPosition = new Vector3(-0.24f + 0.12f * Mathf.Max(0f, swing), -0.26f, 0.42f + reach);
         }
 
         /// <summary>
@@ -176,7 +277,9 @@ namespace WoodWorkshop.Game
             float reach = way.magnitude;
             if (reach < 0.01f) return;
 
-            float radius = Mathf.Clamp(_shown.Girth, 0.08f, 0.55f);
+            // A tool points forward and is thin. Measured by its length it would jump into the
+            // face of whoever steps up to a tree.
+            float radius = _shown.OneHand ? 0.1f : Mathf.Clamp(_shown.Girth, 0.08f, 0.55f);
             float room = reach;
 
             int found = Physics.SphereCastNonAlloc(from, radius, way / reach, _hits, reach,

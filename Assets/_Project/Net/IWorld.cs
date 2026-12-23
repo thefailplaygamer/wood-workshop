@@ -37,8 +37,11 @@ namespace WoodWorkshop.Net
         /// <summary>True when anything worth sending changed since the last write.</summary>
         bool WorldChanged { get; }
 
-        /// <summary>The whole shared state: money, store, stand, packs, stations.</summary>
-        void WriteWorld(NetWriter writer);
+        /// <summary>
+        /// The shared state: money, store, stand, packs, stations. All of it for somebody who
+        /// comes in, otherwise only the parts that changed since the last time.
+        /// </summary>
+        void WriteWorld(NetWriter writer, bool all);
 
         /// <summary>
         /// What moves too fast to wait for the next picture: beats, the piece on a bench, how

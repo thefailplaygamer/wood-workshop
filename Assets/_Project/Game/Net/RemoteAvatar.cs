@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using WoodWorkshop.Core;
 using WoodWorkshop.Net;
@@ -20,9 +21,22 @@ namespace WoodWorkshop.Game
         public Transform Head;
         public CrewMember Member;
 
-        Vector3 _want;
-        float _wantYaw;
-        float _wantPitch;
+        /// <summary>The last word about this person, the way they said it.</summary>
+        public PlayerFrame Last;
+
+        /// <summary>What has come in, oldest first. The body walks between two of these.</summary>
+        readonly List<PlayerFrame> _steps = new List<PlayerFrame>();
+
+        /// <summary>
+        /// How far behind the last word the body is, in milliseconds. Two steps and a bit, so
+        /// one that comes late or not at all leaves no hole.
+        /// </summary>
+        const float Behind = 120f;
+
+        /// <summary>Where on their clock the body here is right now, in milliseconds.</summary>
+        double _clock;
+
+        float _speed;
         TextMesh _tag;
         Figure _figure;
         float _walked;
@@ -63,15 +77,14 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
-        /// Arms and legs. How far the body still has to go says whether it is walking, which is
-        /// enough: nobody looks at somebody else's feet closely enough to notice more.
+        /// Arms and legs. How fast the body moves says whether it is walking, which is enough:
+        /// nobody looks at somebody else's feet closely enough to notice more.
         /// </summary>
         void Walk()
         {
             if (_figure == null) return;
 
-            float left = (transform.position - _want).magnitude;
-            bool walking = left > 0.05f;
+            bool walking = _speed > 0.35f;
 
             if (walking) _walked += Time.deltaTime * 4.4f;
 
@@ -97,23 +110,63 @@ namespace WoodWorkshop.Game
         /// <summary>Where the wire says this person is. The body walks there instead of jumping.</summary>
         public void Aim(PlayerFrame frame)
         {
-            _want = new Vector3(frame.X, frame.Y, frame.Z);
-            _wantYaw = frame.Yaw;
-            _wantPitch = frame.Pitch;
+            // The dummies and the tests have no clock of their own.
+            if (frame.Stamp == 0) frame.Stamp = NetGame.Now;
+
+            // Steps may come twice, out of order or not at all.
+            if (_steps.Count > 0 && frame.Stamp <= _steps[_steps.Count - 1].Stamp) return;
+
+            if (frame.Swings != Last.Swings && _steps.Count > 0 && Actor != null) Actor.Swing();
+            Last = frame;
 
             // A fresh body stands where it belongs at once, otherwise it slides in from nowhere.
-            if ((transform.position - _want).sqrMagnitude > 25f) transform.position = _want;
+            // Somebody who came back out of a hole in the line does too.
+            bool jumped = _steps.Count == 0 || frame.Stamp - _steps[_steps.Count - 1].Stamp > 1000 ||
+                          (Spot(frame) - Spot(_steps[_steps.Count - 1])).sqrMagnitude > 25f;
+
+            if (jumped)
+            {
+                _steps.Clear();
+                _clock = frame.Stamp;
+                transform.position = Spot(frame);
+                transform.rotation = Quaternion.Euler(0f, frame.Yaw, 0f);
+            }
+
+            _steps.Add(frame);
         }
+
+        static Vector3 Spot(PlayerFrame frame) => new Vector3(frame.X, frame.Y, frame.Z);
 
         void Update()
         {
-            // Ten frames a second over the wire, sixty on screen. The gap is walked, not jumped.
-            transform.position = Vector3.Lerp(transform.position, _want, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            if (_steps.Count == 0) return;
 
-            var body = Quaternion.Euler(0f, _wantYaw, 0f);
-            transform.rotation = Quaternion.Slerp(transform.rotation, body, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            // Their clock runs on here by itself and is only nudged, a little faster or slower,
+            // until it is as far behind the last word as it should be. That is what takes the
+            // jerks out: messages come in bunches, the body does not.
+            double due = _steps[_steps.Count - 1].Stamp - Behind;
+            double late = due - _clock;
 
-            if (Head != null) Head.localRotation = Quaternion.Euler(_wantPitch > 180f ? _wantPitch - 360f : _wantPitch, 0f, 0f);
+            if (late > 600.0) _clock = due;
+            else _clock += Time.unscaledDeltaTime * 1000.0 * (1.0 + Mathf.Clamp((float)late / 400f, -0.5f, 0.5f));
+
+            while (_steps.Count > 2 && _steps[1].Stamp <= _clock) _steps.RemoveAt(0);
+
+            var from = _steps[0];
+            var to = _steps[_steps.Count > 1 ? 1 : 0];
+            float span = to.Stamp - from.Stamp;
+            float part = span > 0f ? Mathf.Clamp01((float)(_clock - from.Stamp) / span) : 1f;
+
+            var before = transform.position;
+            transform.position = Vector3.Lerp(Spot(from), Spot(to), part);
+            transform.rotation = Quaternion.Euler(0f, Mathf.LerpAngle(from.Yaw, to.Yaw, part), 0f);
+
+            if (Head != null)
+                Head.localRotation = Quaternion.Euler(
+                    Mathf.DeltaAngle(0f, Mathf.LerpAngle(from.Pitch, to.Pitch, part)), 0f, 0f);
+
+            float moved = (transform.position - before).magnitude / Mathf.Max(Time.deltaTime, 0.001f);
+            _speed = Mathf.Lerp(_speed, moved, 1f - Mathf.Exp(-12f * Time.deltaTime));
 
             Walk();
         }
