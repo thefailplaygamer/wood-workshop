@@ -15,7 +15,7 @@ namespace WoodWorkshop.Game
         public static bool Open { get; private set; }
         public static string Notice { get; private set; }
 
-        /// <summary>Which half is showing: the hall, or the wood.</summary>
+        /// <summary>Which page the menu was left on, so it opens there again.</summary>
         public static int Tab;
 
         public static void Show()

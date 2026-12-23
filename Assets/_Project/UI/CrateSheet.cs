@@ -45,12 +45,14 @@ namespace WoodWorkshop.UI
             var company = runtime.Company;
 
             Bits.Say(Title, Lang.T(crate.Label));
-            Bits.Say(_count, GameText.Pieces(company.Store.TotalItems));
+            var inside = crate.In(company);
 
-            Hand.Pair(company.Store, (int)Holder.Store, company.Pack.Items, (int)Holder.Pack,
+            Bits.Say(_count, GameText.Pieces(inside.TotalItems));
+
+            Hand.Pair(inside, (int)crate.Holds, company.Pack.Items, (int)Holder.Pack,
                       company.CarryLimit, company.Pack, crate.Only, crate.OnlyNote);
 
-            _store.Show(company.Store, runtime.Content, (int)Holder.Store,
+            _store.Show(inside, runtime.Content, (int)crate.Holds,
                         only: crate.Only, onlyNote: crate.OnlyNote);
             Pack();
             Says(Crate.Notice ?? Lang.T("ui.drag.hint"));

@@ -417,7 +417,7 @@ namespace WoodWorkshop.UI
             var guide = company.Guide;
             string key = guide.Line;
 
-            bool shown = key != null && Shop.Open == null && Crate.Open == null
+            bool shown = key != null && Shop.Open == null && !BuildMenu.Open && Crate.Open == null
                          && SalesStand.Open == null && Lathe.Active == null;
 
             Bits.Only(_guide, shown);
@@ -433,14 +433,11 @@ namespace WoodWorkshop.UI
 
         void Prompt(bool free)
         {
-            string said = Remark.Saying;
-
             string text = free
-                ? said
-                  ?? (BeltRun.Busy ? BeltRun.Hint
+                ? BeltRun.Busy ? BeltRun.Hint
                   : Machines.Hauling ? Machines.Hint
                   : Belts.Hauling ? Belts.Hint
-                  : Belts.Saying ?? Interactor.Prompt)
+                  : Belts.Saying ?? Interactor.Prompt
                 : null;
 
             bool shown = !string.IsNullOrEmpty(text);
@@ -449,8 +446,7 @@ namespace WoodWorkshop.UI
 
             Bits.Say(_prompt, text);
 
-            _prompt.EnableInClassList("t--accent", said != null);
-            _prompt.EnableInClassList("t--dim", said == null && !Machines.Hauling
+            _prompt.EnableInClassList("t--dim", !Machines.Hauling
                                                 && !Belts.Hauling && !Interactor.Ready);
         }
 

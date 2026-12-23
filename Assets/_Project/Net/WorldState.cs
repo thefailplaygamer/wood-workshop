@@ -41,6 +41,7 @@ namespace WoodWorkshop.Net
 
             WriteInventory(company.Store, writer);
             WriteInventory(company.Stand, writer);
+            WriteInventory(company.Pile, writer);
 
             WriteMachines(company, writer);
             WriteBelts(company, writer);
@@ -115,6 +116,7 @@ namespace WoodWorkshop.Net
 
             ReadInventory(company.Store, reader);
             ReadInventory(company.Stand, reader);
+            ReadInventory(company.Pile, reader);
 
             ReadMachines(company, reader);
             ReadBelts(company, reader);

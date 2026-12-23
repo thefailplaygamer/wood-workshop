@@ -176,7 +176,7 @@ namespace WoodWorkshop.PlayTests
             if (stacker != null)
                 stacker.Output.Add(new ItemKey("pallet_8x40", "oak", Core.Content.Quality.Waxed), 1);
 
-            company.Store.Add(new ItemKey("log", "spruce"), 12);
+            company.Pile.Add(new ItemKey("log", "spruce"), 12);
             company.Store.Add(new ItemKey("dowel_8x40", "oak"), 60);
             company.Store.Add(new ItemKey("dowel_20x80", "teak", Core.Content.Quality.Waxed), 300);
             company.Store.Add(new ItemKey("bundle_12x60", "beech", Core.Content.Quality.Sanded), 20);
@@ -232,6 +232,14 @@ namespace WoodWorkshop.PlayTests
             Shoot("33_saege", new Vector3(-7.9f, 1.75f, -1.7f), new Vector3(-9.3f, 0.85f, 0f));
             Shoot("30_alles", new Vector3(36f, 30f, -14f), new Vector3(4f, 0f, 11f), 1600, 900, 50f);
 
+            Stage();
+            Shoot("34_leute", new Vector3(0f, 201.6f, 5.2f), new Vector3(0f, 201.0f, 0f), 1600, 700, 40f);
+            Shoot("35_gesichter", new Vector3(-1.1f, 201.65f, 1.9f), new Vector3(-1.1f, 201.38f, 0f), 1600, 700, 40f);
+            Shoot("36_tragen", new Vector3(5.6f, 201.7f, 2.4f), new Vector3(3.2f, 201.0f, 0.2f), 1280, 720, 45f);
+            Shoot("37_baeume", new Vector3(0f, 206f, 46f), new Vector3(0f, 203.6f, 20f), 1800, 640, 38f);
+            Shoot("38_rinde", new Vector3(0f, 201.7f, 31f), new Vector3(0f, 201.7f, 20f), 1800, 640, 66f);
+
+            Remark.Say(Core.Lang.T("hand.together", "Jonas"));
             yield return Face("11_oberflaeche");
 
             Board.Show();
@@ -239,10 +247,41 @@ namespace WoodWorkshop.PlayTests
             Board.Close();
 
             BuildMenu.Show();
-            yield return Face("13_baumenue");
+            for (BuildMenu.Tab = 0; BuildMenu.Tab < 7; BuildMenu.Tab++)
+            {
+                for (int i = 0; i < 16; i++) yield return null;
+                yield return Face("13_baumenue_" + (BuildMenu.Tab + 1));
+            }
+            BuildMenu.Tab = 0;
             BuildMenu.Close();
 
-            yield return Window<Shop>("14_katalog");
+            // The trader as somebody meets him early on, in German: a firm that owns three
+            // things, so every page has something to sell.
+            var owned = new System.Collections.Generic.List<string>(company.UnlockedUpgrades);
+            company.UnlockedUpgrades.Clear();
+            foreach (var id in new[] { "shelves", "power_box", "annex" }) company.UnlockedUpgrades.Add(id);
+
+            string spoke = Settings.Language;
+            Settings.Language = "de";
+            GameRuntime.Instance.Speak("de");
+            UI.Ui.Instance.Again();
+
+            var trader = Object.FindFirstObjectByType<Shop>();
+            trader.Interact(null);
+            for (Shop.Tab = 0; Shop.Tab < 7; Shop.Tab++)
+            {
+                for (int i = 0; i < 16; i++) yield return null;
+                yield return Face("14_katalog_" + (Shop.Tab + 1));
+            }
+            Shop.Tab = 0;
+            trader.Close();
+
+            company.UnlockedUpgrades.Clear();
+            foreach (var id in owned) company.UnlockedUpgrades.Add(id);
+            Settings.Language = spoke;
+            GameRuntime.Instance.Speak(spoke);
+            UI.Ui.Instance.Again();
+
             yield return Window<Crate>("15_lager");
             yield return Window<SalesStand>("16_stand");
             yield return Window<ShippingRamp>("17_rampe");
@@ -270,6 +309,39 @@ namespace WoodWorkshop.PlayTests
             }
 
             yield return null;
+        }
+
+        /// <summary>
+        /// A floor far above the workshop with people and every kind of tree on it, side by
+        /// side, so the pictures show whether they can be told apart.
+        /// </summary>
+        void Stage()
+        {
+            var stage = new GameObject("Buehne").transform;
+            stage.position = new Vector3(0f, 200f, 0f);
+            WorldBuilder.Box(stage, "Boden", new Vector3(0f, -0.1f, 0f), new Vector3(120f, 0.2f, 120f),
+                             Materials.Flat("buehne", new Color(0.42f, 0.5f, 0.32f)));
+
+            string[] loads = { "", "", "", "axe", "log", "billet", "dowel_8x40", "pallet_8x40" };
+            for (int i = 0; i < loads.Length; i++)
+            {
+                var look = new Core.Look { HairCut = i % 4, Beard = i % 3, Hair = i, Shirt = i, Skin = i };
+                if (i == 1) look.Hat = "cap_straw";
+                if (i == 2) look.Hat = "cap_hard";
+                if (i == 4) look.Apron = "apron_leather";
+
+                var figure = Figure.Build(stage, "Figur " + i, look);
+                figure.Root.localPosition = new Vector3((i - 3.5f) * 1.25f, 0f, 0f);
+
+                if (loads[i] != "")
+                    ItemFactory.Spawn(new ItemKey(loads[i], "spruce"), Vector3.zero).OnHeld(figure.Hold, figure);
+
+                figure.Pose(0f, loads[i] != "", false, 0f);
+            }
+
+            int at = 0;
+            foreach (var wood in Runtime.Content.Woods.Keys)
+                WorldBuilder.Tree(stage, new Vector3((at++ - 3.5f) * 4.6f, 0f, 20f), 6f, wood);
         }
 
         /// <summary>

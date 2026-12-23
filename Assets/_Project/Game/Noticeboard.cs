@@ -121,5 +121,14 @@ namespace WoodWorkshop.Game
 
             return order.Count + " " + runtime.Content.DisplayName(order.Key);
         }
+
+        /// <summary>The last step to what the order asks for, empty when there is none.</summary>
+        public static string From(GameRuntime runtime, Order order)
+        {
+            if (runtime == null || order == null) return "";
+
+            var origin = Origin.Of(order.Key, runtime.Company, runtime.Content);
+            return origin == null ? "" : Lang.T("ui.board.from", runtime.Content.DisplayName(origin.From), origin.Place);
+        }
     }
 }

@@ -39,7 +39,7 @@
     "Note": "Turns a blank into a dowel, you hold the chisel"
   },
   {
-    "Id": "bandsaw",
+    "Id": "bandsaw", "Shelf": "saw",
     "Name": "Band saw",
     "Stage": 3,
     "Level": "Tool",
@@ -56,7 +56,7 @@
     "Note": "Cuts a log into three billets while somebody feeds it"
   },
   {
-    "Id": "tablesaw",
+    "Id": "tablesaw", "Shelf": "saw",
     "Name": "Table saw",
     "Stage": 4,
     "Level": "Tool",
@@ -74,7 +74,7 @@
     "Note": "Rips a billet into four blanks while somebody feeds it"
   },
   {
-    "Id": "bandsaw_feed",
+    "Id": "bandsaw_feed", "Shelf": "saw",
     "Name": "Band saw with feed",
     "Stage": 3,
     "Level": "FullAuto",
@@ -91,7 +91,7 @@
     "Note": "Cuts logs into billets alone, as long as logs come in"
   },
   {
-    "Id": "lathe_semi",
+    "Id": "lathe_semi", "Shelf": "turn",
     "Name": "Semi automatic lathe",
     "Stage": 5,
     "Level": "SemiAuto",
@@ -109,7 +109,7 @@
     "Note": "Turns the dowel by itself while somebody lays the next blank in"
   },
   {
-    "Id": "rod_mill",
+    "Id": "rod_mill", "Shelf": "turn",
     "Name": "Rod mill",
     "Stage": 5,
     "Level": "FullAuto",
@@ -127,7 +127,7 @@
     "Note": "Pushes blank after blank through the cutter head, nobody holds anything"
   },
   {
-    "Id": "cnc_lathe",
+    "Id": "cnc_lathe", "Shelf": "turn",
     "Name": "CNC lathe",
     "Stage": 5,
     "Level": "FullAuto",
@@ -145,7 +145,7 @@
     "Note": "Four at a time, and it wants nothing but current and blanks"
   },
   {
-    "Id": "log_bandsaw",
+    "Id": "log_bandsaw", "Shelf": "saw",
     "Name": "Log band saw",
     "Stage": 3,
     "Level": "FullAuto",
@@ -163,7 +163,7 @@
     "Note": "Takes the log apart in one pass and gets five squares out of it"
   },
   {
-    "Id": "gang_saw",
+    "Id": "gang_saw", "Shelf": "saw",
     "Name": "Frame saw",
     "Stage": 3,
     "Level": "FullAuto",
@@ -181,7 +181,7 @@
     "Note": "A frame of blades takes a log apart in one pass, six squares every five seconds"
   },
   {
-    "Id": "briquette_press",
+    "Id": "briquette_press", "Shelf": "pack",
     "Name": "Briquette press",
     "Stage": 6,
     "Level": "SemiAuto",
@@ -200,7 +200,7 @@
     "Note": "Presses twenty sawdust into one briquette"
   },
   {
-    "Id": "belt_sander",
+    "Id": "belt_sander", "Shelf": "finish",
     "Name": "Belt sander",
     "Stage": 6,
     "Level": "SemiAuto",
@@ -218,7 +218,7 @@
     "Note": "Sands four dowels at a time, somebody lays them on"
   },
   {
-    "Id": "thru_sander",
+    "Id": "thru_sander", "Shelf": "finish",
     "Name": "Through feed sander",
     "Stage": 6,
     "Level": "FullAuto",
@@ -236,7 +236,7 @@
     "Note": "Sands dowel after dowel alone"
   },
   {
-    "Id": "flute_press",
+    "Id": "flute_press", "Shelf": "finish",
     "Name": "Fluting press",
     "Stage": 7,
     "Level": "SemiAuto",
@@ -254,7 +254,7 @@
     "Note": "Flutes four dowels at a time, somebody lays them on"
   },
   {
-    "Id": "flute_auto",
+    "Id": "flute_auto", "Shelf": "finish",
     "Name": "Fluting machine",
     "Stage": 7,
     "Level": "FullAuto",
@@ -272,7 +272,7 @@
     "Note": "Flutes dowel after dowel alone"
   },
   {
-    "Id": "wax_bath",
+    "Id": "wax_bath", "Shelf": "finish",
     "Name": "Wax bath",
     "Stage": 8,
     "Level": "FullAuto",
@@ -290,7 +290,7 @@
     "Note": "Waxes ten dowels alone, the last grade before the bundle"
   },
   {
-    "Id": "counting_scale",
+    "Id": "counting_scale", "Shelf": "pack",
     "Name": "Counting scale",
     "Stage": 9,
     "Level": "SemiAuto",
@@ -308,7 +308,7 @@
     "Note": "Counts fifty dowels into a bundle while somebody feeds it"
   },
   {
-    "Id": "bundler",
+    "Id": "bundler", "Shelf": "pack",
     "Name": "Bundling machine",
     "Stage": 9,
     "Level": "FullAuto",
@@ -326,7 +326,7 @@
     "Note": "Ties fifty dowels into a bundle that keeps their grade"
   },
   {
-    "Id": "carton_press",
+    "Id": "carton_press", "Shelf": "pack",
     "Name": "Carton press",
     "Stage": 9,
     "Level": "FullAuto",
@@ -344,7 +344,7 @@
     "Note": "Packs ten bundles into a carton the trade counts as one piece"
   },
   {
-    "Id": "palletizer",
+    "Id": "palletizer", "Shelf": "pack",
     "Name": "Palletiser",
     "Stage": 9,
     "Level": "FullAuto",

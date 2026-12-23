@@ -20,6 +20,14 @@ namespace WoodWorkshop.Net
     {
         public const int DefaultPort = 27815;
 
+        /// <summary>
+        /// The port this copy of the game opens and knocks at. A test run takes another one, so
+        /// it can never walk into the workshop somebody is really playing in on this computer.
+        /// </summary>
+        public static int Port = DefaultPort;
+
+        public const int TestPort = 27935;
+
         sealed class Peer
         {
             public int Id;
@@ -76,13 +84,13 @@ namespace WoodWorkshop.Net
 
             try
             {
-                _listener = new TcpListener(IPAddress.Any, DefaultPort);
+                _listener = new TcpListener(IPAddress.Any, Port);
                 _listener.Start();
-                JoinInfo = Address() + ":" + DefaultPort;
+                JoinInfo = Address() + ":" + Port;
             }
             catch (Exception trouble)
             {
-                Fail(Lang.Pack("net.port", DefaultPort, trouble.Message));
+                Fail(Lang.Pack("net.port", Port, trouble.Message));
                 return;
             }
 
@@ -100,7 +108,7 @@ namespace WoodWorkshop.Net
             JoinInfo = joinInfo;
 
             string address = joinInfo;
-            int port = DefaultPort;
+            int port = Port;
             int colon = joinInfo != null ? joinInfo.LastIndexOf(':') : -1;
             if (colon > 0)
             {

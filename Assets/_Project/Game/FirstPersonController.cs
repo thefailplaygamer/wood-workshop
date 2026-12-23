@@ -142,6 +142,8 @@ namespace WoodWorkshop.Game
                 running = Input.GetKey(Keys.Run) || Input.GetKey(KeyCode.RightShift);
             }
 
+            wish = People.Around(transform.position, wish);
+
             float speed = (running ? RunSpeed : WalkSpeed) * SpeedFactor;
 
             if (_body.isGrounded)

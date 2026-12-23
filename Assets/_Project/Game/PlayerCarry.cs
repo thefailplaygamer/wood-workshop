@@ -13,6 +13,9 @@ namespace WoodWorkshop.Game
         public Transform HoldPoint;
         public FirstPersonController Controller;
 
+        /// <summary>The body these hands belong to, for somebody seen from outside.</summary>
+        public Figure Body;
+
         /// <summary>
         /// Whose hands these are. The local player holds the crew member sitting here, a remote
         /// body on the host holds the one it belongs to, which is how a guest's work lands in a
@@ -139,7 +142,7 @@ namespace WoodWorkshop.Game
             }
 
             Refresh(false);
-            Tuck();
+            if (Body == null) Tuck();
             Load(pack);
         }
 
@@ -186,6 +189,9 @@ namespace WoodWorkshop.Game
                 if (_hits[i].distance < room) room = _hits[i].distance;
             }
 
+            // Nobody gets a trunk through the chest because they stood in front of one.
+            room = Mathf.Min(room, People.Ahead(from, way / reach, reach, radius));
+
             float keep = Mathf.Clamp(room, 0.12f, reach);
             HoldPoint.localPosition = _holdHome * (keep / reach);
         }
@@ -220,7 +226,7 @@ namespace WoodWorkshop.Game
             if (slot.IsEmpty || HoldPoint == null) return;
 
             _shown = ItemFactory.Spawn(slot.Key, HoldPoint.position, HoldPoint);
-            _shown.OnHeld(HoldPoint);
+            _shown.OnHeld(HoldPoint, Body);
         }
     }
 }

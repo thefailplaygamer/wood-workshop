@@ -155,7 +155,9 @@ namespace WoodWorkshop.Game
 
             bool axe = runtime != null &&
                        runtime.Company.ToolBonus("fell_speed", runtime.Content, Who(actor)) > 1f;
-            return axe ? Lang.T("prompt.fell.axe") : Lang.T("prompt.fell.fist");
+            var wood = runtime != null ? runtime.Content.Wood(WoodId) : null;
+            string name = wood != null ? wood.Display : WoodId;
+            return axe ? Lang.T("prompt.fell.axe", name) : Lang.T("prompt.fell.fist", name);
         }
 
         static CrewMember Who(PlayerActor actor) =>

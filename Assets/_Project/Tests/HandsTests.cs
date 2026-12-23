@@ -68,6 +68,29 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// The frame in the yard is a store of its own, so a hand at the saw goes out there for
+        /// a log and leaves the box alone.
+        /// </summary>
+        [Test]
+        public void EinLehrlingHoltStaemmeVomStapelImHof()
+        {
+            string note;
+            var saw = _company.Factory.Place(_content, "log_bandsaw", 0f, 0f, 0f, out note);
+            Assert.IsNotNull(saw, note);
+
+            _company.Pile.Add(new ItemKey("log", "spruce"), 6);
+            Posted();
+
+            Run(1200);
+
+            Assert.Less(_company.Pile.TotalItems, 6, "Vom Stapel holt niemand etwas");
+            Assert.Greater(_company.Store.TotalItems + saw.Output.TotalItems, 0,
+                           "Aus den Staemmen vom Stapel wird nichts");
+            Assert.AreEqual(0, _company.Store.CountOf(new ItemKey("log", "spruce")),
+                            "Staemme vom Stapel landen in der Kiste");
+        }
+
+        /// <summary>
         /// The whole round: walk to the box, carry the dust over, put it in, be the hand the
         /// press waits for, and carry the briquettes back.
         /// </summary>

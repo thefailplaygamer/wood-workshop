@@ -50,6 +50,8 @@ namespace WoodWorkshop.Game
             var carry = go.AddComponent<PlayerCarry>();
             carry.HoldPoint = hold;
             carry.Member = member;
+            carry.Body = figure;
+            People.Join(go.transform);
 
             var actor = go.AddComponent<PlayerActor>();
             actor.Carry = carry;

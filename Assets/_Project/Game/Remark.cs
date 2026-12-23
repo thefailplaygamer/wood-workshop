@@ -3,9 +3,9 @@ using UnityEngine;
 namespace WoodWorkshop.Game
 {
     /// <summary>
-    /// One short line where the eyes already are. The game says no often enough, too heavy,
-    /// not your wood, the frame takes only logs, and a line in the log on F11 is a line
-    /// nobody reads. It stands under the cross hairs for a moment and then goes again.
+    /// One short line from the game. It says no often enough, too heavy, not your wood, the
+    /// frame takes only logs, and a line in the log on F11 is a line nobody reads. It stands
+    /// on a plate of its own for a moment and then goes again.
     /// </summary>
     public static class Remark
     {

@@ -25,6 +25,14 @@ namespace WoodWorkshop.Core
             _content = content;
         }
 
+        /// <summary>
+        /// The one item this takes, or empty for everything. Asked here and not in the window,
+        /// so a belt, a hired hand and a guest over the wire all get the same answer.
+        /// </summary>
+        public string Only = "";
+
+        bool Takes(ItemKey key) => string.IsNullOrEmpty(Only) || key.ItemId == Only;
+
         public int SlotCount => _slots.Length;
         public InventorySlot Slot(int index) => _slots[index];
 
@@ -45,7 +53,7 @@ namespace WoodWorkshop.Core
         /// </summary>
         public int RoomFor(ItemKey key)
         {
-            if (key.IsEmpty) return 0;
+            if (key.IsEmpty || !Takes(key)) return 0;
 
             int stack = _content != null ? _content.StackSizeOf(key.ItemId) : 1;
             if (stack < 1) stack = 1;
@@ -67,7 +75,7 @@ namespace WoodWorkshop.Core
         /// </summary>
         public int RoomAt(ItemKey key)
         {
-            if (key.IsEmpty) return -1;
+            if (key.IsEmpty || !Takes(key)) return -1;
 
             int stack = _content != null ? _content.StackSizeOf(key.ItemId) : 1;
             if (stack < 1) stack = 1;
@@ -97,7 +105,7 @@ namespace WoodWorkshop.Core
 
         public int Add(ItemKey key, int count)
         {
-            if (key.IsEmpty || count <= 0) return count;
+            if (key.IsEmpty || count <= 0 || !Takes(key)) return count;
             int stack = _content != null ? _content.StackSizeOf(key.ItemId) : 1;
 
             for (int i = 0; i < _slots.Length && count > 0; i++)
@@ -144,7 +152,7 @@ namespace WoodWorkshop.Core
         /// </summary>
         public int AddAt(int index, ItemKey key, int count)
         {
-            if (key.IsEmpty || count <= 0) return count;
+            if (key.IsEmpty || count <= 0 || !Takes(key)) return count;
             if (index < 0 || index >= _slots.Length) return count;
 
             int stack = _content != null ? _content.StackSizeOf(key.ItemId) : 1;

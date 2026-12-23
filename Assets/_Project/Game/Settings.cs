@@ -134,6 +134,13 @@ namespace WoodWorkshop.Game
 
         public static void Save()
         {
+            // What a test turns to try something out is not what the player wants to find.
+            if (GameRuntime.UnderTest)
+            {
+                Apply();
+                return;
+            }
+
             PlayerPrefs.SetFloat(VolumeKey, Volume);
             PlayerPrefs.SetFloat(ToolsKey, Tools);
             PlayerPrefs.SetFloat(SignalsKey, Signals);

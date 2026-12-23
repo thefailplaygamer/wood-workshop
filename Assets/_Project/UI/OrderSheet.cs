@@ -116,9 +116,13 @@ namespace WoodWorkshop.UI
                 Bits.Say((Label)words[0], Noticeboard.Name(runtime, order));
 
                 double hours = order.HoursLeft(runtime.Company.Clock);
-                int have = runtime.Company.Store.CountOf(order.Key);
+                int have = OrderBoard.Stock(order, runtime.Company);
                 Bits.Say((Label)words[1], Lang.T("ui.board.due", hours.ToString("0.0")) + "   "
                                           + Lang.T("ui.board.have", have, order.Count));
+
+                string from = Noticeboard.From(runtime, order);
+                Bits.Only(words[2], from.Length > 0);
+                Bits.Say((Label)words[2], from);
 
                 Bits.Say((Label)row[1], new Money(order.PayCents).ToString());
 
@@ -141,6 +145,7 @@ namespace WoodWorkshop.UI
             var words = Bits.Box();
             words.style.flexGrow = 1f;
             words.Add(Bits.Text());
+            words.Add(Bits.Dim());
             words.Add(Bits.Dim());
             row.Add(words);
 

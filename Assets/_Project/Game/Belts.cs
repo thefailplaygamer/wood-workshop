@@ -922,7 +922,8 @@ namespace WoodWorkshop.Game
                 var runtime = GameRuntime.Instance;
                 if (runtime == null || runtime.Company == null) return null;
 
-                // The box and the shelves are both the store, so a belt may meet either.
+                // The box and the shelves are both the store, so a belt may meet either. The
+                // frame in the yard is its own.
                 if (_crates == null || _crates.Length == 0 || _crates[0] == null)
                     _crates = Object.FindObjectsByType<Crate>(FindObjectsSortMode.None);
 
@@ -931,7 +932,7 @@ namespace WoodWorkshop.Game
                 if (_ramp == null) _ramp = Object.FindAnyObjectByType<ShippingRamp>();
 
                 for (int i = 0; i < _crates.Length; i++)
-                    if (Near(_crates[i], x, z)) return runtime.Company.Store;
+                    if (Near(_crates[i], x, z)) return _crates[i].In(runtime.Company);
                 if (Near(_stand, x, z)) return runtime.Company.Stand;
                 if (Near(_ramp, x, z)) return runtime.Company.Ramp;
 

@@ -268,6 +268,9 @@ namespace WoodWorkshop.Core.Saves
         public List<string> UnlockedUpgrades = new List<string>();
         public List<string> UnlockedWoods = new List<string>();
         public List<SavedStack> Store = new List<SavedStack>();
+
+        /// <summary>The logs on the frame in the yard, since schema 26 a store of its own.</summary>
+        public List<SavedStack> Pile = new List<SavedStack>();
         public List<SavedMachine> Machines = new List<SavedMachine>();
         public List<SavedBelt> Belts = new List<SavedBelt>();
         public List<SavedEdge> Edges = new List<SavedEdge>();

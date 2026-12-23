@@ -17,6 +17,9 @@ namespace WoodWorkshop.Game
         public static Shop Open { get; private set; }
         public static string Notice { get; private set; }
 
+        /// <summary>Which page the catalogue was left on, so it opens there again.</summary>
+        public static int Tab;
+
         public string Prompt(PlayerActor actor) => Open == this ? null : Lang.T("prompt.trader");
 
         public bool CanInteract(PlayerActor actor) => Open == null;

@@ -52,6 +52,7 @@ namespace WoodWorkshop.Core.Saves
 
             Write(data.Store, company.Store);
             Write(data.Stand, company.Stand);
+            Write(data.Pile, company.Pile);
             WriteMachines(data, company);
             WriteBelts(data, company);
 
@@ -372,6 +373,7 @@ namespace WoodWorkshop.Core.Saves
             foreach (var id in data.UnlockedWoods) company.UnlockedWoods.Add(id);
             company.Fitting();
             Read(company.Store, data.Store);
+            Read(company.Pile, data.Pile);
             ReadMachines(company, data, content);
             ReadBelts(company, data, content);
 

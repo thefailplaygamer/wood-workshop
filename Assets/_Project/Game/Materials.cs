@@ -118,6 +118,24 @@ namespace WoodWorkshop.Game
             return Painted("hexwood_" + key, Textures.Wood(key, color, Seed(key)), color, 0.18f);
         }
 
+        /// <summary>A colour out of the content on woven cloth, for whatever is worn.</summary>
+        public static Material Woven(string key, string hex)
+        {
+            Color color;
+            if (!ColorUtility.TryParseHtmlString(hex, out color)) color = Color.gray;
+
+            return Painted("woven_" + key, Textures.Cloth("woven_" + key, color), Color.white, 0.05f);
+        }
+
+        /// <summary>A colour out of the content and nothing on it: skin, hair, a hard hat.</summary>
+        public static Material Plain(string key, string hex)
+        {
+            Color color;
+            if (!ColorUtility.TryParseHtmlString(hex, out color)) color = Color.gray;
+
+            return Flat("plain_" + key, color, 0.12f);
+        }
+
         /// <summary>A number out of a name, so every wood gets its own grain and keeps it.</summary>
         static int Seed(string key)
         {
@@ -195,6 +213,71 @@ namespace WoodWorkshop.Game
 
             var tone = new Color(0.34f + step * 0.045f, 0.26f + step * 0.030f, 0.19f + step * 0.020f);
             return Painted("bark_" + step, Textures.Bark("bark" + step, tone), tone, 0.08f);
+        }
+
+        /// <summary>
+        /// The bark of one kind of wood. Close up this is what says which tree it is: white
+        /// with dashes is a birch, red a pine, smooth and grey a beech.
+        /// </summary>
+        public static Material BarkFor(string wood)
+        {
+            string key = "bark_of_" + wood;
+
+            switch (wood)
+            {
+                case "spruce":
+                    return Painted(key, Textures.Bark(key, new Color(0.40f, 0.28f, 0.21f),
+                                   new Color(0.21f, 0.14f, 0.10f), 16f, 0.7f, 0.6f), Color.white, 0.05f);
+                case "pine":
+                    return Painted(key, Textures.Bark(key, new Color(0.74f, 0.41f, 0.22f),
+                                   new Color(0.36f, 0.19f, 0.12f), 7f, 0.85f, 0.9f), Color.white, 0.05f);
+                case "birch":
+                    return Painted(key, Textures.BirchBark(), Color.white, 0.12f);
+                case "beech":
+                    return Painted(key, Textures.Bark(key, new Color(0.62f, 0.62f, 0.60f),
+                                   new Color(0.50f, 0.50f, 0.48f), 5f, 0.35f, 0f), Color.white, 0.1f);
+                case "oak":
+                    return Painted(key, Textures.Bark(key, new Color(0.37f, 0.31f, 0.25f),
+                                   new Color(0.12f, 0.10f, 0.08f), 9f, 1f, 0f), Color.white, 0.04f);
+                case "ash":
+                    return Painted(key, Textures.Bark(key, new Color(0.60f, 0.58f, 0.46f),
+                                   new Color(0.32f, 0.31f, 0.24f), 11f, 0.85f, 1f), Color.white, 0.05f);
+                case "walnut":
+                    return Painted(key, Textures.Bark(key, new Color(0.27f, 0.21f, 0.18f),
+                                   new Color(0.09f, 0.07f, 0.06f), 8f, 0.9f, 0.4f), Color.white, 0.05f);
+                case "teak":
+                    return Painted(key, Textures.Bark(key, new Color(0.69f, 0.56f, 0.40f),
+                                   new Color(0.48f, 0.37f, 0.25f), 20f, 0.6f, 0f), Color.white, 0.06f);
+                default:
+                    return Bark;
+            }
+        }
+
+        /// <summary>
+        /// The leaves of one kind of wood, in a few shades around the colour that kind has.
+        /// From across the yard this and the shape of the crown are all there is to go by.
+        /// </summary>
+        public static Material LeavesFor(string wood, int which)
+        {
+            Color tone;
+            switch (wood)
+            {
+                case "spruce": tone = new Color(0.17f, 0.36f, 0.26f); break;
+                case "pine": tone = new Color(0.30f, 0.43f, 0.30f); break;
+                case "birch": tone = new Color(0.58f, 0.68f, 0.24f); break;
+                case "beech": tone = new Color(0.28f, 0.52f, 0.19f); break;
+                case "oak": tone = new Color(0.27f, 0.35f, 0.13f); break;
+                case "ash": tone = new Color(0.34f, 0.55f, 0.36f); break;
+                case "walnut": tone = new Color(0.47f, 0.50f, 0.15f); break;
+                case "teak": tone = new Color(0.55f, 0.36f, 0.15f); break;
+                default: return Foliage(false, which);
+            }
+
+            int step = ((which % 3) + 3) % 3;
+            tone *= 0.9f + step * 0.1f;
+
+            string key = "of_" + wood + step;
+            return Painted("leaves_" + key, Textures.Leaves(key, tone), Color.white, 0.05f);
         }
 
         public static Material Planks =>
@@ -397,6 +480,7 @@ namespace WoodWorkshop.Game
             Painted("cardboard", Textures.Plaster("cardboard", new Color(0.66f, 0.50f, 0.33f)), Color.white, 0.04f);
 
         public static Material Skin => Flat("skin", new Color(0.86f, 0.68f, 0.55f), 0.1f);
+        public static Material Boot => Flat("boot", new Color(0.16f, 0.13f, 0.11f), 0.15f);
         public static Material Hair => Flat("hair", new Color(0.24f, 0.17f, 0.12f), 0.08f);
 
         public static Material Denim =>

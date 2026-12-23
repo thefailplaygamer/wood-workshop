@@ -52,14 +52,24 @@ namespace WoodWorkshop.Game
             figure.Head.localPosition = new Vector3(0f, 0.52f, 0f);
 
             Part(figure.Head, "Schaedel", Vector3.zero, new Vector3(0.24f, 0.26f, 0.24f), skin);
-            Part(figure.Head, "Haar", new Vector3(0f, 0.1f, -0.01f), new Vector3(0.26f, 0.08f, 0.26f),
+            Part(figure.Head, "Haar", new Vector3(0f, 0.105f, -0.005f), new Vector3(0.265f, 0.08f, 0.275f),
                  Materials.Hair);
+            Face(figure.Head, skin, Materials.Hair);
 
             figure.ArmLeft = Limb(figure.Hip, "Arm links", new Vector3(-0.28f, 0.3f, 0f), cloth, 0.46f);
             figure.ArmRight = Limb(figure.Hip, "Arm rechts", new Vector3(0.28f, 0.3f, 0f), cloth, 0.46f);
 
             figure.LegLeft = Limb(root, "Bein links", new Vector3(-0.12f, 0.86f, 0f), Materials.Denim, 0.86f);
             figure.LegRight = Limb(root, "Bein rechts", new Vector3(0.12f, 0.86f, 0f), Materials.Denim, 0.86f);
+
+            // Hands and boots, so an arm ends in something that can hold and a leg in
+            // something that can stand.
+            foreach (var arm in new[] { figure.ArmLeft, figure.ArmRight })
+                Part(arm, "Hand", new Vector3(0f, -0.49f, 0f), new Vector3(0.11f, 0.1f, 0.12f), skin);
+
+            foreach (var leg in new[] { figure.LegLeft, figure.LegRight })
+                Part(leg, "Schuh", new Vector3(0f, -0.81f, 0.04f), new Vector3(0.16f, 0.1f, 0.25f),
+                     Materials.Boot);
 
             figure.Hold = new GameObject("Haende").transform;
             figure.Hold.SetParent(figure.Hip, false);
@@ -76,14 +86,14 @@ namespace WoodWorkshop.Game
         {
             if (look == null) look = new Core.Look();
 
-            var shirt = Materials.FromHex("shirt" + look.Shirt, look.ShirtHex);
-            var skin = Materials.FromHex("skin" + look.Skin, look.SkinHex);
+            var shirt = Materials.Woven("shirt" + look.Shirt, look.ShirtHex);
+            var skin = Materials.Plain("skin" + look.Skin, look.SkinHex);
 
             var figure = Build(parent, name, shirt, skin);
 
             figure.Root.localScale = new Vector3(look.Width, look.Height, look.Width);
 
-            var trousers = Materials.FromHex("trousers" + look.Trousers, look.TrousersHex);
+            var trousers = Materials.Woven("trousers" + look.Trousers, look.TrousersHex);
             Paint(figure.LegLeft, trousers);
             Paint(figure.LegRight, trousers);
 
@@ -94,36 +104,80 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// Two eyes, brows, a nose, a mouth and ears. Flat boxes on the front of the head, and
+        /// they turn with it, so from across the hall you can see where somebody is looking.
+        /// </summary>
+        static void Face(Transform head, Material skin, Material hair)
+        {
+            var white = Materials.Flat("eye_white", new Color(0.95f, 0.94f, 0.9f), 0.4f);
+            var dark = Materials.Flat("eye_dark", new Color(0.12f, 0.09f, 0.08f), 0.5f);
+            var lips = Materials.Flat("lips", new Color(0.5f, 0.25f, 0.21f), 0.15f);
+
+            foreach (var side in new[] { -1f, 1f })
+            {
+                Part(head, "Auge " + side, new Vector3(side * 0.055f, 0.012f, 0.119f),
+                     new Vector3(0.052f, 0.036f, 0.01f), white);
+                Part(head, "Pupille " + side, new Vector3(side * 0.053f, 0.012f, 0.123f),
+                     new Vector3(0.024f, 0.032f, 0.01f), dark);
+                Part(head, "Braue " + side, new Vector3(side * 0.056f, 0.047f, 0.122f),
+                     new Vector3(0.064f, 0.013f, 0.014f), hair);
+                Part(head, "Ohr " + side, new Vector3(side * 0.128f, 0f, -0.005f),
+                     new Vector3(0.026f, 0.06f, 0.045f), skin);
+            }
+
+            Part(head, "Nase", new Vector3(0f, -0.018f, 0.132f), new Vector3(0.034f, 0.05f, 0.036f), skin);
+            Part(head, "Mund", new Vector3(0f, -0.068f, 0.119f), new Vector3(0.066f, 0.013f, 0.01f), lips);
+
+            // The corners a little higher, or the whole crew looks as if the pay were late.
+            foreach (var side in new[] { -1f, 1f })
+                Part(head, "Mundwinkel " + side, new Vector3(side * 0.038f, -0.061f, 0.119f),
+                     new Vector3(0.016f, 0.013f, 0.01f), lips);
+        }
+
+        /// <summary>
         /// The hair, out of the cut and the colour. The box that Build put on the head is
         /// thrown away first, because a cut is not a colour of that one box.
         /// </summary>
         static void Hair(Figure figure, Core.Look look)
         {
             var old = figure.Head.Find("Haar");
-            if (old != null) Object.Destroy(old.gameObject);
+            if (old != null)
+            {
+                // Destroy waits for the end of the frame, and a portrait is taken before that.
+                old.gameObject.SetActive(false);
+                Object.Destroy(old.gameObject);
+            }
 
-            var colour = Materials.FromHex("hair" + look.Hair, look.HairHex);
+            var colour = Materials.Plain("hair" + look.Hair, look.HairHex);
+
+            foreach (Transform part in figure.Head)
+                if (part.name.StartsWith("Braue")) part.GetComponent<Renderer>().sharedMaterial = colour;
 
             switch (look.HairCut)
             {
                 case 0:
                     // Short, lying on the skull.
-                    Part(figure.Head, "Haar", new Vector3(0f, 0.1f, -0.01f),
-                         new Vector3(0.26f, 0.08f, 0.26f), colour);
+                    Part(figure.Head, "Haar", new Vector3(0f, 0.105f, -0.005f),
+                         new Vector3(0.265f, 0.08f, 0.275f), colour);
                     break;
 
                 case 1:
                     // Longer, down over the neck.
-                    Part(figure.Head, "Haar", new Vector3(0f, 0.08f, 0f),
-                         new Vector3(0.27f, 0.14f, 0.27f), colour);
-                    Part(figure.Head, "Haar hinten", new Vector3(0f, -0.06f, -0.12f),
-                         new Vector3(0.24f, 0.2f, 0.06f), colour);
+                    Part(figure.Head, "Haar", new Vector3(0f, 0.105f, 0f),
+                         new Vector3(0.27f, 0.09f, 0.27f), colour);
+                    Part(figure.Head, "Haar hinten", new Vector3(0f, -0.04f, -0.12f),
+                         new Vector3(0.27f, 0.24f, 0.06f), colour);
+                    foreach (var side in new[] { -1f, 1f })
+                        Part(figure.Head, "Haar " + side, new Vector3(side * 0.132f, -0.02f, -0.045f),
+                             new Vector3(0.03f, 0.22f, 0.13f), colour);
                     break;
 
                 case 2:
                     // Tied back.
                     Part(figure.Head, "Haar", new Vector3(0f, 0.1f, -0.01f),
-                         new Vector3(0.26f, 0.09f, 0.26f), colour);
+                         new Vector3(0.265f, 0.09f, 0.275f), colour);
+                    Part(figure.Head, "Haar hinten", new Vector3(0f, 0.03f, -0.12f),
+                         new Vector3(0.25f, 0.14f, 0.05f), colour);
                     Part(figure.Head, "Zopf", new Vector3(0f, 0.02f, -0.18f),
                          new Vector3(0.08f, 0.22f, 0.08f), colour);
                     break;
@@ -135,9 +189,18 @@ namespace WoodWorkshop.Game
 
             if (look.Beard > 0)
             {
-                float deep = look.Beard == 1 ? 0.06f : 0.14f;
-                Part(figure.Head, "Bart", new Vector3(0f, -0.09f - deep * 0.3f, 0.1f),
-                     new Vector3(0.2f, deep, 0.09f), colour);
+                // Starts under the mouth and runs up the cheeks, so the mouth stays to be seen.
+                float deep = look.Beard == 1 ? 0.05f : 0.13f;
+                Part(figure.Head, "Bart", new Vector3(0f, -0.08f - deep * 0.5f, 0.085f),
+                     new Vector3(0.22f, deep, 0.09f), colour);
+
+                foreach (var side in new[] { -1f, 1f })
+                    Part(figure.Head, "Bart " + side, new Vector3(side * 0.09f, -0.075f, 0.09f),
+                         new Vector3(0.066f, 0.05f, 0.075f), colour);
+
+                if (look.Beard > 1)
+                    Part(figure.Head, "Schnurrbart", new Vector3(0f, -0.05f, 0.122f),
+                         new Vector3(0.1f, 0.016f, 0.016f), colour);
             }
         }
 
@@ -146,9 +209,9 @@ namespace WoodWorkshop.Game
         {
             if (!string.IsNullOrEmpty(look.Apron))
             {
-                var cloth = look.Apron == "apron_leather" ? Materials.FromHex("apron_leather", "#6B4A2E")
-                            : look.Apron == "apron_master" ? Materials.FromHex("apron_master", "#2E3340")
-                            : Materials.FromHex("apron_canvas", "#C9B28A");
+                var cloth = look.Apron == "apron_leather" ? Materials.Woven("apron_leather", "#6B4A2E")
+                            : look.Apron == "apron_master" ? Materials.Woven("apron_master", "#2E3340")
+                            : Materials.Woven("apron_canvas", "#C9B28A");
 
                 Part(figure.Torso, "Schuerze", new Vector3(0f, -0.06f, 0.56f),
                      new Vector3(0.82f, 0.9f, 0.12f), cloth);
@@ -159,7 +222,7 @@ namespace WoodWorkshop.Game
             switch (look.Hat)
             {
                 case "cap_ear":
-                    var shell = Materials.FromHex("ear_shell", "#C8381F");
+                    var shell = Materials.Plain("ear_shell", "#C8381F");
                     Part(figure.Head, "Buegel", new Vector3(0f, 0.14f, 0f),
                          new Vector3(0.3f, 0.04f, 0.06f), shell);
                     Part(figure.Head, "Kapsel links", new Vector3(-0.15f, 0.02f, 0f),
@@ -169,7 +232,7 @@ namespace WoodWorkshop.Game
                     break;
 
                 case "cap_hard":
-                    var hard = Materials.FromHex("hard_hat", "#E3B505");
+                    var hard = Materials.Plain("hard_hat", "#E3B505");
                     Part(figure.Head, "Helm", new Vector3(0f, 0.16f, 0f),
                          new Vector3(0.3f, 0.12f, 0.3f), hard);
                     Part(figure.Head, "Schirm", new Vector3(0f, 0.12f, 0.17f),
@@ -177,7 +240,7 @@ namespace WoodWorkshop.Game
                     break;
 
                 case "cap_straw":
-                    var straw = Materials.FromHex("straw_hat", "#D9C07A");
+                    var straw = Materials.Woven("straw_hat", "#D9C07A");
                     Part(figure.Head, "Hut", new Vector3(0f, 0.17f, 0f),
                          new Vector3(0.26f, 0.12f, 0.26f), straw);
                     Part(figure.Head, "Krempe", new Vector3(0f, 0.12f, 0f),
@@ -197,7 +260,8 @@ namespace WoodWorkshop.Game
             if (part == null) return;
 
             var renderers = part.GetComponentsInChildren<Renderer>();
-            for (int i = 0; i < renderers.Length; i++) renderers[i].sharedMaterial = material;
+            for (int i = 0; i < renderers.Length; i++)
+                if (renderers[i].name == "Glied") renderers[i].sharedMaterial = material;
         }
 
         /// <summary>
@@ -251,6 +315,47 @@ namespace WoodWorkshop.Game
             return hinge;
         }
 
+        /// <summary>How the thing in the arms wants to be held.</summary>
+        enum Holding { Across, OneHand }
+
+        Holding _holding = Holding.Across;
+        float _spread;
+
+        /// <summary>How far the arms are lifted while they carry something.</summary>
+        const float Lifted = 50f;
+
+        /// <summary>
+        /// Takes hold of something of this size and says where it sits, seen from the hands.
+        /// The bigger it is the further it is held from the chest, so nothing a person carries
+        /// ever goes through that person. Wide things lie on both arms, a tool is held by one.
+        /// </summary>
+        public Vector3 Grip(Vector3 size, bool oneHand)
+        {
+            _holding = oneHand ? Holding.OneHand : Holding.Across;
+
+            float down = Mathf.Cos(Lifted * Mathf.Deg2Rad);
+            float ahead = Mathf.Sin(Lifted * Mathf.Deg2Rad);
+
+            if (oneHand)
+            {
+                // Gripped near the back end, so a blade points away and not into the ribs.
+                var fist = new Vector3(0.28f, 0.3f - 0.49f * down, 0.49f * ahead);
+                fist.z += Mathf.Max(0f, size.z * 0.5f - 0.12f);
+                return fist - Hold.localPosition;
+            }
+
+            // The hands go as far apart as the thing is wide, and never past the shoulders.
+            float reach = Mathf.Clamp(size.x * 0.5f - 0.05f, 0.06f, 0.28f);
+            _spread = Mathf.Asin(Mathf.Clamp01((0.28f - reach) / (0.49f * ahead))) * Mathf.Rad2Deg;
+
+            // On the palms, and in front of the chest and whatever is worn on it, with a
+            // hand's width of air between.
+            float palms = 0.49f * ahead * Mathf.Cos(_spread * Mathf.Deg2Rad);
+            float away = Mathf.Max(palms, 0.22f + size.z * 0.5f);
+
+            return new Vector3(0f, 0.3f - 0.49f * down + 0.07f + size.y * 0.5f, away) - Hold.localPosition;
+        }
+
         /// <summary>
         /// Puts the figure into the pose that goes with what it is doing. Walked is in metres,
         /// so the legs keep step with the ground and not with the frame rate.
@@ -271,9 +376,17 @@ namespace WoodWorkshop.Game
 
             if (carrying)
             {
-                // Both arms forward, holding whatever it is.
-                ArmLeft.localRotation = Quaternion.Euler(-72f, 0f, 0f);
-                ArmRight.localRotation = Quaternion.Euler(-72f, 0f, 0f);
+                if (_holding == Holding.OneHand)
+                {
+                    // One arm holds, the other one goes on swinging.
+                    ArmLeft.localRotation = Quaternion.Euler(-swing * 0.6f, 0f, 0f);
+                    ArmRight.localRotation = Quaternion.Euler(-Lifted, 0f, 0f);
+                    return;
+                }
+
+                // Both arms forward and turned in far enough to meet what lies on them.
+                ArmLeft.localRotation = Quaternion.Euler(-Lifted, _spread, 0f);
+                ArmRight.localRotation = Quaternion.Euler(-Lifted, -_spread, 0f);
                 return;
             }
 

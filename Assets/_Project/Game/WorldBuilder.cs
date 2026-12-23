@@ -1524,7 +1524,7 @@ namespace WoodWorkshop.Game
         /// content calls the reach is the floor somebody can work on, and the light itself
         /// throws further than that, because a lamp that stops at a line looks like a bug.
         /// </summary>
-        static void Lantern(Transform all, Core.Production.Lamp lamp, Core.Content.LampDef def)
+        public static void Lantern(Transform all, Core.Production.Lamp lamp, Core.Content.LampDef def)
         {
             float head = def.Height > 0.6f ? def.Height : 0.6f;
 
@@ -1561,7 +1561,7 @@ namespace WoodWorkshop.Game
         /// roof is a hair narrower than the span it covers, or two of them edge to edge would
         /// fight over the same millimetre and flicker.
         /// </summary>
-        static void Awning(Transform all, Core.Production.Canopy canopy, float wide, float deep)
+        public static void Awning(Transform all, Core.Production.Canopy canopy, float wide, float deep)
         {
             const float head = 3.2f;
 
@@ -2251,8 +2251,8 @@ namespace WoodWorkshop.Game
 
         /// <summary>
         /// The log frame at the west edge of the yard. Two sleepers, four posts, and room for eight
-        /// logs lying across it. The logs are the store: what the firm owns in logs lies
-        /// here, so the yard says how the week went without anybody opening a window.
+        /// logs to be seen lying across it. What is put on it lies on it, and the box indoors
+        /// knows nothing about it.
         ///
         /// The old stack stood with its logs pointing at the hall and half of it inside the
         /// wall, which is what a stack looks like when it is built the wrong way round.
@@ -2346,6 +2346,15 @@ namespace WoodWorkshop.Game
             // A frame of logs holds logs. Dowels in it would lie in mid air, and a store you
             // can see has to show the truth or it is a picture.
             crate.Only = "log";
+            crate.IsPile = true;
+
+            // Whoever fetches a log stands on the side the yard is on.
+            var owner = GameRuntime.Instance;
+            if (owner != null && owner.Company != null)
+            {
+                owner.Company.PileX = pile.position.x + 1.4f;
+                owner.Company.PileZ = pile.position.z;
+            }
 
             Belts.ForgetEnds();
         }
@@ -2744,6 +2753,228 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// The trunk and what grows on it, one build for every kind of wood. Returns how thick
+        /// the trunk came out.
+        /// </summary>
+        static float Crown(Transform tree, float height, string woodId)
+        {
+            int shade = Random.Range(0, 3);
+            var bark = Materials.BarkFor(woodId);
+
+            switch (woodId)
+            {
+                case "spruce":
+                {
+                    // A steeple: skirts from the knee up, close together, each narrower.
+                    float thick = Stem(tree, height, 0.32f, 0.46f, 0.4f, bark);
+                    int skirts = Random.Range(5, 7);
+                    float spread = Random.Range(2.5f, 3.1f);
+
+                    for (int i = 0; i < skirts; i++)
+                    {
+                        float share = i / (float)skirts;
+                        float wide = spread * (1f - share * 0.8f);
+
+                        Meshes.Shape(tree, "Krone " + i, Meshes.Cone(),
+                                     new Vector3(0f, height * (0.16f + share * 0.92f), 0f),
+                                     new Vector3(wide, height * Random.Range(0.27f, 0.33f), wide),
+                                     Materials.LeavesFor(woodId, shade));
+                    }
+
+                    return thick;
+                }
+
+                case "pine":
+                {
+                    // A bare red mast with a few flat clouds right at the top.
+                    float thick = Stem(tree, height * 1.12f, 0.3f, 0.42f, 0.6f, bark);
+
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float turn = i * 2.4f + Random.Range(-0.4f, 0.4f);
+                        float out_ = i == 3 ? 0f : Random.Range(0.5f, 0.95f);
+                        float wide = Random.Range(1.5f, 2.2f);
+
+                        Puff(tree, i, new Vector3(Mathf.Cos(turn) * out_, height * (0.88f + i * 0.085f),
+                                                  Mathf.Sin(turn) * out_),
+                             new Vector3(wide, wide * 0.38f, wide), woodId, shade + i);
+                    }
+
+                    Boughs(tree, 2, height * 0.72f, height * 0.86f, 0.8f, 1.1f, 58f, 74f, thick * 0.3f, bark);
+                    return thick;
+                }
+
+                case "birch":
+                {
+                    // Slender and white, with a narrow light crown that hangs down the sides.
+                    float thick = Stem(tree, height, 0.2f, 0.28f, 0.5f, bark);
+                    int puffs = Random.Range(6, 8);
+
+                    for (int i = 0; i < puffs; i++)
+                    {
+                        float share = i / (float)(puffs - 1);
+                        float turn = i * 2.1f + Random.Range(-0.3f, 0.3f);
+                        float side = Mathf.Lerp(0.62f, 0f, share);
+                        float wide = Mathf.Lerp(1.05f, 0.75f, share);
+
+                        Puff(tree, i, new Vector3(Mathf.Cos(turn) * side, height * Mathf.Lerp(0.56f, 1.14f, share),
+                                                  Mathf.Sin(turn) * side),
+                             new Vector3(wide, wide * 1.5f, wide), woodId, shade + i);
+                    }
+
+                    return thick;
+                }
+
+                case "beech":
+                {
+                    // Smooth and grey, under one big closed dome.
+                    float thick = Stem(tree, height, 0.44f, 0.58f, 0.62f, bark);
+                    float size = Random.Range(3.1f, 3.7f);
+
+                    Puff(tree, 0, new Vector3(0f, height * 1.02f, 0f), new Vector3(size, size * 0.95f, size), woodId, shade);
+                    Puff(tree, 1, new Vector3(0.5f, height * 0.84f, 0.3f), new Vector3(size * 0.86f, size * 0.6f, size * 0.86f), woodId, shade);
+                    Puff(tree, 2, new Vector3(-0.5f, height * 0.88f, -0.4f), new Vector3(size * 0.8f, size * 0.6f, size * 0.8f), woodId, shade + 1);
+                    return thick;
+                }
+
+                case "oak":
+                {
+                    // Short, thick and spread out: heavy arms carrying one lump each.
+                    float thick = Stem(tree, height * 0.86f, 0.62f, 0.78f, 0.6f, bark);
+                    int arms = 5;
+
+                    for (int i = 0; i < arms; i++)
+                    {
+                        float turn = i * 360f / arms + Random.Range(-16f, 16f);
+                        float tilt = Random.Range(52f, 66f);
+                        float far = Random.Range(1.6f, 2.0f);
+                        float up = height * Random.Range(0.5f, 0.62f);
+
+                        var arm = Meshes.Shape(tree, "Ast " + i, Meshes.Trunk(0.5f), new Vector3(0f, up, 0f),
+                                               new Vector3(thick * 0.42f, far, thick * 0.42f), bark);
+                        arm.transform.localRotation = Quaternion.Euler(0f, turn, tilt);
+
+                        var tip = arm.transform.localRotation * new Vector3(0f, far, 0f);
+                        float wide = Random.Range(1.7f, 2.2f);
+                        Puff(tree, i, tip + new Vector3(0f, up + 0.25f, 0f),
+                             new Vector3(wide, wide * 0.72f, wide), woodId, shade + i);
+                    }
+
+                    Puff(tree, arms, new Vector3(0f, height * 0.98f, 0f), new Vector3(2.6f, 1.7f, 2.6f), woodId, shade);
+                    return thick;
+                }
+
+                case "ash":
+                {
+                    // Tall, with steep arms and air between the lumps they end in.
+                    float thick = Stem(tree, height * 1.05f, 0.34f, 0.46f, 0.55f, bark);
+
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float turn = i * 90f + Random.Range(-20f, 20f);
+                        float up = height * (0.52f + i * 0.07f);
+                        float far = Random.Range(1.9f, 2.4f);
+
+                        var arm = Meshes.Shape(tree, "Ast " + i, Meshes.Trunk(0.4f), new Vector3(0f, up, 0f),
+                                               new Vector3(thick * 0.36f, far, thick * 0.36f), bark);
+                        arm.transform.localRotation = Quaternion.Euler(0f, turn, Random.Range(28f, 38f));
+
+                        var tip = arm.transform.localRotation * new Vector3(0f, far, 0f);
+                        float wide = Random.Range(1.05f, 1.35f);
+                        Puff(tree, i, tip + new Vector3(0f, up, 0f), new Vector3(wide, wide * 1.15f, wide), woodId, shade + i);
+                    }
+
+                    Puff(tree, 4, new Vector3(0f, height * 1.16f, 0f), new Vector3(1.4f, 1.7f, 1.4f), woodId, shade);
+                    return thick;
+                }
+
+                case "walnut":
+                {
+                    // Nearly black, forked low, under a loose yellow green ball with nuts in it.
+                    float thick = Stem(tree, height * 0.72f, 0.46f, 0.58f, 0.7f, bark);
+                    Boughs(tree, 3, height * 0.6f, height * 0.7f, 1.4f, 1.8f, 34f, 48f, thick * 0.5f, bark);
+
+                    float size = Random.Range(2.5f, 3f);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float turn = i * Mathf.PI * 0.5f + Random.Range(-0.3f, 0.3f);
+                        Puff(tree, i, new Vector3(Mathf.Cos(turn) * 0.95f, height * 0.94f + (i % 2) * 0.4f, Mathf.Sin(turn) * 0.95f),
+                             new Vector3(size * 0.8f, size * 0.66f, size * 0.8f), woodId, shade + i);
+                    }
+
+                    var nut = Materials.Flat("walnut_nut", new Color(0.62f, 0.76f, 0.28f), 0.25f);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float turn = i * 2.4f;
+                        Meshes.Shape(tree, "Nuss " + i, Meshes.Lump(3, 0.05f),
+                                     new Vector3(Mathf.Cos(turn) * 1.75f, height * (0.82f + (i % 3) * 0.1f), Mathf.Sin(turn) * 1.75f),
+                                     Vector3.one * 0.19f, nut);
+                    }
+
+                    return thick;
+                }
+
+                case "teak":
+                {
+                    // Straight and pale, a rust coloured crown up high and cream flowers on it.
+                    float thick = Stem(tree, height * 1.1f, 0.38f, 0.48f, 0.78f, bark);
+
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float turn = i * 1.3f;
+                        float side = i == 4 ? 0f : 0.85f;
+                        float wide = Random.Range(1.3f, 1.7f);
+                        var at = new Vector3(Mathf.Cos(turn) * side, height * (i == 4 ? 1.24f : 1.02f + (i % 2) * 0.07f), Mathf.Sin(turn) * side);
+
+                        Puff(tree, i, at, new Vector3(wide, wide * 0.8f, wide), woodId, shade + i);
+                        Meshes.Shape(tree, "Bluete " + i, Meshes.Lump(i + 5),
+                                     at + new Vector3(0f, wide * 0.36f, 0f), new Vector3(0.6f, 0.26f, 0.6f),
+                                     Materials.Flat("teak_flower", new Color(0.93f, 0.89f, 0.72f), 0.05f));
+                    }
+
+                    return thick;
+                }
+
+                default:
+                {
+                    float thick = Stem(tree, height, 0.3f, 0.5f, 0.55f, bark);
+                    Puff(tree, 0, new Vector3(0f, height, 0f), Vector3.one * 2.6f, woodId, shade);
+                    return thick;
+                }
+            }
+        }
+
+        static float Stem(Transform tree, float height, float from, float to, float top, Material bark)
+        {
+            float thick = Random.Range(from, to);
+            Meshes.Shape(tree, "Stamm", Meshes.Trunk(top), Vector3.zero,
+                         new Vector3(thick, height, thick), bark);
+            return thick;
+        }
+
+        /// <summary>One mass of leaves.</summary>
+        static void Puff(Transform tree, int number, Vector3 at, Vector3 size, string woodId, int shade)
+        {
+            var puff = Meshes.Shape(tree, "Krone " + number, Meshes.Lump(Random.Range(0, 40)), at,
+                                    size * Random.Range(0.93f, 1.07f), Materials.LeavesFor(woodId, shade));
+            puff.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+        }
+
+        /// <summary>Branches at their own angles: a pair at one height looks like a mast.</summary>
+        static void Boughs(Transform tree, int many, float low, float high, float shortest, float longest,
+                           float steep, float flat, float thick, Material bark)
+        {
+            for (int i = 0; i < many; i++)
+            {
+                var bough = Meshes.Shape(tree, "Ast " + i, Meshes.Trunk(0.4f),
+                                         new Vector3(0f, Random.Range(low, high), 0f),
+                                         new Vector3(thick, Random.Range(shortest, longest), thick), bark);
+                bough.transform.localRotation = Quaternion.Euler(0f, i * 360f / many + Random.Range(-30f, 30f),
+                                                                 Random.Range(steep, flat));
+            }
+        }
+
+        /// <summary>
         /// One tree, trunk and crown, without the axe part. A sapling is the same thing at a
         /// smaller scale, which is why this stands on its own.
         /// </summary>
@@ -2754,76 +2985,10 @@ namespace WoodWorkshop.Game
             tree.SetParent(forest, false);
             tree.localPosition = at;
 
-            // A trunk that is thinner at the top, bark on it, and a crown of lumps instead of
-            // one ball: that is the difference between a tree and a lollipop. Every tree draws
-            // its own numbers, so no two stand alike in a row.
-            float thick = Random.Range(0.3f, 0.58f);
-            bool needles = woodId == "spruce" || woodId == "pine";
-
-            int shade = Random.Range(0, Materials.Shades);
-
-            Meshes.Shape(tree, "Stamm", Meshes.Trunk(Random.Range(0.46f, 0.66f)), Vector3.zero,
-                         new Vector3(thick, height, thick), Materials.BarkOf(shade));
-
-            var leaf = Materials.Foliage(needles, shade + (needles ? 2 : 0));
-            var bark = Materials.BarkOf(shade);
-
-            if (needles)
-            {
-                // A fir: skirts of branches, each one narrower than the one below, which is the
-                // whole shape of a conifer and nothing a ball can do. How many, and how steep,
-                // is what tells one fir from the next.
-                int skirts = Random.Range(3, 6);
-                float spread = Random.Range(2.3f, 3.4f);
-                float step = Random.Range(0.16f, 0.24f);
-                float lose = Random.Range(0.16f, 0.26f);
-
-                for (int i = 0; i < skirts; i++)
-                {
-                    float up = height * (0.3f + i * step);
-                    float wide = spread * (1f - i * lose);
-                    float tall = height * Random.Range(0.26f, 0.36f);
-
-                    Meshes.Shape(tree, "Krone " + i, Meshes.Cone(),
-                                 new Vector3(0f, up, 0f),
-                                 new Vector3(wide, tall, wide), leaf);
-                }
-            }
-            else
-            {
-                int lumps = Random.Range(2, 5);
-                float size = Random.Range(1.9f, 3.4f);
-
-                for (int i = 0; i < lumps; i++)
-                {
-                    float wide = size * Random.Range(0.8f, 1.2f);
-
-                    Meshes.Shape(tree, "Krone " + i, Meshes.Lump(Random.Range(0, 40)),
-                                 new Vector3(Random.Range(-0.9f, 0.9f),
-                                             height + Random.Range(-0.4f, 1.1f),
-                                             Random.Range(-0.9f, 0.9f)),
-                                 new Vector3(wide, wide * Random.Range(0.62f, 1.05f), wide), leaf);
-                }
-
-                // Branches, so the crown has something to sit on. Two or three, at their own
-                // angles: a pair at the same height on both sides looks like a mast.
-                int arms = Random.Range(2, 4);
-
-                for (int i = 0; i < arms; i++)
-                {
-                    float turn = Random.Range(0f, 360f);
-                    float up = height * Random.Range(0.52f, 0.84f);
-
-                    var branch = Meshes.Shape(tree, "Ast " + i, Meshes.Trunk(0.4f),
-                                              new Vector3(0f, up, 0f),
-                                              new Vector3(thick * Random.Range(0.3f, 0.5f),
-                                                          Random.Range(1.1f, 1.9f),
-                                                          thick * Random.Range(0.3f, 0.5f)),
-                                              bark);
-
-                    branch.transform.localRotation = Quaternion.Euler(0f, turn, Random.Range(32f, 64f));
-                }
-            }
+            // Bark, crown and build all come from the wood, so a birch can be told from a
+            // beech before anybody has walked over to it. Within that every tree draws its own
+            // numbers, and no two stand alike in a row.
+            float thick = Crown(tree, height, woodId);
 
             // Nothing in a wood stands perfectly straight, and some lean more than others.
             float lean = Random.value < 0.25f ? 7f : 3f;

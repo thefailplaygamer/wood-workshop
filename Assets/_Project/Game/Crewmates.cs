@@ -68,6 +68,8 @@ namespace WoodWorkshop.Game
         {
             public Figure Figure;
             public Transform Load;
+            ItemKey _loaded;
+            int _many;
 
             Vector3 _was;
             float _walked;
@@ -81,11 +83,13 @@ namespace WoodWorkshop.Game
                     new Vector3(hand.X, WorldBuilder.LevelHeight(hand.Level), hand.Z);
                 body._was = body.Figure.Root.position;
 
-                // What they carry, shown as one box in their hands, because ten dowels in two
-                // hands are one armful.
-                body.Load = Figure.Part(body.Figure.Hold, "Fracht", Vector3.zero,
-                                        new Vector3(0.3f, 0.2f, 0.3f), Materials.Wood);
+                // What they carry, a few pieces of it, because twenty dowels in two hands are
+                // one armful.
+                body.Load = new GameObject("Fracht").transform;
+                body.Load.SetParent(body.Figure.Hold, false);
                 body.Load.gameObject.SetActive(false);
+
+                People.Join(body.Figure.Root);
 
                 Nameplate.Hang(body.Figure.Root, new Vector3(0f, 1.95f, 0f), 12f,
                                new Color(0.92f, 0.88f, 0.76f)).text = hand.Name;
@@ -138,18 +142,19 @@ namespace WoodWorkshop.Game
 
                 if (Load.gameObject.activeSelf != carrying) Load.gameObject.SetActive(carrying);
 
-                if (carrying)
-                {
-                    var item = runtime.Content.Item(hand.Load.ItemId);
+                if (carrying) Pack(hand.Load, Mathf.Min(hand.Carried, 6));
+            }
 
-                    var wood = runtime.Content.Wood(hand.Load.WoodId);
+            /// <summary>Rebuilds the armful, but only when it is a different one.</summary>
+            void Pack(ItemKey key, int many)
+            {
+                if (_loaded.Equals(key) && _many == many) return;
 
-                    Load.GetComponent<Renderer>().sharedMaterial =
-                        wood != null ? Materials.FromHex("wood_" + wood.Id, wood.ColorHex) : Materials.Wood;
+                _loaded = key;
+                _many = many;
 
-                    float bulk = item != null ? 0.22f + Mathf.Min(hand.Carried, 40) * 0.004f : 0.25f;
-                    Load.localScale = new Vector3(bulk, bulk * 0.7f, bulk);
-                }
+                for (int i = Load.childCount - 1; i >= 0; i--) Object.Destroy(Load.GetChild(i).gameObject);
+                Load.localPosition = Figure.Grip(ItemFactory.Armful(key, many, Load), false);
             }
         }
     }

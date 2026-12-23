@@ -1,4 +1,3 @@
-using UnityEngine.UIElements;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Economy;
@@ -7,16 +6,22 @@ using WoodWorkshop.Game;
 namespace WoodWorkshop.UI
 {
     /// <summary>
-    /// The catalogue at the trader: wood by delivery, people, tools, what the crew learns and
-    /// what the trade grants a name it knows. Machines are not here, they are on the build key.
+    /// The catalogue at the trader: wood by delivery, people, tools, what the workshop is made
+    /// of and what the trade grants a name it knows. Machines are not here, they are on the
+    /// build key. Which page a purchase stands on is in upgrades.json.
     /// </summary>
     public sealed class ShopSheet : Catalog
     {
         protected override bool Wanted => Shop.Open != null;
 
         protected override string Headline => Lang.T("shop.board");
-
         protected override string Notice() => Shop.Notice;
+
+        protected override int At
+        {
+            get => Shop.Tab;
+            set => Shop.Tab = value;
+        }
 
         protected override void Shut()
         {
@@ -28,46 +33,49 @@ namespace WoodWorkshop.UI
             company.UnlockedUpgrades.Count + "/" + company.UnlockedWoods.Count + "/"
             + company.Hands.Count + "/" + company.Reputation + "/" + company.Pack.Items.TotalItems;
 
-        protected override void Build()
+        protected override void Pages()
         {
-            var runtime = GameRuntime.Instance;
-            if (runtime == null) return;
-
-            Woods(runtime);
-            Hands(runtime);
-            Upgrades(runtime, "tool", Lang.T("shop.tools"), Lang.T("shop.tools.note"));
-            Upgrades(runtime, "right", Lang.T("shop.rights"), Lang.T("shop.rights.note"));
-            Upgrades(runtime, "crew", Lang.T("shop.crew"), Lang.T("shop.crew.note"));
-            Upgrades(runtime, "perk", Lang.T("shop.perks"), Lang.T("shop.perks.note"));
+            Page(Lang.T("shop.tools"), Lang.T("shop.tools.note"), () => Upgrades("hand"));
+            Page(Lang.T("shop.works"), Lang.T("shop.works.note"), () => Upgrades("works"));
+            Page(Lang.T("shop.rooms"), Lang.T("shop.rooms.note"), () => Upgrades("room"));
+            Page(Lang.T("shop.power"), Lang.T("shop.power.note"), () => Upgrades("power"));
+            Page(Lang.T("shop.wood"), Lang.T("shop.wood.note"), Woods);
+            Page(Lang.T("shop.hands"), Lang.T("shop.hands.note"), Hands);
+            Page(Lang.T("shop.perks"), Lang.T("shop.perks.note"), () => Upgrades("perk"));
         }
 
         /// <summary>
-        /// Wood out of the yard instead of out of the forest. One row per wood the firm is
-        /// allowed to work.
+        /// Wood out of the yard instead of out of the forest, for every wood the firm is
+        /// allowed to work, and below it the rights to the better ones.
         /// </summary>
-        void Woods(GameRuntime runtime)
+        void Woods()
         {
-            Group(Lang.T("shop.wood"), Lang.T("shop.wood.note"));
+            var runtime = GameRuntime.Instance;
 
             foreach (var pair in runtime.Content.Woods)
             {
                 var def = pair.Value;
                 if (!runtime.Company.UnlockedWoods.Contains(def.Id)) continue;
 
-                VisualElement right;
-                Line(Lang.T("shop.wood.logs", Pricing.LogsPerDelivery(runtime.Content), def.Display),
-                     null, out right);
-
                 string id = def.Id;
-                Price(right, Pricing.Delivery(def.Id, runtime.Content).Cents, () => Shop.BuyWood(id));
+                Sell(new Offer
+                {
+                    Name = Lang.T("shop.wood.logs", Pricing.LogsPerDelivery(runtime.Content), def.Display),
+                    Picture = "logs:" + id,
+                    Cents = Pricing.Delivery(id, runtime.Content).Cents,
+                    Buy = () => Shop.BuyWood(id)
+                });
             }
+
+            Part(Lang.T("shop.rights"));
+            Remark(Lang.T("shop.rights.note"));
+            Upgrades("wood");
         }
 
-        /// <summary>Hiring, and who already works here. Where somebody stands is set at the machine.</summary>
-        void Hands(GameRuntime runtime)
+        /// <summary>Hiring, what the crew learns, and who already works here.</summary>
+        void Hands()
         {
-            Group(Lang.T("shop.hands"), Lang.T("shop.hands.note"));
-
+            var runtime = GameRuntime.Instance;
             var company = runtime.Company;
 
             foreach (var pair in runtime.Content.CrewKinds)
@@ -76,22 +84,23 @@ namespace WoodWorkshop.UI
 
                 if (company.Reputation < def.MinReputation)
                 {
-                    VisualElement shut;
-                    var row = Line(def.Display, def.Says, out shut);
-                    State(shut, Lang.T("shop.needs.name", def.MinReputation));
-                    row.AddToClassList("line--off");
+                    Later(def.Display, Lang.T("shop.needs.name", def.MinReputation));
                     continue;
                 }
 
-                VisualElement right;
-                Line(def.Display, def.Says + ", " + Lang.T("shop.hands.wage",
-                                                          new Money(def.WageCentsPerHour)), out right);
-
                 string id = def.Id;
-                Price(right, def.HirePriceCents, () => Shop.Hire(id));
+                Sell(new Offer
+                {
+                    Name = def.Display,
+                    Says = def.Says,
+                    Facts = Lang.T("shop.hands.wage", new Money(def.WageCentsPerHour)),
+                    Picture = "crew:" + id,
+                    Cents = def.HirePriceCents,
+                    Buy = () => Shop.Hire(id)
+                });
             }
 
-            if (company.Hands.Count > 0) Group(Lang.T("shop.hands.yours"), null);
+            if (company.Hands.Count > 0) Part(Lang.T("shop.hands.yours"));
 
             foreach (var hand in company.Hands.All)
             {
@@ -99,53 +108,55 @@ namespace WoodWorkshop.UI
                                ? Lang.T("shop.hands.at", Where(runtime, hand.Post))
                                : Lang.T("shop.hands.idle");
 
-                VisualElement right;
-                Line(hand.Name + ", " + where, Lang.T("shop.hands.spoiled", hand.Spoiled), out right);
-
                 string id = hand.Id;
-                right.Add(Bits.Knob(Lang.T("shop.hands.go"), () => Shop.Fire(id), "knob--quiet"));
+                Line(hand.Name + ", " + where, Lang.T("shop.hands.spoiled", hand.Spoiled),
+                     Lang.T("shop.hands.go"), () => Shop.Fire(id));
             }
 
-            if (company.Unpaid > 0)
-                List.Add(Bits.Dim(Lang.T("shop.hands.unpaid", company.Unpaid)));
+            if (company.Unpaid > 0) Remark(Lang.T("shop.hands.unpaid", company.Unpaid));
+
+            Part(Lang.T("shop.crew"));
+            Remark(Lang.T("shop.crew.note"));
+            Upgrades("crew");
         }
 
-        /// <summary>One block of the board. All the same rows, because all of it is bought with money.</summary>
-        void Upgrades(GameRuntime runtime, string kind, string title, string note)
+        /// <summary>Everything that stands on one page of the board.</summary>
+        void Upgrades(string shelf)
         {
-            Group(title, note);
-
+            var runtime = GameRuntime.Instance;
             var company = runtime.Company;
 
             foreach (var pair in runtime.Content.Upgrades)
             {
                 var def = pair.Value;
-                if (def.Kind != kind) continue;
-
-                VisualElement right;
-                var row = Line(def.Display, def.Says, out right);
+                if (def.Shelf != shelf || def.Kind == "forest") continue;
 
                 bool owned = def.IsItem ? company.Owns(def.Item) : company.IsUnlocked(def.Id);
                 string missing = Missing(runtime, def);
 
                 if (owned)
                 {
-                    State(right, Where(runtime, def), "t--good");
+                    Have(def.Display, Where(runtime, def));
                 }
                 else if (def.MinReputation > company.Reputation)
                 {
-                    State(right, Lang.T("shop.needs.name", def.MinReputation));
-                    row.AddToClassList("line--off");
+                    Later(def.Display, Lang.T("shop.needs.name", def.MinReputation));
                 }
                 else if (missing != null)
                 {
-                    State(right, Lang.T("shop.needs", missing));
-                    row.AddToClassList("line--off");
+                    Later(def.Display, Lang.T("shop.needs", missing));
                 }
                 else
                 {
                     string id = def.Id;
-                    Price(right, def.PriceCents, () => Shop.Buy(id));
+                    Sell(new Offer
+                    {
+                        Name = def.Display,
+                        Says = def.Says,
+                        Picture = def.IsItem ? "item:" + def.Item : "upgrade:" + id,
+                        Cents = def.PriceCents,
+                        Buy = () => Shop.Buy(id)
+                    });
                 }
             }
         }

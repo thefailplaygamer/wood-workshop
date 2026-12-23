@@ -348,8 +348,7 @@ namespace WoodWorkshop.PlayTests
         }
 
         /// <summary>
-        /// The stack in the yard is the store, and it has to look like it. Logs put away show
-        /// up on the frame, and a frame that stays empty is a frame nobody believes.
+        /// The stack shows what is on it. Logs in the box indoors are none of its business.
         /// </summary>
         [UnityTest]
         public IEnumerator DerHolzstapelZeigtWasImLagerLiegt()
@@ -358,19 +357,92 @@ namespace WoodWorkshop.PlayTests
             Assert.IsNotNull(pile, "Kein Holzstapel im Hof");
             Assert.Greater(pile.Holds, 4, "Auf dem Stapel ist kaum Platz");
 
-            Runtime.Company.Store.Clear();
+            Runtime.Company.Pile.Clear();
+            Runtime.Company.Store.Add(new ItemKey("log", "spruce"), 5);
             yield return new WaitForSeconds(0.4f);
-            Assert.AreEqual(0, pile.Lying, "Der leere Stapel liegt voll");
+            Assert.AreEqual(0, pile.Lying, "Der Stapel zeigt, was in der Kiste liegt");
 
-            Runtime.Company.Store.Add(new ItemKey("log", "spruce"), 3);
+            Runtime.Company.Pile.Add(new ItemKey("log", "spruce"), 3);
             yield return new WaitForSeconds(0.4f);
 
-            Assert.AreEqual(3, pile.Lying, "Die Staemme aus dem Lager fehlen auf dem Stapel");
+            Assert.AreEqual(3, pile.Lying, "Die abgelegten Staemme fehlen auf dem Stapel");
             Assert.AreEqual(3, Shown(pile), "Es liegen nicht so viele Staemme da wie gezaehlt");
 
-            Runtime.Company.Store.Clear();
+            Assert.AreEqual(5, Runtime.Company.Store.TotalItems, "Der Stapel greift in die Kiste");
+
+            Runtime.Company.Pile.Clear();
             yield return new WaitForSeconds(0.4f);
             Assert.AreEqual(0, Shown(pile), "Der verkaufte Stapel liegt immer noch da");
+        }
+
+        /// <summary>
+        /// Whatever somebody carries is held in front of them. Every item in the game, with an
+        /// apron on, and none of it may reach into the chest.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator NichtsGetragenesStecktImKoerper()
+        {
+            var figure = Figure.Build(Bootstrap.WorldRoot, "Traeger", new Look { Apron = "apron_leather" });
+            figure.Root.position = new Vector3(0f, 50f, 0f);
+            figure.Root.localScale = Vector3.one;
+            yield return null;
+
+            var chest = Around(figure.Torso);
+
+            foreach (var id in Runtime.Content.Items.Keys)
+            {
+                var piece = ItemFactory.Spawn(new ItemKey(id, "spruce"), Vector3.zero);
+                yield return null;
+                piece.OnHeld(figure.Hold, figure);
+                figure.Pose(0f, true, false, 0f);
+
+                Assert.IsFalse(Around(piece.transform).Intersects(chest), id + " steckt im Koerper");
+                Object.Destroy(piece.gameObject);
+            }
+
+            Object.Destroy(figure.Root.gameObject);
+        }
+
+        static Bounds Around(Transform thing)
+        {
+            var parts = thing.GetComponentsInChildren<Renderer>();
+            var box = parts[0].bounds;
+            foreach (var part in parts) box.Encapsulate(part.bounds);
+            return box;
+        }
+
+        /// <summary>You walk around somebody and not through them, but nobody is locked in.</summary>
+        [UnityTest]
+        public IEnumerator UmLeuteGehtManHerum()
+        {
+            var other = new GameObject("Jemand").transform;
+            other.position = new Vector3(0.5f, 0f, 0f);
+            People.Join(other);
+
+            var step = People.Around(Vector3.zero, Vector3.right);
+            Assert.Less(step.x, 0.4f, "Man laeuft durch jemanden hindurch");
+            Assert.Greater(step.x, 0f, "Man bleibt an jemandem haengen");
+            Assert.AreEqual(1f, People.Around(Vector3.zero, Vector3.left).magnitude, 0.001f, "Weg geht es auch nicht mehr");
+            Assert.Less(People.Ahead(new Vector3(-0.6f, 1.5f, 0f), Vector3.right, 1.6f, 0.2f), 0.8f,
+                        "Getragenes geht durch jemanden hindurch");
+
+            Object.Destroy(other.gameObject);
+            yield return null;
+            Assert.AreEqual(1f, People.Around(Vector3.zero, Vector3.right).magnitude, 0.001f, "Wer weg ist, steht noch im Weg");
+        }
+
+        /// <summary>Every wood grows a tree with a bark and leaves of its own.</summary>
+        [Test]
+        public void JedeHolzartHatIhreEigeneRinde()
+        {
+            var barks = new System.Collections.Generic.HashSet<Material>();
+            var leaves = new System.Collections.Generic.HashSet<Material>();
+
+            foreach (var wood in Runtime.Content.Woods.Keys)
+            {
+                Assert.IsTrue(barks.Add(Materials.BarkFor(wood)), wood + " hat die Rinde eines anderen Baums");
+                Assert.IsTrue(leaves.Add(Materials.LeavesFor(wood, 0)), wood + " hat das Laub eines anderen Baums");
+            }
         }
 
         /// <summary>How many logs are actually lying on the frame.</summary>
@@ -383,8 +455,7 @@ namespace WoodWorkshop.PlayTests
         }
 
         /// <summary>
-        /// The stack is a way into the store like the box and the shelves, so a belt may end
-        /// there and so may a pair of hands.
+        /// A belt may end at the stack like at the box, and what it brings lies on the stack.
         /// </summary>
         [Test]
         public void DerHolzstapelIstEinLagerplatz()
@@ -399,8 +470,10 @@ namespace WoodWorkshop.PlayTests
             Assert.IsNotNull(found, "Am Holzstapel laesst sich nichts ablegen");
 
             var at = found.transform.position;
-            Assert.AreSame(Runtime.Company.Store, Belts.Ends.Taking(at.x, at.z, 0f),
-                           "Am Holzstapel findet ein Band das Lager nicht");
+            Assert.AreSame(Runtime.Company.Pile, Belts.Ends.Taking(at.x, at.z, 0f),
+                           "Am Holzstapel findet ein Band den Stapel nicht");
+            Assert.AreEqual(1, Runtime.Company.Pile.Add(new ItemKey("blank", "spruce"), 1),
+                            "Auf dem Stapel liegt etwas anderes als Staemme");
         }
 
         static HandStation Bench()

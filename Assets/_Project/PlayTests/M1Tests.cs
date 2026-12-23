@@ -489,6 +489,16 @@ namespace WoodWorkshop.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator TheSawhorseNamesTheOffcutToo()
+        {
+            yield return null;
+
+            string says = Station("sawhorse").Prompt(Player);
+            StringAssert.Contains(Runtime.Content.Item("log").Display, says);
+            StringAssert.Contains(Runtime.Content.Item("offcut").Display, says);
+        }
+
+        [UnityTest]
         public IEnumerator TheSawWantsBothHandsInTurn()
         {
             var station = Station("sawhorse");

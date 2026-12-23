@@ -268,6 +268,74 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// Bark with its own character: how many ridges run around the trunk, how deep they
+        /// are, and how strongly they lean into each other. Many shallow ones are a beech, few
+        /// deep ones an oak, and crossed ones an ash.
+        /// </summary>
+        public static Texture2D Bark(string key, Color tone, Color crack, float ridges, float deep,
+                                     float crossed)
+        {
+            Texture2D found;
+            if (Known("bark_" + key, out found)) return found;
+
+            var texture = Fresh();
+            var pixels = new Color32[Size * Size];
+
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    float u = x / (float)Size;
+                    float v = y / (float)Size;
+
+                    float bend = Wave(u, v, 4, 3, 211) * 2f;
+                    float one = Mathf.Abs(Mathf.Sin((u * ridges + bend) * Mathf.PI));
+                    float two = Mathf.Abs(Mathf.Sin((u * ridges + v * ridges * crossed + bend) * Mathf.PI));
+                    float ridge = Mathf.Min(one, crossed > 0f ? two : one);
+
+                    float rough = Wave(u, v, 40, 40, 212) * 0.6f + Wave(u, v, 90, 90, 213) * 0.4f;
+                    float open = Mathf.Clamp01((0.45f - ridge) / 0.45f) * deep;
+
+                    var colour = Color.Lerp(tone, crack, open);
+                    pixels[y * Size + x] = Shade(colour, 0.84f + rough * 0.32f);
+                }
+
+            texture.SetPixels32(pixels);
+            return Keep("bark_" + key, texture);
+        }
+
+        /// <summary>A birch: white paper with dark dashes lying across the trunk.</summary>
+        public static Texture2D BirchBark()
+        {
+            Texture2D found;
+            if (Known("bark_birch", out found)) return found;
+
+            var texture = Fresh();
+            var pixels = new Color32[Size * Size];
+            var paper = new Color(0.88f, 0.87f, 0.83f);
+            var dash = new Color(0.13f, 0.12f, 0.11f);
+
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    float u = x / (float)Size;
+                    float v = y / (float)Size;
+
+                    // Wide and flat patches, which is what makes them lie across.
+                    float mark = Wave(u, v, 7, 44, 221) * 0.62f + Wave(u, v, 16, 90, 222) * 0.38f;
+                    float scar = Wave(u, v, 5, 9, 223);
+
+                    float dark = Mathf.Clamp01((mark - 0.63f) * 9f);
+                    if (scar > 0.8f) dark = Mathf.Max(dark, Mathf.Clamp01((scar - 0.8f) * 9f));
+
+                    pixels[y * Size + x] = Shade(Color.Lerp(paper, dash, dark * 0.92f),
+                                                 0.94f + Wave(u, v, 30, 30, 224) * 0.1f);
+                }
+
+            texture.SetPixels32(pixels);
+            return Keep("bark_birch", texture);
+        }
+
+        /// <summary>
         /// Concrete: a floor, so it needs the big blotches that a trowel leaves and the fine
         /// grit on top, and a crack or two to break the flatness.
         /// </summary>

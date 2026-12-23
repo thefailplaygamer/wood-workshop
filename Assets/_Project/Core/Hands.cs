@@ -75,7 +75,10 @@ namespace WoodWorkshop.Core
             ToPost = 2,
 
             /// <summary>At the machine, where it belongs.</summary>
-            Working = 3
+            Working = 3,
+
+            /// <summary>On the way to the logs in the yard.</summary>
+            ToPile = 4
         }
     }
 
@@ -276,7 +279,8 @@ namespace WoodWorkshop.Core
             float standX, standZ;
             company.Floor.Spot(machine.Level, machine.X, machine.Z, out standX, out standZ);
 
-            if (hand.Doing == Apprentice.Errand.ToStore || hand.Doing == Apprentice.Errand.ToPost)
+            if (hand.Doing == Apprentice.Errand.ToStore || hand.Doing == Apprentice.Errand.ToPile ||
+                hand.Doing == Apprentice.Errand.ToPost)
             {
                 if (!Walked(hand, speed, ticks))
                 {
@@ -285,7 +289,7 @@ namespace WoodWorkshop.Core
                     return;
                 }
 
-                if (hand.Doing == Apprentice.Errand.ToStore)
+                if (hand.Doing != Apprentice.Errand.ToPost)
                     AtStore(company, content, def, hand, machine, standX, standZ);
                 else
                     hand.Doing = Apprentice.Errand.Working;
@@ -356,41 +360,60 @@ namespace WoodWorkshop.Core
                 return;
             }
 
-            if (Short(company, content, machine) != null)
+            Inventory where;
+            if (Short(company, content, machine, out where) != null) Fetch(company, hand, where);
+        }
+
+        /// <summary>Off to the box, or out to the logs, whichever has what is missing.</summary>
+        static void Fetch(CompanyState company, Apprentice hand, Inventory where)
+        {
+            if (ReferenceEquals(where, company.Pile))
+                Send(company, hand, company.PileX, company.PileZ, Apprentice.Errand.ToPile);
+            else
                 Send(company, hand, company.StoreX, company.StoreZ, Apprentice.Errand.ToStore);
         }
 
         /// <summary>
-        /// At the box: put down what was carried, take one load of whatever the machine is
+        /// At the box or at the logs: put down what was carried, take one load of whatever the machine is
         /// short of, and walk back. Now and then a piece is spoiled on the way, and that is
         /// what a cheap hand is cheap for.
         /// </summary>
         static void AtStore(CompanyState company, ContentDatabase content, CrewDef def,
                             Apprentice hand, Machine machine, float standX, float standZ)
         {
+            var here = hand.Doing == Apprentice.Errand.ToPile ? company.Pile : company.Store;
+
             if (hand.Carried > 0)
             {
-                int left = company.Store.Add(hand.Load, hand.Carried);
+                int left = here.Add(hand.Load, hand.Carried);
                 hand.Carried = left;
                 if (hand.Carried <= 0) hand.Load = default(ItemKey);
             }
 
             if (hand.Carried <= 0)
             {
-                var want = Short(company, content, machine);
+                Inventory where;
+                var want = Short(company, content, machine, out where);
+
+                // What is missing lies in the other place. One more walk, then.
+                if (want != null && !ReferenceEquals(where, here))
+                {
+                    Fetch(company, hand, where);
+                    return;
+                }
 
                 if (want != null)
                 {
                     var key = want.Value;
                     int room = Load(def);
 
-                    int stock = company.Store.CountOf(key);
+                    int stock = here.CountOf(key);
                     int take = stock < room ? stock : room;
 
                     int space = Factory.RoomIn(content, machine, key);
                     if (take > space) take = space;
 
-                    if (take > 0 && company.Store.Remove(key, take))
+                    if (take > 0 && here.Remove(key, take))
                     {
                         // The guide line of the machine it goes to counts as well: a better fence
                         // is what keeps a piece from being ruined on the way in.
@@ -417,10 +440,13 @@ namespace WoodWorkshop.Core
         static int Load(CrewDef def) => def.CarryPieces > 0 ? def.CarryPieces : 20;
 
         /// <summary>
-        /// What this machine is short of and the box has, in the size the machine stands at.
+        /// What this machine is short of and the firm has lying, in the size the machine stands
+        /// at, and where it lies: in the box, or as a log in the yard.
         /// </summary>
-        static ItemKey? Short(CompanyState company, ContentDatabase content, Machine machine)
+        static ItemKey? Short(CompanyState company, ContentDatabase content, Machine machine,
+                              out Inventory where)
         {
+            where = company.Store;
             var kind = content.Machine(machine.KindId);
             if (kind == null) return null;
 
@@ -435,8 +461,16 @@ namespace WoodWorkshop.Core
                     string itemId = Factory.InSize(content, amount.Item, machine.SizeId);
                     int need = Factory.Takes(content, recipe, amount, machine.SizeId);
 
-                    var key = Pick(company, content, machine, itemId, amount, need);
+                    var key = Pick(company.Store, content, machine, itemId, amount, need);
                     if (key != null) return key;
+
+                    if (itemId != company.Pile.Only) continue;
+
+                    key = Pick(company.Pile, content, machine, itemId, amount, need);
+                    if (key == null) continue;
+
+                    where = company.Pile;
+                    return key;
                 }
             }
 
@@ -453,15 +487,15 @@ namespace WoodWorkshop.Core
         /// Nothing at all when the machine already has a cycle waiting. Topping up a box that
         /// can still run would mean walking all day.
         /// </summary>
-        static ItemKey? Pick(CompanyState company, ContentDatabase content, Machine machine,
+        static ItemKey? Pick(Inventory store, ContentDatabase content, Machine machine,
                               string itemId, ItemAmount amount, int need)
         {
             ItemKey? best = null;
             int bestIn = -1, bestHere = 0;
 
-            for (int i = 0; i < company.Store.SlotCount; i++)
+            for (int i = 0; i < store.SlotCount; i++)
             {
-                var slot = company.Store.Slot(i);
+                var slot = store.Slot(i);
                 if (slot.IsEmpty || slot.Key.ItemId != itemId) continue;
 
                 // Scrap goes into the bundle only when somebody puts it there on purpose.
@@ -471,7 +505,7 @@ namespace WoodWorkshop.Core
                 int inside = machine.Input.CountOf(slot.Key);
                 if (inside >= need) return null;
 
-                int here = company.Store.CountOf(slot.Key);
+                int here = store.CountOf(slot.Key);
                 if (inside + here < need) continue;
                 if (Factory.RoomIn(content, machine, slot.Key) <= 0) continue;
                 if (inside < bestIn || (inside == bestIn && here <= bestHere)) continue;

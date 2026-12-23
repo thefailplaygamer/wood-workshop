@@ -38,6 +38,8 @@ namespace WoodWorkshop.Game
         {
             Instance = this;
 
+            if (UnderTest) WoodWorkshop.Net.TcpTransport.Port = WoodWorkshop.Net.TcpTransport.TestPort;
+
             // The settings first: they say which language the content is read in.
             Settings.Load();
 
@@ -83,7 +85,7 @@ namespace WoodWorkshop.Game
         /// Whether nobody sits in front of this one: the test runner started it, or it plays
         /// from a list of lines. Neither may touch the saves of whoever owns this computer.
         /// </summary>
-        static bool UnderTest
+        public static bool UnderTest
         {
             get
             {

@@ -30,6 +30,14 @@ namespace WoodWorkshop.Game
         /// <summary>The line to say when something else is put in. A key, not a sentence.</summary>
         public string OnlyNote = "";
 
+        /// <summary>The frame of logs in the yard is a store of its own, the shelves are not.</summary>
+        public bool IsPile;
+
+        /// <summary>What lies in this one.</summary>
+        public Inventory In(CompanyState company) => IsPile ? company.Pile : company.Store;
+
+        public Holder Holds => IsPile ? Holder.Pile : Holder.Store;
+
         public static Crate Open { get; private set; }
         public static string Notice { get; private set; }
 
@@ -40,7 +48,7 @@ namespace WoodWorkshop.Game
             var runtime = GameRuntime.Instance;
             if (runtime == null) return Label;
 
-            int total = runtime.Company.Store.TotalItems;
+            int total = In(runtime.Company).TotalItems;
             string name = Lang.T(Label);
             if (total == 0) return Lang.T("prompt.crate.empty", name);
             return Lang.T("prompt.crate", name, GameText.Pieces(total));

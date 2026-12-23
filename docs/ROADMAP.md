@@ -468,6 +468,11 @@ Rechner.
 Steht: der neue Anstrich. Lampen mit Schirm statt weißer Würfel, Farbe an den Maschinen, Wald und
 Berge mit Kanten, Gras, und keine überbelichtete Halle nach dem Laden.
 
+Steht: die erste Liste aus dem eigenen Spielen. Der Holzstapel im Hof hat sein eigenes Lager,
+Getragenes liegt vor dem Körper und nicht darin, die Figuren haben Gesichter, jede Holzart hat
+ihren eigenen Baum, Hinweise stehen oben statt in der Mitte, und Händler und Baumenü sind neu
+gebaut, mit Seiten, Karten und Bildern. Spielstand Version 26, Protokoll 6.
+
 Offen: der erste Abend mit Freunden und was er zeigt, ein Spiel zu zweit über Steam, Inhalte für
 die Zeit nach der Vollautomatik, eine Geldsenke, die nicht endet, Mod-Ordner.
 

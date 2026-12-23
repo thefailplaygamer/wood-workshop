@@ -7,6 +7,6 @@
   { "Id": "bundle_order", "AnySize": true, "Name": "Bundles, wholesale", "Item": "bundle_8x40",   "Count": 12,  "Spread": 12,  "Hours": 8.0,  "PayFactor": 1.45, "Reputation": 3, "MinReputation": 6 },
   { "Id": "carton_lot", "AnySize": true,   "Name": "Cartons for the trade", "Item": "carton_8x40", "Count": 4, "Spread": 4, "Hours": 10.0, "PayFactor": 1.50, "Reputation": 4, "MinReputation": 12 },
   { "Id": "pallet_order", "AnySize": true, "Name": "A pallet, delivered", "Item": "pallet_8x40", "Count": 1, "Spread": 1, "Hours": 14.0, "PayFactor": 1.60, "Reputation": 6, "MinReputation": 22 },
-  { "Id": "firewood_load","Name": "Load of firewood", "Item": "firewood",   "Count": 60,  "Spread": 40,  "Hours": 5.0,  "PayFactor": 1.20, "Reputation": 1 },
+  { "Id": "firewood_load","Name": "Load of firewood", "Item": "firewood",   "Count": 20,  "Spread": 10,  "Hours": 5.0,  "PayFactor": 1.20, "Reputation": 1 },
   { "Id": "briquette_lot","Name": "Pallet of briquettes", "Item": "briquette", "Count": 80, "Spread": 40, "Hours": 7.0, "PayFactor": 1.35, "Reputation": 2, "MinReputation": 4 }
 ]

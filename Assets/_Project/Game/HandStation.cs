@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
@@ -372,19 +373,25 @@ namespace WoodWorkshop.Game
             return null;
         }
 
+        /// <summary>Everything this bench takes. An offcut on the sawhorse is easy to miss.</summary>
         string NeedsText(GameRuntime runtime)
         {
+            string all = null;
+            var seen = new HashSet<string>();
+
             foreach (var pair in runtime.Content.Recipes)
             {
                 var recipe = pair.Value;
                 if (recipe.Station != StationId || recipe.Input.Count == 0) continue;
                 var item = runtime.Content.Item(recipe.Input[0].Item);
-                if (item == null) continue;
+                if (item == null || !seen.Add(item.Id)) continue;
 
                 int many = recipe.Input[0].Count;
-                return many > 1 ? Lang.T("count.of", many, item.Display) : item.Display;
+                string one = many > 1 ? Lang.T("count.of", many, item.Display) : item.Display;
+                all = all == null ? one : Lang.T("prompt.hand.or", all, one);
             }
-            return null;
+
+            return all;
         }
 
         float Duration(PlayerActor actor, RecipeDef recipe)

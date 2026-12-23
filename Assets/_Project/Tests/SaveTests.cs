@@ -183,6 +183,40 @@ namespace WoodWorkshop.Tests
         }
 
         /// <summary>
+        /// The frame became a store of its own. Logs an old save has in the box stay there.
+        /// </summary>
+        [Test]
+        public void DerHolzstapelIstLeerUndDieKisteBleibtWieSieWar()
+        {
+            WriteRaw(_path,
+                "{\"SchemaVersion\":25,\"CompanyName\":\"Stapel\",\"MoneyCents\":100," +
+                "\"Store\":[{\"Item\":\"log\",\"Wood\":\"spruce\",\"Count\":1}," +
+                "{\"Item\":\"log\",\"Wood\":\"spruce\",\"Count\":1}]}");
+
+            var data = SaveSystem.Load(_path);
+            Assert.AreEqual(2, data.Store.Count, "Aus der Kiste ist etwas verschwunden");
+            Assert.AreEqual(0, data.Pile.Count, "Auf dem Stapel liegt etwas, das niemand hingelegt hat");
+        }
+
+        [Test]
+        public void DerHolzstapelNimmtNurStaemmeUndUeberstehtDasSpeichern()
+        {
+            var result = ContentLoader.LoadDirectory(System.IO.Path.Combine(
+                TestPaths.ProjectRoot, "Assets", "StreamingAssets", "content"));
+            var company = new CompanyState(result.Database, Money.FromEuro(1));
+
+            Assert.AreEqual(3, company.Pile.Add(new ItemKey("blank", "spruce"), 3));
+            Assert.AreEqual(1, company.Pile.AddAt(0, new ItemKey("blank", "spruce"), 1));
+            Assert.AreEqual(-1, company.Pile.RoomAt(new ItemKey("blank", "spruce")));
+            Assert.AreEqual(0, company.Pile.Add(new ItemKey("log", "oak"), 3));
+            Assert.AreEqual(0, company.Store.TotalItems, "Der Stapel greift in die Kiste");
+
+            var again = SaveMapper.FromSave(SaveMapper.ToSave(company), result.Database);
+
+            Assert.AreEqual(3, again.Pile.CountOf(new ItemKey("log", "oak")), "Der Stapel ist nach dem Laden leer");
+        }
+
+        /// <summary>
         /// A save written before the player had a pack has to keep working. Everything it owned
         /// stays in the store, the hands start empty.
         /// </summary>

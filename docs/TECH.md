@@ -145,7 +145,7 @@ Wer hereinkommt, bekommt die ganze Werkstatt an der Tür: die Willkommensnachric
 vollen Zustand, Geld, Lager, Maschinen mit ihrer Einstellung, Bänder, Aufträge, Mannschaft und
 die Zeichen im Raum, dazu was auf dem Boden liegt, was in den Ablagen wartet und welche Bäume
 stehen. Das ist der Spielstand, den ein Gast nie als Datei bekommt. Die Protokollnummer steht auf
-5, und zwei verschiedene Nummern reden nicht miteinander.
+6, und zwei verschiedene Nummern reden nicht miteinander.
 
 Beim Hereinkommen legt `NetGame` die eigene Firma des Gastes beiseite und sperrt das Speichern.
 `NetGame.Away` sagt dem Rest des Spiels, dass gerade eine fremde Werkstatt auf dem Schirm ist.
@@ -212,8 +212,12 @@ ein Ergebnis.
 Ob zwei Rechner dasselbe sehen, prüft ein Lauf ohne Zuschauer. `-wwScript <Datei>` spielt eine
 Liste von Konsolenzeilen ab, `wait 3` wartet, `tour` spielt die ersten Minuten als Gast,
 `picture` schreibt die Werkstatt in eine Zeile, `quit` beendet. Vier davon auf einem Rechner sind
-ein Host und drei Gäste, und ihre Zeilen müssen gleich lauten. Gespeichert wird in so einem Lauf
-nie.
+ein Host und drei Gäste, und ihre Zeilen müssen gleich lauten.
+
+Ein Test und so ein Lauf berühren nichts, was einem Spieler gehört. `GameRuntime.UnderTest` legt
+die Spielstände in einen eigenen Ordner im Zwischenspeicher, lässt Einstellungen, Tasten und den
+Spielerschlüssel ungespeichert und nimmt den Port 27935 statt des üblichen. Man kann also testen,
+während nebenan jemand spielt.
 
 ```
 WoodWorkshop.exe -batchmode -nographics -wwScript host.txt -logFile host.log
@@ -267,8 +271,10 @@ alte Spielstände starten dort leer und behalten ihr Lager. Version 3 machte aus
 Säge Gegenstände und legt sie einmalig ins Lager. Version 4 gab jedem Mann seinen eigenen
 Rucksack und schob den einen Rucksack, den ein alter Spielstand hatte, zum Host. Version 5
 nahm die Maschinen dazu, ein älterer Stand bekommt eine leere Halle. Version 25 nahm den Boden,
-die Ablagen und die Baumstümpfe auf, die vorher nur in der Welt lagen und beim Laden weg waren. Für jeden Schritt gibt es
-einen Test, der einen alten Spielstand lädt und nachsieht.
+die Ablagen und die Baumstümpfe auf, die vorher nur in der Welt lagen und beim Laden weg waren.
+Version 26 gab dem Holzstapel im Hof ein eigenes Lager. Stämme, die ein alter Stand in der Kiste
+hat, bleiben dort liegen. Für jeden Schritt gibt es einen Test, der einen alten Spielstand lädt
+und nachsieht.
 
 Im Spielstand steht auch die Belegschaft: eine Liste von Spielerschlüsseln (Steam-ID oder bei
 direktem Beitritt ein lokal erzeugter Schlüssel) mit Namen, Rucksack und Statistik. Unbekannter
@@ -476,7 +482,8 @@ Der Platz an einer Maschine ist die offene Zelle daneben, denn die Maschine selb
 Zellen. Angekommen ist angekommen, nicht "nah genug": der Weg endet genau auf diesem Platz.
 
 Der Ablauf ist eine Runde. An der Maschine stehen, solange sie laufen kann. Reicht es nicht mehr
-für einen Durchlauf, zur Kiste laufen, eine Tracht holen, zurücklaufen, einlegen. Was herauskommt,
+für einen Durchlauf, zur Kiste laufen, eine Tracht holen, zurücklaufen, einlegen. Stämme holt er
+vom Stapel im Hof, wenn dort welche liegen. Was herauskommt,
 wird erst mitgenommen, wenn es eine Fuhre wert ist oder die Maschine wegen voller Kiste steht.
 Wer unterwegs ist, hält nichts am Laufen, und genau deshalb ist eine Maschine am Band mehr wert
 als eine Maschine an einem Menschen.
@@ -485,9 +492,19 @@ Welches Holz er greift, ist das, wovon die Kiste am meisten hat, damit eine Lini
 bleibt und die Umrüstzeit nicht zweimal in der Stunde anfällt. Was jemand in den Armen hat,
 gehört der Firma: wer geht oder gekündigt wird, legt es in die Kiste.
 
+Der Stapel im Hof ist `CompanyState.Pile`, ein Lager wie die Kiste, aber eines, das nur Stämme
+nimmt (`Inventory.Only`). Was dort liegt, zeichnet `LogPile` Stamm für Stamm mit der Rinde seiner
+Holzart.
+
 Die Körper sind Kisten, gebaut in `Figure`, bewegt von einem einzigen `Update` in `Crewmates`.
 Beine und Arme werden um einen Winkel gedreht, der aus den gelaufenen Metern kommt, nicht aus der
-Bildrate, und es gibt kein Animationssystem dahinter.
+Bildrate, und es gibt kein Animationssystem dahinter. Augen, Nase und Mund sind Quader am Kopf und
+drehen sich mit ihm.
+
+Wer etwas trägt, trägt es vor der Brust: `Figures.Grip` rechnet aus der Größe des Stücks, wie weit
+weg es liegen muss, und Langes liegt quer über beiden Unterarmen. `People` kennt alle Körper in der
+Welt. Man geht um andere herum statt durch sie, und das eigene Stück weicht zurück, wenn jemand
+davorsteht.
 
 Lohn ist stündlich fällig, auch für eine Stunde Herumstehen, und auch während der Schicht in der
 Nacht. Ist kein Geld da, geht derjenige, und `Unpaid` zählt mit, damit es nicht lautlos passiert.
@@ -521,6 +538,10 @@ wenn die Inhaltsdaten sich ändern.
 Gezogen wird aus einer Zahl, die aus dem Takt kommt, nicht aus dem Zufall der Maschine. Host und
 Spielstand müssen dieselbe Tafel schreiben, sonst wäre Laden ein neuer Würfelwurf. Gefragt wird
 nur nach Holz, das die Firma verarbeiten darf, also nie nach Teak ohne Forstrecht.
+
+Unter jedem Auftrag steht, woraus die Ware entsteht und an welcher Station. Das liest `Origin` aus
+den Rezepten ab: zuerst von Hand, dann die einfachste eigene Maschine, dann die einfachste, die es
+gibt.
 
 Solange das Spiel zu ist, steht die Frist. Beim Laden rücken alle Termine um die verpasste Zeit
 weiter, denn liefern konnte in der Zwischenzeit niemand.
@@ -792,6 +813,10 @@ dann behalten, 256 mal 256 Pixel, in `Textures.cs`: Holz mit Jahresringen, Rinde
 Gras, Blech, Bretter, Kies, Stoff, Laub. Das Rauschen darin wiederholt sich am Rand genau,
 deshalb sind alle Frequenzen ganze Zahlen. Ohne das sieht man jede Kachelgrenze.
 
+Jede Holzart hat eine eigene Rinde (`Materials.BarkFor`), eigenes Laub und einen eigenen Wuchs in
+`WorldBuilder.Crown`. Der gefällte Stamm trägt dieselbe Rinde, auf dem Boden, in den Händen und auf
+dem Stapel.
+
 Ein Material gibt es pro Oberfläche, nicht pro Objekt. Wie oft sich die Textur auf einem Ding
 wiederholt, hängt von dessen Größe ab und steckt in einem `MaterialPropertyBlock` auf dem
 Renderer. So trägt ein sechs Meter langer Boden nicht ein einziges gestrecktes Bild, und
@@ -805,6 +830,15 @@ Baum.
 Die Kamera überlebt den Umbau der Welt in `Bootstrap.Rebuild`. An ihr hängt die Farbkorrektur,
 und eine neue Kamera nach dem Laden hatte keine: die Halle war dann überbelichtet und blieb es
 bis zum Neustart.
+
+Händler und Baumenü sind beide ein `Catalog`: links die Seiten, rechts Karten mit Bild, einem Satz
+und dem Preis. Auf welcher Seite etwas steht, sagt das Feld `Shelf` in `upgrades.json` und
+`machines.json`, und ein Test sieht nach, dass nichts auf keiner Seite steht. Die Bilder macht
+`Portraits`: es stellt das echte Modell weit weg von der Werkstatt auf, fotografiert es einmal und
+behält das Bild.
+
+Ein Satz des Spiels an den Spieler steht auf `RemarkSheet`, einer eigenen Platte im oberen Fünftel.
+In der Mitte steht nur, was `[E]` gerade tut.
 
 Namen über Köpfen und auf Zeichen hängen an `Nameplate`. Unity zeichnet Schrift in der Welt vor
 jede Wand, also fragt die Komponente selbst, ob etwas dazwischen steht, und hält die Buchstaben
@@ -820,7 +854,7 @@ Der Wind ist ein Manager für den ganzen Wald (`Wind.cs`). Er kippt nur Bäume i
 mit eigenem Takt aus seiner Position, und lässt einen Baum los, sobald er fällt. Zwei Dinge, die
 dieselbe Transform drehen, zerren sonst aneinander.
 
-Bilder ohne Editor: `PhotoTests` rendert dreiunddreißig Ansichten der Werkstatt in Dateien. Der Test
+Bilder ohne Editor: `PhotoTests` rendert über fünfzig Ansichten der Werkstatt in Dateien. Der Test
 überspringt sich selbst, wenn Unity ohne Grafik läuft, und läuft im Tor deshalb nicht mit.
 
 ```

@@ -587,6 +587,11 @@ Fenster, durch die die Sonne auf den Boden fällt, Balken unter der Decke, Lampe
 Emailschirm am Kabel. Maschinen tragen Farbe nach ihrer Stufe, mit Tischen aus Guss. Draußen ein Holzstapel, ein Zaun zur Straße, eine Bank neben der Tür, eine Regentonne
 unter dem Rohr. Nichts davon tut etwas, alles sagt, dass hier jemand arbeitet.
 
+Eine Holzart erkennt man am Baum, bevor man davorsteht: die Fichte steht spitz und dunkel, die
+Kiefer trägt Schirme auf rotem Stamm, die Birke ist weiß und schmal, die Buche grau und rund, die
+Eiche breit auf dickem Stamm. Esche, Nussbaum und Teak haben ihren eigenen Wuchs, und der Stamm in
+der Hand zeigt noch dieselbe Rinde.
+
 Laufende Maschinen drehen ihr Blatt, Bänder ziehen sichtbar mit, Bäume stehen im Wind. Die
 Lehrlinge gehen zu Fuß durch die Halle und tragen, was sie holen.
 
@@ -604,8 +609,9 @@ Gebaut mit UI Toolkit, Aufbau aus Code, Gestaltung in USS. Dunkle Platten, ruhig
 warmes Orange als einzige Akzentfarbe, große Zahlen, wenige Rahmen. Vier Abstände und zwei
 Schriftgrößen, überall dieselben, damit nichts zusammengewürfelt wirkt.
 
-Große Listen wie Baumenü, Katalog und Zielbrett nehmen den ganzen Bildschirm und ordnen in
-Spalten. Einzelne Dinge wie Maschine, Kiste und Stand bleiben eine Karte in der Mitte. IMGUI
+Händler und Baumenü sind Kataloge mit Seiten. Eine Seite zeigt zuerst, was man jetzt kaufen kann,
+als Karten mit Bild und Preis, das Billigste vorn. Was später kommt und was man schon hat, steht
+darunter in kurzen Zeilen. Das Zielbrett nimmt den ganzen Bildschirm und ordnet in Spalten. Einzelne Dinge wie Maschine, Kiste und Stand bleiben eine Karte in der Mitte. IMGUI
 gehört nur noch der Entwicklerkonsole auf F3.
 
 ### Ton der Texte

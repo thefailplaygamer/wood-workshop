@@ -15,6 +15,12 @@ namespace WoodWorkshop.Core
         public Wallet Wallet;
         public Inventory Store;
 
+        /// <summary>The frame of logs in the yard. Holds logs, and has nothing to do with the box.</summary>
+        public Inventory Pile;
+
+        /// <summary>How many logs the frame takes. A log is a stack of its own.</summary>
+        public const int PileSlots = 24;
+
         /// <summary>
         /// What the trade thinks of the workshop. Delivered orders push it up, missed deadlines
         /// pull it down, and the better offers only come up once it is high enough.
@@ -169,6 +175,10 @@ namespace WoodWorkshop.Core
         public float StoreX = 2.3f;
         public float StoreZ = 0f;
 
+        /// <summary>Where a hired hand stands to take a log off the frame in the yard.</summary>
+        public float PileX = -3.2f;
+        public float PileZ = -4.2f;
+
         Simulation.Walk _floor;
         int _floorFrom = -1;
 
@@ -267,6 +277,7 @@ namespace WoodWorkshop.Core
             _content = content;
             Wallet = new Wallet(startMoney);
             Store = new Inventory(48, content);
+            Pile = new Inventory(PileSlots, content) { Only = "log" };
             Crew = new Crew(content);
             Stand = new Inventory(12, content);
             Ramp = new Inventory(12, content);

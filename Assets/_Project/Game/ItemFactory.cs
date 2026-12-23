@@ -31,7 +31,7 @@ namespace WoodWorkshop.Game
 
             Vector3 size;
             Quaternion inHand;
-            Build(key.ItemId, go.transform, material, out size, out inHand);
+            Build(key, go.transform, material, out size, out inHand);
 
             var box = go.AddComponent<BoxCollider>();
             box.size = size;
@@ -43,18 +43,75 @@ namespace WoodWorkshop.Game
             item.Mass = def != null ? Mathf.Max(0.4f, def.Weight * 0.8f) : 1f;
             item.HoldRotation = inHand;
             item.Girth = size.magnitude * 0.5f;
+            item.Size = size;
+            item.OneHand = inHand != Lying;
             return item;
+        }
+
+        /// <summary>How wood sits in the hand. Anything held another way is a tool.</summary>
+        static readonly Quaternion Lying = Quaternion.Euler(0f, 0f, 90f);
+
+        /// <summary>The turn that puts the longer side across the arms.</summary>
+        public static Quaternion Across(Vector3 size) =>
+            size.z > size.x ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+
+        /// <summary>The box around a thing once it lies like that.</summary>
+        public static Vector3 Turned(Vector3 size) =>
+            size.z > size.x ? new Vector3(size.z, size.y, size.x) : size;
+
+        /// <summary>
+        /// An armful of something: a few pieces stacked up, lying across. For somebody who
+        /// carries twenty at a time, where one box would say nothing about what it is.
+        /// Returns how big the whole armful is.
+        /// </summary>
+        public static Vector3 Armful(ItemKey key, int count, Transform parent)
+        {
+            Vector3 one = Vector3.zero;
+            int rows = 1, high = 1;
+
+            for (int i = 0; i < 6; i++)
+            {
+                if (i > 0 && i >= count) break;
+
+                Vector3 size;
+                var piece = Look(key, parent, 1.1f, out size);
+                piece.localRotation = Across(size);
+
+                if (i == 0)
+                {
+                    one = Turned(size);
+
+                    // Thin things come in three rows of two, thick ones alone.
+                    if (one.z < 0.1f) { rows = 3; high = 2; }
+                    else if (one.z < 0.16f) { rows = 2; high = 2; }
+                }
+
+                if (i >= rows * high)
+                {
+                    Object.Destroy(piece.gameObject);
+                    break;
+                }
+
+                int row = i % rows, layer = i / rows;
+                float shift = (Mathf.Min(rows, count) - 1) * 0.5f;
+                piece.localPosition = new Vector3(0f, layer * one.y, (row - shift) * one.z);
+            }
+
+            int wide = Mathf.Min(rows, Mathf.Max(1, count));
+            return new Vector3(one.x, one.y, one.z * wide);
         }
 
         /// <summary>
         /// The parts of one item. Returns the box that holds them all and the angle it sits at
         /// in the hand, because a tool is held differently from a plank.
         /// </summary>
-        static void Build(string itemId, Transform root, Material wood,
+        static void Build(ItemKey key, Transform root, Material wood,
                           out Vector3 size, out Quaternion inHand)
         {
+            string itemId = key.ItemId;
+
             // Wood lies across the arms, tools point the way they are used.
-            inHand = Quaternion.Euler(0f, 0f, 90f);
+            inHand = Lying;
 
             // A dowel is a dowel in every size, and the size is what you see. The numbers come
             // out of sizes.json, so a size nobody has drawn yet still looks like itself.
@@ -137,7 +194,7 @@ namespace WoodWorkshop.Game
                 case "log":
                     // Bark around it and the cut wood at both ends, which is where a spruce
                     // and an oak can be told apart.
-                    Part(root, PrimitiveType.Cylinder, Materials.Bark, Vector3.zero,
+                    Part(root, PrimitiveType.Cylinder, Materials.BarkFor(key.WoodId), Vector3.zero,
                          new Vector3(0.34f, 0.54f, 0.34f), Quaternion.Euler(90f, 0f, 0f));
                     Part(root, PrimitiveType.Cylinder, wood, Vector3.zero,
                          new Vector3(0.3f, 0.55f, 0.3f), Quaternion.Euler(90f, 0f, 0f));
@@ -242,6 +299,12 @@ namespace WoodWorkshop.Game
         /// </summary>
         public static Transform Look(ItemKey key, Transform parent, float fit)
         {
+            Vector3 size;
+            return Look(key, parent, fit, out size);
+        }
+
+        public static Transform Look(ItemKey key, Transform parent, float fit, out Vector3 size)
+        {
             var runtime = GameRuntime.Instance;
             var content = runtime != null ? runtime.Content : null;
 
@@ -253,12 +316,15 @@ namespace WoodWorkshop.Game
             var go = new GameObject("Stueck");
             go.transform.SetParent(parent, false);
 
-            Vector3 size;
             Quaternion inHand;
-            Build(key.ItemId, go.transform, material, out size, out inHand);
+            Build(key, go.transform, material, out size, out inHand);
 
             float longest = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
-            if (longest > fit && longest > 0f) go.transform.localScale = Vector3.one * (fit / longest);
+            if (longest > fit && longest > 0f)
+            {
+                go.transform.localScale = Vector3.one * (fit / longest);
+                size *= fit / longest;
+            }
 
             return go.transform;
         }

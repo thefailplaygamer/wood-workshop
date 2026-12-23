@@ -23,7 +23,7 @@ namespace WoodWorkshop.Core.Saves
     /// </summary>
     public static class SaveSystem
     {
-        public const int CurrentSchemaVersion = 25;
+        public const int CurrentSchemaVersion = 26;
 
         public static void Save(string path, SaveData data)
         {
@@ -491,6 +491,11 @@ namespace WoodWorkshop.Core.Saves
             // are down. A workshop from before never wrote any of it, so its floor is swept and
             // its wood stands. The guide goes another way round now: first the whole dowel by hand, then the axe.
             // A sorter that was set to the old bundle is set to the one that took its place.
+            {
+                // The frame in the yard became a store of its own. It starts empty: every log
+                // that was in the box stays in the box, nothing is moved behind anybody's back.
+                26, root => root["Pile"] = new JArray()
+            },
             {
                 25, root =>
                 {

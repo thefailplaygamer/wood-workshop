@@ -51,7 +51,10 @@ namespace WoodWorkshop.Game
         /// <summary>The name the game used before there were slots.</summary>
         public const string FirstName = "company_01";
 
-        public static string Folder => Path.Combine(Application.persistentDataPath, "Saves");
+        /// <summary>A test run has a folder of its own and never even looks into the real one.</summary>
+        public static string Folder => Path.Combine(
+            GameRuntime.UnderTest ? Path.Combine(Application.temporaryCachePath, "Tests")
+                                  : Application.persistentDataPath, "Saves");
         public static string Bin => Path.Combine(Folder, "Papierkorb");
 
         public static string PathOf(string name) => Path.Combine(Folder, Clean(name) + Extension);

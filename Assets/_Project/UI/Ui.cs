@@ -127,6 +127,7 @@ namespace WoodWorkshop.UI
             Add(new BuildSheet());
             Add(new MenuSheet());
 
+            Add(new RemarkSheet());
             Add(new HandSheet());
         }
 

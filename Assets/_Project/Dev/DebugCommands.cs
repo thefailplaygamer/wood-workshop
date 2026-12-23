@@ -136,8 +136,8 @@ namespace WoodWorkshop.Dev
                 console.Print("net host, net host steam, net join <adresse oder code>, net code, net leave, net status, net lag <ms>, net fakeclients <n>");
             });
 
-            CommandRegistry.Add("open", "open <kiste|regal|stapel|stand|haendler|bau>",
-                "Oeffnet ein Fenster von hier aus", (args, console) =>
+            CommandRegistry.Add("open", "open <kiste|regal|stapel|stand|haendler|bau> [seite]",
+                "Oeffnet ein Fenster von hier aus, Haendler und Baumenue auf einer bestimmten Seite", (args, console) =>
             {
                 if (args.Length == 0)
                 {
@@ -169,11 +169,13 @@ namespace WoodWorkshop.Dev
                         return;
                     case "haendler":
                     case "tafel":
+                        if (args.Length > 1) Shop.Tab = (int)Number(args[1]) - 1;
                         var shop = Object.FindFirstObjectByType<Shop>();
                         if (shop != null) shop.Interact(null);
                         console.Print(shop != null ? "Haendler offen" : "Kein Haendler da");
                         return;
                     case "bau":
+                        if (args.Length > 1) BuildMenu.Tab = (int)Number(args[1]) - 1;
                         BuildMenu.Show();
                         console.Print(BuildMenu.Open ? "Baumenue offen" : "Geht gerade nicht");
                         return;
@@ -2401,7 +2403,8 @@ namespace WoodWorkshop.Dev
                                       (order.Taken ? "angenommen  " : "angeboten   ") +
                                       Noticeboard.Name(runtime, order) +
                                       ", " + new Core.Economy.Money(order.PayCents) +
-                                      ", " + order.HoursLeft(company.Clock).ToString("0.0") + " h");
+                                      ", " + order.HoursLeft(company.Clock).ToString("0.0") + " h, " +
+                                      Noticeboard.From(runtime, order));
 
                     if (company.Orders.All.Count == 0) console.Print("  nichts");
                 });
@@ -2561,16 +2564,9 @@ namespace WoodWorkshop.Dev
                         return;
                     }
 
-                    // Only the logs go. Whatever else the firm owns stays where it is.
-                    var lying = new System.Collections.Generic.List<InventorySlot>();
-
-                    foreach (var slot in company.Store.Used())
-                        if (slot.Key.ItemId == "log") lying.Add(slot);
-
-                    foreach (var slot in lying) company.Store.Remove(slot.Key, slot.Count);
-
-                    if (many > 0) company.Store.Add(new ItemKey("log", "spruce"), many);
-                    console.Print(many + " Staemme ins Lager gelegt");
+                    company.Pile.Clear();
+                    int over = many > 0 ? company.Pile.Add(new ItemKey("log", "spruce"), many) : 0;
+                    console.Print((many - over) + " Staemme auf den Stapel gelegt");
                 }
 
                 console.Print("Stapel: " + stack.Lying + " von " + stack.Holds + " Plaetzen belegt");

@@ -1,85 +1,100 @@
-using UnityEngine.UIElements;
 using WoodWorkshop.Core;
+using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Production;
 using WoodWorkshop.Game;
 
 namespace WoodWorkshop.UI
 {
     /// <summary>
-    /// What the workshop builds for itself: machines, transport and the chain out in the wood.
-    /// Every line says what the thing does, because a name alone tells a beginner nothing.
+    /// What the workshop builds for itself: machines in the order the wood goes through them,
+    /// transport, roofs and light, and the chain out in the wood. Which page a machine stands
+    /// on is in machines.json.
     /// </summary>
     public sealed class BuildSheet : Catalog
     {
         protected override bool Wanted => BuildMenu.Open;
 
         protected override string Headline => Lang.T("build.title");
-
         protected override string Notice() => BuildMenu.Notice;
+
+        protected override int At
+        {
+            get => BuildMenu.Tab;
+            set => BuildMenu.Tab = value;
+        }
 
         protected override void Shut() => BuildMenu.Close();
 
         protected override string Stamp(CompanyState company) =>
             company.Factory.Count + "/" + company.Conveyors.Count + "/"
-            + company.UnlockedUpgrades.Count + "/" + company.Landings.Count;
+            + company.UnlockedUpgrades.Count + "/" + company.Landings.Count + "/"
+            + company.Roofs.Count + "/" + company.Lights.Count;
 
-        protected override void Build()
+        protected override void Pages()
         {
-            var runtime = GameRuntime.Instance;
-            if (runtime == null) return;
-
-            Machines(runtime);
-            Belts(runtime);
-            Roofs(runtime);
-            Lanterns(runtime);
-            Forest(runtime);
+            Page(Lang.T("shop.saws"), Lang.T("shop.saws.note"), () => Machines("saw"));
+            Page(Lang.T("shop.turning"), Lang.T("shop.turning.note"), () => Machines("turn"));
+            Page(Lang.T("shop.finish"), Lang.T("shop.finish.note"), () => Machines("finish"));
+            Page(Lang.T("shop.packing"), Lang.T("shop.packing.note"), () => Machines("pack"));
+            Page(Lang.T("shop.transport"), Lang.T("shop.transport.note"), Belts);
+            Page(Lang.T("shop.yard"), Lang.T("shop.yard.note"), Yard);
+            Page(Lang.T("shop.forest"), Lang.T("shop.forest.note"), Forest);
         }
 
         /// <summary>
         /// Buying one has it put down in the yard, and the same one can be bought again,
         /// because a machine is a thing and not an unlock.
         /// </summary>
-        void Machines(GameRuntime runtime)
+        void Machines(string shelf)
         {
-            Group(Lang.T("shop.machines"), Lang.T("shop.machines.note"));
+            var runtime = GameRuntime.Instance;
 
             foreach (var pair in runtime.Content.Machines)
             {
                 var def = pair.Value;
-                if (def.PriceCents <= 0) continue;
-
-                VisualElement right;
-                Line(def.Display, def.Says, out right, Works(def));
+                if (def.PriceCents <= 0 || def.Shelf != shelf) continue;
 
                 int standing = 0;
                 foreach (var machine in runtime.Company.Factory.All)
                     if (machine.KindId == def.Id) standing++;
 
-                if (standing > 0)
-                    State(right, standing == 1
-                        ? Lang.T("shop.standing.one")
-                        : Lang.T("shop.standing.many", standing));
+                var offer = new Offer
+                {
+                    Name = def.Display,
+                    Says = def.Says,
+                    Facts = Works(def),
+                    Picture = "machine:" + def.Id,
+                    State = Standing(standing),
+                    Cents = def.PriceCents
+                };
+
+                var recipe = def.Recipes.Count > 0 ? runtime.Content.Recipe(def.Recipes[0]) : null;
+                if (recipe != null && recipe.Input.Count > 0 && recipe.Output.Count > 0)
+                {
+                    offer.From = new ItemKey(recipe.Input[0].Item, "spruce", recipe.Input[0].Quality);
+                    offer.To = new ItemKey(recipe.Output[0].Item, "spruce", recipe.Output[0].Quality);
+                }
 
                 string id = def.Id;
-                Price(right, def.PriceCents, () =>
+                offer.Buy = () =>
                 {
                     Shop.BuildMachine(id);
                     BuildMenu.Say(Shop.Notice);
                     if (Game.Machines.Awaited != null) BuildMenu.Close();
-                });
+                };
+
+                Sell(offer);
             }
         }
 
-        /// <summary>What it costs to run, on its own line under what it does.</summary>
-        static string Works(Core.Content.MachineDef def)
+        /// <summary>Whether somebody has to stand there, and what it draws.</summary>
+        static string Works(MachineDef def)
         {
-            string text = def.Level >= Core.Content.AutomationLevel.FullAuto
+            string text = def.Level >= AutomationLevel.FullAuto
                           ? Lang.T("shop.says.auto")
                           : Lang.T("shop.says.attend");
 
             if (def.PowerKw > 0f) text += ", " + Lang.T("shop.says.power", def.PowerKw.ToString("0.0"));
-            if (def.ServiceHours > 0f) text += ", " + Lang.T("shop.says.service", (int)def.ServiceHours);
-
             return text;
         }
 
@@ -87,9 +102,9 @@ namespace WoodWorkshop.UI
         /// Transport, section by section, or a whole run pulled through the hall. The same
         /// section is bought again and again, that is how a line gets longer.
         /// </summary>
-        void Belts(GameRuntime runtime)
+        void Belts()
         {
-            Group(Lang.T("shop.transport"), Lang.T("shop.transport.note"));
+            var runtime = GameRuntime.Instance;
 
             foreach (var pair in runtime.Content.Belts)
             {
@@ -99,106 +114,96 @@ namespace WoodWorkshop.UI
                 // A lift without a floor above it lifts into the roof.
                 if (def.Lifts && !runtime.Company.Deckbuilt) continue;
 
-                VisualElement right;
-                Line(def.Display, def.Says, out right);
-
                 int lying = 0;
                 foreach (var belt in runtime.Company.Conveyors.All)
                     if (belt.KindId == def.Id) lying++;
 
-                if (lying > 0)
-                    State(right, lying == 1
-                        ? Lang.T("shop.lying.one")
-                        : Lang.T("shop.lying.many", lying));
-
                 string id = def.Id;
-
-                right.Add(Bits.Knob(Lang.T("run.pull"), () =>
+                Sell(new Offer
                 {
-                    BeltRun.Arm(id);
-                    BuildMenu.Close();
-                }, "knob--quiet"));
-
-                Price(right, def.PriceCents, () =>
-                {
-                    Shop.BuyBelt(id);
-                    BuildMenu.Say(Shop.Notice);
+                    Name = def.Display,
+                    Says = def.Says,
+                    Facts = def.PowerKw > 0f ? Lang.T("shop.says.power", def.PowerKw.ToString("0.0")) : null,
+                    Picture = "belt:" + id,
+                    State = lying <= 0 ? null
+                            : lying == 1 ? Lang.T("shop.lying.one") : Lang.T("shop.lying.many", lying),
+                    Cents = def.PriceCents,
+                    Buy = () =>
+                    {
+                        Shop.BuyBelt(id);
+                        BuildMenu.Say(Shop.Notice);
+                    },
+                    Other = Lang.T("run.pull"),
+                    Otherwise = () =>
+                    {
+                        BeltRun.Arm(id);
+                        BuildMenu.Close();
+                    }
                 });
             }
         }
 
         /// <summary>
-        /// Roofs for the yard. Bought again and again like a machine, because a canopy is a
-        /// thing standing somewhere and not an unlock.
+        /// Roofs and lamps. Bought again and again like a machine, because both are things
+        /// standing somewhere and not an unlock.
         /// </summary>
-        void Roofs(GameRuntime runtime)
+        void Yard()
         {
-            if (runtime.Content.Canopies.Count == 0) return;
+            var runtime = GameRuntime.Instance;
 
-            Group(Lang.T("shop.roofs"), Lang.T("shop.roofs.note"));
-
-            foreach (var pair in runtime.Content.Canopies)
-            {
-                var def = pair.Value;
-                if (def.PriceCents <= 0) continue;
-
-                VisualElement right;
-                Line(def.Display, def.Says, out right,
-                     Lang.T("canopy.size", def.SizeX.ToString("0.#"), def.SizeZ.ToString("0.#")));
-
-                int standing = 0;
-                for (int i = 0; i < runtime.Company.Roofs.Count; i++)
-                    if (runtime.Company.Roofs.At(i).KindId == def.Id) standing++;
-
-                if (standing > 0)
-                    State(right, standing == 1
-                        ? Lang.T("shop.standing.one")
-                        : Lang.T("shop.standing.many", standing));
-
-                string id = def.Id;
-
-                Price(right, def.PriceCents, () =>
-                {
-                    Shop.BuyCanopy(id);
-                    BuildMenu.Say(Shop.Notice);
-                });
-            }
-        }
-
-        /// <summary>
-        /// Lamps for the works. The same sort of purchase as a roof: a thing that stands
-        /// somewhere, bought as often as there are dark corners.
-        /// </summary>
-        void Lanterns(GameRuntime runtime)
-        {
-            if (runtime.Content.Lamps.Count == 0) return;
-
-            Group(Lang.T("shop.lamps"), Lang.T("shop.lamps.note"));
+            Group(Lang.T("shop.lamps"));
 
             foreach (var pair in runtime.Content.Lamps)
             {
                 var def = pair.Value;
                 if (def.PriceCents <= 0) continue;
 
-                VisualElement right;
-                Line(def.Display, def.Says, out right,
-                     Lang.T("lamp.reach", def.Reach.ToString("0.#")));
-
                 int standing = 0;
                 for (int i = 0; i < runtime.Company.Lights.Count; i++)
                     if (runtime.Company.Lights.At(i).KindId == def.Id) standing++;
 
-                if (standing > 0)
-                    State(right, standing == 1
-                        ? Lang.T("shop.standing.one")
-                        : Lang.T("shop.standing.many", standing));
+                string id = def.Id;
+                Sell(new Offer
+                {
+                    Name = def.Display,
+                    Says = def.Says,
+                    Facts = Lang.T("lamp.reach", def.Reach.ToString("0.#")),
+                    Picture = "lamp:" + id,
+                    State = Standing(standing),
+                    Cents = def.PriceCents,
+                    Buy = () =>
+                    {
+                        Shop.BuyLamp(id);
+                        BuildMenu.Say(Shop.Notice);
+                    }
+                });
+            }
+
+            Part(Lang.T("shop.roofs"));
+
+            foreach (var pair in runtime.Content.Canopies)
+            {
+                var def = pair.Value;
+                if (def.PriceCents <= 0) continue;
+
+                int standing = 0;
+                for (int i = 0; i < runtime.Company.Roofs.Count; i++)
+                    if (runtime.Company.Roofs.At(i).KindId == def.Id) standing++;
 
                 string id = def.Id;
-
-                Price(right, def.PriceCents, () =>
+                Sell(new Offer
                 {
-                    Shop.BuyLamp(id);
-                    BuildMenu.Say(Shop.Notice);
+                    Name = def.Display,
+                    Says = def.Says,
+                    Facts = Lang.T("canopy.size", def.SizeX.ToString("0.#"), def.SizeZ.ToString("0.#")),
+                    Picture = "canopy:" + id,
+                    State = Standing(standing),
+                    Cents = def.PriceCents,
+                    Buy = () =>
+                    {
+                        Shop.BuyCanopy(id);
+                        BuildMenu.Say(Shop.Notice);
+                    }
                 });
             }
         }
@@ -207,18 +212,13 @@ namespace WoodWorkshop.UI
         /// The wood, patch by patch. Each one takes a collection point, and once that stands
         /// a harvester can go on it.
         /// </summary>
-        void Forest(GameRuntime runtime)
+        void Forest()
         {
+            var runtime = GameRuntime.Instance;
             var company = runtime.Company;
-            if (company == null) return;
-
-            Group(Lang.T("shop.forest"), Lang.T("shop.forest.note"));
 
             var landingDef = runtime.Content.Upgrade(Forestry.LandingUpgrade);
             var harvesterDef = runtime.Content.Upgrade(Forestry.HarvesterUpgrade);
-
-            long landPrice = landingDef != null ? landingDef.PriceCents : 0L;
-            long harvPrice = harvesterDef != null ? harvesterDef.PriceCents : 0L;
 
             var stands = company.Forest.Stands;
 
@@ -231,42 +231,38 @@ namespace WoodWorkshop.UI
 
                 var sector = runtime.Content.Sector(stand.SectorId);
                 string name = (sector != null ? sector.Display : stand.SectorId) + " " + (i + 1);
-
-                string says;
-                if (!mine) says = Lang.T("shop.forest.noright");
-                else if (landing == null) says = Lang.T("shop.forest.empty", (int)stand.Away);
-                else if (!landing.Harvester) says = Lang.T("shop.forest.stacked", landing.Store.TotalItems);
-                else says = Lang.T("shop.forest.working", landing.Store.TotalItems);
-
-                VisualElement right;
-                var row = Line(name, says, out right);
-
                 string id = stand.Id;
 
                 if (!mine)
                 {
-                    State(right, Lang.T("shop.forest.locked"));
-                    row.AddToClassList("line--off");
+                    var right = runtime.Content.Upgrade(stand.Right);
+                    Later(name, Lang.T("shop.needs", right != null ? right.Display : stand.Right));
                 }
-                else if (landing == null)
+                else if (landing == null || !landing.Harvester)
                 {
-                    Price(right, landPrice, () =>
+                    bool bare = landing == null;
+                    var next = bare ? landingDef : harvesterDef;
+                    if (next == null) continue;
+
+                    Sell(new Offer
                     {
-                        Shop.BuildLanding(id);
-                        BuildMenu.Say(Shop.Notice);
-                    });
-                }
-                else if (!landing.Harvester)
-                {
-                    Price(right, harvPrice, () =>
-                    {
-                        Shop.BuyHarvester(id);
-                        BuildMenu.Say(Shop.Notice);
+                        Name = name,
+                        Says = bare ? Lang.T("shop.forest.empty", (int)stand.Away)
+                                    : Lang.T("shop.forest.stacked", landing.Store.TotalItems),
+                        Facts = next.Display,
+                        Picture = "tree:" + (stand.Woods.Count > 0 ? stand.Woods[0] : "spruce"),
+                        Cents = next.PriceCents,
+                        Buy = () =>
+                        {
+                            if (bare) Shop.BuildLanding(id);
+                            else Shop.BuyHarvester(id);
+                            BuildMenu.Say(Shop.Notice);
+                        }
                     });
                 }
                 else
                 {
-                    State(right, Lang.T("shop.forest.done"), "t--good");
+                    Have(name, Lang.T("shop.forest.working", landing.Store.TotalItems));
                 }
             }
         }

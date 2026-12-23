@@ -6,6 +6,22 @@ namespace WoodWorkshop.Tests
 {
     public class ContentTests
     {
+        /// <summary>A purchase on a page nobody opens could never be bought.</summary>
+        [Test]
+        public void AllesStehtAufEinerSeiteDesKatalogs()
+        {
+            var content = ContentLoader.LoadDirectory(System.IO.Path.Combine(
+                TestPaths.ProjectRoot, "Assets", "StreamingAssets", "content")).Database;
+
+            var shop = new[] { "hand", "works", "room", "power", "wood", "crew", "perk" };
+            foreach (var def in content.Upgrades.Values)
+                if (def.Kind != "forest") CollectionAssert.Contains(shop, def.Shelf, def.Id);
+
+            var build = new[] { "saw", "turn", "finish", "pack" };
+            foreach (var def in content.Machines.Values)
+                if (def.PriceCents > 0) CollectionAssert.Contains(build, def.Shelf, def.Id);
+        }
+
         [Test]
         public void ValidatorFindsRecipesThatPointAtNothing()
         {

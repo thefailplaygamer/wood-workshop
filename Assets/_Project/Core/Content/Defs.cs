@@ -344,6 +344,9 @@ namespace WoodWorkshop.Core.Content
         /// <summary>The name in the language that is on.</summary>
         public string Display => Lang.Of("machine." + Id, Name);
         public int Stage = 1;
+
+        /// <summary>Which page of the build menu it stands on: saw, turn, finish or pack.</summary>
+        public string Shelf = "saw";
         public AutomationLevel Level = AutomationLevel.Tool;
         public long PriceCents;
         public float PowerKw;
@@ -672,6 +675,9 @@ namespace WoodWorkshop.Core.Content
         /// else, but on the board only once the reputation is there.
         /// </summary>
         public bool IsPerk => Kind == "perk";
+
+        /// <summary>Which page of the catalogue it stands on.</summary>
+        public string Shelf = "works";
 
         /// <summary>Not on the board before the firm has this much reputation.</summary>
         public int MinReputation;

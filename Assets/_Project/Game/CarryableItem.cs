@@ -21,6 +21,11 @@ namespace WoodWorkshop.Game
 
         /// <summary>How it sits in the hand. A plank lies across, a tool points forward.</summary>
         public Quaternion HoldRotation = Quaternion.Euler(0f, 0f, 90f);
+
+        /// <summary>The box around it, and whether one hand is enough for it.</summary>
+        public Vector3 Size = Vector3.one * 0.25f;
+        public bool OneHand;
+
         /// <summary>Half the diagonal of the piece, used to keep it out of walls.</summary>
         public float Girth = 0.3f;
 
@@ -67,6 +72,25 @@ namespace WoodWorkshop.Game
             transform.SetParent(holdPoint, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = HoldRotation;
+        }
+
+        /// <summary>
+        /// In the arms of somebody you are looking at. The longest side lies across, and the
+        /// figure says how far away from its chest that has to be.
+        /// </summary>
+        public void OnHeld(Transform holdPoint, Figure figure)
+        {
+            OnHeld(holdPoint);
+            if (figure == null) return;
+
+            if (OneHand)
+            {
+                transform.localPosition = figure.Grip(Size, true);
+                return;
+            }
+
+            transform.localRotation = ItemFactory.Across(Size);
+            transform.localPosition = figure.Grip(ItemFactory.Turned(Size), false);
         }
 
         void SetColliders(bool enabled)

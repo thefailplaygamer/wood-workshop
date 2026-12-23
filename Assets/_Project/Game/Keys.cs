@@ -173,6 +173,8 @@ namespace WoodWorkshop.Game
 
         public static void Save()
         {
+            if (GameRuntime.UnderTest) return;
+
             for (int i = 0; i < All.Count; i++)
                 PlayerPrefs.SetInt(Prefix + All[i].Id, (int)All[i].Key);
 

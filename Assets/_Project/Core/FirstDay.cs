@@ -98,7 +98,7 @@ namespace WoodWorkshop.Core
         /// </summary>
         static bool Has(CompanyState company, string itemId)
         {
-            if (Holds(company.Store, itemId)) return true;
+            if (Holds(company.Store, itemId) || Holds(company.Pile, itemId)) return true;
 
             foreach (var pair in company.Trays)
                 if (Holds(pair.Value, itemId)) return true;

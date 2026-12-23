@@ -106,7 +106,7 @@ namespace WoodWorkshop.Game
             _wire = transport;
 
             Where = transport.JoinInfo;
-            Code = LobbyCode.ForAddress(TcpTransport.Address(), TcpTransport.DefaultPort);
+            Code = LobbyCode.ForAddress(TcpTransport.Address(), TcpTransport.Port);
 
             // A port that is taken is known at once.
             _host.Update(0.0);
@@ -558,6 +558,8 @@ namespace WoodWorkshop.Game
             if (!string.IsNullOrEmpty(key)) return key;
 
             key = System.Guid.NewGuid().ToString("N");
+            if (GameRuntime.UnderTest) return key;
+
             PlayerPrefs.SetString(where, key);
             PlayerPrefs.Save();
             return key;
@@ -1072,6 +1074,7 @@ namespace WoodWorkshop.Game
             {
                 case Holder.Pack: return member.Pack.Items;
                 case Holder.Store: return company.Store;
+                case Holder.Pile: return company.Pile;
                 case Holder.Stand: return company.Stand;
                 case Holder.Ramp: return company.Ramp;
                 case Holder.MachineIn: return machine != null ? machine.Input : null;
@@ -1089,15 +1092,16 @@ namespace WoodWorkshop.Game
             if (where == (int)Holder.MachineIn || where == (int)Holder.MachineOut)
                 return machine != null && Reaches(avatar, machine.X, machine.Z);
 
-            if (where == (int)Holder.Store) return Beside<Crate>(avatar);
+            if (where == (int)Holder.Store) return Beside<Crate>(avatar, box => !box.IsPile);
+            if (where == (int)Holder.Pile) return Beside<Crate>(avatar, box => box.IsPile);
             if (where == (int)Holder.Ramp) return Beside<ShippingRamp>(avatar);
             return Beside<SalesStand>(avatar);
         }
 
-        static bool Beside<T>(RemoteAvatar avatar) where T : MonoBehaviour
+        static bool Beside<T>(RemoteAvatar avatar, System.Predicate<T> which = null) where T : MonoBehaviour
         {
             foreach (var place in FindObjectsByType<T>(FindObjectsSortMode.None))
-                if ((place.transform.position - avatar.transform.position).sqrMagnitude < 16f) return true;
+                if ((which == null || which(place)) && (place.transform.position - avatar.transform.position).sqrMagnitude < 16f) return true;
 
             return false;
         }

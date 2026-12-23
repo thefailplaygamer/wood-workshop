@@ -27,6 +27,47 @@ namespace WoodWorkshop.Tests
             _company = new CompanyState(_content, Money.FromEuro(0));
         }
 
+        [Test]
+        public void DieTafelSagtWorausDieWareEntsteht()
+        {
+            var wood = Origin.Of(new ItemKey("firewood", "spruce"), _company, _content);
+            Assert.AreEqual("offcut", wood.From.ItemId);
+            Assert.AreEqual("sawhorse", wood.Bench);
+
+            var plain = Origin.Of(new ItemKey("dowel_8x40", "spruce"), _company, _content);
+            Assert.AreEqual("blank", plain.From.ItemId);
+            Assert.AreEqual("lathe", plain.Bench);
+
+            // Any other size takes a drive, and what is sanded in goes fluted out.
+            var thick = Origin.Of(new ItemKey("dowel_10x50", "spruce"), _company, _content);
+            Assert.AreEqual("lathe_semi", thick.Machine.Id);
+
+            var fluted = Origin.Of(new ItemKey("dowel_10x50", "spruce", Quality.Fluted), _company, _content);
+            Assert.AreEqual(new ItemKey("dowel_10x50", null, Quality.Sanded), fluted.From);
+
+            Assert.IsNull(Origin.Of(new ItemKey("log", "spruce"), _company, _content));
+        }
+
+        [Test]
+        public void JederAuftragLaesstSichErklaeren()
+        {
+            foreach (var kind in _content.OrderKinds.Values)
+                Assert.IsNotNull(Origin.Of(new ItemKey(kind.Item, null, kind.Quality), _company, _content), kind.Id);
+        }
+
+        /// <summary>Nobody fells twenty trees for the first order on the board.</summary>
+        [Test]
+        public void DieFuhreBrennholzFaelltNebenbeiAb()
+        {
+            var load = _content.OrderKinds["firewood_load"];
+            var split = _content.Recipe("split_firewood").Output[0].Count;
+            var offcuts = 0;
+            foreach (var part in _content.Recipe("saw_log_by_hand").Output)
+                if (part.Item == "offcut") offcuts = part.Count;
+
+            Assert.LessOrEqual(load.Count + load.Spread, 8 * offcuts * split);
+        }
+
         /// <summary>Runs the board forward, a quarter hour of game time at a time.</summary>
         void Wait(int quarters)
         {
