@@ -350,6 +350,13 @@ namespace WoodWorkshop.Core.Content
         /// <summary>Läuft nur, solange jemand daneben kurbelt.</summary>
         public bool NeedsCrank;
 
+        /// <summary>
+        /// Hebt, was es trägt, auf die Ebene darüber. Ein Aufzug nimmt unten an und gibt oben
+        /// ab, sonst ist er ein Abschnitt wie jeder andere. Wie hoch das ist, weiß die Welt und
+        /// nicht der Kern.
+        /// </summary>
+        public bool Lifts;
+
         /// <summary>What happens where lines meet. A plain section just carries.</summary>
         public Junction Junction = Junction.None;
 

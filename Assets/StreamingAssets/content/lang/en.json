@@ -736,5 +736,15 @@
   "award.spoiled_200": "Two hundred ruined",
   "award.spoiled_200.note": "Firewood is a product too",
   "upgrade.steel_deck": "Steel for a mezzanine",
-  "upgrade.steel_deck.note": "Posts, beams and a plank floor over the third hall, with a stair up to it"
+  "upgrade.steel_deck.note": "Posts, beams and a plank floor over the third hall, with a stair up to it",
+  "belt.lift": "Lift",
+  "belt.lift.note": "Takes a parcel up to the floor above",
+  "menu.invite": "Invite friends",
+  "menu.invite.open": "Steam is asking your friends",
+  "menu.invite.none": "That needs a workshop on Steam",
+  "menu.friends": "Friends with a workshop open",
+  "menu.friends.none": "Nobody has one open right now",
+  "menu.friends.join": "Walk in",
+  "note.net.invited": "An invitation, walking in",
+  "note.net.invited.busy": "You have your own open, the invitation waits"
 }

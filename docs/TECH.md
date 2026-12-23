@@ -281,6 +281,18 @@ Danach geht `net host steam` und gibt einen achtstelligen Code aus, den der Gast
 laufen über `SteamNetworking`. Valve nennt diese P2P-Schnittstelle veraltet zugunsten von
 `SteamNetworkingSockets`. Wenn das eines Tages bricht, bricht es in dieser einen Datei.
 
+Ohne Code geht es auch. Der Gastgeber öffnet mit "Freunde einladen" das Steam-Fenster und fragt
+seine Freunde direkt, und wer im Beitrittsmenü steht, sieht die Freunde, die gerade eine
+Werkstatt offen haben, und geht mit einem Klick hin. Dahinter steht `SteamFriendly` in derselben
+Datei: es hält den Steam-Client offen, hört auf `OnGameLobbyJoinRequested` und liest beim Start
+`+connect_lobby` aus der Kommandozeile, damit auch eine Einladung bei geschlossenem Spiel
+ankommt. Ein Beitrittsziel der Form `steam:<Lobbynummer>` geht durch dieselbe Tür wie ein Code.
+Der Rest des Spiels kennt davon nur `OpenWorkshop`, einen Namen und eine Zahl.
+
+Weil die Bibliothek nicht im Projekt liegt, wird dieser Zweig hier nicht mitkompiliert. Geprüft
+wird er gegen nachgebaute Steam-Typen außerhalb des Projekts: das findet Tippfehler, aber nicht,
+ob bei Facepunch wirklich alles so heißt. Der erste echte Lauf steht aus.
+
 ## Menü und Einstellungen
 
 Das Menü ist keine eigene Szene. Die Welt wird gebaut wie immer, das Menü stellt sich davor,

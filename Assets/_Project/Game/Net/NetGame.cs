@@ -56,6 +56,10 @@ namespace WoodWorkshop.Game
             Instance = this;
             _crowd = new GameObject("Mitspieler").transform;
             _crowd.SetParent(transform, false);
+
+            // From here on Steam may hand us a lobby: somebody clicked join in their friends
+            // list, or the game was started by an invitation. Without Steam this does nothing.
+            SteamFriendly.Listen();
         }
 
         void OnDestroy()
@@ -130,6 +134,12 @@ namespace WoodWorkshop.Game
         SteamTransport _steam;
 
         /// <summary>
+        /// The Steam lobby this game is in, or nought. The menu asks so it can show the invite
+        /// button for a Steam lobby and hide it for a direct game.
+        /// </summary>
+        public ulong SteamLobby => _steam != null ? _steam.Lobby : 0UL;
+
+        /// <summary>
         /// Address, address with port, a ten letter code for a direct join or an eight letter
         /// one for a Steam lobby. The length says which, so nobody has to pick a menu entry.
         /// </summary>
@@ -138,10 +148,16 @@ namespace WoodWorkshop.Game
             Close();
             _name = string.IsNullOrEmpty(name) ? "Geselle" : name;
 
-            string clean = LobbyCode.Clean(where);
-            bool code = LobbyCode.LooksLikeCode(where);
+            // An invitation names the lobby itself. It goes to Steam whatever it looks like,
+            // because nobody types one of these by hand.
+            bool invitation = !string.IsNullOrEmpty(where) &&
+                              where.StartsWith(SteamTransport.LobbyPrefix,
+                                               System.StringComparison.Ordinal);
 
-            if (code && clean.Length == 8)
+            string clean = invitation ? where : LobbyCode.Clean(where);
+            bool code = !invitation && LobbyCode.LooksLikeCode(where);
+
+            if (invitation || (code && clean.Length == 8))
             {
                 var steam = new SteamTransport();
                 if (!steam.IsAvailable)
@@ -157,8 +173,10 @@ namespace WoodWorkshop.Game
                 _guest.Start(steam, this, _name, clean);
                 _wire = steam;
                 _steam = steam;
-                Where = "Steam " + where;
-                Note(Lang.T("note.net.looking", where));
+                Where = "Steam";
+                Note(invitation
+                     ? Lang.T("note.net.invited")
+                     : Lang.T("note.net.looking", where));
                 return;
             }
 
@@ -297,6 +315,8 @@ namespace WoodWorkshop.Game
         {
             float dt = Time.unscaledDeltaTime;
 
+            Invited();
+
             if (_host != null)
             {
                 RunHolds(dt);
@@ -319,6 +339,25 @@ namespace WoodWorkshop.Game
                     _guest = null;
                 }
             }
+        }
+
+        /// <summary>
+        /// An invitation that came in over Steam. Whoever accepted one wants to be in that
+        /// workshop, so this walks in without asking again. A host stays a host: the one who
+        /// has people in his hall does not leave it because somebody else waved.
+        /// </summary>
+        void Invited()
+        {
+            ulong lobby = SteamFriendly.Invitation();
+            if (lobby == 0UL) return;
+
+            if (Online && IsHost)
+            {
+                Note(Lang.T("note.net.invited.busy"));
+                return;
+            }
+
+            JoinAt(SteamFriendly.Target(lobby), Settings.PlayerName);
         }
 
         // ---------------------------------------------------------------- what a guest wants
@@ -724,12 +763,15 @@ namespace WoodWorkshop.Game
 
                         float beltYaw = Core.Production.Factory.Quarter((intent.B & 0xFF) * 90f);
                         float height = ((intent.B >> 8) & 0xFFFF) / 100f;
+                        int beltLevel = (intent.B >> 24) & 0xFF;
 
                         if (Reaches(avatar, bx, bz) &&
-                            Game.Belts.Fits(GameRuntime.Instance, belt, bx, bz, beltYaw, height))
+                            Game.Belts.Fits(GameRuntime.Instance, belt, bx, bz, beltYaw, height,
+                                            beltLevel))
                         {
                             belt.X = bx;
                             belt.Z = bz;
+                            belt.Level = beltLevel;
                             belt.Yaw = beltYaw;
                             belt.Height = height;
                         }

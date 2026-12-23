@@ -235,6 +235,7 @@ namespace WoodWorkshop.Net
                 writer.Text(belt.KindId);
                 writer.Short((short)(belt.X * 100f));
                 writer.Short((short)(belt.Z * 100f));
+                writer.Byte((byte)belt.Level);
                 writer.Byte((byte)(Factory.Quarter(belt.Yaw) / 90f));
                 writer.Short((short)(belt.Height * 100f));
                 writer.Byte((byte)belt.Stop);
@@ -267,6 +268,7 @@ namespace WoodWorkshop.Net
                 string kind = reader.Text();
                 float x = reader.Short() / 100f;
                 float z = reader.Short() / 100f;
+                int level = reader.Byte();
                 float yaw = reader.Byte() * 90f;
                 float height = reader.Short() / 100f;
                 var stop = (BeltStop)reader.Byte();
@@ -285,6 +287,7 @@ namespace WoodWorkshop.Net
 
                 belt.X = x;
                 belt.Z = z;
+                belt.Level = level;
                 belt.Yaw = yaw;
                 belt.Height = height;
                 belt.Stop = stop;

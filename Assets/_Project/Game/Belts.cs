@@ -200,6 +200,8 @@ namespace WoodWorkshop.Game
             float length = def.Length;
             float width = def.Width;
 
+            if (def.Lifts) { Shaft(def); return; }
+
             // A flat deck the full width of the section, the way a parcel belt on a factory
             // floor is built. No side rails: things are set on it and taken off it from any
             // side, and a rail only hid what was travelling.
@@ -276,6 +278,47 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
+        /// A lift: a square base, two masts up to the floor above and a platform that rides
+        /// between them. No rollers and no band, because nothing travels along it.
+        /// </summary>
+        void Shaft(BeltDef def)
+        {
+            float width = def.Width;
+            float climb = WorldBuilder.DeckTop;
+
+            WorldBuilder.Box(transform, "Fuss", new Vector3(0f, -0.06f, 0f),
+                             new Vector3(width, 0.12f, width), Materials.BeltFrame);
+
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var mast = WorldBuilder.Box(transform, "Mast " + side,
+                                            new Vector3(side * (width / 2f - 0.05f), climb / 2f, 0f),
+                                            new Vector3(0.08f, climb, 0.08f), Materials.Metal);
+
+                Object.Destroy(mast.GetComponent<Collider>());
+            }
+
+            // The head at the top, where the chain goes over, and a plate for the parcel to
+            // stand on. Both are what makes it read as a hoist from across the hall.
+            var head = WorldBuilder.Box(transform, "Kopf", new Vector3(0f, climb + 0.08f, 0f),
+                                        new Vector3(width, 0.12f, width * 0.5f), Materials.Metal);
+            Object.Destroy(head.GetComponent<Collider>());
+
+            var plate = WorldBuilder.Box(transform, "Korb", new Vector3(0f, 0.1f, 0f),
+                                         new Vector3(width - 0.14f, 0.06f, width - 0.14f),
+                                         Materials.BeltFrame);
+            Object.Destroy(plate.GetComponent<Collider>());
+
+            _plate = plate.transform;
+
+            Legs(def);
+            _dressed = def;
+        }
+
+        /// <summary>The basket of a lift, which rides up with whatever is in it.</summary>
+        Transform _plate;
+
+        /// <summary>
         /// What holds the section up. On the floor that is two short feet; built high it is a
         /// pair of posts per end down to the ground with a brace across them, because a belt
         /// hanging in the air at chest height looked like a mistake.
@@ -311,8 +354,10 @@ namespace WoodWorkshop.Game
 
             _standsAt = up;
 
-            // How far down to the floor. The belt's own body already sits at that height.
-            float drop = up + 0.78f;
+            // How far down to its own floor. The belt's own body already sits at that height,
+            // and on the mezzanine the floor is not nought.
+            float drop = up + 0.78f -
+                         (Data != null ? WorldBuilder.LevelHeight(Data.Level) : 0f);
 
             foreach (var end in new[] { -1f, 1f })
             {
@@ -415,10 +460,25 @@ namespace WoodWorkshop.Game
                 }
 
                 var ride = Data.Load[i];
-                float along = def.Length * (ride.Slot + 0.5f) / def.Slots - def.Length / 2f;
+                float part = (ride.Slot + 0.5f) / def.Slots;
 
                 parcel.gameObject.SetActive(true);
-                parcel.localPosition = new Vector3(0f, 0.07f, along);
+
+                if (def.Lifts)
+                {
+                    // Up the shaft instead of along the floor, and the basket goes with the
+                    // parcel that is highest, so the thing looks like it is doing the work.
+                    float up = WorldBuilder.DeckTop * part;
+                    parcel.localPosition = new Vector3(0f, 0.16f + up, 0f);
+
+                    if (_plate != null && i == Data.Load.Count - 1)
+                        _plate.localPosition = new Vector3(0f, 0.1f + up, 0f);
+                }
+                else
+                {
+                    float along = def.Length * part - def.Length / 2f;
+                    parcel.localPosition = new Vector3(0f, 0.07f, along);
+                }
 
                 // The shape is built again only when something else is riding there. A line
                 // that is running swaps a slot a few times a second, and building a log every
@@ -490,6 +550,7 @@ namespace WoodWorkshop.Game
         static float _heldYaw;
         static float _heldHeight = TableHeight;
         static float _oldX, _oldZ, _oldYaw, _oldHeight;
+        static int _oldLevel;
         static bool _fits;
         static string _notice;
 
@@ -697,9 +758,19 @@ namespace WoodWorkshop.Game
 
             if (Input.GetKeyDown(Keys.Turn)) _heldYaw = Factory.Quarter(_heldYaw + 90f);
 
+            // Which floor it would lie on is which floor the person is standing on, and the
+            // wheel moves it within that floor and not out of it.
+            int level = player.transform.position.y > WorldBuilder.DeckTop - 1f
+                        ? Core.Simulation.Walk.Deck : Core.Simulation.Walk.Ground;
+
+            float floor = WorldBuilder.LevelHeight(level);
+
+            if (_heldHeight < floor + 0.1f || _heldHeight > floor + 2.2f)
+                _heldHeight = floor + TableHeight;
+
             float wheel = Input.GetAxis("Mouse ScrollWheel");
-            if (wheel > 0.01f) _heldHeight = Mathf.Min(_heldHeight + 0.2f, 2.2f);
-            if (wheel < -0.01f) _heldHeight = Mathf.Max(_heldHeight - 0.2f, 0.1f);
+            if (wheel > 0.01f) _heldHeight = Mathf.Min(_heldHeight + 0.2f, floor + 2.2f);
+            if (wheel < -0.01f) _heldHeight = Mathf.Max(_heldHeight - 0.2f, floor + 0.1f);
 
             var head = player.Head != null ? player.Head : player.transform;
             var ahead = head.forward;
@@ -712,9 +783,10 @@ namespace WoodWorkshop.Game
             Held.transform.localPosition = new Vector3(spot.x, _heldHeight, spot.z);
             Held.transform.localRotation = Quaternion.Euler(0f, _heldYaw, 0f);
 
-            _fits = Fits(runtime, Held.Data, spot.x, spot.z, _heldYaw, _heldHeight);
+            _fits = Fits(runtime, Held.Data, spot.x, spot.z, _heldYaw, _heldHeight, level);
 
-            if (Input.GetKeyDown(Keys.Use) || Input.GetKeyDown(Keys.Haul)) Put(spot.x, spot.z);
+            if (Input.GetKeyDown(Keys.Use) || Input.GetKeyDown(Keys.Haul))
+                Put(spot.x, spot.z, level);
             else if (Input.GetKeyDown(Keys.Cancel)) Give();
         }
 
@@ -729,12 +801,13 @@ namespace WoodWorkshop.Game
             _oldZ = target.Data.Z;
             _oldYaw = target.Data.Yaw;
             _oldHeight = target.Data.Height;
+            _oldLevel = target.Data.Level;
             _notice = null;
 
             if (NetGame.IsGuest) NetGame.Ask(IntentKind.Haul, target.NetId);
         }
 
-        void Put(float x, float z)
+        void Put(float x, float z, int level)
         {
             if (Held == null) return;
 
@@ -747,12 +820,14 @@ namespace WoodWorkshop.Game
             if (NetGame.IsGuest)
             {
                 NetGame.Ask(IntentKind.Settle, Held.NetId, Machines.Centimetres(x, z),
-                            (int)(_heldYaw / 90f) | (Mathf.RoundToInt(_heldHeight * 100f) << 8));
+                            (int)(_heldYaw / 90f) | (Mathf.RoundToInt(_heldHeight * 100f) << 8)
+                            | (level << 24));
             }
             else
             {
                 Held.Data.X = x;
                 Held.Data.Z = z;
+                Held.Data.Level = level;
                 Held.Data.Yaw = Factory.Quarter(_heldYaw);
                 Held.Data.Height = _heldHeight;
             }
@@ -767,8 +842,10 @@ namespace WoodWorkshop.Game
 
             if (NetGame.IsGuest)
                 NetGame.Ask(IntentKind.Settle, Held.NetId, Machines.Centimetres(_oldX, _oldZ),
-                            (int)(_oldYaw / 90f) | (Mathf.RoundToInt(_oldHeight * 100f) << 8));
+                            (int)(_oldYaw / 90f) | (Mathf.RoundToInt(_oldHeight * 100f) << 8)
+                            | (_oldLevel << 24));
 
+            Held.Data.Level = _oldLevel;
             Held.transform.localPosition = new Vector3(_oldX, _oldHeight, _oldZ);
             Held.transform.localRotation = Quaternion.Euler(0f, _oldYaw, 0f);
             Held = null;
@@ -779,7 +856,8 @@ namespace WoodWorkshop.Game
         /// Whether a section may lie there. Same rule as for machines, plus the height, which
         /// is what lets a chute run over a belt instead of into it.
         /// </summary>
-        public static bool Fits(GameRuntime runtime, Belt belt, float x, float z, float yaw, float height)
+        public static bool Fits(GameRuntime runtime, Belt belt, float x, float z, float yaw,
+                                float height, int level = 0)
         {
             if (runtime == null || belt == null) return false;
 
@@ -789,10 +867,10 @@ namespace WoodWorkshop.Game
             float width, depth;
             Conveyors.Area(def, yaw, out width, out depth);
 
-            if (!Machines.Inside(x, z, width, depth)) return false;
+            if (!Machines.Inside(x, z, width, depth, level)) return false;
 
             return runtime.Company.Conveyors.Free(runtime.Content, runtime.Company.Factory, def,
-                                                  x, z, yaw, height, belt);
+                                                  x, z, yaw, height, level, belt);
         }
 
         public static void Clear()

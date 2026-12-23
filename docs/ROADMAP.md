@@ -390,8 +390,18 @@ hinauf will, geht hinauf. Eine Maschine kennt ihre Ebene, zwei dürfen übereina
 abgestellt wird dort, wo der Spieler steht. Bänder bleiben vorerst unten, der Aufzug kommt
 später. Spielstand Version 23, alles Ältere steht unten.
 
-Offen: Sägewerk-Annex, Aufzug zwischen den Ebenen, Inhalte für die Zeit nach der Vollautomatik,
-Balancing, Playtests mit Freunden, Mod-Ordner.
+Steht: der Aufzug. Ein Abschnitt mit gesetztem `Lifts` nimmt unten an und gibt eine Ebene höher
+ab, Mast und Korb baut die Welt. Bänder kennen seitdem ihre Ebene, zwei Linien übereinander sind
+zwei Linien, und der Aufzug ist die einzige Verbindung. Steht oben nichts, was annimmt, staut er
+sich, statt die Pakete in die Halle zu werfen. Zu kaufen gibt es ihn erst, wenn der Stahl steht.
+
+Steht: Beitritt über Steam ohne Code. Der Gastgeber lädt über das Steam-Fenster ein, der Gast
+sieht im Menü die Freunde mit offener Werkstatt und geht hin. Eine angenommene Einladung reicht
+auch bei geschlossenem Spiel, weil `+connect_lobby` beim Start gelesen wird. Ungetestet, solange
+Facepunch.Steamworks nicht im Projekt liegt.
+
+Offen: Sägewerk-Annex, Inhalte für die Zeit nach der Vollautomatik, Balancing, Playtests mit
+Freunden, Mod-Ordner.
 
 Dauer: Monate.
 

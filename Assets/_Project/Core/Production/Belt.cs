@@ -48,6 +48,12 @@ namespace WoodWorkshop.Core.Production
         public float X;
         public float Z;
 
+        /// <summary>
+        /// Which floor it lies on. Two sections on different floors are two lines, whatever
+        /// they look like from above, and only a lift joins them.
+        /// </summary>
+        public int Level;
+
         /// <summary>Which way it carries. Snapped to a quarter turn.</summary>
         public float Yaw;
 

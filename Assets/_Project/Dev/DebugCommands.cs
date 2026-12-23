@@ -666,7 +666,7 @@ namespace WoodWorkshop.Dev
             });
 
 
-            CommandRegistry.Add("boden", "boden [bauen|hier|maschine|weg]",
+            CommandRegistry.Add("boden", "boden [bauen|hier|maschine|band|weg]",
                                 "Baut den Zwischenboden, prueft ihn und stellt eine Maschine hinauf",
                                 (args, console) =>
             {
@@ -706,6 +706,40 @@ namespace WoodWorkshop.Dev
                     WorldBuilder.Fit(runtime);
                     company.Factory.Moved();
                     console.Print("Der Boden ist weg, alles steht wieder unten.");
+                    return;
+                }
+
+                if (what == "band")
+                {
+                    if (!company.Deckbuilt) { console.Print("Erst boden bauen"); return; }
+
+                    var belts = company.Conveyors;
+                    float edge = WorldBuilder.DeckArea.y - WorldBuilder.DeckArea.w / 2f;
+                    string note;
+
+                    // Below: a tapped belt out of the store, then the lift at the deck edge.
+                    var feed = belts.Place(runtime.Content, company.Factory, "motor_belt",
+                                           -2f, edge - 1.9f, 0f, 0.9f,
+                                           Core.Simulation.Walk.Ground, out note);
+                    if (feed == null) { console.Print("Unten ging nichts: " + note); return; }
+                    feed.Tap = true;
+
+                    var hoist = belts.Place(runtime.Content, company.Factory, "lift",
+                                            -2f, edge - 0.55f, 0f, 0.9f,
+                                            Core.Simulation.Walk.Ground, out note);
+                    if (hoist == null) { console.Print("Der Aufzug ging nicht: " + note); return; }
+
+                    // Above: one section on the deck, pointing away from the edge.
+                    var top = belts.Place(runtime.Content, company.Factory, "motor_belt",
+                                          -2f, edge + 0.95f, 0f,
+                                          WorldBuilder.DeckTop + 0.9f,
+                                          Core.Simulation.Walk.Deck, out note);
+                    if (top == null) { console.Print("Oben ging nichts: " + note); return; }
+
+                    company.Factory.Moved();
+                    console.Print("Band, Aufzug und Band oben stehen bei x -2, z " +
+                                  edge.ToString("0.0") + ".");
+                    console.Print("Der untere Abschnitt zapft das Lager an.");
                     return;
                 }
 
@@ -755,7 +789,7 @@ namespace WoodWorkshop.Dev
                     if (machine.Level == Core.Simulation.Walk.Deck) up2++;
 
                 console.Print("Maschinen oben: " + up2);
-                console.Print("Zu haben: bauen, maschine, weg");
+                console.Print("Zu haben: bauen, maschine, band, weg");
             });
 
             CommandRegistry.Add("scenario", "scenario early|mid|late", "Setzt einen Teststand", (args, console) =>

@@ -87,6 +87,10 @@ namespace WoodWorkshop.Core.Saves
         public string Kind;
         public float X;
         public float Z;
+
+        /// <summary>Ground or mezzanine, the same as a machine has.</summary>
+        public int Level;
+
         public float Yaw;
         public float Height;
         public int Carry;

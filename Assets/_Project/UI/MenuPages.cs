@@ -578,6 +578,12 @@ namespace WoodWorkshop.UI
             if (player != null) player.Rebuild(Settings.Look);
         }
 
+        Button _invite;
+        VisualElement _friends;
+        readonly System.Collections.Generic.List<Net.OpenWorkshop> _open_shops =
+            new System.Collections.Generic.List<Net.OpenWorkshop>();
+        float _lookedForFriends;
+
         TextField _hostName, _joinName, _code, _newName;
         VisualElement _open, _shut;
         Label _hostWhere, _hostCode, _hostStatus, _joinStatus;
@@ -615,6 +621,22 @@ namespace WoodWorkshop.UI
             }, "knob--quiet"));
             _open.Add(copy);
 
+            // Steam has the friends list the player knows, so the button opens Valve's own
+            // window instead of a worse copy of it.
+            _invite = Bits.Knob(Lang.T("menu.invite"), () =>
+            {
+                var net = NetGame.Instance;
+                ulong lobby = net != null ? net.SteamLobby : 0UL;
+
+                _note = Net.SteamFriendly.Invite(lobby)
+                        ? Lang.T("menu.invite.open")
+                        : Lang.T("menu.invite.none");
+            }, "knob--quiet");
+
+            var inviteRow = Bits.Row();
+            inviteRow.Add(_invite);
+            _open.Add(inviteRow);
+
             _hostStatus = Bits.Dim();
             _open.Add(_hostStatus);
             body.Add(_open);
@@ -650,6 +672,10 @@ namespace WoodWorkshop.UI
             Bits.Only(_hostCode, !string.IsNullOrEmpty(net.Code));
             Bits.Say(_hostCode, net.Code ?? "");
             Bits.Say(_hostStatus, net.Status());
+
+            // Only a Steam lobby can be invited into. A direct game has a code and no friends
+            // list behind it.
+            Bits.Only(_invite, net.SteamLobby != 0UL);
         }
 
         VisualElement Join()
@@ -679,6 +705,11 @@ namespace WoodWorkshop.UI
             _joinStatus.style.marginTop = 8f;
             body.Add(_joinStatus);
 
+            // Whoever is in the friends list with a workshop open needs no code at all.
+            _friends = Bits.Box();
+            _friends.style.marginTop = 10f;
+            body.Add(_friends);
+
             var foot = Foot(page);
             foot.Add(Note());
             foot.Add(Bits.Grow());
@@ -692,6 +723,8 @@ namespace WoodWorkshop.UI
             Settings.PlayerName = _joinName.value;
             Settings.LastCode = _code.value;
 
+            Friends();
+
             bool inside = NetGame.Online && !NetGame.IsHost;
 
             _joinDo.text = inside ? Lang.T("menu.reconnect") : Lang.T("menu.join.do");
@@ -702,6 +735,55 @@ namespace WoodWorkshop.UI
             bool online = net != null && NetGame.Online;
             Bits.Only(_joinStatus, online);
             if (online) Bits.Say(_joinStatus, net.Status());
+        }
+
+        /// <summary>
+        /// The friends who have a workshop open. Asked of Steam twice a second at most, because
+        /// this runs every frame the page is up and the answer does not change that fast.
+        /// </summary>
+        void Friends()
+        {
+            if (_friends == null) return;
+
+            bool steam = Net.SteamFriendly.Available;
+            Bits.Only(_friends, steam);
+            if (!steam) return;
+
+            if (Time.unscaledTime - _lookedForFriends < 2f) return;
+            _lookedForFriends = Time.unscaledTime;
+
+            Net.SteamFriendly.Workshops(_open_shops);
+
+            _friends.Clear();
+            _friends.Add(Bits.Head(Lang.T("menu.friends")));
+
+            if (_open_shops.Count == 0)
+            {
+                _friends.Add(Bits.Dim(Lang.T("menu.friends.none")));
+                return;
+            }
+
+            for (int i = 0; i < _open_shops.Count; i++)
+            {
+                var shop = _open_shops[i];
+                ulong lobby = shop.Lobby;
+
+                var row = Bits.Row("line");
+                row.Add(Bits.Text(shop.Who));
+                row.Add(Bits.Grow());
+                row.Add(Bits.Knob(Lang.T("menu.friends.join"), () =>
+                {
+                    Keep();
+
+                    var net = NetGame.Instance;
+                    if (net == null) return;
+
+                    net.JoinAt(Net.SteamFriendly.Target(lobby), Settings.PlayerName);
+                    _note = net.Trouble;
+                }, "knob--strong"));
+
+                _friends.Add(row);
+            }
         }
 
         VisualElement _bookList;

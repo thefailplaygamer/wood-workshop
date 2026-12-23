@@ -96,7 +96,11 @@ namespace WoodWorkshop.Core.Production
         // ---- putting one down -----------------------------------------------------------
 
         public Belt Place(ContentDatabase content, Factory factory, string kindId,
-                          float x, float z, float yaw, float height, out string note)
+                          float x, float z, float yaw, float height, out string note) =>
+            Place(content, factory, kindId, x, z, yaw, height, Simulation.Walk.Ground, out note);
+
+        public Belt Place(ContentDatabase content, Factory factory, string kindId,
+                          float x, float z, float yaw, float height, int level, out string note)
         {
             note = null;
 
@@ -107,7 +111,7 @@ namespace WoodWorkshop.Core.Production
                 return null;
             }
 
-            if (!Free(content, factory, def, x, z, yaw, height, null))
+            if (!Free(content, factory, def, x, z, yaw, height, level, null))
             {
                 note = "Da liegt schon etwas";
                 return null;
@@ -118,6 +122,7 @@ namespace WoodWorkshop.Core.Production
                 KindId = kindId,
                 X = x,
                 Z = z,
+                Level = level,
                 Yaw = Factory.Quarter(yaw),
                 Height = height
             };
@@ -132,7 +137,11 @@ namespace WoodWorkshop.Core.Production
         /// cross, one above the other, which is the whole point of a chute.
         /// </summary>
         public bool Free(ContentDatabase content, Factory factory, BeltDef def,
-                         float x, float z, float yaw, float height, Belt except)
+                         float x, float z, float yaw, float height, Belt except) =>
+            Free(content, factory, def, x, z, yaw, height, Simulation.Walk.Ground, except);
+
+        public bool Free(ContentDatabase content, Factory factory, BeltDef def,
+                         float x, float z, float yaw, float height, int level, Belt except)
         {
             if (def == null) return false;
 
@@ -147,6 +156,7 @@ namespace WoodWorkshop.Core.Production
                 var otherDef = content.Belt(other.KindId);
                 if (otherDef == null) continue;
 
+                if (other.Level != level) continue;
                 if (Away(other.Height, height) > 0.35f) continue;
 
                 float otherWidth, otherDepth;
@@ -158,8 +168,28 @@ namespace WoodWorkshop.Core.Production
                 if (!apartX && !apartZ) return false;
             }
 
-            return factory == null || factory.FreeArea(content, x, z, width, depth, null);
+            return factory == null ||
+                   factory.FreeArea(content, x, z, width, depth, level, null);
         }
+
+        /// <summary>
+        /// Whether one section may hand over to another at all, height and floor aside from
+        /// where they lie. On one floor the two have to carry at the same height, and a lift
+        /// is the one section that hands to the floor above, where the height means nothing.
+        /// </summary>
+        bool Joins(ContentDatabase content, Belt belt, Belt other)
+        {
+            var def = content != null ? content.Belt(belt.KindId) : null;
+            bool lifts = def != null && def.Lifts;
+
+            if (lifts) return other.Level == belt.Level + 1;
+
+            return other.Level == belt.Level && Away(other.Height, belt.Height) <= 0.45f;
+        }
+
+        /// <summary>The floor a section hands over on, which is one up for a lift.</summary>
+        static int Gives(BeltDef def, Belt belt) =>
+            def != null && def.Lifts ? belt.Level + 1 : belt.Level;
 
         /// <summary>The rectangle a section covers, long side along the way it carries.</summary>
         public static void Area(BeltDef def, float yaw, out float width, out float depth)
@@ -428,9 +458,14 @@ namespace WoodWorkshop.Core.Production
                 return ride.Count;
             }
 
-            var machine = factory != null ? factory.Nearest(x, z, Into) : null;
+            var machine = factory != null ? factory.Nearest(x, z, Into, Gives(def, belt)) : null;
             if (machine != null && machine.Input != null)
                 return ride.Count - machine.Input.Add(ride.Key, ride.Count);
+
+            // A lift hands over on the floor above, where there is no box and no ground to
+            // drop onto. With nothing waiting up there it jams, which is better than raining
+            // parcels into the hall below.
+            if (def.Lifts) return 0;
 
             if (ends != null)
             {
@@ -459,7 +494,8 @@ namespace WoodWorkshop.Core.Production
             float dx, dz;
             belt.Direction(out dx, out dz);
 
-            var machine = factory != null ? factory.Nearest(x - dx * 0.3f, z - dz * 0.3f, Into) : null;
+            var machine = factory != null
+                          ? factory.Nearest(x - dx * 0.3f, z - dz * 0.3f, Into, belt.Level) : null;
 
             if (machine == null || machine.Output == null)
             {
@@ -630,7 +666,7 @@ namespace WoodWorkshop.Core.Production
                 var def = content.Belt(other.KindId);
                 if (def == null) continue;
 
-                if (Away(other.Height, belt.Height) > 0.45f) continue;
+                if (!Joins(content, belt, other)) continue;
 
                 float sx, sz;
                 other.Start(def, out sx, out sz);
@@ -665,7 +701,7 @@ namespace WoodWorkshop.Core.Production
 
                 var def = content.Belt(other.KindId);
                 if (def == null) continue;
-                if (Away(other.Height, belt.Height) > 0.45f) continue;
+                if (!Joins(content, belt, other)) continue;
 
                 float sx, sz;
                 other.Start(def, out sx, out sz);

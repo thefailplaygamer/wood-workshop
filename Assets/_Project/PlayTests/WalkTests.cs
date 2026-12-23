@@ -187,5 +187,56 @@ namespace WoodWorkshop.PlayTests
             Assert.AreEqual(WorldBuilder.DeckTop, found.transform.position.y, 0.05f,
                             "Die Maschine steht nicht auf dem Zwischenboden");
         }
+
+        /// <summary>
+        /// The lift in the world: a mast as tall as the mezzanine is high, and a basket that
+        /// rides up with the parcel. Built from the same definition as every other section, so
+        /// this is the one place that says the lift looks like a lift and not like a belt.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DerAufzugStehtAlsSchachtInDerHalle()
+        {
+            yield return null;
+
+            var company = Runtime.Company;
+            company.Cheated = true;
+
+            company.UnlockedUpgrades.Add(WorldBuilder.Annex);
+            company.UnlockedUpgrades.Add(WorldBuilder.BarnRoom);
+            company.UnlockedUpgrades.Add(WorldBuilder.BigHall);
+            company.UnlockedUpgrades.Add(WorldBuilder.HallThree);
+            company.UnlockedUpgrades.Add(Core.Production.Upgrades.Deck);
+
+            WorldBuilder.Fit(Runtime);
+
+            float edge = WorldBuilder.DeckArea.y - WorldBuilder.DeckArea.w / 2f;
+
+            string note;
+            var hoist = company.Conveyors.Place(Runtime.Content, company.Factory, "lift",
+                                                -2f, edge - 0.55f, 0f, 0.9f,
+                                                Core.Simulation.Walk.Ground, out note);
+            Assert.IsNotNull(hoist, note);
+
+            company.Factory.Moved();
+
+            yield return null;
+            yield return null;
+            yield return null;
+
+            var bodies = Object.FindObjectsByType<BeltThing>(FindObjectsSortMode.None);
+
+            BeltThing found = null;
+            for (int i = 0; i < bodies.Length; i++)
+                if (ReferenceEquals(bodies[i].Data, hoist)) found = bodies[i];
+
+            Assert.IsNotNull(found, "Der Aufzug hat keinen Koerper");
+
+            var mast = found.transform.Find("Mast -1");
+            Assert.IsNotNull(mast, "Der Aufzug hat keinen Mast");
+            Assert.AreEqual(WorldBuilder.DeckTop, mast.localScale.y, 0.05f,
+                            "Der Mast reicht nicht bis zum Zwischenboden");
+
+            Assert.IsNotNull(found.transform.Find("Korb"), "Der Aufzug hat keinen Korb");
+        }
     }
 }

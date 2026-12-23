@@ -96,6 +96,9 @@ namespace WoodWorkshop.UI
                 var def = pair.Value;
                 if (def.PriceCents <= 0) continue;
 
+                // A lift without a floor above it lifts into the roof.
+                if (def.Lifts && !runtime.Company.Deckbuilt) continue;
+
                 VisualElement right;
                 Line(def.Display, def.Says, out right);
 

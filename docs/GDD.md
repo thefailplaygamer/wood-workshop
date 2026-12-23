@@ -114,7 +114,9 @@ Maschine mit Abschlag arbeitet. Die Stufen eins bis sieben stehen, acht nicht.
 Der Zwischenboden ist die einzige Stufe, die nicht in die Breite geht. Halle III wird dafür doppelt
 so hoch, und über ihre nördliche Hälfte kommt ein Bretterboden mit Geländer und einer Treppe an
 der Westwand. Unten bleibt alles begehbar, oben stehen Maschinen, und wer hinauf will, nimmt die
-Treppe. Bänder bleiben unten, bis es einen Aufzug gibt.
+Treppe. Material kommt mit dem Aufzug nach oben: ein Abschnitt, der nicht in die Länge trägt,
+sondern in die Höhe, unten angenommen und oben abgegeben. Ohne ihn stehen zwei Linien
+übereinander, die nichts voneinander wissen.
 
 Platzmangel ist ein echter Widerstand. Eine Blockbandsäge frisst drei auf sechs Meter, also muss
 man umbauen und nicht nur dazukaufen. Abriss gibt achtzig Prozent zurück, später lassen sich
@@ -350,6 +352,7 @@ Daraus kommt die Stufenleiter des Transports:
 | 2 | Karren auf Schiene | selbst ziehen, zu zweit schneller, Schiene vorher legen |
 | 3 | Kurbelband | läuft nur solange jemand kurbelt, einer kurbelt, einer legt nach |
 | 4 | Motorband | läuft allein, braucht Strom, kann verstopfen und klemmen |
+| 5 | Aufzug | hebt auf die Ebene darüber, braucht Strom und einen Zwischenboden |
 
 Dazu die drei Knotenpunkte, kurze Stücke mit einem farbigen Pfosten obendrauf: Zusammenführung
 nimmt mehrere Linien auf, Weiche teilt eine Linie in zwei, Sortierer liest, was vorbeifährt.

@@ -433,11 +433,20 @@ namespace WoodWorkshop.Core.Saves
                     }
 
                     var hands = root["Hands"] as JArray;
-                    if (hands == null) return;
 
-                    foreach (var hand in hands)
+                    if (hands != null)
+                        foreach (var hand in hands)
+                        {
+                            var one = hand as JObject;
+                            if (one != null) one["Level"] = 0;
+                        }
+
+                    var belts = root["Belts"] as JArray;
+                    if (belts == null) return;
+
+                    foreach (var belt in belts)
                     {
-                        var one = hand as JObject;
+                        var one = belt as JObject;
                         if (one != null) one["Level"] = 0;
                     }
                 }

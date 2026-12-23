@@ -4,6 +4,7 @@ using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Core.Production;
+using WoodWorkshop.Core.Simulation;
 
 namespace WoodWorkshop.Tests
 {
@@ -82,6 +83,13 @@ namespace WoodWorkshop.Tests
             {
                 Id = "chute", Name = "Rutsche", Level = AutomationLevel.Tool,
                 PriceCents = 100, Length = 1.5f, Slots = 6, SlotThousandths = 1000, NeedsSlope = true
+            });
+
+            db.Add(new BeltDef
+            {
+                Id = "lift", Name = "Aufzug", Level = AutomationLevel.FullAuto,
+                PriceCents = 900, Length = 0.7f, Width = 0.7f, Slots = 4,
+                SlotThousandths = 1000, PowerKw = 1.1f, Lifts = true
             });
 
             db.Add(new BeltDef
@@ -681,6 +689,116 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(1, sorter.Load.Count, "Es ist trotzdem losgefahren");
             Assert.AreEqual(0, aside.Load.Count, "Falsch sortiert, nur weil vorne etwas stand");
             Assert.AreEqual(BeltStop.Blocked, sorter.Stop);
+        }
+
+        // ---- the lift ------------------------------------------------------------------
+
+        /// <summary>
+        /// Two sections one above the other are two lines. A parcel that found its way from the
+        /// ground floor onto the mezzanine without a lift would make the whole floor pointless.
+        /// </summary>
+        [Test]
+        public void ZweiEbenenSindZweiStrecken()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+
+            var below = Lay(belts, content, factory, "motor_belt", 0f, 0f);
+
+            string note;
+            var above = belts.Place(content, factory, "motor_belt", 0f, 1.5f, 0f, 3.8f,
+                                    Walk.Deck, out note);
+            Assert.IsNotNull(above, note);
+
+            below.Load.Add(new Ride { Key = new ItemKey("blank", "spruce"), Count = 4, Slot = 5 });
+
+            belts.Step(content, factory, null, 2);
+
+            Assert.AreEqual(0, above.Pieces, "Oben liegt etwas, das nie hochgefahren ist");
+        }
+
+        /// <summary>
+        /// With a lift between them the parcel goes up: onto the lift, up the shaft, and over
+        /// onto the section on the mezzanine.
+        /// </summary>
+        [Test]
+        public void DerAufzugBringtDasPaketNachOben()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+
+            // Ground: a belt carrying north, the lift at its end.
+            var below = Lay(belts, content, factory, "motor_belt", 0f, 0f);
+            var hoist = Lay(belts, content, factory, "lift", 0f, 1.1f);
+
+            string note;
+            var above = belts.Place(content, factory, "motor_belt", 0f, 2.2f, 0f, 3.8f,
+                                    Walk.Deck, out note);
+            Assert.IsNotNull(above, note);
+
+            below.Load.Add(new Ride { Key = new ItemKey("blank", "spruce"), Count = 4, Slot = 5 });
+
+            belts.Step(content, factory, null, 1);
+            Assert.AreEqual(4, hoist.Pieces, "Das Paket ist nicht auf den Aufzug gekommen");
+            Assert.AreEqual(0, below.Pieces, "Das Paket liegt noch unten");
+
+            // Four slots at one slot a tick, then over the top.
+            belts.Step(content, factory, null, 5);
+
+            Assert.AreEqual(4, above.Pieces, "Oben ist nichts angekommen");
+            Assert.AreEqual(0, hoist.Pieces, "Das Paket steht noch im Aufzug");
+        }
+
+        /// <summary>
+        /// A lift with nothing above it hands over to nobody. It fills up and stops, which is
+        /// what every blocked section does, and it does not throw the parcel off the top.
+        /// </summary>
+        [Test]
+        public void EinAufzugInsNichtsStautSich()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+
+            var hoist = Lay(belts, content, factory, "lift", 0f, 0f);
+            hoist.Load.Add(new Ride { Key = new ItemKey("blank", "spruce"), Count = 4, Slot = 3 });
+
+            var ends = new Ends();
+            belts.Step(content, factory, ends, 3);
+
+            Assert.AreEqual(4, hoist.Pieces, "Das Paket ist aus dem Aufzug verschwunden");
+            Assert.AreEqual(BeltStop.Blocked, hoist.Stop, "Der Aufzug meldet sich nicht als gestaut");
+        }
+
+        /// <summary>
+        /// The lift feeds a machine standing on the mezzanine, and not the one under it. Which
+        /// floor a machine is on decides who hands it anything.
+        /// </summary>
+        [Test]
+        public void DerAufzugFuettertDieMaschineOben()
+        {
+            var content = Content();
+            var factory = Powered();
+            var belts = new Conveyors();
+
+            string note;
+            var below = factory.Place(content, "auto_saw", 0f, 2.05f, 0f, Walk.Ground, out note);
+            Assert.IsNotNull(below, note);
+
+            var above = factory.Place(content, "auto_saw", 0f, 2.05f, 0f, Walk.Deck, out note);
+            Assert.IsNotNull(above, note);
+
+            var hoist = Lay(belts, content, factory, "lift", 0f, 1.1f);
+            hoist.Load.Add(new Ride { Key = new ItemKey("billet", "spruce"), Count = 2, Slot = 3 });
+
+            belts.Step(content, factory, null, 2);
+
+            Assert.AreEqual(2, above.Input.CountOf(new ItemKey("billet", "spruce")),
+                            "Die Maschine oben hat nichts bekommen");
+            Assert.AreEqual(0, below.Input.CountOf(new ItemKey("billet", "spruce")),
+                            "Die Maschine unten hat etwas bekommen");
         }
     }
 }

@@ -736,5 +736,15 @@
   "award.spoiled_200": "Zweihundert verschnitten",
   "award.spoiled_200.note": "Brennholz ist auch ein Produkt",
   "upgrade.steel_deck": "Stahl für einen Zwischenboden",
-  "upgrade.steel_deck.note": "Stützen, Träger und ein Bretterboden über Halle III, mit einer Treppe hinauf"
+  "upgrade.steel_deck.note": "Stützen, Träger und ein Bretterboden über Halle III, mit einer Treppe hinauf",
+  "belt.lift": "Aufzug",
+  "belt.lift.note": "Hebt ein Paket auf die Ebene darüber",
+  "menu.invite": "Freunde einladen",
+  "menu.invite.open": "Steam fragt deine Freunde",
+  "menu.invite.none": "Dafür braucht es eine Steam-Werkstatt",
+  "menu.friends": "Freunde mit offener Werkstatt",
+  "menu.friends.none": "Gerade hat niemand offen",
+  "menu.friends.join": "Hingehen",
+  "note.net.invited": "Eine Einladung, wir gehen hin",
+  "note.net.invited.busy": "Du hast selbst offen, die Einladung bleibt liegen"
 }

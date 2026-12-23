@@ -104,6 +104,18 @@ namespace WoodWorkshop.Core.Content
                     result.Error("looks.json", p.Id + ": unbekannter Hut " + look.Hat);
             }
 
+            foreach (var pair in db.Belts)
+            {
+                var belt = pair.Value;
+                if (!belt.Lifts) continue;
+
+                if (belt.Junction != Junction.None)
+                    result.Error("belts.json", belt.Id + ": ein Aufzug ist keine Weiche");
+
+                if (belt.NeedsSlope)
+                    result.Error("belts.json", belt.Id + ": ein Aufzug traegt aufwaerts");
+            }
+
             for (int i = 0; i < db.Awards.Count; i++)
             {
                 var a = db.Awards[i];
