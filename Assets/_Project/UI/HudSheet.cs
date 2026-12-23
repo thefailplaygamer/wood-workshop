@@ -482,7 +482,7 @@ namespace WoodWorkshop.UI
             Bits.Only(_axe, false);
             Bits.Only(_health.Root, false);
 
-            if (station == null || !station.Working)
+            if (station == null || !station.Mine)
             {
                 Bits.Only(_rhythm.Root, false);
                 Bits.Only(_saw.Root, false);

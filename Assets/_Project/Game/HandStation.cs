@@ -53,13 +53,45 @@ namespace WoodWorkshop.Game
         public float Progress => _progress;
 
         /// <summary>
+        /// Whose seat is at this bench, or minus one when nobody works here. On a guest it is
+        /// the one the host named.
+        /// </summary>
+        public int Seat => NetGame.Away ? _seat
+                           : _running == null || _hands == null ? -1
+                           : Who(_hands) != null ? Who(_hands).Seat : 0;
+
+        int _seat = -1;
+
+        /// <summary>One bench, one pair of hands. True when they are not these.</summary>
+        bool Taken(PlayerActor actor)
+        {
+            if (!NetGame.Away) return _running != null && _hands != null && !ReferenceEquals(_hands, actor);
+
+            var me = Who(actor);
+            return _seat >= 0 && me != null && _seat != me.Seat;
+        }
+
+        /// <summary>True while the one at this computer is the one working here.</summary>
+        public bool Mine
+        {
+            get
+            {
+                if (!Working) return false;
+                if (!NetGame.Away) return _hands != null && _hands.IsLocal;
+
+                var me = Who(Bootstrap.Player);
+                return me != null && _seat == me.Seat;
+            }
+        }
+
+        /// <summary>
         /// The timing bar. Every piece starts it over: a fresh log should ask what the last
         /// one asked at the beginning, not carry on at the level where the last one ended.
         /// </summary>
         public RhythmBar Bar { get; } = new RhythmBar();
 
         /// <summary>True while someone is actually working here.</summary>
-        public bool Working => _running != null;
+        public bool Working => _running != null || (NetGame.Away && _seat >= 0);
         public bool Stuck => Time.time < _lockout;
 
         /// <summary>Which way the saw goes next, so the view can say so. -1 pull, 1 push.</summary>
@@ -90,6 +122,8 @@ namespace WoodWorkshop.Game
 
         public string Prompt(PlayerActor actor)
         {
+            if (Taken(actor)) return Lang.T("prompt.taken", Lang.T(Label));
+
             if (Match(actor) != null)
                 return Move == Motion.Pull
                     ? Lang.T("prompt.hand.pull", Lang.T(Label))
@@ -102,7 +136,7 @@ namespace WoodWorkshop.Game
             return needs == null ? Lang.T(Label) : Lang.T("prompt.hand.needs", Lang.T(Label), needs);
         }
 
-        public bool CanInteract(PlayerActor actor) => Match(actor) != null;
+        public bool CanInteract(PlayerActor actor) => !Taken(actor) && Match(actor) != null;
 
         /// <summary>Tapping with nothing to work on empties the tray into the pack.</summary>
         public void Interact(PlayerActor actor)
@@ -121,6 +155,8 @@ namespace WoodWorkshop.Game
 
         public void BeginHold(PlayerActor actor)
         {
+            if (Taken(actor)) return;
+
             _hands = actor;
             _running = Match(actor);
             _progress = 0f;
@@ -137,7 +173,7 @@ namespace WoodWorkshop.Game
 
         public void Hold(PlayerActor actor, float deltaTime)
         {
-            if (_running == null || !actor.Carry.IsCarrying) return;
+            if (_running == null || Taken(actor) || !actor.Carry.IsCarrying) return;
 
             _hands = actor;
 
@@ -176,22 +212,66 @@ namespace WoodWorkshop.Game
             _running = Match(actor);
         }
 
-        /// <summary>One stroke on the beat. The mouse, a guest and a test all come through here.</summary>
-        public void Beat()
+        /// <summary>
+        /// One stroke on the beat. The mouse, a guest and a test all come through here. A guest
+        /// says where the marker stood on their screen, because that is what they aimed at.
+        /// </summary>
+        public void Beat(float seen = -1f)
         {
-            if (_running != null && !Stuck) Stroke(Duration(null, _running));
+            if (_running == null || Stuck) return;
+
+            if (seen >= 0f) Bar.Put(seen);
+            Stroke(Duration(null, _running));
         }
+
+        /// <summary>
+        /// On a guest: what the host says about this bench. The marker itself keeps running
+        /// here, see <see cref="Rehearse"/>.
+        /// </summary>
+        public void Mirror(int seat, float progress, int level, float centre, int side, float stroke,
+                           bool stuck)
+        {
+            // Somebody new at the bench starts with a fresh piece.
+            if (seat != _seat) Bar.Reset();
+
+            _seat = seat;
+            _progress = progress;
+            Bar.Follow(level, centre);
+            _side = side;
+            LastStroke = stroke;
+            _lockout = stuck ? Time.time + 0.15f : 0f;
+        }
+
+        /// <summary>On a guest: the marker runs on this screen, so it can be hit here.</summary>
+        public void Rehearse(float deltaTime)
+        {
+            if (Move != Motion.Pull) Bar.Advance(deltaTime);
+        }
+
+        /// <summary>On a guest: how long since the last pull, counted here and not on the wire.</summary>
+        public float Since()
+        {
+            float gap = Time.time - _lastStrokeAt;
+            _lastStrokeAt = Time.time;
+            return gap;
+        }
+
+        /// <summary>What the others have to know about the saw: its side and the last stroke.</summary>
+        public int Side => _side;
 
         /// <summary>
         /// One saw stroke from the given side, -1 for pull and 1 for push. The mouse buttons go
         /// through the same door.
         /// </summary>
-        public void PullSide(int side)
+        public void PullSide(int side, float seen = -1f)
         {
             if (_running == null) return;
 
             int was = _side;
-            float gap = Time.time - _lastStrokeAt;
+
+            // Two strokes of a guest can arrive in one message. How far apart they were is
+            // something only the guest knows.
+            float gap = seen >= 0f ? seen : Time.time - _lastStrokeAt;
             float duration = Duration(null, _running);
 
             if (side == was || gap < MinGap)
@@ -253,6 +333,9 @@ namespace WoodWorkshop.Game
 
         public void EndHold(PlayerActor actor)
         {
+            // Somebody who only waited here does not stop the one who works.
+            if (actor != null && Taken(actor)) return;
+
             _progress = 0f;
             _running = null;
             _hands = null;

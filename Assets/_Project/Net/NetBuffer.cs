@@ -83,7 +83,15 @@ namespace WoodWorkshop.Net
                 return;
             }
 
-            var bytes = Encoding.UTF8.GetBytes(value.Length > 60 ? value.Substring(0, 60) : value);
+            // The length is one byte, and an umlaut takes two.
+            if (value.Length > 120) value = value.Substring(0, 120);
+            var bytes = Encoding.UTF8.GetBytes(value);
+            while (bytes.Length > 255)
+            {
+                value = value.Substring(0, value.Length - 8);
+                bytes = Encoding.UTF8.GetBytes(value);
+            }
+
             Byte((byte)bytes.Length);
             Room(bytes.Length);
             Buffer.BlockCopy(bytes, 0, _data, _at, bytes.Length);

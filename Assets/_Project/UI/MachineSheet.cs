@@ -428,8 +428,11 @@ namespace WoodWorkshop.UI
                 return;
             }
 
-            string note;
-            if (!runtime.Company.Scrap(thing.Data, out note))
+            string note, kind = thing.Data.KindId;
+            if (runtime.Company.Scrap(thing.Data, out note))
+                NetGame.Announce(runtime.Company.Crew.Me,
+                                 Lang.Pack("did.scrapped", runtime.Company.Crew.Me.Name, "@machine." + kind));
+            else
             {
                 MachineThing.Say(Lang.T(note));
                 return;

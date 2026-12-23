@@ -120,6 +120,13 @@ namespace WoodWorkshop.Core.World
             _all.Add(thing);
         }
 
+        /// <summary>On a guest: whatever the host no longer has on its list is gone.</summary>
+        public void Keep(HashSet<int> ids)
+        {
+            for (int i = _all.Count - 1; i >= 0; i--)
+                if (!ids.Contains(_all[i].Id)) _all.RemoveAt(i);
+        }
+
         public void Clear() => _all.Clear();
     }
 }

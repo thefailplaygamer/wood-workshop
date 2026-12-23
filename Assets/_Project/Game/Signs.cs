@@ -69,7 +69,7 @@ namespace WoodWorkshop.Game
             if (standing != null)
             {
                 var turned = company.Marks.Turn(company.Clock, runtime.Content, standing);
-                Say(runtime, turned);
+                Say(runtime, who, turned, at);
                 return;
             }
 
@@ -80,24 +80,24 @@ namespace WoodWorkshop.Game
 
             if (put == null)
             {
-                Remark.Say(Lang.T("mark.full"));
+                NetGame.Tell(who, "mark.full");
                 return;
             }
 
-            Say(runtime, put);
+            Say(runtime, who, put, at);
         }
 
-        static void Say(GameRuntime runtime, Mark mark)
+        static void Say(GameRuntime runtime, CrewMember who, Mark mark, Vector3 at)
         {
             if (mark == null)
             {
-                Remark.Say(Lang.T("mark.gone"));
-                Sounds.Play(Sounds.Tap, Vector3.zero, 0.3f, 1.3f);
+                NetGame.Tell(who, "mark.gone");
+                Sounds.Play(Sounds.Tap, at, 0.3f, 1.3f);
                 return;
             }
 
             var def = runtime.Content.Mark(mark.Kind);
-            if (def != null) Remark.Say(Lang.T("mark.set", def.Display));
+            if (def != null) NetGame.Tell(who, Lang.Pack("mark.set", "@mark." + def.Id));
         }
 
         void Update()
@@ -184,7 +184,7 @@ namespace WoodWorkshop.Game
             if (head != null && def != null)
             {
                 var renderer = head.GetComponent<MeshRenderer>();
-                if (renderer != null) renderer.material.color = Tint(def.Colour);
+                if (renderer != null) renderer.sharedMaterial = Materials.FromHex("mark_" + def.Id, "#" + def.Colour);
             }
 
             if (tag != null)

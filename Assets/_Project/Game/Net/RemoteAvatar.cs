@@ -15,7 +15,7 @@ namespace WoodWorkshop.Game
     public sealed class RemoteAvatar : MonoBehaviour
     {
         public int Seat = -1;
-        public string Name = "Geselle";
+        public string Name = "";
         public PlayerActor Actor;
         public Transform Head;
         public CrewMember Member;

@@ -4,6 +4,7 @@
 // what lets it start on a machine where no Steam client is running.
 using System;
 using System.Collections.Generic;
+using WoodWorkshop.Core;
 #if WW_STEAM
 using Steamworks;
 using Steamworks.Data;
@@ -49,7 +50,7 @@ namespace WoodWorkshop.Net
         /// Why it did not work, in one line. With the library in place the only thing that can
         /// be missing is the client itself.
         /// </summary>
-        public const string Missing = "Steam antwortet nicht, läuft der Client?";
+        public const string Missing = "net.nosteam";
 
         readonly Queue<NetEvent> _events = new Queue<NetEvent>();
         readonly Dictionary<int, SteamId> _peers = new Dictionary<int, SteamId>();
@@ -82,13 +83,80 @@ namespace WoodWorkshop.Net
             if (_started) return true;
             if (!SteamFriendly.Open()) return false;
 
-            SteamNetworking.OnP2PSessionRequest += id => SteamNetworking.AcceptP2PSessionWithUser(id);
-            SteamMatchmaking.OnLobbyMemberJoined += (lobby, friend) => Joined(friend.Id);
-            SteamMatchmaking.OnLobbyMemberLeave += (lobby, friend) => Left(friend.Id);
+            SteamNetworking.OnP2PSessionRequest += Asked;
+            SteamMatchmaking.OnLobbyMemberJoined += Came;
+            SteamMatchmaking.OnLobbyMemberLeave += Went;
+            SteamMatchmaking.OnLobbyMemberDisconnected += Went;
+
+            // Whatever is left from the game before this one is nobody's business any more.
+            while (SteamNetworking.IsP2PPacketAvailable()) SteamNetworking.ReadP2PPacket();
 
             _started = true;
             return true;
         }
+
+        /// <summary>
+        /// Lets go of Steam's bells. One that is forgotten rings for a workshop that was shut
+        /// an hour ago.
+        /// </summary>
+        void Unhook()
+        {
+            if (!_started) return;
+            _started = false;
+
+            SteamNetworking.OnP2PSessionRequest -= Asked;
+            SteamMatchmaking.OnLobbyMemberJoined -= Came;
+            SteamMatchmaking.OnLobbyMemberLeave -= Went;
+            SteamMatchmaking.OnLobbyMemberDisconnected -= Went;
+        }
+
+        /// <summary>Only somebody who is in the lobby may talk to us.</summary>
+        void Asked(SteamId who)
+        {
+            if (!Inside(who)) return;
+
+            SteamFriendly.Keep(who);
+            SteamNetworking.AcceptP2PSessionWithUser(who);
+        }
+
+        bool Inside(SteamId who)
+        {
+            if (!_lobby.HasValue) return false;
+            if (!IsHost) return who == _host;
+
+            foreach (var member in _lobby.Value.Members)
+                if (member.Id == who) return true;
+
+            return false;
+        }
+
+        void Came(Lobby lobby, Friend friend)
+        {
+            if (_lobby.HasValue && lobby.Id == _lobby.Value.Id) Joined(friend.Id);
+        }
+
+        void Went(Lobby lobby, Friend friend)
+        {
+            if (!_lobby.HasValue || lobby.Id != _lobby.Value.Id) return;
+
+            // Steam hands the lobby to the next one when the host goes. The workshop was on
+            // his computer, so for a guest that is the end of it.
+            if (!IsHost && friend.Id == _host)
+            {
+                _events.Enqueue(new NetEvent
+                {
+                    Kind = NetEventKind.Disconnected,
+                    Peer = 0,
+                    Note = "net.closed"
+                });
+                return;
+            }
+
+            Left(friend.Id);
+        }
+
+        /// <summary>Goes up when we leave, so an answer that comes later knows it is too late.</summary>
+        int _attempt;
 
         void Become(LobbyState state)
         {
@@ -102,17 +170,24 @@ namespace WoodWorkshop.Net
         {
             if (!Boot())
             {
-                Fail("Kein Steam, läuft es?");
+                Fail(Missing);
                 return;
             }
 
             IsHost = true;
             Become(LobbyState.Starting);
 
+            int attempt = _attempt;
             var made = await SteamMatchmaking.CreateLobbyAsync(maxPlayers);
+
+            if (attempt != _attempt)
+            {
+                if (made.HasValue) made.Value.Leave();
+                return;
+            }
             if (!made.HasValue)
             {
-                Fail("Steam gibt keine Lobby her");
+                Fail("net.steam.nolobby");
                 return;
             }
 
@@ -132,13 +207,14 @@ namespace WoodWorkshop.Net
         {
             if (!Boot())
             {
-                Fail("Kein Steam, läuft es?");
+                Fail(Missing);
                 return;
             }
 
             IsHost = false;
             Become(LobbyState.Connecting);
             JoinInfo = joinInfo;
+            int attempt = _attempt;
 
             Lobby lobby;
 
@@ -149,7 +225,7 @@ namespace WoodWorkshop.Net
                 ulong id;
                 if (!ulong.TryParse(joinInfo.Substring(LobbyPrefix.Length), out id) || id == 0UL)
                 {
-                    Fail("Die Einladung nennt keine Werkstatt");
+                    Fail("net.steam.invite");
                     return;
                 }
 
@@ -158,26 +234,37 @@ namespace WoodWorkshop.Net
             else
             {
                 string code = LobbyCode.Clean(joinInfo);
-                var found = await SteamMatchmaking.LobbyList.WithKeyValue(CodeKey, code).RequestAsync();
+                var found = await SteamMatchmaking.LobbyList.FilterDistanceWorldwide()
+                                             .WithKeyValue(CodeKey, code).RequestAsync();
+                if (attempt != _attempt) return;
 
                 if (found == null || found.Length == 0)
                 {
-                    Fail("Keine Werkstatt mit dem Code " + joinInfo);
+                    Fail(Lang.Pack("net.steam.nocode", joinInfo));
                     return;
                 }
 
                 lobby = found[0];
             }
+
             var entered = await lobby.Join();
+
+            if (attempt != _attempt)
+            {
+                if (entered == RoomEnter.Success) lobby.Leave();
+                return;
+            }
+
             if (entered != RoomEnter.Success)
             {
-                Fail("Steam lässt uns nicht herein: " + entered);
+                Fail(Lang.Pack("net.steam.refused", entered));
                 return;
             }
 
             _lobby = lobby;
             _host = lobby.Owner.Id;
             _peers[0] = _host;
+            SteamFriendly.Keep(_host);
 
             Become(LobbyState.Connected);
             _events.Enqueue(new NetEvent { Kind = NetEventKind.Connected, Peer = 0 });
@@ -191,6 +278,7 @@ namespace WoodWorkshop.Net
             int number = _next++;
             _peers[number] = who;
             _numbers[who.Value] = number;
+            SteamFriendly.Keep(who);
             _events.Enqueue(new NetEvent { Kind = NetEventKind.Connected, Peer = number });
         }
 
@@ -207,12 +295,17 @@ namespace WoodWorkshop.Net
 
         public void Leave()
         {
+            _attempt++;
+
             if (_lobby.HasValue) _lobby.Value.Leave();
             _lobby = null;
 
-            foreach (var id in _peers.Values) SteamNetworking.CloseP2PSessionWithUser(id);
+            // The goodbye is still on its way. Cutting the line now would cut it off.
+            foreach (var id in _peers.Values) SteamFriendly.Hang(id);
             _peers.Clear();
             _numbers.Clear();
+            _events.Clear();
+            Unhook();
 
             IsHost = false;
             Become(LobbyState.Idle);
@@ -250,7 +343,7 @@ namespace WoodWorkshop.Net
             if (_started && SteamNetworking.IsP2PPacketAvailable())
             {
                 var packet = SteamNetworking.ReadP2PPacket();
-                if (packet.HasValue)
+                if (packet.HasValue && Inside(packet.Value.SteamId))
                 {
                     int from = 0;
                     if (IsHost && !_numbers.TryGetValue(packet.Value.SteamId.Value, out from))
@@ -286,11 +379,7 @@ namespace WoodWorkshop.Net
         /// the menu keeps listening for invitations with it and shutting it down here would
         /// take that away. It goes down with the process.
         /// </summary>
-        public void Dispose()
-        {
-            Leave();
-            _started = false;
-        }
+        public void Dispose() => Leave();
     }
 
     /// <summary>
@@ -309,10 +398,19 @@ namespace WoodWorkshop.Net
         static ulong _waiting;
         static bool _readCommandLine;
 
-        /// <summary>Starts the client if it is not up. False means no Steam, and that is fine.</summary>
+        static long _askedAt = long.MinValue;
+
+        /// <summary>
+        /// Starts the client if it is not up. False means no Steam, and that is fine. Asked
+        /// again every few seconds at most, the question alone costs a frame.
+        /// </summary>
         public static bool Open()
         {
             if (_open) return true;
+
+            long now = Clock.ElapsedMilliseconds;
+            if (_askedAt != long.MinValue && now - _askedAt < 5000) return false;
+            _askedAt = now;
 
             try
             {
@@ -375,10 +473,34 @@ namespace WoodWorkshop.Net
         public static ulong Invitation()
         {
             if (_open) SteamClient.RunCallbacks();
+            Cut();
 
             ulong waiting = _waiting;
             _waiting = 0UL;
             return waiting;
+        }
+
+        static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
+
+        /// <summary>Lines that are cut in a moment, and when.</summary>
+        static readonly Dictionary<ulong, long> Hanging = new Dictionary<ulong, long>();
+
+        /// <summary>Hangs up on somebody in two seconds, when the last words are through.</summary>
+        internal static void Hang(SteamId who) => Hanging[who.Value] = Clock.ElapsedMilliseconds + 2000;
+
+        /// <summary>They are back before the line was cut, so it stays.</summary>
+        internal static void Keep(SteamId who) => Hanging.Remove(who.Value);
+
+        static void Cut()
+        {
+            if (Hanging.Count == 0) return;
+
+            ulong done = 0UL;
+            foreach (var pair in Hanging) if (Clock.ElapsedMilliseconds >= pair.Value) done = pair.Key;
+            if (done == 0UL) return;
+
+            Hanging.Remove(done);
+            SteamNetworking.CloseP2PSessionWithUser(done);
         }
 
         /// <summary>
@@ -444,8 +566,7 @@ namespace WoodWorkshop.Net
         public ulong Lobby => 0UL;
 
         /// <summary>What is missing, in one line, for whoever reads it in the console.</summary>
-        public const string Missing =
-            "Steam fehlt: Facepunch.Steamworks nach Assets/Plugins legen und WW_STEAM setzen";
+        public const string Missing = "net.nosteam.built";
 
         public TransportKind Kind => TransportKind.Steam;
         public LobbyState State { get; private set; } = LobbyState.Idle;

@@ -42,7 +42,9 @@ namespace WoodWorkshop.Game
             if (string.IsNullOrEmpty(id)) return null;
 
             IInteractable found;
-            if (_byId.TryGetValue(id, out found) && !Gone(found)) return found;
+
+            // A machine is called by its place in the list, and that changes when one goes.
+            if (_byId.TryGetValue(id, out found) && !Gone(found) && IdOf(found) == id) return found;
 
             Sweep();
             return _byId.TryGetValue(id, out found) && !Gone(found) ? found : null;

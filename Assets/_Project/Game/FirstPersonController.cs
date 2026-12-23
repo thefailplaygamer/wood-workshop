@@ -117,7 +117,7 @@ namespace WoodWorkshop.Game
             bool indoors = Mathf.Abs(at.x) < WorldBuilder.HallHalf &&
                            Mathf.Abs(at.z) < WorldBuilder.HallHalf;
 
-            Sounds.Play(indoors ? Sounds.StepFloor : Sounds.Step, at,
+            Sounds.Here(indoors ? Sounds.StepFloor : Sounds.Step, at,
                         loudness, Random.Range(0.9f, 1.1f));
         }
 

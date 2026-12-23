@@ -103,12 +103,14 @@ namespace WoodWorkshop.Game
 
             string name = Name(runtime, order);
             long pay = order.PayCents;
+            var me = runtime.Company.Crew.Me;
 
             if (!runtime.Company.Orders.Hand(id, runtime.Company, runtime.Content)) return false;
 
             Sounds.Play(Sounds.Coin, Camera.main != null ? Camera.main.transform.position : Vector3.zero, 0.8f);
             Notice = Lang.T("note.order.handed", name, new Money(pay));
             runtime.Note(Lang.T("note.order.handed", name, new Money(pay)));
+            NetGame.Announce(me, Lang.Pack("did.order", me.Name, new Money(pay)));
             return true;
         }
 

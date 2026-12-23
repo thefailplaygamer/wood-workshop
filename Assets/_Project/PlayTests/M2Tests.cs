@@ -32,6 +32,7 @@ namespace WoodWorkshop.PlayTests
             Net.Close();
             Runtime.Company.Crew.ClearAll();
             Runtime.Company.Crew.Me.Seat = 0;
+            Runtime.Company.Pack.Items.Clear();
             yield return null;
         }
 
@@ -60,7 +61,7 @@ namespace WoodWorkshop.PlayTests
             var crowd = Object.FindObjectsByType<RemoteAvatar>(FindObjectsSortMode.None);
             Assert.AreEqual(1, crowd.Length, "Der Gast hat keinen Koerper");
             Assert.AreEqual(2, Runtime.Company.Crew.Online, "Die Mannschaft zaehlt falsch");
-            StringAssert.Contains("Strohmann", crowd[0].Name);
+            StringAssert.Contains("Dummy", crowd[0].Name);
             Assert.IsNotNull(crowd[0].Actor, "Der Gast kann nichts anfassen");
             Assert.IsNotNull(crowd[0].Member, "Dem Gast gehoert kein Rucksack");
         }
@@ -154,6 +155,9 @@ namespace WoodWorkshop.PlayTests
                 if (all[i].Seat == seat)
                 {
                     all[i].transform.position = at;
+
+                    // Jonas was here in the test before, and kept what he had.
+                    all[i].Member.Pack.Items.Clear();
                     return all[i];
                 }
 
@@ -322,6 +326,67 @@ namespace WoodWorkshop.PlayTests
 
             Runtime.Company.UnlockedUpgrades.Clear();
             Bootstrap.Rebuild();
+            yield return null;
+        }
+
+        /// <summary>
+        /// Whoever drops out leaves nothing locked: the piece goes back into their pack, and
+        /// the machine they pushed can be pushed by somebody else.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WerRausfliegtGibtAllesFrei()
+        {
+            Net.HostInHere("Meister");
+            var lathe = Bench("lathe");
+            var guest = Guest(lathe.transform.position + new Vector3(0f, 0f, 1.2f));
+            yield return null;
+
+            var member = guest.Member;
+            member.Pack.Items.AddAt(0, new ItemKey("blank", "spruce"), 1);
+            member.Pack.Selected = 0;
+
+            var world = (IHostWorld)Net;
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Use, "lathe"));
+            Assert.IsNotNull(lathe.Job);
+
+            world.Forget(guest.Seat);
+            Assert.IsNull(lathe.Job, "Die Bank bleibt fuer immer belegt");
+            Assert.AreEqual(1, member.Pack.Items.TotalItems, "Der Rohling ist verloren");
+            yield return null;
+        }
+
+        /// <summary>Two pairs of hands at one saw do not saw twice as fast, the second waits.</summary>
+        [UnityTest]
+        public IEnumerator AmSaegebockArbeitetNurEiner()
+        {
+            Net.HostInHere("Meister");
+            var horse = (HandStation)NetThings.Find("sawhorse");
+            var guest = Guest(horse.transform.position + new Vector3(0f, 0f, 1.2f));
+            yield return null;
+
+            guest.Member.Pack.Items.AddAt(0, new ItemKey("log", "spruce"), 1);
+            guest.Member.Pack.Selected = 0;
+            Runtime.Company.Pack.Items.Clear();
+            Runtime.Company.Pack.Items.AddAt(0, new ItemKey("log", "spruce"), 1);
+            Runtime.Company.Pack.Selected = 0;
+
+            var world = (IHostWorld)Net;
+            world.Apply(guest.Seat, new NetIntent(IntentKind.HoldBegin, "sawhorse"));
+            Assert.AreEqual(guest.Seat, horse.Seat, "Der Gast steht nicht am Bock");
+            Assert.IsFalse(horse.CanInteract(Bootstrap.Player), "Der Host saegt im selben Stamm");
+            Assert.IsFalse(horse.Mine, "Der Host sieht den Takt des Gastes");
+
+            // Two pulls in one message. The guest says they were a third of a second apart.
+            float before = horse.Progress;
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Stroke, "sawhorse", -1, 351));
+            world.Apply(guest.Seat, new NetIntent(IntentKind.Stroke, "sawhorse", 1, 351));
+            Assert.IsFalse(horse.Stuck, "Die Saege verkantet, weil das Netz buendelt");
+            Assert.Greater(horse.Progress, before);
+
+            world.Forget(guest.Seat);
+            Assert.AreEqual(-1, horse.Seat, "Der Bock bleibt belegt");
+            Assert.IsTrue(horse.CanInteract(Bootstrap.Player));
+            Runtime.Company.Pack.Items.Clear();
             yield return null;
         }
 

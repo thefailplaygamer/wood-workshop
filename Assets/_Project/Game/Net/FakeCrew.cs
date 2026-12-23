@@ -43,7 +43,7 @@ namespace WoodWorkshop.Game
             get
             {
                 var runtime = GameRuntime.Instance;
-                return runtime != null && runtime.Content != null ? runtime.Content.Fingerprint : Lang.T("belt.empty");
+                return runtime != null && runtime.Content != null ? runtime.Content.Fingerprint : "";
             }
         }
 

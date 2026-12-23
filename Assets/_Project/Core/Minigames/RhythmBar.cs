@@ -72,6 +72,22 @@ namespace WoodWorkshop.Core.Minigames
         }
 
         /// <summary>
+        /// The same for a marker that was seen on another screen. What counts is where it stood
+        /// for the person who pressed, and not how long the message took to get here.
+        /// </summary>
+        public void Put(float phase) => Phase = phase < 0f ? 0f : (phase > 1f ? 1f : phase);
+
+        /// <summary>
+        /// On a guest: how hard it is and where the green sits, as the host has it. The marker
+        /// keeps running where it is, one that is put back ten times a second cannot be hit.
+        /// </summary>
+        public void Follow(int level, float centre)
+        {
+            Level = level < 0 ? 0 : level;
+            Centre = centre < 0f ? 0f : (centre > 1f ? 1f : centre);
+        }
+
+        /// <summary>
         /// Takes the beat from somewhere else. A guest swinging an axe has to see the marker
         /// the host is judging, not one of its own that happens to look similar.
         /// </summary>

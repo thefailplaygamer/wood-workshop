@@ -25,9 +25,24 @@ namespace WoodWorkshop.Core.Economy
         /// <summary>The first minute anything was ever counted in, to judge a short run.</summary>
         long _first = -1;
 
+        bool _told;
+        float _toldRate, _toldAlone;
+
+        /// <summary>
+        /// On a guest: the two numbers as the host counted them. A guest makes nothing by
+        /// itself, so it has nothing of its own to count.
+        /// </summary>
+        public void Tell(float perHour, float alone)
+        {
+            _told = true;
+            _toldRate = perHour;
+            _toldAlone = alone;
+        }
+
         public void Made(double seconds, int count, bool byHand)
         {
             if (count <= 0) return;
+            _told = false;
 
             Roll(seconds);
             if (_first < 0) _first = _minute;
@@ -47,6 +62,8 @@ namespace WoodWorkshop.Core.Economy
         /// <summary>Pieces per hour, measured over as much of the window as the run is long.</summary>
         public float PerHour(double seconds)
         {
+            if (_told) return _toldRate;
+
             Roll(seconds);
 
             int total = Sum(_made);
@@ -61,6 +78,8 @@ namespace WoodWorkshop.Core.Economy
         /// </summary>
         public float Alone(double seconds)
         {
+            if (_told) return _toldAlone;
+
             Roll(seconds);
 
             int total = Sum(_made);
@@ -69,7 +88,7 @@ namespace WoodWorkshop.Core.Economy
             return 1f - (float)Sum(_hand) / total;
         }
 
-        public bool Any(double seconds) => Total(seconds) > 0;
+        public bool Any(double seconds) => _told ? _toldRate > 0f : Total(seconds) > 0;
 
         /// <summary>Everything out, for a fresh game or a loaded one.</summary>
         public void Clear()
@@ -78,6 +97,7 @@ namespace WoodWorkshop.Core.Economy
             Array.Clear(_hand, 0, Buckets);
             _minute = -1;
             _first = -1;
+            _told = false;
         }
 
         /// <summary>How long the window really is: a run of ten minutes is not an hour.</summary>

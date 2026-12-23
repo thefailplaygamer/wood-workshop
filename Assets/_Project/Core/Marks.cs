@@ -151,6 +151,12 @@ namespace WoodWorkshop.Core
             return mark;
         }
 
+        /// <summary>One that already stood there, put back on the list.</summary>
+        public void Adopt(Mark mark)
+        {
+            if (mark != null) _all.Add(mark);
+        }
+
         public void Take(Mark mark)
         {
             if (mark != null) _all.Remove(mark);

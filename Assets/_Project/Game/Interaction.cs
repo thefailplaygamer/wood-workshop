@@ -153,11 +153,7 @@ namespace WoodWorkshop.Game
                 HoldProgress = NetGame.ProgressOf(id);
 
                 var station = holdable as HandStation;
-                if (station != null)
-                {
-                    if (Input.GetMouseButtonDown(0)) NetGame.Ask(IntentKind.Stroke, id, -1);
-                    if (Input.GetMouseButtonDown(1)) NetGame.Ask(IntentKind.Stroke, id, 1);
-                }
+                if (station != null) Stroke(station, id);
             }
             else
             {
@@ -172,13 +168,48 @@ namespace WoodWorkshop.Game
                 {
                     // A window belongs on this screen. What is moved in it is asked for
                     // afterwards, slot by slot.
+                    var tree = Target as FellableTree;
+                    int seen = tree != null ? tree.Swung() : 0;
+
                     if (Target is ILocalWindow) Target.Interact(Actor);
+                    else if (tree != null)
+                    {
+                        if (seen >= 0) NetGame.Ask(IntentKind.Use, id, seen);
+                    }
                     else NetGame.Ask(IntentKind.Use, id);
                 }
             }
 
             if (Input.GetKeyDown(Keys.Let)) NetGame.Ask(IntentKind.Drop);
         }
+
+        /// <summary>
+        /// A guest's hands at a bench. The marker runs here and the stroke says where it stood,
+        /// so a slow line costs a moment and not the hit.
+        /// </summary>
+        static void Stroke(HandStation station, string id)
+        {
+            station.Rehearse(Time.deltaTime);
+
+            bool left = Input.GetMouseButtonDown(0);
+            bool right = Input.GetMouseButtonDown(1);
+
+            if (station.Move == HandStation.Motion.Pull)
+            {
+                if (left || right)
+                    NetGame.Ask(IntentKind.Stroke, id, left ? -1 : 1,
+                                1 + Mathf.RoundToInt(Mathf.Min(station.Since(), 9f) * 1000f));
+            }
+            else if (left && !station.Stuck)
+            {
+                NetGame.Ask(IntentKind.Stroke, id, -1, 1 + Mathf.RoundToInt(station.Bar.Phase * 1000f));
+            }
+        }
+
+        /// <summary>What the one at this computer is holding on to, for the picture the others get.</summary>
+        public static IHoldInteractable Holding { get; private set; }
+
+        void LateUpdate() => Holding = _holding;
 
         void StopHold()
         {

@@ -815,6 +815,12 @@ namespace WoodWorkshop.Game
         {
             if (target == null || target.Data == null) return;
 
+            if (NetGame.Pushed(target.Data))
+            {
+                Remark.Say(Lang.T("haul.taken"));
+                return;
+            }
+
             Held = target;
             _heldYaw = target.Data.Yaw;
             _heldHeight = target.Data.Height;

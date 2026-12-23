@@ -170,7 +170,23 @@ namespace WoodWorkshop.Game
         static AudioSource[] _pool;
         static int _next;
 
+        /// <summary>
+        /// Told about everything that is played for the whole room. The host passes it on, or
+        /// a guest would work in silence.
+        /// </summary>
+        public static System.Action<AudioClip, Vector3, float, float> Heard;
+
+        /// <summary>Something that happens in the workshop, for everybody in it.</summary>
         public static void Play(AudioClip clip, Vector3 at, float volume = 1f, float pitch = 1f)
+        {
+            Here(clip, at, volume, pitch);
+
+            var heard = Heard;
+            if (heard != null && clip != null) heard(clip, at, volume, pitch);
+        }
+
+        /// <summary>The same, on this computer only.</summary>
+        public static void Here(AudioClip clip, Vector3 at, float volume = 1f, float pitch = 1f)
         {
             if (clip == null) return;
 

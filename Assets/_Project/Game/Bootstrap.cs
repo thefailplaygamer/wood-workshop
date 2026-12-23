@@ -47,7 +47,7 @@ namespace WoodWorkshop.Game
             Belts.ForgetEnds();
 
             runtime.Overnight();
-            runtime.Note("[Start] Werkstatt gebaut, Spieler steht in der Garage");
+            runtime.Note("[Start] workshop built");
         }
 
         /// <summary>
@@ -66,6 +66,11 @@ namespace WoodWorkshop.Game
             if (Crate.Open != null) Crate.Open.Close();
             if (SalesStand.Open != null) SalesStand.Open.Close();
             if (Shop.Open != null) Shop.Open.Close();
+            if (ShippingRamp.Open != null) ShippingRamp.Open.Close();
+            if (Noticeboard.Open != null) Noticeboard.Open.Close();
+            if (MachineThing.Open != null) MachineThing.Open.Close();
+            if (BuildMenu.Open) BuildMenu.Close();
+            if (BeltRun.Busy) BeltRun.Stop();
             Lathe.Forget();
             Machines.Clear();
             Belts.Clear();
@@ -87,7 +92,7 @@ namespace WoodWorkshop.Game
             Belts.ForgetEnds();
 
             runtime.Overnight();
-            runtime.Note("[Start] Werkstatt neu gebaut, Spieler steht in der Garage");
+            runtime.Note("[Start] workshop built again");
         }
 
         static void EnsureSun()

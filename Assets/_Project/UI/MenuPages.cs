@@ -58,7 +58,9 @@ namespace WoodWorkshop.UI
             // What was said on the way here counts too: a host that shut the workshop sends
             // everybody back to this page, and they want to know why.
             var runtime = GameRuntime.Instance;
+            var net = NetGame.Instance;
             string trouble = !string.IsNullOrEmpty(_note) ? _note
+                             : net != null && !string.IsNullOrEmpty(net.Farewell) ? net.Farewell
                              : runtime != null ? runtime.Trouble : null;
 
             Bits.Only(_titleTrouble, !string.IsNullOrEmpty(trouble));
@@ -732,7 +734,13 @@ namespace WoodWorkshop.UI
             Bits.Only(_shut, !open);
 
             Settings.PlayerName = _hostName.value;
-            if (!open) return;
+
+            if (!open)
+            {
+                // Steam says no a moment after the button, so it is asked for every frame.
+                if (net != null && net.Trouble != null) _note = net.Trouble;
+                return;
+            }
 
             Bits.Say(_hostWhere, Lang.T("menu.open.for", net.Where));
             Bits.Only(_hostCode, !string.IsNullOrEmpty(net.Code));
@@ -798,9 +806,9 @@ namespace WoodWorkshop.UI
             Bits.Only(_leave, inside);
 
             var net = NetGame.Instance;
-            bool online = net != null && NetGame.Online;
-            Bits.Only(_joinStatus, online);
-            if (online) Bits.Say(_joinStatus, net.Status());
+            bool says = net != null && (NetGame.Online || NetGame.Knocking || net.Trouble != null);
+            Bits.Only(_joinStatus, says);
+            if (says) Bits.Say(_joinStatus, net.Status());
         }
 
         /// <summary>
@@ -844,8 +852,8 @@ namespace WoodWorkshop.UI
                     var net = NetGame.Instance;
                     if (net == null) return;
 
+                    _note = null;
                     net.JoinAt(Net.SteamFriendly.Target(lobby), Settings.PlayerName);
-                    _note = net.Trouble;
                 }, "knob--strong"));
 
                 _friends.Add(row);
@@ -1210,8 +1218,8 @@ namespace WoodWorkshop.UI
                 return;
             }
 
+            _note = null;
             net.JoinAt(code.Trim(), Settings.PlayerName);
-            _note = net.Trouble;
         }
 
         void ToTitle()

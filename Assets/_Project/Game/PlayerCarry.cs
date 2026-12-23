@@ -114,7 +114,7 @@ namespace WoodWorkshop.Game
             Refresh(true);
 
             // What a guest holds is work for the host, so the host has to know which slot.
-            if (Mine) NetGame.Ask(Net.IntentKind.Select, null, pack.Selected);
+            if (Mine) NetGame.Pick(pack.Selected);
         }
 
         /// <summary>

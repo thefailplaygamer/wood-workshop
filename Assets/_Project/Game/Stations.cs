@@ -210,7 +210,7 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>Sells everything on the counter.</summary>
-        public static Money Sell()
+        public static Money Sell(CrewMember who = null)
         {
             var runtime = GameRuntime.Instance;
             if (runtime == null) return Money.Zero;
@@ -230,7 +230,10 @@ namespace WoodWorkshop.Game
 
             company.Stand.Clear();
             company.Wallet.Earn(total);
-            Sounds.Play(Sounds.Coin, Camera.main != null ? Camera.main.transform.position : Vector3.zero, 0.8f);
+            var counter = FindFirstObjectByType<SalesStand>();
+            Sounds.Play(Sounds.Coin, counter != null ? counter.transform.position : Vector3.zero, 0.8f);
+            NetGame.Announce(who ?? company.Crew.Me,
+                             Lang.Pack("did.sold", (who ?? company.Crew.Me).Name, sold, total));
             runtime.Note(Lang.T("note.sold", GameText.Pieces(sold), total));
             Notice = Lang.T("sold.notice", GameText.Pieces(sold));
             return total;

@@ -69,6 +69,25 @@ namespace WoodWorkshop.Core.World
             Version++;
         }
 
+        /// <summary>
+        /// On a guest: the list as the host has it. Only a list that differs is taken over, so
+        /// nobody draws the wood again for nothing.
+        /// </summary>
+        public void Follow(List<Stump> down)
+        {
+            bool same = down.Count == _down.Count;
+
+            for (int i = 0; same && i < down.Count; i++)
+                same = down[i].Id == _down[i].Id && down[i].Since == _down[i].Since &&
+                       down[i].Takes == _down[i].Takes;
+
+            if (same) return;
+
+            _down.Clear();
+            _down.AddRange(down);
+            Version++;
+        }
+
         /// <summary>From nought for a fresh stump to one for a tree that can be felled again.</summary>
         public float Grown(string id, long now)
         {

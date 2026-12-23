@@ -42,6 +42,25 @@ namespace WoodWorkshop.UI
             Clear();
         }
 
+        static Hand() => Game.NetGame.Painted = Again;
+
+        /// <summary>
+        /// A new picture of the workshop came in while something is in the air. For the host it
+        /// still lies in its slot, so it is lifted out of the picture again.
+        /// </summary>
+        public static void Again()
+        {
+            if (!Dragging || _from == null || _fromSlot < 0) return;
+
+            var slot = _from.Slot(_fromSlot);
+            int there = !slot.IsEmpty && slot.Key.Equals(Held) ? slot.Count : 0;
+
+            if (there < HeldCount) HeldCount = there;
+            if (HeldCount <= 0) { Clear(); return; }
+
+            _from.RemoveAt(_fromSlot, HeldCount);
+        }
+
         static void Clear()
         {
             Held = default;
@@ -198,6 +217,11 @@ namespace WoodWorkshop.UI
 
                 Held = slot.Key;
                 HeldCount = slot.Count;
+
+                // At the host a swap puts what lay here into the slot the hand came from. A
+                // guest only holds the picture of it, so that is where it is from now on.
+                if (Game.NetGame.IsGuest) return;
+
                 _from = inventory;
                 _fromWhere = where;
                 _fromSlot = index;

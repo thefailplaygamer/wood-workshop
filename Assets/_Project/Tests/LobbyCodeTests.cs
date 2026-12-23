@@ -90,7 +90,7 @@ namespace WoodWorkshop.Tests
         {
             using (var steam = new SteamTransport())
             {
-                StringAssert.Contains("Steam", SteamTransport.Missing);
+                StringAssert.Contains("steam", SteamTransport.Missing);
 
                 if (steam.IsAvailable)
                 {
@@ -106,7 +106,7 @@ namespace WoodWorkshop.Tests
                 NetEvent what;
                 Assert.IsTrue(steam.Poll(out what));
                 Assert.AreEqual(NetEventKind.Failed, what.Kind);
-                StringAssert.Contains("Steam", what.Note);
+                StringAssert.Contains("steam", what.Note);
             }
         }
     }

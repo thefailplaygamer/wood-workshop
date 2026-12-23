@@ -418,6 +418,142 @@ namespace WoodWorkshop.Tests
             Assert.AreEqual(1, there.Pack.Items.Slot(4).Count, "Der Stamm liegt im falschen Fach");
         }
 
+        void Send()
+        {
+            var writer = new NetWriter();
+            WorldState.Write(_host.Company, writer);
+            WorldState.Read(_guest.Company, new NetReader(writer.ToArray()));
+        }
+
+        /// <summary>
+        /// Logs on the floor, trees that are down and what waits in a tray are the same for
+        /// everybody. The same log stays the same thing, or its body would be built anew ten
+        /// times a second.
+        /// </summary>
+        [Test]
+        public void BodenBaeumeUndAblagenSindBeimGastDieselben()
+        {
+            var company = _host.Company;
+            var log = company.Ground.Put(new ItemKey("log", "spruce"), 1, -12.34f, 0.2f, 21.5f);
+            company.Ground.Put(new ItemKey("log", "spruce"), 7, 1f, 0f, 1f);
+            company.Trees.Fell("home_1/4", 100, 5000);
+            company.Tray("sawhorse").Add(new ItemKey("blank", "spruce"), 3);
+            Send();
+
+            var copy = _guest.Company;
+            Assert.AreEqual(2, copy.Ground.Count, "Der Boden kam nicht mit");
+            var there = copy.Ground.Find(log.Id);
+            Assert.AreEqual(-12.34f, there.X, 0.011f);
+            Assert.AreEqual(21.5f, there.Z, 0.011f);
+            Assert.AreEqual(3, copy.Tray("sawhorse").TotalItems, "Die Ablage ist leer");
+            Assert.IsNotNull(copy.Trees.Of("home_1/4"), "Der Baum steht noch");
+
+            int wood = copy.Trees.Version;
+            log.X = 3f;
+            Send();
+            Assert.AreSame(there, copy.Ground.Find(log.Id), "Der Stamm wurde neu gebaut");
+            Assert.AreEqual(3f, there.X, 0.011f, "Der Stamm ist nicht gerollt");
+            Assert.AreEqual(wood, copy.Trees.Version, "Der Wald wird jedes Mal neu gezeichnet");
+
+            company.Ground.Remove(log.Id);
+            company.Trees.Clear();
+            company.Tray("sawhorse").Clear();
+            Send();
+            Assert.AreEqual(1, copy.Ground.Count, "Der aufgehobene Stamm liegt noch da");
+            Assert.AreEqual(0, copy.Trees.Count, "Der Baum wuchs nicht nach");
+            Assert.AreEqual(0, copy.Tray("sawhorse").TotalItems, "Die Ablage leert sich nicht");
+        }
+
+        /// <summary>
+        /// Everything the windows read. A works with three hundred machines and a pile of forty
+        /// thousand dowels goes through as well, and not modulo something.
+        /// </summary>
+        [Test]
+        public void GrosseZahlenUndAlleFelderKommenAn()
+        {
+            var company = _host.Company;
+            var content = company.Content;
+
+            for (int i = 0; i < 300; i++)
+                company.Factory.Adopt(new Machine
+                {
+                    KindId = "rod_mill", X = i * 0.1f, Drive = 2, Guide = 3, Store = 1,
+                    Rough = true, Helper = true,
+                    Input = new Inventory(2, content), Output = new Inventory(2, content)
+                });
+            for (int i = 0; i < 400; i++) company.Conveyors.Adopt(new Belt { KindId = "belt", X = i });
+
+            company.Reputation = 70000;
+            company.OrdersDone = 9;
+            company.Accidents = 4;
+            company.Unpaid = 2;
+            company.Guide.Now = FirstDay.Step.Axe;
+            company.UnlockedWoods.Add("oak");
+            company.Orders.Adopt(new Core.Economy.Order { Id = "a", Item = "dowel_12x60", Count = 40000 });
+            company.Hands.Adopt(new Apprentice
+            {
+                Id = "h1", Kind = "apprentice", Name = "Jörg", Carried = 12, AtPost = true,
+                Load = new ItemKey("dowel_12x60", "oak"), Spoiled = 50000
+            });
+            Send();
+
+            var copy = _guest.Company;
+            Assert.AreEqual(300, copy.Factory.Count);
+            Assert.AreEqual(400, copy.Conveyors.Count);
+            var machine = copy.Factory.At(299);
+            Assert.AreEqual(2, machine.Drive);
+            Assert.AreEqual(3, machine.Guide);
+            Assert.AreEqual(1, machine.Store);
+            Assert.IsTrue(machine.Rough && machine.Helper && !machine.Dark);
+            Assert.AreEqual(70000, copy.Reputation);
+            Assert.AreEqual(9, copy.OrdersDone);
+            Assert.AreEqual(4, copy.Accidents);
+            Assert.AreEqual(2, copy.Unpaid);
+            Assert.AreEqual(FirstDay.Step.Axe, copy.Guide.Now);
+            Assert.IsTrue(copy.UnlockedWoods.Contains("oak"));
+            Assert.AreEqual(40000, copy.Orders.All[0].Count);
+            var hand = copy.Hands.All[0];
+            Assert.AreEqual("Jörg", hand.Name);
+            Assert.AreEqual(12, hand.Carried);
+            Assert.AreEqual("oak", hand.Load.WoodId);
+            Assert.AreEqual(50000, hand.Spoiled);
+            Assert.IsTrue(hand.AtPost);
+        }
+
+        [Test]
+        public void EinLangerSatzKommtGanzAn()
+        {
+            var writer = new NetWriter();
+            string line = new string('ä', 400);
+            writer.Line(line);
+            writer.Text(new string('ü', 200));
+            writer.Int(7);
+
+            var reader = new NetReader(writer.ToArray());
+            Assert.AreEqual(line, reader.Line());
+            Assert.Greater(reader.Text().Length, 90);
+            Assert.AreEqual(7, reader.Int(), "Was danach kommt, ist verrutscht");
+        }
+
+        /// <summary>A pulled plug says no goodbye. The bench it stood at must not stay taken.</summary>
+        [Test]
+        public void WerVerstummtGiltAlsWeg()
+        {
+            Join();
+            for (int i = 0; i < 40; i++) _server.Update(0.5);
+            Assert.AreEqual(1, _server.CrewCount, "Der Host wartet ewig auf den Gast");
+
+            for (int i = 0; i < 40; i++) _client.Update(0.5);
+            Assert.IsNotNull(_client.Trouble, "Der Gast merkt nichts");
+        }
+
+        [Test]
+        public void EineAdresseIstKeinCode()
+        {
+            Assert.IsFalse(LobbyCode.LooksLikeCode("192.168.1.20"));
+            Assert.IsFalse(LobbyCode.LooksLikeCode("10.0.0.2"));
+        }
+
         /// <summary>
         /// A roof and a lamp belong in the picture a guest gets. Read twice over, because the
         /// state arrives again every few frames and nothing may be taken apart and built again

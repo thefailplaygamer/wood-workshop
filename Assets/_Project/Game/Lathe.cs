@@ -37,7 +37,6 @@ namespace WoodWorkshop.Game
 
         public static Lathe Active { get; private set; }
 
-        /// <summary>True while any piece is on any lathe, so the host knows to keep sending.</summary>
         /// <summary>True while anybody anywhere has a piece in a bench.</summary>
         public static bool Busy => _busy > 0;
 
@@ -60,6 +59,7 @@ namespace WoodWorkshop.Game
         public string Prompt(PlayerActor actor)
         {
             if (Active == this) return null;
+            if (Job != null) return Lang.T("prompt.taken", Lang.T("station.lathe"));
             if (Holding(actor)) return Lang.T("prompt.lathe");
             return Lang.T("prompt.lathe.needs");
         }
@@ -124,14 +124,14 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>
-        /// On a guest: the host says this bench is ours now. The piece, the window and the view
-        /// are built here, the wood itself is cut over there.
+        /// On a guest: the host says there is a piece in this bench. When it is our own, the
+        /// window and the view come with it. The wood itself is cut over there.
         /// </summary>
-        public void Watch(string woodId, float band, int seat)
+        public void Watch(string woodId, float band, int seat, bool mine)
         {
             if (Job != null) return;
 
-            _user = Bootstrap.Player;
+            _user = mine ? Bootstrap.Player : null;
             _mirror = true;
             _ahead = 0f;
             _notches = 0;
@@ -143,11 +143,10 @@ namespace WoodWorkshop.Game
             Cursor = 0.5f;
 
             BuildBlank();
-            Look();
+            if (mine) Look();
 
             _chips = Chips.Build(transform.parent, _centre, WoodId);
             _hiss = Sounds.Loop(Sounds.Chisel, _centre, transform.parent);
-            Sounds.Play(Sounds.Spin, _centre);
         }
 
         void Look()
@@ -429,12 +428,9 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>On a guest: the state of the piece as the host sees it.</summary>
-        public void Mirror(float depth, float[] radius, int torn, bool local)
+        public void Mirror(float depth, float[] radius, int torn)
         {
-            if (Job == null || !_mirror) return;
-
-            Job.Overwrite(depth, radius, torn);
-            if (local) return;
+            if (Job != null && _mirror) Job.Overwrite(depth, radius, torn);
         }
 
         Vector3 Drop() => OutputPoint != null
@@ -510,9 +506,8 @@ namespace WoodWorkshop.Game
             }
         }
 
-        /// <summary>Into the pack, and whatever does not fit onto the floor beside the lathe.</summary>
         /// <summary>
-        /// Into the hands of whoever turned it. The bench is already cleared by then, so the
+        /// Into the hands of whoever turned it, and what does not fit onto the floor. The bench is already cleared by then, so the
         /// person is passed in and not looked up.
         /// </summary>
         void Hand(PlayerActor user, ItemKey key, int count)

@@ -129,21 +129,38 @@ namespace WoodWorkshop.Game
         /// </summary>
         public void Leave()
         {
+            if (_home != null) return;
             if (Persistence) SaveNow();
+
+            _home = Company;
+            _homeOwned = Owned;
+            _homeLeft = Now;
+
             Owned = false;
+            Company = new CompanyState(Content, Money.FromEuro(0));
+            _written = 0L;
         }
 
+        CompanyState _home;
+        bool _homeOwned;
+        long _homeLeft;
+
+        static long Now => (long)(System.DateTime.UtcNow -
+            new System.DateTime(1970, 1, 1, 0, 0, 0, System.DateTimeKind.Utc)).TotalSeconds;
+
         /// <summary>
-        /// Back into the own workshop, exactly as it was left. Whoever calls this puts the
-        /// world up again afterwards.
+        /// Back into the own workshop, exactly as it was left. The machines in it went on
+        /// working like they do over night. Whoever calls this puts the world up again.
         /// </summary>
         public void Return()
         {
-            Company = new CompanyState(Content, Money.FromEuro(0));
-            _written = 0L;
+            if (_home == null) return;
 
-            // Without a file there is nothing to come back to but an empty workshop.
-            if (Persistence && HasSave) TryLoad();
+            Company = _home;
+            Owned = _homeOwned;
+            _written = _homeLeft;
+            _home = null;
+            _sinceSave = 0f;
         }
 
         /// <summary>
@@ -165,7 +182,7 @@ namespace WoodWorkshop.Game
 
         void Simulate(int ticks)
         {
-            if (NetGame.IsGuest) return;
+            if (NetGame.Away) return;
 
             Company.Factory.PowerSupply = Company.PowerSupply;
 
@@ -444,9 +461,7 @@ namespace WoodWorkshop.Game
 
             if (!Persistence || writtenAt <= 0L) return;
 
-            double now = (System.DateTime.UtcNow -
-                          new System.DateTime(1970, 1, 1, 0, 0, 0, System.DateTimeKind.Utc)).TotalSeconds;
-            double away = now - writtenAt;
+            double away = Now - writtenAt;
 
             if (away < 60.0) return;
 

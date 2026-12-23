@@ -49,13 +49,16 @@ namespace WoodWorkshop.Core
     {
         public const string HostKey = "host";
 
+        /// <summary>What somebody is called who never said a name.</summary>
+        static string Boss => Lang.T("crew.host");
+
         readonly List<CrewMember> _members = new List<CrewMember>();
         readonly ContentDatabase _content;
 
         public Crew(ContentDatabase content)
         {
             _content = content;
-            Me = Add(HostKey, "Meister");
+            Me = Add(HostKey, Boss);
             Me.Seat = 0;
         }
 
@@ -134,7 +137,7 @@ namespace WoodWorkshop.Core
         {
             _members.Clear();
             foreach (var member in members) _members.Add(member);
-            if (_members.Count == 0) _members.Add(new CrewMember(HostKey, "Meister", _content));
+            if (_members.Count == 0) _members.Add(new CrewMember(HostKey, Boss, _content));
             Me = _members[0];
             Me.Seat = 0;
         }
@@ -149,7 +152,7 @@ namespace WoodWorkshop.Core
 
             _members.Clear();
             foreach (var member in members) _members.Add(member);
-            if (_members.Count == 0) _members.Add(new CrewMember(HostKey, "Meister", _content));
+            if (_members.Count == 0) _members.Add(new CrewMember(HostKey, Boss, _content));
 
             Me = At(mySeat) ?? _members[0];
         }

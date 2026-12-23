@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace WoodWorkshop.Net
@@ -239,7 +240,8 @@ namespace WoodWorkshop.Net
             _frames.Clear();
             _world.CollectFrames(_frames);
 
-            bool world = _world.WorldChanged;
+            _rest -= Protocol.SendInterval;
+            bool world = _rest <= 0.0 && _world.WorldChanged;
 
             _out.Reset();
             _out.Byte((byte)ToGuest.Snapshot);
@@ -262,6 +264,8 @@ namespace WoodWorkshop.Net
             SentMessages++;
         }
 
+        double _rest;
+
         readonly NetWriter _live = new NetWriter(512);
         readonly NetWriter _picture = new NetWriter(8192);
 
@@ -269,7 +273,12 @@ namespace WoodWorkshop.Net
         {
             _picture.Reset();
             _world.WriteWorld(_picture);
-            return Squeeze.Pack(_picture.ToArray());
+
+            // A small workshop is told ten times a second, a big works less often. That way
+            // the line of the host carries both.
+            var small = Squeeze.Pack(_picture.ToArray());
+            _rest = Math.Min(small.Length / 60000.0, 0.5);
+            return small;
         }
     }
 }

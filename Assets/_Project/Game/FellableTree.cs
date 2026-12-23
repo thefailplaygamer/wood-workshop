@@ -106,11 +106,38 @@ namespace WoodWorkshop.Game
         }
 
         /// <summary>On a guest: the beat and the state of the trunk as the host has them.</summary>
-        public void Mirror(int level, float phase, float health, bool started)
+        public void Mirror(int level, float health)
         {
-            if (started) Wake(); else Sleep();
+            // The answer to our own swing: a flash for a hit, a stuck axe for a miss.
+            if (health < Health - 0.001f && Time.time - _swung < 1.2f)
+            {
+                bool sweet = !Started || level > Bar.Level;
+                LastHitTime = Time.time;
+                LastHitWasSweet = sweet;
+                if (!sweet && Bootstrap.Player != null)
+                    _next[Bootstrap.Player] = Time.time + MissCooldown - SwingCooldown;
+                _swung = -10f;
+            }
+
+            Wake();
             Health = health;
-            Bar.Overwrite(level, phase);
+            Bar.Follow(level, SweetCentre);
+        }
+
+        float _swung = -10f;
+
+        /// <summary>
+        /// On a guest: whether the axe is free, and where the marker stands for it. Nought
+        /// means there is no marker yet, minus one that the axe is still on its way.
+        /// </summary>
+        public int Swung()
+        {
+            var me = Bootstrap.Player;
+            if (_falling || me == null || Time.time < Next(me)) return -1;
+
+            _next[me] = Time.time + SwingCooldown;
+            _swung = Time.time;
+            return Started ? 1 + Mathf.RoundToInt(Bar.Phase * 1000f) : 0;
         }
 
         public string Prompt(PlayerActor actor)
@@ -150,9 +177,16 @@ namespace WoodWorkshop.Game
 
         public bool CanInteract(PlayerActor actor) => !_falling && Mine(GameRuntime.Instance);
 
-        public void Interact(PlayerActor actor)
+        public void Interact(PlayerActor actor) => Swing(actor, -1f);
+
+        /// <summary>
+        /// One swing. Seen is where the marker stood for a guest, minus one for the marker
+        /// that runs here. The wire bunches messages up, so a guest gets a little leeway.
+        /// </summary>
+        public void Swing(PlayerActor actor, float seen)
         {
-            if (_falling || actor == null || Time.time < Next(actor)) return;
+            if (_falling || actor == null) return;
+            if (Time.time < Next(actor) - (actor.IsLocal ? 0f : 0.15f)) return;
             if (!Mine(GameRuntime.Instance)) return;
             _next[actor] = Time.time + SwingCooldown;
 
@@ -174,6 +208,7 @@ namespace WoodWorkshop.Game
             // leaves the axe stuck for twice as long, and loosens the band again.
             bool first = !Started;
             Wake();
+            if (seen >= 0f) Bar.Put(seen);
 
             bool sweet = first || Bar.Strike();
             if (actor.IsLocal)
@@ -226,7 +261,8 @@ namespace WoodWorkshop.Game
             Vector3 axis = Vector3.Cross(Vector3.up, Random.insideUnitSphere.normalized + Vector3.right * 0.1f).normalized;
             if (axis.sqrMagnitude < 0.01f) axis = Vector3.right;
 
-            Sounds.Play(Sounds.Snap, transform.position + Vector3.up, 1f, 0.8f);
+            // Everybody sees it fall for themselves, so everybody hears their own.
+            Sounds.Here(Sounds.Snap, transform.position + Vector3.up, 1f, 0.8f);
 
             float fallen = 0f;
             while (fallen < 86f)
@@ -238,7 +274,7 @@ namespace WoodWorkshop.Game
             }
 
             var runtime = GameRuntime.Instance;
-            Sounds.Play(Sounds.Crash, transform.position, 1f);
+            Sounds.Here(Sounds.Crash, transform.position, 1f);
 
             // The ground takes it. How much you feel depends on how close you stand.
             var eye = Camera.main;

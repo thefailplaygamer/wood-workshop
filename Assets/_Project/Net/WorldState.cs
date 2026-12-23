@@ -3,6 +3,7 @@ using WoodWorkshop.Core;
 using WoodWorkshop.Core.Content;
 using WoodWorkshop.Core.Economy;
 using WoodWorkshop.Core.Production;
+using WoodWorkshop.Core.World;
 
 namespace WoodWorkshop.Net
 {
@@ -22,8 +23,21 @@ namespace WoodWorkshop.Net
             writer.Long(company.DowelsSold);
             writer.Long(company.TreesFelled);
 
-            writer.Byte((byte)company.UnlockedUpgrades.Count);
+            // The rest of what the book, the goals and the guide look at.
+            writer.Long(company.Wallet.TotalEarned.Cents);
+            writer.Long(company.Wallet.TotalSpent.Cents);
+            writer.Long(company.Accidents);
+            writer.Int(company.OrdersDone);
+            writer.Int(company.Unpaid);
+            writer.Byte((byte)company.Guide.Now);
+            writer.Float(company.Output.PerHour(company.Clock.Seconds));
+            writer.Float(company.Output.Alone(company.Clock.Seconds));
+
+            writer.Short((short)company.UnlockedUpgrades.Count);
             foreach (var id in company.UnlockedUpgrades) writer.Text(id);
+
+            writer.Byte((byte)company.UnlockedWoods.Count);
+            foreach (var id in company.UnlockedWoods) writer.Text(id);
 
             WriteInventory(company.Store, writer);
             WriteInventory(company.Stand, writer);
@@ -42,6 +56,9 @@ namespace WoodWorkshop.Net
             WriteForest(company, writer);
             WriteYard(company, writer);
             WriteAwards(company, writer);
+            WriteGround(company, writer);
+            WriteTrays(company, writer);
+            WriteTrees(company, writer);
 
             var crew = company.Crew.Members;
             writer.Byte((byte)crew.Count);
@@ -68,12 +85,30 @@ namespace WoodWorkshop.Net
             company.DowelsSold = reader.Long();
             company.TreesFelled = reader.Long();
 
-            int upgrades = reader.Byte();
+            var earned = new Money(reader.Long());
+            company.Wallet.Remember(earned, new Money(reader.Long()));
+            company.Accidents = reader.Long();
+            company.OrdersDone = reader.Int();
+            company.Unpaid = reader.Int();
+            company.Guide.Now = (FirstDay.Step)reader.Byte();
+
+            float rate = reader.Float();
+            company.Output.Tell(rate, reader.Float());
+
+            int upgrades = reader.Short();
             company.UnlockedUpgrades.Clear();
             for (int i = 0; i < upgrades; i++)
             {
                 string id = reader.Text();
                 if (!string.IsNullOrEmpty(id)) company.UnlockedUpgrades.Add(id);
+            }
+
+            int woods = reader.Byte();
+            company.UnlockedWoods.Clear();
+            for (int i = 0; i < woods; i++)
+            {
+                string id = reader.Text();
+                if (!string.IsNullOrEmpty(id)) company.UnlockedWoods.Add(id);
             }
 
             company.Fitting();
@@ -95,6 +130,9 @@ namespace WoodWorkshop.Net
             ReadForest(company, reader);
             ReadYard(company, reader);
             ReadAwards(company, reader);
+            ReadGround(company, reader);
+            ReadTrays(company, reader);
+            ReadTrees(company, reader);
 
             int count = reader.Byte();
             var members = new List<CrewMember>();
@@ -123,10 +161,121 @@ namespace WoodWorkshop.Net
         }
 
         /// <summary>
-        /// The machines, so a guest sees the same hall. Everything a guest needs is here: where
-        /// it stands, what is in it, how far the cycle got and why it is standing still. A
-        /// guest never steps the factory itself, which is why the host's numbers are enough.
+        /// What lies on the floor. Every piece keeps its number and its row, so the body a
+        /// guest sees stays the same body and slides instead of being built again.
         /// </summary>
+        static void WriteGround(CompanyState company, NetWriter writer)
+        {
+            var all = company.Ground.All;
+            writer.Short((short)all.Count);
+
+            for (int i = 0; i < all.Count; i++)
+            {
+                var thing = all[i];
+
+                writer.Int(thing.Id);
+                writer.Text(thing.Key.ItemId);
+                writer.Text(thing.Key.WoodId);
+                writer.Byte((byte)thing.Key.Quality);
+                writer.Int(thing.Count);
+                writer.Small(thing.X);
+                writer.Small(thing.Y);
+                writer.Small(thing.Z);
+                writer.Angle(thing.Pitch);
+                writer.Angle(thing.Yaw);
+                writer.Angle(thing.Roll);
+            }
+        }
+
+        static void ReadGround(CompanyState company, NetReader reader)
+        {
+            int count = reader.Short();
+            var here = new HashSet<int>();
+
+            for (int i = 0; i < count; i++)
+            {
+                int id = reader.Int();
+                string item = reader.Text();
+                string wood = reader.Text();
+                var key = new ItemKey(item, wood, (Quality)reader.Byte());
+
+                var thing = company.Ground.Find(id);
+                bool fresh = thing == null || !thing.Key.Equals(key);
+
+                if (fresh)
+                {
+                    if (thing != null) company.Ground.Remove(id);
+                    thing = new Loose { Id = id, Key = key };
+                }
+
+                thing.Count = reader.Int();
+                thing.X = reader.Small();
+                thing.Y = reader.Small();
+                thing.Z = reader.Small();
+                thing.Pitch = reader.Angle();
+                thing.Yaw = reader.Angle();
+                thing.Roll = reader.Angle();
+
+                here.Add(id);
+                if (fresh) company.Ground.Adopt(thing);
+            }
+
+            company.Ground.Keep(here);
+        }
+
+        /// <summary>What waits in the trays of the benches, for whoever empties them.</summary>
+        static void WriteTrays(CompanyState company, NetWriter writer)
+        {
+            writer.Byte((byte)company.Trays.Count);
+
+            foreach (var pair in company.Trays)
+            {
+                writer.Text(pair.Key);
+                WriteInventory(pair.Value, writer);
+            }
+        }
+
+        static void ReadTrays(CompanyState company, NetReader reader)
+        {
+            int count = reader.Byte();
+
+            for (int i = 0; i < count; i++)
+            {
+                string station = reader.Text();
+                ReadInventory(company.Tray(station), reader);
+            }
+        }
+
+        /// <summary>Which trees are down and since when. The rest of the wood stands.</summary>
+        static void WriteTrees(CompanyState company, NetWriter writer)
+        {
+            var down = company.Trees.Down;
+            writer.Short((short)down.Count);
+
+            for (int i = 0; i < down.Count; i++)
+            {
+                writer.Text(down[i].Id);
+                writer.Long(down[i].Since);
+                writer.Long(down[i].Takes);
+            }
+        }
+
+        static void ReadTrees(CompanyState company, NetReader reader)
+        {
+            int count = reader.Short();
+            var down = new List<Trees.Stump>();
+
+            for (int i = 0; i < count; i++)
+                down.Add(new Trees.Stump
+                {
+                    Id = reader.Text(),
+                    Since = reader.Long(),
+                    Takes = reader.Long()
+                });
+
+            company.Trees.Follow(down);
+        }
+
         /// <summary>
         /// The signs in the room. They are small and few, so they go out whole every time
         /// instead of being tracked one by one.
@@ -155,6 +304,9 @@ namespace WoodWorkshop.Net
         static void ReadMarks(CompanyState company, NetReader reader)
         {
             int count = reader.Byte();
+
+            // A sign that stands where one stood is the same sign, and its post stays up.
+            var old = new List<Mark>(company.Marks.All);
             company.Marks.Clear();
 
             for (int i = 0; i < count; i++)
@@ -167,16 +319,35 @@ namespace WoodWorkshop.Net
                 int level = reader.Byte();
                 long until = reader.Long();
 
+                Mark same = null;
+                for (int k = 0; same == null && k < old.Count; k++)
+                    if (old[k].By == by && old[k].Level == level && !Apart(old[k].X, x) &&
+                        !Apart(old[k].Z, z)) same = old[k];
+
+                if (same != null)
+                {
+                    old.Remove(same);
+                    same.Kind = kind;
+                    same.Until = until;
+                    company.Marks.Adopt(same);
+                    continue;
+                }
+
                 company.Marks.Adopt(kind, by, x, y, z, level, until);
             }
         }
 
+        /// <summary>
+        /// The machines, so a guest sees the same hall. Everything a guest needs is here: where
+        /// it stands, what is in it, how far the cycle got and why it is standing still. A
+        /// guest never steps the factory itself, which is why the host's numbers are enough.
+        /// </summary>
         static void WriteMachines(CompanyState company, NetWriter writer)
         {
             var factory = company.Factory;
-            int count = factory.Count < 255 ? factory.Count : 255;
+            int count = factory.Count;
 
-            writer.Byte((byte)count);
+            writer.Short((short)count);
             writer.Float(factory.PowerSupply);
             writer.Float(factory.PowerUse);
 
@@ -199,6 +370,11 @@ namespace WoodWorkshop.Net
                 writer.Long(machine.Progress);
                 writer.Long(machine.Needed);
                 writer.Long(machine.TicksRun);
+                writer.Byte((byte)machine.Drive);
+                writer.Byte((byte)machine.Guide);
+                writer.Byte((byte)machine.Store);
+                writer.Byte((byte)((machine.Rough ? 1 : 0) | (machine.Dark ? 2 : 0) |
+                                   (machine.Attended ? 4 : 0) | (machine.Helper ? 8 : 0)));
 
                 WriteInventory(machine.Input, writer);
                 WriteInventory(machine.Output, writer);
@@ -210,9 +386,11 @@ namespace WoodWorkshop.Net
             var factory = company.Factory;
             var content = company.Content;
 
-            int count = reader.Byte();
+            int count = reader.Short();
             factory.PowerSupply = reader.Float();
             factory.SetUse(reader.Float());
+
+            bool moved = false;
 
             for (int i = 0; i < count; i++)
             {
@@ -231,6 +409,10 @@ namespace WoodWorkshop.Net
                 long progress = reader.Long();
                 long needed = reader.Long();
                 long run = reader.Long();
+                int drive = reader.Byte();
+                int guide = reader.Byte();
+                int stock = reader.Byte();
+                int flags = reader.Byte();
 
                 // The same machine keeps its row, so the body in the hall stays the same body.
                 var machine = i < factory.Count ? factory.At(i) : null;
@@ -250,10 +432,20 @@ namespace WoodWorkshop.Net
                     else factory.Adopt(machine);
                 }
 
+                if (Apart(machine.X, x) || Apart(machine.Z, z) || Apart(machine.Yaw, yaw) ||
+                    machine.Level != level) moved = true;
+
                 machine.X = x;
                 machine.Z = z;
                 machine.Level = level;
                 machine.Yaw = yaw;
+                machine.Drive = drive;
+                machine.Guide = guide;
+                machine.Store = stock;
+                machine.Rough = (flags & 1) != 0;
+                machine.Dark = (flags & 2) != 0;
+                machine.Attended = (flags & 4) != 0;
+                machine.Helper = (flags & 8) != 0;
                 machine.Stop = stop;
                 machine.RecipeId = recipe;
                 machine.WoodId = wood;
@@ -270,6 +462,7 @@ namespace WoodWorkshop.Net
             }
 
             factory.Trim(count);
+            if (moved) factory.Moved();
         }
 
         /// <summary>
@@ -279,9 +472,9 @@ namespace WoodWorkshop.Net
         static void WriteBelts(CompanyState company, NetWriter writer)
         {
             var belts = company.Conveyors;
-            int count = belts.Count < 255 ? belts.Count : 255;
+            int count = belts.Count;
 
-            writer.Byte((byte)count);
+            writer.Short((short)count);
 
             for (int i = 0; i < count; i++)
             {
@@ -295,7 +488,7 @@ namespace WoodWorkshop.Net
                 writer.Short((short)(belt.Height * 100f));
                 writer.Byte((byte)belt.Stop);
                 writer.Text(belt.Wanted ?? "");
-                writer.Byte((byte)(belt.Tap ? 1 : 0));
+                writer.Byte((byte)((belt.Tap ? 1 : 0) | (belt.Cranked ? 2 : 0)));
 
                 int load = belt.Load.Count < 255 ? belt.Load.Count : 255;
                 writer.Byte((byte)load);
@@ -307,7 +500,7 @@ namespace WoodWorkshop.Net
                     writer.Text(ride.Key.ItemId);
                     writer.Text(ride.Key.WoodId);
                     writer.Byte((byte)ride.Key.Quality);
-                    writer.Short((short)ride.Count);
+                    writer.Int(ride.Count);
                     writer.Byte((byte)ride.Slot);
                 }
             }
@@ -316,7 +509,7 @@ namespace WoodWorkshop.Net
         static void ReadBelts(CompanyState company, NetReader reader)
         {
             var belts = company.Conveyors;
-            int count = reader.Byte();
+            int count = reader.Short();
 
             for (int i = 0; i < count; i++)
             {
@@ -328,7 +521,7 @@ namespace WoodWorkshop.Net
                 float height = reader.Short() / 100f;
                 var stop = (BeltStop)reader.Byte();
                 string wanted = reader.Text();
-                bool tap = reader.Byte() != 0;
+                int flags = reader.Byte();
 
                 var belt = i < belts.Count ? belts.At(i) : null;
 
@@ -347,7 +540,8 @@ namespace WoodWorkshop.Net
                 belt.Height = height;
                 belt.Stop = stop;
                 belt.Wanted = wanted;
-                belt.Tap = tap;
+                belt.Tap = (flags & 1) != 0;
+                belt.Cranked = (flags & 2) != 0;
 
                 int load = reader.Byte();
                 belt.Load.Clear();
@@ -357,7 +551,7 @@ namespace WoodWorkshop.Net
                     string item = reader.Text();
                     string wood = reader.Text();
                     var quality = (Quality)reader.Byte();
-                    int pieces = reader.Short();
+                    int pieces = reader.Int();
                     int slot = reader.Byte();
 
                     if (string.IsNullOrEmpty(item)) continue;
@@ -374,15 +568,6 @@ namespace WoodWorkshop.Net
             belts.Trim(count);
         }
 
-        /// <summary>
-        /// What the trade has had enough of. The prices themselves come out of the clock, which
-        /// both sides have, so only the piles have to travel.
-        /// </summary>
-        /// <summary>
-        /// The wood: the seed it was laid out from, and every collection point in it. Without
-        /// the seed a guest would stand in a different forest, and a landing would be a box in
-        /// a field.
-        /// </summary>
         /// <summary>
         /// What the firm has put up in the works: the roofs out in the yard and the lamps. A
         /// guest needs both, or a machine under a roof looks to them like one standing in the
@@ -543,6 +728,11 @@ namespace WoodWorkshop.Net
                 company.Awards.Arrive(ids[i], ticks[i], company.Clock.Tick);
         }
 
+        /// <summary>
+        /// The wood: the seed it was laid out from, and every collection point in it. Without
+        /// the seed a guest would stand in a different forest, and a landing would be a box in
+        /// a field.
+        /// </summary>
         static void WriteForest(CompanyState company, NetWriter writer)
         {
             writer.Int(company.WorldSeed);
@@ -583,6 +773,10 @@ namespace WoodWorkshop.Net
             }
         }
 
+        /// <summary>
+        /// What the trade has had enough of. The prices themselves come out of the clock, which
+        /// both sides have, so only the piles have to travel.
+        /// </summary>
         static void WriteMarket(CompanyState company, NetWriter writer)
         {
             writer.Long(company.Market.Round);
@@ -626,7 +820,7 @@ namespace WoodWorkshop.Net
             int count = hands.Count < 60 ? hands.Count : 60;
 
             writer.Byte((byte)count);
-            writer.Short((short)company.Hands.Hired);
+            writer.Int(company.Hands.Hired);
 
             for (int i = 0; i < count; i++)
             {
@@ -636,11 +830,17 @@ namespace WoodWorkshop.Net
                 writer.Text(hand.Kind);
                 writer.Text(hand.Name);
                 writer.Short((short)hand.Post);
-                writer.Short((short)(hand.Spoiled < short.MaxValue ? hand.Spoiled : short.MaxValue));
+                writer.Int(hand.Spoiled);
+                writer.Int(hand.Handled);
                 writer.Short((short)(hand.X * 100f));
                 writer.Short((short)(hand.Z * 100f));
                 writer.Byte((byte)hand.Level);
                 writer.Byte((byte)hand.Doing);
+                writer.Bool(hand.AtPost);
+                writer.Int(hand.Carried);
+                writer.Text(hand.Carried > 0 ? hand.Load.ItemId : null);
+                writer.Text(hand.Carried > 0 ? hand.Load.WoodId : null);
+                writer.Byte((byte)(hand.Carried > 0 ? hand.Load.Quality : Quality.None));
             }
         }
 
@@ -648,7 +848,7 @@ namespace WoodWorkshop.Net
         {
             int count = reader.Byte();
             company.Hands.Clear();
-            company.Hands.Hired = reader.Short();
+            company.Hands.Hired = reader.Int();
 
             for (int i = 0; i < count; i++)
             {
@@ -658,13 +858,21 @@ namespace WoodWorkshop.Net
                     Kind = reader.Text(),
                     Name = reader.Text(),
                     Post = reader.Short(),
-                    Spoiled = reader.Short()
+                    Spoiled = reader.Int(),
+                    Handled = reader.Int()
                 };
 
                 hand.X = reader.Short() / 100f;
                 hand.Z = reader.Short() / 100f;
                 hand.Level = reader.Byte();
                 hand.Doing = (Apprentice.Errand)reader.Byte();
+                hand.AtPost = reader.Bool();
+                hand.Carried = reader.Int();
+
+                string item = reader.Text();
+                string wood = reader.Text();
+                var grade = (Quality)reader.Byte();
+                if (!string.IsNullOrEmpty(item)) hand.Load = new ItemKey(item, wood, grade);
 
                 company.Hands.Adopt(hand);
             }
@@ -676,7 +884,7 @@ namespace WoodWorkshop.Net
         /// </summary>
         static void WriteOrders(CompanyState company, NetWriter writer)
         {
-            writer.Short((short)company.Reputation);
+            writer.Int(company.Reputation);
 
             var orders = company.Orders.All;
             int count = orders.Count < 40 ? orders.Count : 40;
@@ -690,7 +898,7 @@ namespace WoodWorkshop.Net
                 writer.Text(order.Item);
                 writer.Text(order.WoodId);
                 writer.Byte((byte)order.Grade);
-                writer.Short((short)order.Count);
+                writer.Int(order.Count);
                 writer.Long(order.PayCents);
                 writer.Byte((byte)order.Reputation);
                 writer.Long(order.Due);
@@ -700,7 +908,7 @@ namespace WoodWorkshop.Net
 
         static void ReadOrders(CompanyState company, NetReader reader)
         {
-            company.Reputation = reader.Short();
+            company.Reputation = reader.Int();
 
             int count = reader.Byte();
             company.Orders.Clear();
@@ -713,7 +921,7 @@ namespace WoodWorkshop.Net
                     Item = reader.Text(),
                     WoodId = reader.Text(),
                     Grade = (Quality)reader.Byte(),
-                    Count = reader.Short(),
+                    Count = reader.Int(),
                     PayCents = reader.Long(),
                     Reputation = reader.Byte(),
                     Due = reader.Long()
@@ -759,7 +967,7 @@ namespace WoodWorkshop.Net
 
         static void WriteInventory(Inventory inventory, NetWriter writer)
         {
-            writer.Byte((byte)inventory.SlotCount);
+            writer.Short((short)inventory.SlotCount);
             for (int i = 0; i < inventory.SlotCount; i++)
             {
                 var slot = inventory.Slot(i);
@@ -772,13 +980,13 @@ namespace WoodWorkshop.Net
                 writer.Text(slot.Key.ItemId);
                 writer.Text(slot.Key.WoodId);
                 writer.Byte((byte)slot.Key.Quality);
-                writer.Short((short)slot.Count);
+                writer.Int(slot.Count);
             }
         }
 
         static void ReadInventory(Inventory inventory, NetReader reader)
         {
-            int slots = reader.Byte();
+            int slots = reader.Short();
             inventory.Clear();
 
             for (int i = 0; i < slots; i++)
@@ -788,7 +996,7 @@ namespace WoodWorkshop.Net
 
                 string wood = reader.Text();
                 var quality = (Quality)reader.Byte();
-                int count = reader.Short();
+                int count = reader.Int();
                 if (i < inventory.SlotCount)
                     inventory.AddAt(i, new ItemKey(item, wood, quality), count);
             }

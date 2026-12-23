@@ -19,10 +19,10 @@ namespace WoodWorkshop.Game
         public static bool IsGuest => Instance != null && Instance._guest != null && Instance._guest.Seated;
 
         /// <summary>
-        /// Whether this computer is on its way into somebody else's workshop or already in it.
-        /// From then on the company in memory is not its own any more.
+        /// Whether this computer is in somebody else's workshop. From the first picture until
+        /// it is home again the company in memory is not its own.
         /// </summary>
-        public static bool Away => Instance != null && Instance._guest != null;
+        public static bool Away => Instance != null && Instance._visiting;
 
         public static bool Online => IsHost || IsGuest;
 
@@ -31,8 +31,24 @@ namespace WoodWorkshop.Game
 
         readonly Dictionary<int, RemoteAvatar> _avatars = new Dictionary<int, RemoteAvatar>();
         readonly Dictionary<int, IHoldInteractable> _holding = new Dictionary<int, IHoldInteractable>();
+
+        /// <summary>On a guest: how far the bench has got that this player works at.</summary>
         readonly Dictionary<string, float> _progress = new Dictionary<string, float>();
-        readonly List<PlayerFrame> _spare = new List<PlayerFrame>();
+
+        /// <summary>On a guest: the company in memory belongs to somebody else.</summary>
+        bool _visiting;
+
+        /// <summary>We have a seat, and the first picture of the workshop is on its way.</summary>
+        bool _arriving;
+
+        /// <summary>Why we were sent home. Dealt with once the wire is done talking.</summary>
+        string _sentHome;
+
+        /// <summary>
+        /// The last thing the title says about a workshop somebody was in. Gone as soon as
+        /// something new is started.
+        /// </summary>
+        public string Farewell { get; private set; }
 
         NetHost _host;
         NetClient _guest;
@@ -43,7 +59,7 @@ namespace WoodWorkshop.Game
 
         Transform _crowd;
         bool _dirty = true;
-        string _name = "Meister";
+        string _name = "";
 
         public string Trouble { get; private set; }
         public string Where { get; private set; }
@@ -67,11 +83,13 @@ namespace WoodWorkshop.Game
             // From here on Steam may hand us a lobby: somebody clicked join in their friends
             // list, or the game was started by an invitation. Without Steam this does nothing.
             SteamFriendly.Listen();
+            Sounds.Heard = Hear;
         }
 
         void OnDestroy()
         {
-            Close();
+            Shut();
+            Sounds.Heard = null;
             if (Instance == this) Instance = null;
         }
 
@@ -80,15 +98,7 @@ namespace WoodWorkshop.Game
         public void StartHosting(string name)
         {
             Close();
-            _name = string.IsNullOrEmpty(name) ? "Meister" : name;
-
-            var company = Company;
-            if (company != null)
-            {
-                company.Crew.Me.Name = _name;
-                company.Crew.ClearAll();
-                company.Crew.Me.Seat = 0;
-            }
+            Take(name);
 
             var transport = new TcpTransport();
             _host = new NetHost();
@@ -97,10 +107,12 @@ namespace WoodWorkshop.Game
 
             Where = transport.JoinInfo;
             Code = LobbyCode.ForAddress(TcpTransport.Address(), TcpTransport.DefaultPort);
-            Trouble = transport.State == LobbyState.Failed ? "Port belegt" : null;
-            Note(Trouble == null
-                ? Lang.T("note.net.open", Where, Code)
-                : Lang.T("note.net", Trouble));
+
+            // A port that is taken is known at once.
+            _host.Update(0.0);
+            if (Refused()) return;
+
+            Note(Lang.T("note.net.open", Where, Code));
         }
 
         /// <summary>
@@ -109,33 +121,61 @@ namespace WoodWorkshop.Game
         /// </summary>
         public void StartHostingOnSteam(string name)
         {
-            var steam = new SteamTransport();
-            if (!steam.IsAvailable)
-            {
-                steam.Dispose();
-                Trouble = SteamTransport.Missing;
-                Note(Lang.T("note.net", Trouble));
-                return;
-            }
+            var steam = Steam();
+            if (steam == null) return;
 
             Close();
-            _name = string.IsNullOrEmpty(name) ? "Meister" : name;
-
-            var company = Company;
-            if (company != null)
-            {
-                company.Crew.Me.Name = _name;
-                company.Crew.ClearAll();
-                company.Crew.Me.Seat = 0;
-            }
+            Take(name);
 
             _host = new NetHost();
             _host.Start(steam, this);
             _wire = steam;
             _steam = steam;
             Where = "Steam";
-            Code = null;
             Note(Lang.T("note.net.steam"));
+        }
+
+        /// <summary>Everybody off their chairs, and the one at this computer onto the first.</summary>
+        void Take(string name)
+        {
+            Trouble = null;
+            Farewell = null;
+            _name = string.IsNullOrEmpty(name) ? Lang.T("crew.host") : name;
+
+            var company = Company;
+            if (company == null) return;
+
+            company.Crew.ClearAll();
+            company.Crew.Me.Name = _name;
+            company.Crew.Me.Seat = 0;
+        }
+
+        /// <summary>A Steam wire, or null with the reason in Trouble.</summary>
+        SteamTransport Steam()
+        {
+            var steam = new SteamTransport();
+            if (steam.IsAvailable) return steam;
+
+            steam.Dispose();
+            Fail(SteamTransport.Missing);
+            return null;
+        }
+
+        void Fail(string packed)
+        {
+            Trouble = Lang.Unpack(packed);
+            Note(Lang.T("note.net", Trouble));
+        }
+
+        /// <summary>Whether the doors could not be opened after all. Then they are shut again.</summary>
+        bool Refused()
+        {
+            if (_host == null || _host.Trouble == null) return false;
+
+            string why = _host.Trouble;
+            Shut();
+            Fail(why);
+            return true;
         }
 
         SteamTransport _steam;
@@ -153,7 +193,9 @@ namespace WoodWorkshop.Game
         public void JoinAt(string where, string name)
         {
             Close();
-            _name = string.IsNullOrEmpty(name) ? "Geselle" : name;
+            Trouble = null;
+            Farewell = null;
+            _name = string.IsNullOrEmpty(name) ? Lang.T("crew.guest") : name;
 
             // An invitation names the lobby itself. It goes to Steam whatever it looks like,
             // because nobody types one of these by hand.
@@ -166,14 +208,8 @@ namespace WoodWorkshop.Game
 
             if (invitation || (code && clean.Length == 8))
             {
-                var steam = new SteamTransport();
-                if (!steam.IsAvailable)
-                {
-                    steam.Dispose();
-                    Trouble = SteamTransport.Missing;
-                    Note(Lang.T("note.net", Trouble));
-                    return;
-                }
+                var steam = Steam();
+                if (steam == null) return;
 
                 _guest = new NetClient { Key = OwnKey() };
                 _guest.Look = Settings.Look.Pack();
@@ -194,8 +230,7 @@ namespace WoodWorkshop.Game
                 string found;
                 if (!LobbyCode.ToAddress(clean, out found, out port))
                 {
-                    Trouble = "Der Code ergibt keine Adresse";
-                    Note(Lang.T("note.net", Trouble));
+                    Fail("net.badcode");
                     return;
                 }
                 address = found + ":" + port;
@@ -217,15 +252,7 @@ namespace WoodWorkshop.Game
         public LoopbackTransport HostInHere(string name)
         {
             Close();
-            _name = string.IsNullOrEmpty(name) ? "Meister" : name;
-
-            var company = Company;
-            if (company != null)
-            {
-                company.Crew.Me.Name = _name;
-                company.Crew.ClearAll();
-                company.Crew.Me.Seat = 0;
-            }
+            Take(name);
 
             _fakeHost = new LoopbackTransport();
             _host = new NetHost();
@@ -248,8 +275,8 @@ namespace WoodWorkshop.Game
 
             for (int i = 0; i < count; i++)
             {
-                var world = new FakeCrew(Company, "Strohmann " + (_fakes.Count + 1));
-                var client = new NetClient();
+                var world = new FakeCrew(Company, "Dummy " + (_fakes.Count + 1));
+                var client = new NetClient { Key = world.Name };
                 client.Start(_fakeHost.JoinLocal(), world, world.Name, null);
                 _fakes.Add(client);
                 _fakeWorlds.Add(world);
@@ -269,12 +296,27 @@ namespace WoodWorkshop.Game
             Note("[Net] delay " + (seconds * 1000.0) + " ms, loss " + (loss * 100.0) + " percent");
         }
 
+        /// <summary>
+        /// Hangs up, whichever end this is. Whoever was in somebody else's workshop stands in
+        /// their own again afterwards, the way they left it.
+        /// </summary>
         public void Close()
+        {
+            Shut();
+            Home();
+        }
+
+        /// <summary>The wire, the bodies and everything that hung on them. Not the company.</summary>
+        void Shut()
         {
             for (int i = 0; i < _fakes.Count; i++) _fakes[i].Stop();
             _fakes.Clear();
             _fakeWorlds.Clear();
             _fakeHost = null;
+
+            // Nobody takes work with them that was still in a bench.
+            var seats = new List<int>(_avatars.Keys);
+            if (_host != null) for (int i = 0; i < seats.Count; i++) Release(seats[i]);
 
             if (_guest != null) _guest.Stop();
             if (_host != null) _host.Stop();
@@ -282,41 +324,58 @@ namespace WoodWorkshop.Game
             _host = null;
             _wire = null;
             _steam = null;
-            _watching = null;
             Code = null;
+
+            _watched.Clear();
+            _followed.Clear();
+            _progress.Clear();
+            _hauling.Clear();
+            _haulingBelt.Clear();
+            _picked.Clear();
+            _heard.Clear();
 
             foreach (var avatar in _avatars.Values) if (avatar != null) Destroy(avatar.gameObject);
             _avatars.Clear();
             _holding.Clear();
 
             var company = Company;
-            if (company != null)
+            if (company != null && !_visiting)
             {
                 company.Crew.ClearAll();
                 company.Crew.Me.Seat = 0;
             }
         }
 
+        /// <summary>Back into the own workshop. Nothing happens when we never left it.</summary>
+        void Home()
+        {
+            _arriving = false;
+            _sentHome = null;
+            if (!_visiting) return;
+
+            _visiting = false;
+
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return;
+
+            runtime.Return();
+            Bootstrap.Rebuild();
+        }
+
         public string Status()
         {
-            if (IsHost)
-            {
-                // A Steam lobby only hands out its code once Steam has made it.
-                if (_steam != null && !string.IsNullOrEmpty(_steam.JoinInfo)) Code = _steam.JoinInfo;
-
-                string line = "Host auf " + Where;
-                if (!string.IsNullOrEmpty(Code)) line += ", Code " + Code;
-                line += ", " + _host.CrewCount + " in der Werkstatt";
-                if (_fakes.Count > 0) line += ", davon " + _fakes.Count + " Strohmänner";
-                return line;
-            }
+            if (IsHost) return Lang.T("net.status.host", Where, _host.CrewCount);
 
             if (_guest != null && _guest.Running)
-                return (_guest.Seated ? "Gast bei " : "Verbinde mit ") + Where +
-                       (_guest.Seated ? ", Platz " + _guest.Me : "");
+                return Lang.T(_guest.Seated ? "net.status.guest" : "net.status.joining",
+                              _guest.Seated ? _guest.CompanyName : Where);
 
-            return Trouble != null ? "Nicht verbunden: " + Trouble : "Allein in der Werkstatt";
+            return Trouble ?? Lang.T("net.status.alone");
         }
+
+        /// <summary>Knocking at a door that has not been opened yet.</summary>
+        public static bool Knocking =>
+            Instance != null && Instance._guest != null && !Instance._guest.Seated;
 
         void Update()
         {
@@ -328,6 +387,10 @@ namespace WoodWorkshop.Game
             {
                 RunHolds(dt);
                 _host.Update(dt);
+                if (Refused()) return;
+
+                // A Steam lobby only hands out its code once Steam has made it.
+                if (_steam != null && !string.IsNullOrEmpty(_steam.JoinInfo)) Code = _steam.JoinInfo;
             }
 
             for (int i = 0; i < _fakes.Count; i++)
@@ -339,13 +402,29 @@ namespace WoodWorkshop.Game
             if (_guest != null)
             {
                 _guest.Update(dt);
-                if (!_guest.Running && _guest.Trouble != null)
-                {
-                    Trouble = _guest.Trouble;
-                    Note(Lang.T("note.net", Trouble));
-                    _guest = null;
-                }
+                if (_guest != null && !_guest.Running) SentHome();
             }
+        }
+
+        /// <summary>
+        /// The other side is gone or never opened. Whoever was in there stands in front of the
+        /// title again, with the reason under it, and their own workshop behind it.
+        /// </summary>
+        void SentHome()
+        {
+            string why = _sentHome ?? _guest.Trouble ?? "net.lost";
+            bool inside = _visiting;
+
+            Shut();
+            Fail(why);
+            string said = Trouble;
+            Home();
+
+            if (!inside) return;
+
+            Farewell = said;
+            var open = GameFlow.OpenPage;
+            if (open != null) open("titel");
         }
 
         /// <summary>
@@ -377,6 +456,32 @@ namespace WoodWorkshop.Game
                 Instance._guest.Want(kind, target, a, b);
         }
 
+        /// <summary>
+        /// Another slot in the hand. Counted, because the picture that comes back a moment
+        /// later may still be one from before it.
+        /// </summary>
+        public static void Pick(int slot)
+        {
+            if (!IsGuest) return;
+            Instance._picks++;
+            Ask(IntentKind.Select, null, slot, Instance._picks);
+        }
+
+        int _picks;
+
+        /// <summary>On the host: the last pick heard from every seat.</summary>
+        readonly Dictionary<int, int> _picked = new Dictionary<int, int>();
+
+        /// <summary>Whether somebody else is pushing this machine or this section around.</summary>
+        public static bool Pushed(object thing)
+        {
+            if (Instance == null || thing == null) return false;
+
+            foreach (var pair in Instance._hauling) if (ReferenceEquals(pair.Value, thing)) return true;
+            foreach (var pair in Instance._haulingBelt) if (ReferenceEquals(pair.Value, thing)) return true;
+            return false;
+        }
+
         void RunHolds(float dt)
         {
             if (_holding.Count == 0) return;
@@ -393,9 +498,6 @@ namespace WoodWorkshop.Game
                 }
 
                 work.Hold(avatar.Actor, dt);
-                string id = NetThings.IdOf(work);
-                if (!string.IsNullOrEmpty(id)) _progress[id] = work.Progress;
-                _dirty = true;
             }
 
             for (int i = 0; i < done.Count; i++) _holding.Remove(done[i]);
@@ -417,11 +519,11 @@ namespace WoodWorkshop.Game
             get
             {
                 var runtime = GameRuntime.Instance;
-                return runtime != null && runtime.Content != null ? runtime.Content.Fingerprint : Lang.T("belt.empty");
+                return runtime != null && runtime.Content != null ? runtime.Content.Fingerprint : "";
             }
         }
 
-        public string CompanyName => Company != null ? Company.CompanyName : "Holzwerkstatt";
+        public string CompanyName => Company != null ? Company.CompanyName : "";
 
         public void Accept(int player, string key, string name, string look)
         {
@@ -434,11 +536,18 @@ namespace WoodWorkshop.Game
             string free = id;
             for (int n = 2; Taken(company, free, player); n++) free = id + "#" + n;
 
+            // Before there were numbers people were filed under their name. The pack from back
+            // then still belongs to them.
+            var old = company.Crew.Find("direkt:" + name);
+            if (old != null && !old.Here && company.Crew.Find(free) == null) old.Key = free;
+
             var member = company.Crew.Seat(player, free, name);
             member.Appearance = look ?? "";
             Avatar(player, member);
             _dirty = true;
-            Note("[Netz] " + name + " ist da");
+
+            Announce(member, Lang.Pack("did.joined", name));
+            Note("[Net] " + name + " +");
         }
 
         /// <summary>The number this computer goes by in other people's workshops. Made up once.</summary>
@@ -468,13 +577,18 @@ namespace WoodWorkshop.Game
         public void Forget(int player)
         {
             var company = Company;
+            Release(player);
 
             // Their signs go with them. A sign is a word to the others, and somebody who left
             // the workshop has nothing more to say in it.
             if (company != null)
             {
                 var who = company.Crew.At(player);
-                if (who != null) company.Marks.Forget(who.Key);
+                if (who != null)
+                {
+                    company.Marks.Forget(who.Key);
+                    Announce(who, Lang.Pack("did.left", who.Name));
+                }
 
                 company.Crew.Clear(player);
             }
@@ -482,13 +596,29 @@ namespace WoodWorkshop.Game
             var avatar = Avatar(player);
             if (avatar != null)
             {
-                Note("[Netz] " + avatar.Name + " ist weg");
+                Note("[Net] " + avatar.Name + " -");
                 Destroy(avatar.gameObject);
             }
 
             _avatars.Remove(player);
             _holding.Remove(player);
             _dirty = true;
+        }
+
+        /// <summary>
+        /// Whatever somebody had their hands on is free again: the saw stops, the piece comes
+        /// out of the lathe and into their pack, and what they pushed stays where it was.
+        /// </summary>
+        void Release(int player)
+        {
+            EndHold(player);
+
+            foreach (var bench in FindObjectsByType<Lathe>(FindObjectsSortMode.None))
+                if (bench.Job != null && bench.Seat == player) bench.Give();
+
+            _hauling.Remove(player);
+            _haulingBelt.Remove(player);
+            _picked.Remove(player);
         }
 
         public void Place(int player, PlayerFrame frame)
@@ -519,9 +649,7 @@ namespace WoodWorkshop.Game
 
                     if (intent.Target != null && intent.Target.StartsWith(Noticeboard.HandMark))
                     {
-                        Company.Orders.Hand(intent.Target.Substring(Noticeboard.HandMark.Length),
-                                            Company, GameRuntime.Instance != null
-                                                     ? GameRuntime.Instance.Content : null);
+                        Deliver(player, intent.Target.Substring(Noticeboard.HandMark.Length));
                         _dirty = true;
                         break;
                     }
@@ -530,17 +658,27 @@ namespace WoodWorkshop.Game
                     // pack, not into the host's.
                     if (intent.Target != null && intent.Target.StartsWith(ForestLanding.LoadMark))
                     {
-                        var who = Company.Crew.At(player) ?? Company.Crew.Me;
-
-                        ForestLanding.Load(Company,
-                                           intent.Target.Substring(ForestLanding.LoadMark.Length),
-                                           who.Pack, Company.LimitFor(who));
+                        Fetch(player, avatar, intent.Target.Substring(ForestLanding.LoadMark.Length));
                         _dirty = true;
                         break;
                     }
 
-                    var thing = NetThings.Find(intent.Target) ?? LookingAt(avatar);
-                    if (thing != null && thing.CanInteract(actor)) thing.Interact(actor);
+                    // What has a name is meant by it. Looking for something else when the name
+                    // is gone would pick up a different log than the one that was aimed at.
+                    var thing = string.IsNullOrEmpty(intent.Target) ? LookingAt(avatar)
+                                                                    : NetThings.Find(intent.Target);
+                    if (thing == null || !Near(avatar, thing)) break;
+
+                    var tree = thing as FellableTree;
+                    if (tree != null)
+                    {
+                        if (tree.CanInteract(actor))
+                            tree.Swing(actor, intent.A > 0 ? (intent.A - 1) / 1000f : -1f);
+                        break;
+                    }
+
+                    // A bench with nothing to work on still gives out what lies in its tray.
+                    if (thing.CanInteract(actor) || thing is IHoldInteractable) thing.Interact(actor);
                     _dirty = true;
                     break;
                 }
@@ -561,16 +699,19 @@ namespace WoodWorkshop.Game
                 case IntentKind.Wrench:
                 {
                     var section = NetThings.Find(intent.Target) as BeltThing;
-                    if (section != null) section.Wrench(actor);
+                    if (section != null && Near(avatar, section)) section.Wrench(actor);
                     _dirty = true;
                     break;
                 }
 
                 case IntentKind.HoldBegin:
                 {
-                    var work = (NetThings.Find(intent.Target) ?? LookingAt(avatar)) as IHoldInteractable;
-                    if (work == null) break;
+                    var work = (string.IsNullOrEmpty(intent.Target)
+                                ? LookingAt(avatar) : NetThings.Find(intent.Target)) as IHoldInteractable;
+
                     EndHold(player);
+                    if (work == null || !Near(avatar, work) || !work.CanInteract(actor)) break;
+
                     work.BeginHold(actor);
                     _holding[player] = work;
                     break;
@@ -587,6 +728,7 @@ namespace WoodWorkshop.Game
 
                 case IntentKind.Select:
                     actor.Carry.Select(intent.A);
+                    _picked[player] = intent.B;
                     _dirty = true;
                     break;
 
@@ -598,10 +740,11 @@ namespace WoodWorkshop.Game
                 case IntentKind.Stroke:
                 {
                     var station = NetThings.Find(intent.Target) as HandStation;
-                    if (station == null) break;
-                    if (station.Move == HandStation.Motion.Pull) station.PullSide(intent.A);
-                    else station.Beat();
-                    _dirty = true;
+                    if (station == null || station.Seat != player) break;
+
+                    float seen = intent.B > 0 ? (intent.B - 1) / 1000f : -1f;
+                    if (station.Move == HandStation.Motion.Pull) station.PullSide(intent.A, seen);
+                    else station.Beat(seen);
                     break;
                 }
 
@@ -631,7 +774,7 @@ namespace WoodWorkshop.Game
 
                 case IntentKind.Sell:
                 {
-                    if (Allowed(avatar, (int)Holder.Stand, null)) SalesStand.Sell();
+                    if (Allowed(avatar, (int)Holder.Stand, null)) SalesStand.Sell(Company.Crew.At(player));
                     _dirty = true;
                     break;
                 }
@@ -662,9 +805,22 @@ namespace WoodWorkshop.Game
                     // Taking hold costs nothing and changes nothing. The host only notes who
                     // has what, so two people cannot push the same thing in two directions.
                     var machine = Machine(intent.Target);
-                    if (machine != null && !Carrying(machine, player)) _hauling[player] = machine;
-
                     var belt = BeltOf(intent.Target);
+                    if (machine == null && belt == null) break;
+
+                    bool taken = Pushed(machine) || Pushed(belt) ||
+                                 (machine != null && Game.Machines.Held != null &&
+                                  ReferenceEquals(Game.Machines.Held.Data, machine)) ||
+                                 (belt != null && Game.Belts.Held != null &&
+                                  ReferenceEquals(Game.Belts.Held.Data, belt));
+
+                    if (taken)
+                    {
+                        Tell(Company.Crew.At(player), "haul.taken");
+                        break;
+                    }
+
+                    if (machine != null) _hauling[player] = machine;
                     if (belt != null) _haulingBelt[player] = belt;
                     break;
                 }
@@ -694,7 +850,9 @@ namespace WoodWorkshop.Game
                             belt.Level = beltLevel;
                             belt.Yaw = beltYaw;
                             belt.Height = height;
+                            Company.Factory.Moved();
                         }
+                        else Tell(Company.Crew.At(player), "haul.belt.notice");
 
                         _haulingBelt.Remove(player);
                         _dirty = true;
@@ -720,7 +878,9 @@ namespace WoodWorkshop.Game
                         machine.Z = z;
                         machine.Level = level;
                         machine.Yaw = yaw;
+                        Company.Factory.Moved();
                     }
+                    else Tell(Company.Crew.At(player), "haul.machine.notice");
 
                     _hauling.Remove(player);
                     _dirty = true;
@@ -744,7 +904,9 @@ namespace WoodWorkshop.Game
                     if (belt != null)
                     {
                         string scrapped;
-                        if (Reaches(avatar, belt.X, belt.Z)) company.ScrapBelt(belt, out scrapped);
+                        string laid = belt.KindId;
+                        if (Reaches(avatar, belt.X, belt.Z) && company.ScrapBelt(belt, out scrapped))
+                            Scrapped(player, "@belt." + laid);
                         _dirty = true;
                         break;
                     }
@@ -753,12 +915,68 @@ namespace WoodWorkshop.Game
                     if (machine == null) break;
                     if (!Reaches(avatar, machine.X, machine.Z)) break;
 
-                    string note;
-                    company.Scrap(machine, out note);
+                    string note, stood = machine.KindId;
+                    if (company.Scrap(machine, out note)) Scrapped(player, "@machine." + stood);
+                    else Tell(company.Crew.At(player), note);
                     _dirty = true;
                     break;
                 }
             }
+        }
+
+        void Scrapped(int player, string what)
+        {
+            var who = Company.Crew.At(player);
+            if (who != null) Announce(who, Lang.Pack("did.scrapped", who.Name, what));
+        }
+
+        /// <summary>A guest hands an order in. The money is everybody's, so everybody hears of it.</summary>
+        void Deliver(int player, string id)
+        {
+            var runtime = GameRuntime.Instance;
+            var order = Company.Orders.Find(id);
+            var who = Company.Crew.At(player);
+            if (runtime == null || order == null || who == null) return;
+
+            var pay = new Core.Economy.Money(order.PayCents);
+            if (!Company.Orders.Hand(id, Company, runtime.Content)) return;
+
+            Announce(who, Lang.Pack("did.order", who.Name, pay));
+        }
+
+        /// <summary>A guest loads up at a landing in the wood, when they really stand at it.</summary>
+        void Fetch(int player, RemoteAvatar avatar, string standId)
+        {
+            var who = Company.Crew.At(player);
+            if (who == null) return;
+
+            foreach (var landing in FindObjectsByType<ForestLanding>(FindObjectsSortMode.None))
+            {
+                if (landing.StandId != standId || !Near(avatar, landing)) continue;
+
+                int took = ForestLanding.Load(Company, standId, who.Pack, Company.LimitFor(who));
+                if (took > 0) Sounds.Play(Sounds.Tap, landing.transform.position, 0.6f);
+                else Tell(who, "note.landing.none");
+                return;
+            }
+        }
+
+        /// <summary>
+        /// Whether a guest stands close enough to touch this. Measured to the outside of the
+        /// thing, because the middle of a frame saw is three metres from its end.
+        /// </summary>
+        static bool Near(RemoteAvatar avatar, IInteractable thing)
+        {
+            var body = thing as MonoBehaviour;
+            if (avatar == null || body == null) return false;
+
+            const float arm = Reach + 1.2f;
+            var chest = avatar.transform.position + Vector3.up;
+
+            foreach (var solid in body.GetComponentsInChildren<Collider>())
+                if (solid.bounds.SqrDistance(chest) < arm * arm) return true;
+
+            return (body.transform.position - chest).sqrMagnitude < arm * arm;
         }
 
         readonly Dictionary<int, Core.Production.Machine> _hauling =
@@ -800,15 +1018,6 @@ namespace WoodWorkshop.Game
             if (company == null || index < 0 || index >= company.Factory.Count) return null;
 
             return company.Factory.At(index);
-        }
-
-        /// <summary>Whether somebody else is already pushing this one around.</summary>
-        bool Carrying(Core.Production.Machine machine, int except)
-        {
-            foreach (var pair in _hauling)
-                if (pair.Key != except && ReferenceEquals(pair.Value, machine)) return true;
-
-            return false;
         }
 
         /// <summary>
@@ -880,18 +1089,15 @@ namespace WoodWorkshop.Game
             if (where == (int)Holder.MachineIn || where == (int)Holder.MachineOut)
                 return machine != null && Reaches(avatar, machine.X, machine.Z);
 
-            var all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
-            for (int i = 0; i < all.Length; i++)
-            {
-                bool right;
+            if (where == (int)Holder.Store) return Beside<Crate>(avatar);
+            if (where == (int)Holder.Ramp) return Beside<ShippingRamp>(avatar);
+            return Beside<SalesStand>(avatar);
+        }
 
-                if (where == (int)Holder.Store) right = all[i] is Crate;
-                else if (where == (int)Holder.Ramp) right = all[i] is ShippingRamp;
-                else right = all[i] is SalesStand;
-
-                if (!right) continue;
-                if ((all[i].transform.position - avatar.transform.position).sqrMagnitude < 16f) return true;
-            }
+        static bool Beside<T>(RemoteAvatar avatar) where T : MonoBehaviour
+        {
+            foreach (var place in FindObjectsByType<T>(FindObjectsSortMode.None))
+                if ((place.transform.position - avatar.transform.position).sqrMagnitude < 16f) return true;
 
             return false;
         }
@@ -904,9 +1110,6 @@ namespace WoodWorkshop.Game
             var avatar = Avatar(player);
             if (work != null && (work as MonoBehaviour) != null && avatar != null) work.EndHold(avatar.Actor);
             _holding.Remove(player);
-
-            string id = NetThings.IdOf(work);
-            if (!string.IsNullOrEmpty(id)) _progress[id] = 0f;
             _dirty = true;
         }
 
@@ -999,14 +1202,22 @@ namespace WoodWorkshop.Game
         {
             get
             {
-                bool was = _dirty;
-                _dirty = false;
+                // Machines and belts run without anybody touching them. Those go out a few
+                // times a second, a workshop that stands still once.
+                var company = Company;
+                bool runs = company != null && (company.Factory.Count > 0 ||
+                                                company.Conveyors.Count > 0 || company.Hands.Count > 0);
 
-                // Work that moves by itself has to go out every tick, otherwise a guest sees a
-                // beat that stands still and a piece that does not get thinner.
-                return was || Lathe.Busy || FellableTree.Busy > 0;
+                bool due = _dirty || Time.unscaledTime - _told >= (runs ? 0.3f : 1f);
+                if (!due) return false;
+
+                _dirty = false;
+                _told = Time.unscaledTime;
+                return true;
             }
         }
+
+        float _told;
 
         /// <summary>Anything that changed the workshop. Cheap enough to call from anywhere.</summary>
         public static void Touch()
@@ -1029,17 +1240,170 @@ namespace WoodWorkshop.Game
 
         public void WriteLive(NetWriter writer)
         {
-            writer.Byte((byte)Mathf.Min(_progress.Count, 255));
-            int sent = 0;
-            foreach (var pair in _progress)
-            {
-                if (sent++ >= 255) break;
-                writer.Text(pair.Key);
-                writer.Float(pair.Value);
-            }
-
+            WriteHands(writer);
+            WriteBenches(writer);
             WriteLathe(writer);
             WriteTrees(writer);
+            WriteSounds(writer);
+        }
+
+        /// <summary>Which slot everybody holds, and up to which pick the host has heard them.</summary>
+        void WriteHands(NetWriter writer)
+        {
+            writer.Byte((byte)_avatars.Count);
+
+            foreach (var pair in _avatars)
+            {
+                int heard;
+                _picked.TryGetValue(pair.Key, out heard);
+                var member = pair.Value != null ? pair.Value.Member : null;
+
+                writer.Byte((byte)pair.Key);
+                writer.Byte((byte)(member != null ? member.Pack.Selected : 0));
+                writer.Int(heard);
+            }
+        }
+
+        void ReadHands(NetReader reader)
+        {
+            int count = reader.Byte();
+            var me = Company != null ? Company.Crew.Me : null;
+
+            for (int i = 0; i < count; i++)
+            {
+                int seat = reader.Byte();
+                int slot = reader.Byte();
+                int heard = reader.Int();
+
+                // The host moves the hand on when a slot runs empty. That counts, unless a
+                // pick of our own is still on its way.
+                if (me != null && seat == me.Seat && heard == _picks) me.Pack.Selected = slot;
+            }
+        }
+
+        readonly List<IHoldInteractable> _busy = new List<IHoldInteractable>();
+
+        /// <summary>Every bench somebody works at: who, how far, and what the marker does.</summary>
+        void WriteBenches(NetWriter writer)
+        {
+            _busy.Clear();
+            foreach (var pair in _holding) if (pair.Value != null) _busy.Add(pair.Value);
+            if (Interactor.Holding != null && !_busy.Contains(Interactor.Holding)) _busy.Add(Interactor.Holding);
+
+            writer.Byte((byte)_busy.Count);
+
+            for (int i = 0; i < _busy.Count; i++)
+            {
+                var station = _busy[i] as HandStation;
+
+                writer.Text(NetThings.IdOf(_busy[i]));
+                writer.Float(_busy[i].Progress);
+                writer.Bool(station != null);
+                if (station == null) continue;
+
+                writer.Short((short)station.Seat);
+                writer.Byte((byte)Mathf.Clamp(station.Bar.Level, 0, 255));
+                writer.Float(station.Bar.Centre);
+                writer.Bool(station.Side > 0);
+                writer.Float(station.LastStroke);
+                writer.Bool(station.Stuck);
+            }
+        }
+
+        /// <summary>On a guest: the benches that were busy a moment ago.</summary>
+        readonly HashSet<HandStation> _followed = new HashSet<HandStation>();
+        readonly HashSet<HandStation> _stillBusy = new HashSet<HandStation>();
+
+        void ReadBenches(NetReader reader)
+        {
+            int count = reader.Byte();
+            _progress.Clear();
+            _stillBusy.Clear();
+
+            for (int i = 0; i < count; i++)
+            {
+                string id = reader.Text();
+                float progress = reader.Float();
+                if (!string.IsNullOrEmpty(id)) _progress[id] = progress;
+                if (!reader.Bool()) continue;
+
+                int seat = reader.Short();
+                int level = reader.Byte();
+                float centre = reader.Float();
+                int side = reader.Bool() ? 1 : -1;
+                float stroke = reader.Float();
+                bool stuck = reader.Bool();
+
+                var station = NetThings.Find(id) as HandStation;
+                if (station == null) continue;
+
+                station.Mirror(seat, progress, level, centre, side, stroke, stuck);
+                _stillBusy.Add(station);
+            }
+
+            foreach (var station in _followed)
+                if (station != null && !_stillBusy.Contains(station))
+                    station.Mirror(-1, 0f, 0, 0.5f, station.Side, 0f, false);
+
+            _followed.Clear();
+            _followed.UnionWith(_stillBusy);
+        }
+
+        /// <summary>A noise in the workshop, on its way to everybody who is not at this computer.</summary>
+        struct Noise
+        {
+            public byte Name;
+            public Vector3 At;
+            public float Volume;
+            public float Pitch;
+        }
+
+        readonly List<Noise> _heard = new List<Noise>();
+
+        void Hear(AudioClip clip, Vector3 at, float volume, float pitch)
+        {
+            if (_host == null || _host.CrewCount < 2 || _heard.Count >= 24) return;
+
+            for (int i = 0; i < Sounds.Names.Length; i++)
+            {
+                if (!ReferenceEquals(Sounds.ByName(Sounds.Names[i]), clip)) continue;
+
+                _heard.Add(new Noise { Name = (byte)i, At = at, Volume = volume, Pitch = pitch });
+                return;
+            }
+        }
+
+        void WriteSounds(NetWriter writer)
+        {
+            writer.Byte((byte)_heard.Count);
+
+            for (int i = 0; i < _heard.Count; i++)
+            {
+                writer.Byte(_heard[i].Name);
+                writer.Small(_heard[i].At.x);
+                writer.Small(_heard[i].At.y);
+                writer.Small(_heard[i].At.z);
+                writer.Small(_heard[i].Volume);
+                writer.Small(_heard[i].Pitch);
+            }
+
+            _heard.Clear();
+        }
+
+        static void ReadSounds(NetReader reader)
+        {
+            int count = reader.Byte();
+
+            for (int i = 0; i < count; i++)
+            {
+                int name = reader.Byte();
+                var at = new Vector3(reader.Small(), reader.Small(), reader.Small());
+                float volume = reader.Small();
+                float pitch = reader.Small();
+
+                if (name < Sounds.Names.Length)
+                    Sounds.Here(Sounds.ByName(Sounds.Names[name]), at, volume, pitch);
+            }
         }
 
         /// <summary>
@@ -1062,7 +1426,6 @@ namespace WoodWorkshop.Game
 
                 writer.Text(trees[i].NetId);
                 writer.Byte((byte)Mathf.Clamp(trees[i].Bar.Level, 0, 255));
-                writer.Byte((byte)Mathf.Clamp(Mathf.RoundToInt(trees[i].Bar.Phase * 255f), 0, 255));
                 writer.Float(trees[i].Health);
             }
         }
@@ -1074,22 +1437,17 @@ namespace WoodWorkshop.Game
             {
                 string id = reader.Text();
                 int level = reader.Byte();
-                float phase = reader.Byte() / 255f;
                 float health = reader.Float();
 
                 var tree = NetThings.Find(id) as FellableTree;
-                if (tree != null) tree.Mirror(level, phase, health, true);
+                if (tree != null) tree.Mirror(level, health);
             }
         }
 
         /// <summary>
-        /// The piece on the lathe, segment by segment. One byte per segment is finer than the
-        /// band that decides whether a dowel is clean, so nobody loses a dowel to rounding.
-        /// </summary>
-        /// <summary>
-        /// Every bench with a piece in it, the way the trees go: one entry each, nothing for an
-        /// empty bench. A workshop has two benches once the second one is bought, and a guest
-        /// has to be told which one it is looking at.
+        /// Every bench with a piece in it, segment by segment, and nothing for an empty one.
+        /// One byte per segment is finer than the band that decides whether a dowel is clean,
+        /// so nobody loses a dowel to rounding.
         /// </summary>
         void WriteLathe(NetWriter writer)
         {
@@ -1122,8 +1480,9 @@ namespace WoodWorkshop.Game
 
         readonly float[] _radius = new float[64];
 
-        /// <summary>The bench this guest is drawing, which is the one it works at.</summary>
-        Lathe _watching;
+        /// <summary>The benches this guest draws a piece in, its own and everybody else's.</summary>
+        readonly HashSet<Lathe> _watched = new HashSet<Lathe>();
+        readonly HashSet<Lathe> _stillTurning = new HashSet<Lathe>();
 
         void ReadLathe(NetReader reader)
         {
@@ -1131,7 +1490,7 @@ namespace WoodWorkshop.Game
             int me = company != null ? company.Crew.Me.Seat : -1;
 
             int count = reader.Byte();
-            bool mineIsIn = false;
+            _stillTurning.Clear();
 
             for (int n = 0; n < count; n++)
             {
@@ -1142,8 +1501,8 @@ namespace WoodWorkshop.Game
                 float depth = reader.Float();
                 int torn = reader.Short();
 
-                // Read to the end even when this bench is none of our business, the bytes of
-                // the next entry sit behind them.
+                // Read to the end even when there is no such bench here, the bytes of the
+                // next entry sit behind them.
                 int segments = reader.Byte();
                 for (int i = 0; i < segments; i++)
                 {
@@ -1151,37 +1510,46 @@ namespace WoodWorkshop.Game
                     if (i < _radius.Length) _radius[i] = value;
                 }
 
-                if (_watching != null && _watching.NetId == id) mineIsIn = true;
-                if (seat != me) continue;
-
                 var bench = NetThings.Find(id) as Lathe;
                 if (bench == null) continue;
 
-                if (bench.Job == null) bench.Watch(wood, band, seat);
-                bench.Mirror(depth, _radius, torn, true);
+                // One went and the next one sat down between two messages.
+                if (bench.Job != null && bench.Seat != seat) bench.Give();
 
-                _watching = bench;
-                mineIsIn = true;
+                if (bench.Job == null) bench.Watch(wood, band, seat, seat == me);
+                bench.Mirror(depth, _radius, torn);
+                _stillTurning.Add(bench);
             }
 
             // The host took the piece off, so the bench is free here too.
-            if (_watching != null && !mineIsIn)
-            {
-                if (_watching.Mirrored && _watching.Job != null) _watching.Give();
-                _watching = null;
-            }
+            foreach (var bench in _watched)
+                if (bench != null && !_stillTurning.Contains(bench) && bench.Mirrored) bench.Give();
+
+            _watched.Clear();
+            _watched.UnionWith(_stillTurning);
         }
 
         // ---------------------------------------------------------------- guest side
 
+        /// <summary>Called for the windows after every new picture, so nothing in the hand doubles.</summary>
+        public static System.Action Painted;
+
         public void Seated(int me, string companyName)
         {
-            var company = Company;
-            if (company == null) return;
+            var runtime = GameRuntime.Instance;
+            if (runtime == null) return;
 
+            // The own workshop is written and put away first. From here on everything that
+            // comes in belongs to the host.
+            runtime.Leave();
+            _visiting = true;
+            _arriving = true;
+            _picks = 0;
+
+            var company = Company;
             company.CompanyName = companyName;
-            company.Crew.SitHere(me, "direkt:" + _name, _name);
-            Note("[Netz] Aufgenommen als Platz " + me + " in " + companyName);
+            company.Crew.SitHere(me, "seat" + me, _name);
+            Note(Lang.T("net.status.guest", companyName));
         }
 
         public void ReadWorld(NetReader reader)
@@ -1189,25 +1557,37 @@ namespace WoodWorkshop.Game
             var company = Company;
             if (reader.Byte() == 0 || company == null) return;
 
+            int held = company.Crew.Me.Pack.Selected;
             WorldState.Read(company, reader);
+
+            if (_arriving)
+            {
+                // Another wood, another hall, other hands. The whole world is put up again.
+                _arriving = false;
+                Bootstrap.Rebuild();
+                GameFlow.Begin();
+                return;
+            }
+
+            company.Crew.Me.Pack.Selected = held;
+
+            var player = Bootstrap.Player;
+            if (player != null && player.Carry != null) player.Carry.Member = company.Crew.Me;
 
             // The host may have bought something that stands in the hall.
             WorldBuilder.Fit(GameRuntime.Instance);
+
+            var painted = Painted;
+            if (painted != null) painted();
         }
 
         public void ReadLive(NetReader reader)
         {
-            int stations = reader.Byte();
-            _progress.Clear();
-            for (int i = 0; i < stations; i++)
-            {
-                string id = reader.Text();
-                float value = reader.Float();
-                if (!string.IsNullOrEmpty(id)) _progress[id] = value;
-            }
-
+            ReadHands(reader);
+            ReadBenches(reader);
             ReadLathe(reader);
             ReadTrees(reader);
+            ReadSounds(reader);
         }
 
         public void ShowOthers(List<PlayerFrame> frames, int me)
@@ -1222,10 +1602,16 @@ namespace WoodWorkshop.Game
                 seen.Add(frame.Id);
                 var company = Company;
                 var member = company != null ? company.Crew.At(frame.Id) : null;
+
+                // Somebody the picture does not know yet gets a body with the next one.
+                if (member == null) continue;
+
                 var avatar = Avatar(frame.Id, member);
                 if (avatar == null) continue;
 
-                if (member != null && avatar.Name != member.Name) avatar.Rename(member.Name);
+                avatar.Member = member;
+                avatar.Actor.Carry.Member = member;
+                if (avatar.Name != member.Name) avatar.Rename(member.Name);
                 avatar.Aim(frame);
             }
 
@@ -1295,9 +1681,8 @@ namespace WoodWorkshop.Game
 
         public void Dropped(string why)
         {
-            Trouble = Lang.Unpack(why);
-            foreach (var avatar in _avatars.Values) if (avatar != null) Destroy(avatar.gameObject);
-            _avatars.Clear();
+            // The client is still in the middle of a message. Going home comes right after.
+            _sentHome = why;
         }
 
         // ---------------------------------------------------------------- bodies
@@ -1316,9 +1701,9 @@ namespace WoodWorkshop.Game
 
             var company = Company;
             if (member == null && company != null) member = company.Crew.At(seat);
-            if (member == null && company != null) member = company.Crew.Seat(seat, "platz" + seat, "Geselle");
+            if (member == null) return null;
 
-            avatar = RemoteAvatar.Build(seat, member != null ? member.Name : "Geselle", member, _crowd);
+            avatar = RemoteAvatar.Build(seat, member.Name, member, _crowd);
             _avatars[seat] = avatar;
             return avatar;
         }
